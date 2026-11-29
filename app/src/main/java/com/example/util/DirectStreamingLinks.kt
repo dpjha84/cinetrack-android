@@ -12,18 +12,35 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 @JsonClass(generateAdapter = true)
-internal data class ShowLinksDto(val streamingOptions: Map<String, List<StreamingOptionDto>>? = null)
+internal data class ShowLinksDto(
+    val streamingOptions: Map<String, List<StreamingOptionDto>>? = null,
+    val seasons: List<SeasonLinksDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+internal data class SeasonLinksDto(
+    val title: String? = null,
+    val streamingOptions: Map<String, List<StreamingOptionDto>>? = null,
+    val episodes: List<EpisodeLinksDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+internal data class EpisodeLinksDto(val streamingOptions: Map<String, List<StreamingOptionDto>>? = null)
 
 @JsonClass(generateAdapter = true)
 internal data class StreamingOptionDto(
     val service: ServiceDto? = null,
     val addon: ServiceDto? = null,
     val type: String? = null,
-    val link: String? = null
+    val link: String? = null,
+    val videoLink: String? = null
 )
 
 @JsonClass(generateAdapter = true)
 internal data class ServiceDto(val id: String? = null, val name: String? = null)
+
+/** [exact] is false when an episode was asked for but only a season or series link exists. */
+internal data class DirectLink(val url: String, val exact: Boolean)
 
 /**
  * Best-effort one-tap title links from the Streaming Availability API (Movie of the Night).
@@ -36,21 +53,68 @@ internal object DirectStreamingLinks {
     private const val BASE_URL = "https://api.movieofthenight.com/v4/shows"
 
     private val client = OkHttpClient.Builder().callTimeout(3, TimeUnit.SECONDS).build()
+    // Episode-level responses are much larger.
+    private val episodeClient = client.newBuilder().callTimeout(6, TimeUnit.SECONDS).build()
     private val adapter = Moshi.Builder().build().adapter(ShowLinksDto::class.java)
 
     // In memory only. Failures are not cached, so a later tap retries.
-    private val cache = ConcurrentHashMap<String, List<StreamingOptionDto>>()
+    private val cache = ConcurrentHashMap<String, ShowLinksDto>()
 
-    suspend fun find(apiKey: String, mediaId: String, regionCode: String, providerName: String): String? {
+    suspend fun find(
+        apiKey: String,
+        mediaId: String,
+        regionCode: String,
+        providerName: String,
+        seasonNumber: Int? = null,
+        episodeNumber: Int? = null
+    ): DirectLink? {
         if (apiKey.isBlank() || apiKey == "YOUR_STREAMING_API_KEY" || providerName.isBlank()) return null
         val path = showPath(mediaId) ?: return null
         val country = regionCode.trim().lowercase(Locale.ROOT)
         if (country.length != 2) return null
 
-        val options = cache["$path:$country"] ?: fetch(apiKey, path, country)?.also {
-            cache["$path:$country"] = it
+        val episodes = path.startsWith("tv/") && seasonNumber != null && episodeNumber != null
+        val granularity = if (episodes) "episode" else "show"
+        val key = "$path:$country:$granularity"
+        val show = cache[key] ?: fetch(apiKey, path, country, granularity)?.also {
+            cache[key] = it
         } ?: return null
-        return matchLink(options, providerName)
+        return resolve(show, country, providerName, seasonNumber, episodeNumber)
+    }
+
+    /** Episode link, else season link, else series or movie link. */
+    internal fun resolve(
+        show: ShowLinksDto,
+        country: String,
+        providerName: String,
+        seasonNumber: Int?,
+        episodeNumber: Int?
+    ): DirectLink? {
+        val wantsEpisode = seasonNumber != null && episodeNumber != null && !show.seasons.isNullOrEmpty()
+        if (wantsEpisode) {
+            val season = findSeason(show.seasons.orEmpty(), seasonNumber!!)
+            // The API does not number episodes; they are listed in order.
+            val episode = season?.episodes?.getOrNull(episodeNumber!! - 1)
+            matchLink(episode?.streamingOptions?.get(country).orEmpty(), providerName, preferVideo = true)
+                ?.let { return DirectLink(it, exact = true) }
+            matchLink(season?.streamingOptions?.get(country).orEmpty(), providerName)
+                ?.let { return DirectLink(it, exact = false) }
+        }
+        return matchLink(show.streamingOptions?.get(country).orEmpty(), providerName)
+            ?.let { DirectLink(it, exact = seasonNumber == null || episodeNumber == null) }
+    }
+
+    /** By "Season N" title; by position only when no season title carries a number. */
+    private fun findSeason(seasons: List<SeasonLinksDto>, number: Int): SeasonLinksDto? {
+        val numbered = seasons.mapNotNull { season ->
+            Regex("""^Season\s+(\d+)$""", RegexOption.IGNORE_CASE).find(season.title.orEmpty().trim())
+                ?.let { it.groupValues[1].toInt() to season }
+        }
+        return if (numbered.isNotEmpty()) {
+            numbered.firstOrNull { it.first == number }?.second
+        } else {
+            seasons.getOrNull(number - 1)
+        }
     }
 
     internal fun showPath(mediaId: String): String? {
@@ -59,21 +123,21 @@ internal object DirectStreamingLinks {
         return (if (kind == "m") "movie/" else "tv/") + id
     }
 
-    private suspend fun fetch(apiKey: String, path: String, country: String): List<StreamingOptionDto>? =
+    private suspend fun fetch(apiKey: String, path: String, country: String, granularity: String): ShowLinksDto? =
         withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder()
-                    .url("$BASE_URL/$path?country=$country&series_granularity=show")
+                    .url("$BASE_URL/$path?country=$country&series_granularity=$granularity")
                     .header("X-API-Key", apiKey)
                     .build()
-                client.newCall(request).execute().use { response ->
+                (if (granularity == "episode") episodeClient else client).newCall(request).execute().use { response ->
                     when {
-                        response.code == 404 -> emptyList()
+                        response.code == 404 -> ShowLinksDto()
                         !response.isSuccessful -> {
                             Log.w(TAG, "Lookup failed with HTTP ${response.code} for $path ($country)")
                             null
                         }
-                        else -> parse(response.body?.string().orEmpty(), country)
+                        else -> parse(response.body?.string().orEmpty())
                     }
                 }
             } catch (e: Exception) {
@@ -82,16 +146,17 @@ internal object DirectStreamingLinks {
             }
         }
 
-    internal fun parse(json: String, country: String): List<StreamingOptionDto>? {
-        val dto = runCatching { adapter.fromJson(json) }.getOrNull() ?: return null
-        return dto.streamingOptions?.get(country).orEmpty()
-    }
+    internal fun parse(json: String): ShowLinksDto? = runCatching { adapter.fromJson(json) }.getOrNull()
 
     /**
      * Matches a TMDB provider name to an API option. "X Amazon Channel" and "X Apple TV Channel"
      * must match that add-on; any other name must match a service without an add-on.
      */
-    internal fun matchLink(options: List<StreamingOptionDto>, providerName: String): String? {
+    internal fun matchLink(
+        options: List<StreamingOptionDto>,
+        providerName: String,
+        preferVideo: Boolean = false
+    ): String? {
         val name = providerName.trim()
         val channel = Regex("""^(.*?)\s+(Amazon|Apple TV) Channel$""", RegexOption.IGNORE_CASE).find(name)
 
@@ -106,10 +171,13 @@ internal object DirectStreamingLinks {
             options.filter { it.addon == null && canonical(it.service?.name.orEmpty()) == wanted }
         }
 
+        // For episodes, "link" can be the series page while "videoLink" is the episode itself.
         return matches
-            .filter { it.link?.startsWith("https://") == true }
-            .minByOrNull { if (it.type == "subscription" || it.type == "free") 0 else 1 }
-            ?.link
+            .sortedBy { if (it.type == "subscription" || it.type == "free") 0 else 1 }
+            .firstNotNullOfOrNull { option ->
+                val candidates = if (preferVideo) listOf(option.videoLink, option.link) else listOf(option.link)
+                candidates.firstOrNull { it?.startsWith("https://") == true }
+            }
     }
 
     private fun canonical(name: String): String {

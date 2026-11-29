@@ -955,7 +955,9 @@ private fun MediaWhereToWatchCard(
                                                     title = media.title,
                                                     releaseYear = media.releaseYear,
                                                     webLink = provider.webLink ?: providersInfo.justWatchLink,
-                                                    regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
+                                                    regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
+                                                    seasonNumber = if (isMovie) null else selectedSeason,
+                                                    episodeNumber = if (isMovie) null else selectedEpisode
                                                 )
                                             }
                                             .testTag("btn_watch_${provider.name.lowercase().replace(" ", "_")}")
@@ -1039,7 +1041,9 @@ private fun MediaWhereToWatchCard(
                                                     title = media.title,
                                                     releaseYear = media.releaseYear,
                                                     webLink = provider.webLink ?: providersInfo.justWatchLink,
-                                                    regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
+                                                    regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
+                                                    seasonNumber = if (isMovie) null else selectedSeason,
+                                                    episodeNumber = if (isMovie) null else selectedEpisode
                                                 )
                                             }
                                             .testTag("btn_buy_${provider.name.lowercase().replace(" ", "_")}")
@@ -1488,7 +1492,9 @@ private fun MediaEpisodeProgressCard(
                                                 title = media.title,
                                                 releaseYear = media.releaseYear,
                                                 webLink = topProvider.webLink ?: providersInfo.justWatchLink,
-                                                regionCode = providersInfo.regionCode
+                                                regionCode = providersInfo.regionCode,
+                                                seasonNumber = selectedSeason,
+                                                episodeNumber = selectedEpisode
                                             )
                                         }
                                         .testTag("btn_watch_episode_progress_direct")

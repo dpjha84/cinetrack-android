@@ -32,7 +32,9 @@ object WatchProviderLauncher {
         title: String,
         releaseYear: Int = 0,
         webLink: String? = null,
-        regionCode: String = "US"
+        regionCode: String = "US",
+        seasonNumber: Int? = null,
+        episodeNumber: Int? = null
     ) {
         if (pending?.isActive == true) return // ignore repeat taps during a lookup
         val appContext = context.applicationContext
@@ -41,10 +43,19 @@ object WatchProviderLauncher {
                 apiKey = BuildConfig.STREAMING_API_KEY,
                 mediaId = mediaId,
                 regionCode = regionCode,
-                providerName = providerName
+                providerName = providerName,
+                seasonNumber = seasonNumber,
+                episodeNumber = episodeNumber
             )
-            if (direct != null && open(appContext, direct)) {
-                Log.d(TAG, "route=direct provider=$providerName url=$direct")
+            if (direct != null && open(appContext, direct.url)) {
+                Log.d(TAG, "route=direct exact=${direct.exact} provider=$providerName url=${direct.url}")
+                if (!direct.exact) {
+                    Toast.makeText(
+                        appContext,
+                        "Choose Season $seasonNumber, Episode $episodeNumber in $providerName",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
                 return@launch
             }
 

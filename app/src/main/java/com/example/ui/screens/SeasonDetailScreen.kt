@@ -240,7 +240,9 @@ fun SeasonDetailScreen(
                             title = media.title,
                             releaseYear = media.releaseYear,
                             webLink = provider?.webLink ?: providersInfo.justWatchLink,
-                            regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
+                            regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
+                            seasonNumber = episode.seasonNumber,
+                            episodeNumber = episode.episodeNumber
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -354,7 +356,9 @@ fun SeasonDetailScreen(
                             title = media.title,
                             releaseYear = media.releaseYear,
                             webLink = provider?.webLink ?: providersInfo.justWatchLink,
-                            regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
+                            regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
+                            seasonNumber = episode.seasonNumber,
+                            episodeNumber = episode.episodeNumber
                         )
                     },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
@@ -386,7 +390,9 @@ fun SeasonDetailScreen(
                     title = media.title,
                     releaseYear = media.releaseYear,
                     webLink = provider?.webLink ?: providersInfo.justWatchLink,
-                    regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
+                    regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
+                    seasonNumber = episode.seasonNumber,
+                    episodeNumber = episode.episodeNumber
                 )
             }
         )
@@ -820,7 +826,9 @@ private fun SeasonWatchStatusCard(
                                         title = media.title,
                                         releaseYear = media.releaseYear,
                                         webLink = provider.webLink ?: providersInfo.justWatchLink,
-                                        regionCode = providersInfo.regionCode
+                                        regionCode = providersInfo.regionCode,
+                                        seasonNumber = season.seasonNumber,
+                                        episodeNumber = 1
                                     )
                                 },
                                 colors = ButtonDefaults.buttonColors(

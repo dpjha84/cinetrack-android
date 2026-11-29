@@ -756,9 +756,28 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
+    fun directStreamingLinks_prefersEpisodeLinkThenSeriesLink() {
+        val links = com.example.util.DirectStreamingLinks
+        val show = links.parse(
+            """
+            {"streamingOptions":{"in":[{"service":{"name":"Netflix"},"link":"https://n/title"}]},
+             "seasons":[{"title":"Season 4","episodes":[
+               {"streamingOptions":{"in":[{"service":{"name":"Netflix"},"link":"https://n/title","videoLink":"https://n/watch/41"}]}}
+             ]}]}
+            """.trimIndent()
+        )!!
+        val exact = links.resolve(show, "in", "Netflix", 4, 1)!!
+        assertEquals("https://n/watch/41", exact.url)
+        assertEquals(true, exact.exact)
+        val series = links.resolve(show, "in", "Netflix", 4, 2)!!
+        assertEquals("https://n/title", series.url)
+        assertEquals(false, series.exact)
+    }
+
+    @Test
     fun directStreamingLinks_matchesTmdbProviderNamesOrReturnsNull() {
         val links = com.example.util.DirectStreamingLinks
-        val options = links.parse(
+        val show = links.parse(
             """
             {"streamingOptions":{"in":[
               {"service":{"id":"prime","name":"Prime Video"},"type":"rent","link":"https://p/rent"},
@@ -766,9 +785,9 @@ class WatchPilotV2UnitTest {
               {"service":{"id":"prime","name":"Prime Video"},"addon":{"name":"MGM+"},"type":"addon","link":"https://p/mgm"},
               {"service":{"id":"hotstar","name":"JioHotstar"},"type":"subscription","link":"https://h/title"}
             ]}}
-            """.trimIndent(),
-            "in"
+            """.trimIndent()
         )!!
+        val options = show.streamingOptions!!.getValue("in")
         assertEquals("https://p/sub", links.matchLink(options, "Amazon Prime Video with Ads"))
         assertEquals("https://p/mgm", links.matchLink(options, "MGM+ Amazon Channel"))
         assertEquals("https://h/title", links.matchLink(options, "Hotstar"))
