@@ -111,6 +111,7 @@ import com.example.ui.theme.WatchPilotTheme
 import com.example.ui.util.AdaptiveLayoutProvider
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.MediaViewModel
+import com.example.util.AdsConsentManager
 import com.example.util.AnalyticsTracker
 import com.example.util.FeatureFlags
 import com.example.util.TrailerInterstitialAdManager
@@ -139,8 +140,13 @@ class MainActivity : ComponentActivity() {
         // CRITICAL: Configure Firebase App Check with launch intent BEFORE ViewModels, Firebase calls, or setContent
         configureAppCheck(this, intent)
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            TrailerInterstitialAdManager.initializeAdsSdk(applicationContext)
+        // Pro users see no ads, so they are not asked for ad consent.
+        if (!viewModel.monetizationState.value.isPro) {
+            AdsConsentManager.gather(this) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    TrailerInterstitialAdManager.initializeAdsSdk(applicationContext)
+                }
+            }
         }
 
         enableEdgeToEdge()

@@ -174,16 +174,16 @@ service cloud.firestore {
     }
 
     function isValidProEntitlement(data, userId) {
+      // isPro and planType remain only in documents written by older builds; the app ignores them.
       return data.keys().hasAll([
-               'isPro', 'planType', 'subscribedProviders',
-               'streamOnMyAppsOnly', 'userId', 'updatedAt'
+               'subscribedProviders', 'streamOnMyAppsOnly', 'userId', 'updatedAt'
              ]) &&
              data.keys().hasOnly([
                'isPro', 'planType', 'subscribedProviders',
                'streamOnMyAppsOnly', 'userId', 'updatedAt'
              ]) &&
-             data.isPro is bool &&
-             data.planType in ['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL', 'PRO_LIFETIME', 'PRO_SANDBOX'] &&
+             (!('isPro' in data) || data.isPro is bool) &&
+             (!('planType' in data) || data.planType in ['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL', 'PRO_LIFETIME', 'PRO_SANDBOX']) &&
              data.subscribedProviders is string && data.subscribedProviders.size() <= 1000 &&
              data.streamOnMyAppsOnly is bool &&
              data.userId is string && data.userId == userId &&

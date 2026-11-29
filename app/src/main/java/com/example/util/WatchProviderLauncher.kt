@@ -6,6 +6,10 @@ import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import com.example.BuildConfig
+import com.google.firebase.Firebase
+import com.google.firebase.appcheck.appCheck
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -24,6 +28,10 @@ object WatchProviderLauncher {
 
     private val scope = MainScope()
     private var pending: Job? = null
+
+    private suspend fun appCheckToken(): String? = withTimeoutOrNull(3_000) {
+        runCatching { Firebase.appCheck.getAppCheckToken(false).await().token }.getOrNull()
+    }
 
     fun launchProvider(
         context: Context,
@@ -45,7 +53,9 @@ object WatchProviderLauncher {
                 regionCode = regionCode,
                 providerName = providerName,
                 seasonNumber = seasonNumber,
-                episodeNumber = episodeNumber
+                episodeNumber = episodeNumber,
+                proxyUrl = BuildConfig.STREAMING_PROXY_URL,
+                appCheckToken = ::appCheckToken
             )
             if (direct != null && open(appContext, direct.url)) {
                 Log.d(TAG, "route=direct exact=${direct.exact} provider=$providerName url=${direct.url}")

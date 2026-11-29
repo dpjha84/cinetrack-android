@@ -1935,9 +1935,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 signOutJob?.join()
                 val cloudEntitlement = repository.syncWithCloud(uid)
                 if (cloudEntitlement != null) {
-                    monetizationManager.mergeCloudEntitlement(
-                        cloudIsPro = cloudEntitlement.isPro,
-                        cloudPlanType = cloudEntitlement.planType,
+                    monetizationManager.mergeCloudPreferences(
                         cloudProvidersCsv = cloudEntitlement.subscribedProviders,
                         cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
                     )
@@ -2048,9 +2046,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         signOutJob?.join()
                         val cloudEntitlement = repository.syncWithCloud(user.uid)
                         if (cloudEntitlement != null) {
-                            monetizationManager.mergeCloudEntitlement(
-                                cloudIsPro = cloudEntitlement.isPro,
-                                cloudPlanType = cloudEntitlement.planType,
+                            monetizationManager.mergeCloudPreferences(
                                 cloudProvidersCsv = cloudEntitlement.subscribedProviders,
                                 cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
                             )
@@ -2315,16 +2311,42 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Local data is removed only after the cloud data and the account are really gone. */
     fun deleteAccountAndCloudData(context: Context, onComplete: (Boolean, String?) -> Unit) {
         val uid = currentUser.value?.uid
+        val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>()
+            .firstOrNull()
+
+        fun finish(success: Boolean, message: String) {
+            syncStatusMessage.value = message
+            onComplete(success, message)
+        }
+
         viewModelScope.launch {
-            if (!uid.isNullOrBlank()) {
-                firestoreSyncManager.deleteUserCloudData(uid)
+            if (uid.isNullOrBlank() || activity == null) {
+                finish(false, "Sign in to delete your account.")
+                return@launch
             }
-            repository.clearAllUserData()
+            if (!FirebaseAuthHelper.reauthenticate(activity)) {
+                finish(false, "Account not deleted. Confirm with the same Google account to continue.")
+                return@launch
+            }
+            syncJob?.cancel()
+            if (!firestoreSyncManager.deleteUserCloudData(uid)) {
+                finish(false, "Couldn't delete your cloud data. Check your connection and try again.")
+                return@launch
+            }
             FirebaseAuthHelper.deleteAccount(context, viewModelScope) { success, error ->
-                syncStatusMessage.value = if (success) "Account and cloud data deleted" else "Account deletion notice: $error"
-                onComplete(success, error)
+                if (!success) {
+                    finish(false, "Cloud data deleted, but the account remains. Please try again. ($error)")
+                    return@deleteAccount
+                }
+                viewModelScope.launch {
+                    repository.clearAllUserData()
+                    monetizationManager.resetOnSignOut()
+                    finish(true, "Account and cloud data deleted")
+                }
             }
         }
     }

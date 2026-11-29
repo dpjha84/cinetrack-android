@@ -85,6 +85,8 @@ object TrailerInterstitialAdManager {
             return
         }
         if (loadedInterstitial != null || isLoading) return
+        // The SDK only initialises after the consent check.
+        if (!_isAdsSdkInitialized.value) return
 
         val appContext = context.applicationContext
         val adUnitId = runCatching { appContext.getString(R.string.admob_interstitial_unit_id) }

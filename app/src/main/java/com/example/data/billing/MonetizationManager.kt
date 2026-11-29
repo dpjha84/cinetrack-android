@@ -243,31 +243,19 @@ class MonetizationManager(
         }
     }
 
-    fun mergeCloudEntitlement(
-        cloudIsPro: Boolean,
-        cloudPlanType: String,
-        cloudProvidersCsv: String,
-        cloudStreamOnMyAppsOnly: Boolean
-    ) {
-        val parsedPlan = runCatching { PlanType.valueOf(cloudPlanType) }.getOrDefault(PlanType.FREE)
-        val effectiveCloudPro = cloudIsPro && (BuildConfig.DEBUG || parsedPlan != PlanType.PRO_SANDBOX)
+    /**
+     * Cloud data is client-writable, so it only restores preferences. Pro comes from Google Play,
+     * which returns this account's purchases on any device.
+     */
+    fun mergeCloudPreferences(cloudProvidersCsv: String, cloudStreamOnMyAppsOnly: Boolean) {
         val cloudProviders = cloudProvidersCsv.split(",")
             .map { OttMoneySaverCalculator.canonicalizeProvider(it) }
             .filter { it.isNotBlank() }
             .toSet()
 
         updateAndPersist(syncCloud = false) { curr ->
-            val mergedPro = curr.isPro || effectiveCloudPro
-            val mergedPlan = when {
-                !mergedPro -> PlanType.FREE
-                curr.isPro && curr.planType != PlanType.FREE -> curr.planType
-                effectiveCloudPro -> parsedPlan
-                else -> PlanType.FREE
-            }
-            val mergedProviders = if (cloudProviders.isNotEmpty()) (curr.subscribedProviders + cloudProviders) else curr.subscribedProviders
+            val mergedProviders = curr.subscribedProviders + cloudProviders
             curr.copy(
-                isPro = mergedPro,
-                planType = mergedPlan,
                 subscribedProviders = mergedProviders,
                 streamOnMyAppsOnly = curr.streamOnMyAppsOnly || (cloudStreamOnMyAppsOnly && mergedProviders.isNotEmpty())
             )
@@ -277,6 +265,8 @@ class MonetizationManager(
     fun resetOnSignOut() {
         prefs.edit().clear().commit()
         _state.value = MonetizationQuotaPolicy.normalizeForDate(MonetizationState())
+        // Purchases belong to the Google Play account, so read them (and store prices) again.
+        connectToGooglePlayBilling()
     }
 
     private fun updateAndPersist(

@@ -119,8 +119,9 @@ class WatchPilotRulesTest : FirestoreEmulatorTestBase() {
         val pulled = withTimeout(5000L) {
             syncManager.pullCloudData(aliceUid)
         }
-        assertEquals(true, pulled?.entitlement?.isPro)
-        assertEquals("PRO_ANNUAL", pulled?.entitlement?.planType)
+        // Pro is never synced; only preferences are.
+        assertEquals(true, pulled?.entitlement?.streamOnMyAppsOnly)
+        assertEquals(setOf("Netflix", "Prime Video"), pulled?.entitlement?.subscribedProviders?.split(",")?.toSet())
 
         // Bob cannot read Alice's monetization subcollection directly
         signInTestUser("bob_snooper@test.com")

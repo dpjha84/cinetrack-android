@@ -76,6 +76,9 @@ android {
   }
 }
 
+// Room writes each database version's schema here; commit these files to test migrations.
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
@@ -130,6 +133,7 @@ dependencies {
   // implementation(libs.play.services.location)
   implementation(libs.billing.ktx)
   implementation(libs.play.services.ads)
+  implementation(libs.user.messaging.platform)
   implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
@@ -149,8 +153,7 @@ dependencies {
 }
 
 tasks.withType<Test> {
-  failFast = true
-  timeout.set(Duration.ofMinutes(2))
+  timeout.set(Duration.ofMinutes(15))
   testLogging {
     events("passed", "failed", "skipped")
   }

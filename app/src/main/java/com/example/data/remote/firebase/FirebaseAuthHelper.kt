@@ -18,6 +18,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -189,6 +190,30 @@ object FirebaseAuthHelper {
         }
     }
 
+    /**
+     * Firebase refuses to delete an account without a recent sign-in, so confirm it before any
+     * data is removed.
+     */
+    suspend fun reauthenticate(activity: Activity): Boolean {
+        val user = Firebase.auth.currentUser ?: return false
+        return try {
+            val clientId = activity.getString(R.string.default_web_client_id)
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(GetSignInWithGoogleOption.Builder(serverClientId = clientId).build())
+                .build()
+            val credential = CredentialManager.create(activity).getCredential(activity, request).credential
+            if (credential !is CustomCredential || credential.type != TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) return false
+            val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+            user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Re-authentication failed: ${e.message}")
+            false
+        }
+    }
+
     fun deleteAccount(
         context: Context,
         scope: CoroutineScope,
@@ -204,8 +229,10 @@ object FirebaseAuthHelper {
                 user.delete().await()
                 _currentUser.value = null
                 _isGuest.value = true
-                val credentialManager = CredentialManager.create(context)
-                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                // The account is already gone; a failure here must not be reported as failure.
+                runCatching {
+                    CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+                }
                 onComplete(true, null)
             } catch (e: Exception) {
                 Log.e(TAG, "Account deletion failed: ${e.message}", e)

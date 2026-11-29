@@ -1786,6 +1786,20 @@ fun ProfileScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.surface)
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    // Shown only where the law requires a way to change ad consent.
+                    if (com.example.util.AdsConsentManager.isPrivacyOptionsRequired(context)) {
+                        TextButton(
+                            onClick = {
+                                (context as? android.app.Activity)?.let {
+                                    com.example.util.AdsConsentManager.showPrivacyOptions(it)
+                                }
+                            },
+                            modifier = Modifier.testTag("btn_profile_ad_privacy")
+                        ) {
+                            Text("Ad privacy choices")
+                        }
+                    }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1964,7 +1978,9 @@ fun ProfileScreen(
                 Button(
                     onClick = {
                         showDeleteAccountConfirm = false
-                        viewModel.deleteAccountAndCloudData(context) { _, _ -> }
+                        viewModel.deleteAccountAndCloudData(context) { _, message ->
+                            message?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = profileColors.redAccent, contentColor = Color.White),
                     modifier = Modifier.testTag("btn_confirm_delete_account")

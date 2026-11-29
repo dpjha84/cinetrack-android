@@ -66,9 +66,13 @@ internal object DirectStreamingLinks {
         regionCode: String,
         providerName: String,
         seasonNumber: Int? = null,
-        episodeNumber: Int? = null
+        episodeNumber: Int? = null,
+        proxyUrl: String = "",
+        appCheckToken: suspend () -> String? = { null }
     ): DirectLink? {
-        if (apiKey.isBlank() || apiKey == "YOUR_STREAMING_API_KEY" || providerName.isBlank()) return null
+        val proxy = proxyUrl.trim().trimEnd('/').takeIf { it.startsWith("https://") }
+        val hasKey = apiKey.isNotBlank() && apiKey != "YOUR_STREAMING_API_KEY"
+        if ((proxy == null && !hasKey) || providerName.isBlank()) return null
         val path = showPath(mediaId) ?: return null
         val country = regionCode.trim().lowercase(Locale.ROOT)
         if (country.length != 2) return null
@@ -76,7 +80,7 @@ internal object DirectStreamingLinks {
         val episodes = path.startsWith("tv/") && seasonNumber != null && episodeNumber != null
         val granularity = if (episodes) "episode" else "show"
         val key = "$path:$country:$granularity"
-        val show = cache[key] ?: fetch(apiKey, path, country, granularity)?.also {
+        val show = cache[key] ?: fetch(proxy, apiKey, appCheckToken, path, country, granularity)?.also {
             cache[key] = it
         } ?: return null
         return resolve(show, country, providerName, seasonNumber, episodeNumber)
@@ -123,12 +127,25 @@ internal object DirectStreamingLinks {
         return (if (kind == "m") "movie/" else "tv/") + id
     }
 
-    private suspend fun fetch(apiKey: String, path: String, country: String, granularity: String): ShowLinksDto? =
-        withContext(Dispatchers.IO) {
+    /** Through [proxy] the API key stays on the server and App Check identifies the app. */
+    private suspend fun fetch(
+        proxy: String?,
+        apiKey: String,
+        appCheckToken: suspend () -> String?,
+        path: String,
+        country: String,
+        granularity: String
+    ): ShowLinksDto? {
+        val token = if (proxy != null) appCheckToken() else null
+        return withContext(Dispatchers.IO) {
             try {
+                val base = if (proxy != null) "$proxy/v4/shows" else BASE_URL
                 val request = Request.Builder()
-                    .url("$BASE_URL/$path?country=$country&series_granularity=$granularity")
-                    .header("X-API-Key", apiKey)
+                    .url("$base/$path?country=$country&series_granularity=$granularity")
+                    .apply {
+                        if (proxy == null) header("X-API-Key", apiKey)
+                        else if (token != null) header("X-Firebase-AppCheck", token)
+                    }
                     .build()
                 (if (granularity == "episode") episodeClient else client).newCall(request).execute().use { response ->
                     when {
@@ -145,6 +162,7 @@ internal object DirectStreamingLinks {
                 null
             }
         }
+    }
 
     internal fun parse(json: String): ShowLinksDto? = runCatching { adapter.fromJson(json) }.getOrNull()
 

@@ -1,0 +1,8 @@
+name = "watchpilot-streaming-proxy"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Firebase console > Project settings > General > Project number
+FIREBASE_PROJECT_NUMBER = ""
+# STREAMING_API_KEY is a secret: npx wrangler secret put STREAMING_API_KEY

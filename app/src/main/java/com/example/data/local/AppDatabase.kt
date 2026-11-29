@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CachedSearchResultEntity::class
     ],
     version = 15,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaDao(): MediaDao
@@ -164,7 +164,9 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_13_14,
                         MIGRATION_14_15
                     )
-                    .fallbackToDestructiveMigration()
+                    // Only versions older than the first migration may be rebuilt. Any later version
+                    // bump without a migration now fails loudly instead of erasing libraries.
+                    .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4, 5, 6, 7, 8, 9)
                     .build()
                 INSTANCE = instance
                 instance

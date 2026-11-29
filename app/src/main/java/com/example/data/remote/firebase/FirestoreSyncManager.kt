@@ -12,6 +12,8 @@ import com.example.data.local.UserPreferencesEntity
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.tasks.await
 
 import com.example.data.model.MonetizationState
@@ -57,8 +59,6 @@ class FirestoreSyncManager(
             val docRef = firestore.collection("users").document(userId)
                 .collection("monetization").document("entitlement")
             val payload = hashMapOf(
-                "isPro" to state.isPro,
-                "planType" to state.planType.name,
                 "subscribedProviders" to state.subscribedProviders.joinToString(",").take(1000),
                 "streamOnMyAppsOnly" to state.streamOnMyAppsOnly,
                 "userId" to userId,
@@ -396,8 +396,6 @@ class FirestoreSyncManager(
             val entDoc = userRef.collection("monetization").document("entitlement").get().await()
             val cloudEntitlement = if (entDoc.exists()) {
                 CloudEntitlement(
-                    isPro = entDoc.getBoolean("isPro") ?: false,
-                    planType = entDoc.getString("planType") ?: "FREE",
                     subscribedProviders = entDoc.getString("subscribedProviders").orEmpty(),
                     streamOnMyAppsOnly = entDoc.getBoolean("streamOnMyAppsOnly") ?: false
                 )
@@ -413,6 +411,8 @@ class FirestoreSyncManager(
     suspend fun deleteUserCloudData(userId: String): Boolean {
         if (userId.isBlank()) return false
         return try {
+            // Offline, Firestore would answer from cache or wait forever; require the server.
+            withTimeout(30_000) {
             val userRef = firestore.collection("users").document(userId)
             val subcollections = listOf(
                 "tracked_media",
@@ -424,12 +424,13 @@ class FirestoreSyncManager(
                 "monetization"
             )
             for (sub in subcollections) {
-                val snapshot = userRef.collection(sub).get().await()
+                val snapshot = userRef.collection(sub).get(Source.SERVER).await()
                 for (doc in snapshot.documents) {
                     doc.reference.delete().await()
                 }
             }
             userRef.delete().await()
+            }
             true
         } catch (e: Exception) {
             Log.e(TAG, "Error deleting user cloud data: ${e.message}", e)
@@ -438,8 +439,6 @@ class FirestoreSyncManager(
     }
 
     data class CloudEntitlement(
-        val isPro: Boolean,
-        val planType: String,
         val subscribedProviders: String,
         val streamOnMyAppsOnly: Boolean
     )
