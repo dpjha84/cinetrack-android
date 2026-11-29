@@ -48,12 +48,12 @@ jobs:
           fi
           python3 -c "import json; json.load(open('app/google-services.json')); print('google-services.json OK')"
 
-      # Optional one-tap provider links. With the STREAMING_PROXY_URL repository variable set,
+      # Optional one-tap provider links. With STREAMING_PROXY_URL set (variable or secret),
       # the key is left out of the app. Without either, taps open the TMDB watch page.
       - name: Write .env
         env:
           STREAMING_API_KEY: ${{ secrets.STREAMING_API_KEY }}
-          STREAMING_PROXY_URL: ${{ vars.STREAMING_PROXY_URL }}
+          STREAMING_PROXY_URL: ${{ vars.STREAMING_PROXY_URL || secrets.STREAMING_PROXY_URL }}
         run: |
           if [ -n "$STREAMING_PROXY_URL" ]; then
             printf 'STREAMING_PROXY_URL=%s\n' "$STREAMING_PROXY_URL" > .env
