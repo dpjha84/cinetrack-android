@@ -117,7 +117,7 @@ fun OttMoneySaverSheet(
             ) {
                 OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode).forEach { svc ->
                     val selected = svc.canonicalName in monetizationState.subscribedProviders
-                    val chipLabel = "${OttMoneySaverCalculator.displayLabelForRegion(svc, effectiveRegionCode)} (${OttMoneySaverCalculator.formatChipPrice(svc, effectiveRegionCode)})"
+                    val chipLabel = OttMoneySaverCalculator.chipLabel(svc, effectiveRegionCode)
                     FilterChip(
                         selected = selected,
                         onClick = { onToggleProvider(svc.canonicalName) },
@@ -317,7 +317,11 @@ fun OttMoneySaverSheet(
                                             OttMoneySaverCalculator.formatAmount(audit.monthlyCostEstimateUsd, effectiveRegionCode)
                                         }
                                         Text(
-                                            text = "${audit.displayName} (~$costLabel/mo)",
+                                            text = if (audit.monthlyCostEstimateUsd > 0f) {
+                                                "${audit.displayName} (~$costLabel/mo)"
+                                            } else {
+                                                audit.displayName
+                                            },
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             maxLines = 1,

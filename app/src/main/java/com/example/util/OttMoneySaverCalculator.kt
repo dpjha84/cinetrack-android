@@ -92,7 +92,7 @@ object OttMoneySaverCalculator {
             defaultMonthlyUsd = 16.99f,
             aliases = listOf("max", "hbo max", "hbo"),
             regionalMonthlyPrices = mapOf(
-                "IN" to 499f,
+                "IN" to 49f,
                 "GB" to 9.99f,
                 "EUR" to 9.99f,
                 "JP" to 1026f,
@@ -109,7 +109,7 @@ object OttMoneySaverCalculator {
             defaultMonthlyUsd = 9.99f,
             aliases = listOf("apple tv+", "apple tv plus", "apple tv"),
             regionalMonthlyPrices = mapOf(
-                "IN" to 99f,
+                "IN" to 0f,
                 "GB" to 8.99f,
                 "EUR" to 9.99f,
                 "JP" to 900f,
@@ -126,7 +126,6 @@ object OttMoneySaverCalculator {
             defaultMonthlyUsd = 9.99f,
             aliases = listOf("hulu"),
             regionalMonthlyPrices = mapOf(
-                "IN" to 499f,
                 "GB" to 7.99f,
                 "EUR" to 8.99f,
                 "JP" to 1026f,
@@ -143,7 +142,6 @@ object OttMoneySaverCalculator {
             defaultMonthlyUsd = 1.99f,
             aliases = listOf("jiocinema", "jio cinema"),
             regionalMonthlyPrices = mapOf(
-                "IN" to 29f,
                 "GB" to 1.99f,
                 "EUR" to 1.99f,
                 "JP" to 300f,
@@ -177,7 +175,7 @@ object OttMoneySaverCalculator {
             defaultMonthlyUsd = 2.99f,
             aliases = listOf("zee5", "zee 5"),
             regionalMonthlyPrices = mapOf(
-                "IN" to 149f,
+                "IN" to 299f,
                 "GB" to 2.99f,
                 "EUR" to 2.99f,
                 "JP" to 450f,
@@ -211,7 +209,6 @@ object OttMoneySaverCalculator {
             defaultMonthlyUsd = 7.99f,
             aliases = listOf("paramount+", "paramount plus"),
             regionalMonthlyPrices = mapOf(
-                "IN" to 399f,
                 "GB" to 6.99f,
                 "EUR" to 7.99f,
                 "JP" to 770f,
@@ -228,7 +225,6 @@ object OttMoneySaverCalculator {
             defaultMonthlyUsd = 7.99f,
             aliases = listOf("peacock", "peacock premium"),
             regionalMonthlyPrices = mapOf(
-                "IN" to 399f,
                 "GB" to 6.99f,
                 "EUR" to 7.99f,
                 "JP" to 790f,
@@ -241,13 +237,15 @@ object OttMoneySaverCalculator {
         )
     )
 
+    // India prices checked November 2026. These have no separate plan there (their titles are on JioHotstar).
+    private val unavailableInIndia = setOf("JioCinema", "Hulu", "Paramount+", "Peacock")
+
     private val indiaPriorityOrder = listOf(
         "Prime Video",
         "Disney+ / Hotstar",
         "Netflix",
         "SonyLIV",
         "ZEE5",
-        "JioCinema",
         "Apple TV+",
         "Crunchyroll"
     )
@@ -272,7 +270,9 @@ object OttMoneySaverCalculator {
         val prioritized = indiaPriorityOrder.mapNotNull { name ->
             supportedServices.firstOrNull { it.canonicalName == name }
         }
-        val remaining = supportedServices.filterNot { it.canonicalName in indiaPriorityOrder }
+        val remaining = supportedServices.filterNot {
+            it.canonicalName in indiaPriorityOrder || it.canonicalName in unavailableInIndia
+        }
         return prioritized + remaining
     }
 
@@ -282,10 +282,12 @@ object OttMoneySaverCalculator {
 
     fun displayProviderNameForRegion(canonicalName: String, regionCode: String): String {
         val upper = regionCode.trim().uppercase(Locale.US)
-        return if (upper == "IN" && canonicalName.equals("Disney+ / Hotstar", ignoreCase = true)) {
-            "JioHotstar"
-        } else {
-            canonicalName
+        if (upper != "IN") return canonicalName
+        return when (canonicalName) {
+            "Disney+ / Hotstar" -> "JioHotstar"
+            "Max" -> "HBO Max (JioHotstar add-on)"
+            "Apple TV+" -> "Apple TV (with iCloud+)"
+            else -> canonicalName
         }
     }
 
@@ -309,6 +311,14 @@ object OttMoneySaverCalculator {
     fun formatChipPrice(service: OttServiceCatalogItem, regionCode: String): String {
         val price = monthlyPriceForRegion(service, regionCode)
         return formatAmount(price, regionCode, forceWholeUnits = true)
+    }
+
+    /** Chip text. India prices are marked as estimates; a zero price means no separate plan. */
+    fun chipLabel(service: OttServiceCatalogItem, regionCode: String): String {
+        val name = displayLabelForRegion(service, regionCode)
+        if (monthlyPriceForRegion(service, regionCode) <= 0f) return name
+        val estimate = if (regionCode.trim().equals("IN", ignoreCase = true)) "~" else ""
+        return "$name ($estimate${formatChipPrice(service, regionCode)})"
     }
 
     fun canonicalizeProvider(rawName: String): String {
@@ -336,10 +346,16 @@ object OttMoneySaverCalculator {
     fun calculateAudit(
         trackedMedia: List<MediaEntity>,
         regionCode: String,
-        subscribedCanonicalNames: Set<String>
+        selectedNames: Set<String>
     ): OttMoneySaverSummary {
         val normalizedRegion = regionCode.trim().uppercase(Locale.US).ifBlank { "US" }
         val currencySpec = currencySpecForRegion(normalizedRegion)
+        // Selections saved for another region must not be priced in India.
+        val subscribedCanonicalNames = if (normalizedRegion == "IN") {
+            selectedNames.filterNot { it in unavailableInIndia }.toSet()
+        } else {
+            selectedNames
+        }
         val activePool = trackedMedia.filter { item ->
             val st = item.getWatchStatusEnum()
             st == WatchStatus.PLAN_TO_WATCH ||

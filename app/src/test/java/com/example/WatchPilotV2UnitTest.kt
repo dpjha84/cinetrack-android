@@ -672,6 +672,26 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
+    fun ottMoneySaver_indiaSkipsUnavailableServicesAndUnpricedPlans() {
+        val services = OttMoneySaverCalculator.servicesForRegion("IN")
+        val names = services.map { it.canonicalName }
+        assertFalse(names.any { it in setOf("JioCinema", "Hulu", "Paramount+", "Peacock") })
+
+        val chips = services.map { OttMoneySaverCalculator.chipLabel(it, "IN") }
+        assertTrue("HBO Max (JioHotstar add-on) (~₹49)" in chips)
+        assertTrue("ZEE5 (~₹299)" in chips)
+        assertTrue("Apple TV (with iCloud+)" in chips)
+
+        val summary = OttMoneySaverCalculator.calculateAudit(
+            trackedMedia = emptyList(),
+            regionCode = "IN",
+            subscribedCanonicalNames = setOf("Hulu", "ZEE5", "Apple TV+")
+        )
+        assertEquals(2, summary.subscribedCount)
+        assertEquals("₹299", summary.estimatedMonthlySpendLabel)
+    }
+
+    @Test
     fun safeFeaturesFirst_v510Configuration_disablesAiAndUses999AnnualFallback() {
         assertFalse(com.example.util.FeatureFlags.ENABLE_AI_FEATURES)
         assertEquals("$9.99 / yr", MonetizationState().annualPriceLabel)
