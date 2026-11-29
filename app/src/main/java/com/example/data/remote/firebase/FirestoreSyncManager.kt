@@ -59,6 +59,10 @@ class FirestoreSyncManager(
             val docRef = firestore.collection("users").document(userId)
                 .collection("monetization").document("entitlement")
             val payload = hashMapOf(
+                // The deployed rules require these two. They are fixed and never read back:
+                // Pro comes only from Google Play.
+                "isPro" to false,
+                "planType" to "FREE",
                 "subscribedProviders" to state.subscribedProviders.joinToString(",").take(1000),
                 "streamOnMyAppsOnly" to state.streamOnMyAppsOnly,
                 "userId" to userId,
