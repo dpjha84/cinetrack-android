@@ -692,6 +692,29 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
+    fun ottMoneySaver_userPricesOverrideEstimatesPerCountry() {
+        val prices = mapOf(
+            OttMoneySaverCalculator.priceKey("de", "Netflix") to 13.99f,
+            OttMoneySaverCalculator.priceKey("IN", "ZEE5") to 125f
+        )
+        assertEquals(prices, OttMoneySaverCalculator.decodeCustomPrices(OttMoneySaverCalculator.encodeCustomPrices(prices)))
+        assertEquals(17.99f, OttMoneySaverCalculator.parsePriceInput("17,99"))
+        assertEquals(null, OttMoneySaverCalculator.parsePriceInput("-1"))
+
+        val netflix = OttMoneySaverCalculator.supportedServices.first { it.canonicalName == "Netflix" }
+        assertEquals("Netflix (€13.99)", OttMoneySaverCalculator.chipLabel(netflix, "DE", prices))
+        assertEquals("Netflix (~€13)", OttMoneySaverCalculator.chipLabel(netflix, "FR", prices))
+
+        val summary = OttMoneySaverCalculator.calculateAudit(
+            trackedMedia = emptyList(),
+            regionCode = "IN",
+            subscribedCanonicalNames = setOf("ZEE5"),
+            customPrices = prices
+        )
+        assertEquals("₹125", summary.estimatedMonthlySpendLabel)
+    }
+
+    @Test
     fun safeFeaturesFirst_v510Configuration_disablesAiAndUses999AnnualFallback() {
         assertFalse(com.example.util.FeatureFlags.ENABLE_AI_FEATURES)
         assertEquals("$9.99 / yr", MonetizationState().annualPriceLabel)

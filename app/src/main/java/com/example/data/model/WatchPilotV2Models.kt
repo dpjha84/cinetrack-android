@@ -35,6 +35,8 @@ data class MonetizationState(
     val rewardedAdsWatchedThisMonth: Int = 0,
     val rewardedMonthKey: String = "",
     val subscribedProviders: Set<String> = emptySet(),
+    /** Monthly prices the user entered, keyed by OttMoneySaverCalculator.priceKey (per country). */
+    val customMonthlyPrices: Map<String, Float> = emptyMap(),
     val streamOnMyAppsOnly: Boolean = false,
     val proAlertsEnabled: Boolean = false,
     val billingStatusMessage: String? = null

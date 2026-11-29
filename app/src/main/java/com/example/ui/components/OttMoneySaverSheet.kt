@@ -39,6 +39,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,11 +70,13 @@ fun OttMoneySaverSheet(
     effectiveRegionCode: String,
     onDismiss: () -> Unit,
     onToggleProvider: (String) -> Unit,
+    onSetPrice: (String, Float?) -> Unit,
     onToggleStreamOnMyAppsOnly: (Boolean) -> Unit,
     onUpgradePro: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ottColors = WatchPilotColors.current
+    var editingProvider by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -117,7 +126,11 @@ fun OttMoneySaverSheet(
             ) {
                 OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode).forEach { svc ->
                     val selected = svc.canonicalName in monetizationState.subscribedProviders
-                    val chipLabel = OttMoneySaverCalculator.chipLabel(svc, effectiveRegionCode)
+                    val chipLabel = OttMoneySaverCalculator.chipLabel(
+                        svc,
+                        effectiveRegionCode,
+                        monetizationState.customMonthlyPrices
+                    )
                     FilterChip(
                         selected = selected,
                         onClick = { onToggleProvider(svc.canonicalName) },
@@ -141,6 +154,41 @@ fun OttMoneySaverSheet(
                             selectedBorderColor = ottColors.goldChipBorder
                         )
                     )
+                }
+            }
+
+            val selectedServices = OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode)
+                .filter { it.canonicalName in monetizationState.subscribedProviders }
+            if (selectedServices.isNotEmpty()) {
+                Column {
+                    Text(text = "What you pay per month", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(
+                        text = "~ is an estimate. Edit it to match your plan (for yearly plans, divide by 12).",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    selectedServices.forEach { svc ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = OttMoneySaverCalculator.chipLabel(
+                                    svc,
+                                    effectiveRegionCode,
+                                    monetizationState.customMonthlyPrices
+                                ),
+                                fontSize = 13.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { editingProvider = svc.canonicalName },
+                                modifier = Modifier.testTag("btn_edit_price_${svc.canonicalName}")
+                            ) {
+                                Text("Edit")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -363,6 +411,48 @@ fun OttMoneySaverSheet(
                 }
             }
         }
+    }
+
+    editingProvider?.let { provider ->
+        val key = OttMoneySaverCalculator.priceKey(effectiveRegionCode, provider)
+        val saved = monetizationState.customMonthlyPrices[key]
+        var input by remember(provider) {
+            mutableStateOf(saved?.toString()?.removeSuffix(".0").orEmpty())
+        }
+        val parsed = OttMoneySaverCalculator.parsePriceInput(input)
+        val name = OttMoneySaverCalculator.displayProviderNameForRegion(provider, effectiveRegionCode)
+        val symbol = OttMoneySaverCalculator.currencySpecForRegion(effectiveRegionCode).symbol
+
+        AlertDialog(
+            onDismissRequest = { editingProvider = null },
+            title = { Text(name) },
+            text = {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    label = { Text("Monthly price ($symbol)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = parsed != null,
+                    onClick = {
+                        onSetPrice(provider, parsed)
+                        editingProvider = null
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        onSetPrice(provider, null)
+                        editingProvider = null
+                    }
+                ) { Text("Use estimate") }
+            }
+        )
     }
 }
 

@@ -42,6 +42,7 @@ class MonetizationManager(
         private const val KEY_REWARDED_MONTH = "rewarded_ads_month"
         private const val KEY_REWARDED_MONTH_KEY = "rewarded_month_key"
         private const val KEY_SUBSCRIBED_PROVIDERS = "subscribed_providers"
+        private const val KEY_CUSTOM_PRICES = "custom_monthly_prices"
         private const val KEY_STREAM_ON_MY_APPS = "stream_on_my_apps_only"
         private const val KEY_PRO_ALERTS_ENABLED = "pro_alerts_enabled"
     }
@@ -217,6 +218,19 @@ class MonetizationManager(
         }
     }
 
+    /** Stored on this device only. A null price goes back to the built-in estimate. */
+    fun setSubscriptionPrice(regionCode: String, providerName: String, price: Float?) {
+        val key = OttMoneySaverCalculator.priceKey(regionCode, providerName)
+        updateAndPersist(syncCloud = false) { curr ->
+            val prices = if (price == null) {
+                curr.customMonthlyPrices - key
+            } else {
+                curr.customMonthlyPrices + (key to price)
+            }
+            curr.copy(customMonthlyPrices = prices)
+        }
+    }
+
     fun setStreamOnMyAppsOnly(enabled: Boolean) {
         updateAndPersist { curr ->
             curr.copy(streamOnMyAppsOnly = enabled && curr.subscribedProviders.isNotEmpty())
@@ -285,6 +299,7 @@ class MonetizationManager(
             .putInt(KEY_REWARDED_MONTH, updated.rewardedAdsWatchedThisMonth)
             .putString(KEY_REWARDED_MONTH_KEY, updated.rewardedMonthKey)
             .putString(KEY_SUBSCRIBED_PROVIDERS, updated.subscribedProviders.joinToString(","))
+            .putString(KEY_CUSTOM_PRICES, OttMoneySaverCalculator.encodeCustomPrices(updated.customMonthlyPrices))
             .putBoolean(KEY_STREAM_ON_MY_APPS, updated.streamOnMyAppsOnly)
             .putBoolean(KEY_PRO_ALERTS_ENABLED, updated.proAlertsEnabled)
             .apply()
@@ -328,6 +343,9 @@ class MonetizationManager(
             rewardedAdsWatchedThisMonth = prefs.getInt(KEY_REWARDED_MONTH, 0),
             rewardedMonthKey = prefs.getString(KEY_REWARDED_MONTH_KEY, "").orEmpty(),
             subscribedProviders = providers,
+            customMonthlyPrices = OttMoneySaverCalculator.decodeCustomPrices(
+                prefs.getString(KEY_CUSTOM_PRICES, "").orEmpty()
+            ),
             streamOnMyAppsOnly = prefs.getBoolean(KEY_STREAM_ON_MY_APPS, false) && providers.isNotEmpty(),
             proAlertsEnabled = effectiveIsPro && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)
         )

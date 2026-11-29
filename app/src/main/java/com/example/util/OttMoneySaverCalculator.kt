@@ -313,12 +313,34 @@ object OttMoneySaverCalculator {
         return formatAmount(price, regionCode, forceWholeUnits = true)
     }
 
-    /** Chip text. India prices are marked as estimates; a zero price means no separate plan. */
-    fun chipLabel(service: OttServiceCatalogItem, regionCode: String): String {
+    /** Key for a user-entered price. Uses the real country, so euro countries stay separate. */
+    fun priceKey(regionCode: String, canonicalName: String): String =
+        "${regionCode.trim().uppercase(Locale.US).ifBlank { "US" }}|$canonicalName"
+
+    fun encodeCustomPrices(prices: Map<String, Float>): String =
+        prices.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+    fun decodeCustomPrices(encoded: String): Map<String, Float> =
+        encoded.split(";").mapNotNull { entry ->
+            val price = entry.substringAfterLast('=', "").toFloatOrNull()
+            price?.let { entry.substringBeforeLast('=') to it }
+        }.toMap()
+
+    /** Accepts "199", "17.99" or "17,99". */
+    fun parsePriceInput(input: String): Float? =
+        input.trim().replace(',', '.').toFloatOrNull()?.takeIf { it >= 0f && it <= 1_000_000f }
+
+    /** Chip text. "~" marks a built-in estimate; a zero estimate means no separate plan. */
+    fun chipLabel(
+        service: OttServiceCatalogItem,
+        regionCode: String,
+        customPrices: Map<String, Float> = emptyMap()
+    ): String {
         val name = displayLabelForRegion(service, regionCode)
+        val custom = customPrices[priceKey(regionCode, service.canonicalName)]
+        if (custom != null) return "$name (${formatAmount(custom, regionCode)})"
         if (monthlyPriceForRegion(service, regionCode) <= 0f) return name
-        val estimate = if (regionCode.trim().equals("IN", ignoreCase = true)) "~" else ""
-        return "$name ($estimate${formatChipPrice(service, regionCode)})"
+        return "$name (~${formatChipPrice(service, regionCode)})"
     }
 
     fun canonicalizeProvider(rawName: String): String {
@@ -346,7 +368,8 @@ object OttMoneySaverCalculator {
     fun calculateAudit(
         trackedMedia: List<MediaEntity>,
         regionCode: String,
-        subscribedCanonicalNames: Set<String>
+        subscribedCanonicalNames: Set<String>,
+        customPrices: Map<String, Float> = emptyMap()
     ): OttMoneySaverSummary {
         val normalizedRegion = regionCode.trim().uppercase(Locale.US).ifBlank { "US" }
         val currencySpec = currencySpecForRegion(normalizedRegion)
@@ -380,7 +403,8 @@ object OttMoneySaverCalculator {
             val catalogEntry = supportedServices.find {
                 it.canonicalName.equals(subName, ignoreCase = true)
             }
-            val cost = if (catalogEntry != null) {
+            val custom = customPrices[priceKey(normalizedRegion, catalogEntry?.canonicalName ?: subName)]
+            val cost = custom ?: if (catalogEntry != null) {
                 monthlyPriceForRegion(catalogEntry, normalizedRegion)
             } else {
                 currencySpec.fallbackMonthlyEstimate

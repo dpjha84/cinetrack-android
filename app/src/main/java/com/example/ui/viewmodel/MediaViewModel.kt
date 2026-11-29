@@ -814,7 +814,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         OttMoneySaverCalculator.calculateAudit(
             trackedMedia = items,
             regionCode = regionCode,
-            subscribedCanonicalNames = monState.subscribedProviders
+            subscribedCanonicalNames = monState.subscribedProviders,
+            customPrices = monState.customMonthlyPrices
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OttMoneySaverSummary())
 
@@ -3093,6 +3094,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
         }
+    }
+
+    fun setSubscriptionPrice(providerName: String, price: Float?) {
+        monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price)
     }
 
     fun toggleSubscribedProvider(providerName: String) {
