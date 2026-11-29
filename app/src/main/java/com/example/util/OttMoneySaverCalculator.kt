@@ -346,15 +346,15 @@ object OttMoneySaverCalculator {
     fun calculateAudit(
         trackedMedia: List<MediaEntity>,
         regionCode: String,
-        selectedNames: Set<String>
+        subscribedCanonicalNames: Set<String>
     ): OttMoneySaverSummary {
         val normalizedRegion = regionCode.trim().uppercase(Locale.US).ifBlank { "US" }
         val currencySpec = currencySpecForRegion(normalizedRegion)
         // Selections saved for another region must not be priced in India.
-        val subscribedCanonicalNames = if (normalizedRegion == "IN") {
-            selectedNames.filterNot { it in unavailableInIndia }.toSet()
+        val pricedNames = if (normalizedRegion == "IN") {
+            subscribedCanonicalNames.filterNot { it in unavailableInIndia }.toSet()
         } else {
-            selectedNames
+            subscribedCanonicalNames
         }
         val activePool = trackedMedia.filter { item ->
             val st = item.getWatchStatusEnum()
@@ -363,7 +363,7 @@ object OttMoneySaverCalculator {
                 (st == WatchStatus.NONE && (item.isFavorite || !item.customWatchlist.isNullOrBlank()))
         }
 
-        if (subscribedCanonicalNames.isEmpty()) {
+        if (pricedNames.isEmpty()) {
             val zeroLabel = formatAmount(0f, normalizedRegion)
             return OttMoneySaverSummary(
                 subscribedCount = 0,
@@ -376,7 +376,7 @@ object OttMoneySaverCalculator {
             )
         }
 
-        val auditItems = subscribedCanonicalNames.map { subName ->
+        val auditItems = pricedNames.map { subName ->
             val catalogEntry = supportedServices.find {
                 it.canonicalName.equals(subName, ignoreCase = true)
             }
@@ -425,11 +425,11 @@ object OttMoneySaverCalculator {
             .toFloat()
 
         val coveredCount = activePool.count { item ->
-            matchesAnySubscribedApp(item, normalizedRegion, subscribedCanonicalNames)
+            matchesAnySubscribedApp(item, normalizedRegion, pricedNames)
         }
 
         return OttMoneySaverSummary(
-            subscribedCount = subscribedCanonicalNames.size,
+            subscribedCount = pricedNames.size,
             estimatedMonthlySpendUsd = totalSpend,
             potentialMonthlySavingsUsd = potentialSavings,
             coveredWatchlistCount = coveredCount,
