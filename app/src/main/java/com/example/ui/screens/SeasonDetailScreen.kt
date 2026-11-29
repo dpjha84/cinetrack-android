@@ -235,14 +235,11 @@ fun SeasonDetailScreen(
                     onPlayClick = { provider ->
                         WatchProviderLauncher.launchProvider(
                             context = context,
-                            providerName = provider?.name ?: "Streaming Provider",
+                            providerName = provider?.name.orEmpty(),
+                            mediaId = media.id,
                             title = media.title,
                             releaseYear = media.releaseYear,
-                            isMovie = false,
-                            seasonNumber = episode.seasonNumber,
-                            episodeNumber = episode.episodeNumber,
                             webLink = provider?.webLink ?: providersInfo.justWatchLink,
-                            directContentUrl = provider?.directContentUrl,
                             regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
                         )
                     },
@@ -352,14 +349,11 @@ fun SeasonDetailScreen(
                     onPlayClick = { provider ->
                         WatchProviderLauncher.launchProvider(
                             context = context,
-                            providerName = provider?.name ?: "Streaming Provider",
+                            providerName = provider?.name.orEmpty(),
+                            mediaId = media.id,
                             title = media.title,
                             releaseYear = media.releaseYear,
-                            isMovie = false,
-                            seasonNumber = episode.seasonNumber,
-                            episodeNumber = episode.episodeNumber,
                             webLink = provider?.webLink ?: providersInfo.justWatchLink,
-                            directContentUrl = provider?.directContentUrl,
                             regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
                         )
                     },
@@ -387,14 +381,11 @@ fun SeasonDetailScreen(
             onPlayClick = { provider ->
                 WatchProviderLauncher.launchProvider(
                     context = context,
-                    providerName = provider?.name ?: "Streaming Provider",
+                    providerName = provider?.name.orEmpty(),
+                    mediaId = media.id,
                     title = media.title,
                     releaseYear = media.releaseYear,
-                    isMovie = false,
-                    seasonNumber = episode.seasonNumber,
-                    episodeNumber = episode.episodeNumber,
                     webLink = provider?.webLink ?: providersInfo.justWatchLink,
-                    directContentUrl = provider?.directContentUrl,
                     regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
                 )
             }
@@ -825,13 +816,10 @@ private fun SeasonWatchStatusCard(
                                     WatchProviderLauncher.launchProvider(
                                         context = context,
                                         providerName = provider.name,
+                                        mediaId = media.id,
                                         title = media.title,
                                         releaseYear = media.releaseYear,
-                                        isMovie = false,
-                                        seasonNumber = season.seasonNumber,
-                                        episodeNumber = 1,
                                         webLink = provider.webLink ?: providersInfo.justWatchLink,
-                                        directContentUrl = provider.directContentUrl,
                                         regionCode = providersInfo.regionCode
                                     )
                                 },

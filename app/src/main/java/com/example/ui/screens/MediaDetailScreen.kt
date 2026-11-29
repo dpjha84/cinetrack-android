@@ -951,13 +951,10 @@ private fun MediaWhereToWatchCard(
                                                 WatchProviderLauncher.launchProvider(
                                                     context = context,
                                                     providerName = provider.name,
+                                                    mediaId = media.id,
                                                     title = media.title,
                                                     releaseYear = media.releaseYear,
-                                                    isMovie = isMovie,
-                                                    seasonNumber = if (!isMovie) selectedSeason else null,
-                                                    episodeNumber = if (!isMovie) selectedEpisode else null,
                                                     webLink = provider.webLink ?: providersInfo.justWatchLink,
-                                                    directContentUrl = provider.directContentUrl,
                                                     regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
                                                 )
                                             }
@@ -993,7 +990,7 @@ private fun MediaWhereToWatchCard(
                                             )
                                             Icon(
                                                 imageVector = Icons.Default.OpenInNew,
-                                                contentDescription = "Open in app",
+                                                contentDescription = "Where to watch",
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                                 modifier = Modifier.size(13.dp)
                                             )
@@ -1038,13 +1035,10 @@ private fun MediaWhereToWatchCard(
                                                 WatchProviderLauncher.launchProvider(
                                                     context = context,
                                                     providerName = provider.name,
+                                                    mediaId = media.id,
                                                     title = media.title,
                                                     releaseYear = media.releaseYear,
-                                                    isMovie = isMovie,
-                                                    seasonNumber = if (!isMovie) selectedSeason else null,
-                                                    episodeNumber = if (!isMovie) selectedEpisode else null,
                                                     webLink = provider.webLink ?: providersInfo.justWatchLink,
-                                                    directContentUrl = provider.directContentUrl,
                                                     regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
                                                 )
                                             }
@@ -1089,13 +1083,10 @@ private fun MediaWhereToWatchCard(
                                 onClick = {
                                     WatchProviderLauncher.launchProvider(
                                         context = context,
-                                        providerName = "Google TV",
+                                        providerName = "",
+                                        mediaId = "",
                                         title = media.title,
                                         releaseYear = media.releaseYear,
-                                        isMovie = isMovie,
-                                        seasonNumber = if (!isMovie) selectedSeason else null,
-                                        episodeNumber = if (!isMovie) selectedEpisode else null,
-                                        webLink = providersInfo.justWatchLink,
                                         regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
                                     )
                                 },
@@ -1493,13 +1484,10 @@ private fun MediaEpisodeProgressCard(
                                             WatchProviderLauncher.launchProvider(
                                                 context = context,
                                                 providerName = topProvider.name,
+                                                mediaId = media.id,
                                                 title = media.title,
                                                 releaseYear = media.releaseYear,
-                                                isMovie = false,
-                                                seasonNumber = selectedSeason,
-                                                episodeNumber = selectedEpisode,
                                                 webLink = topProvider.webLink ?: providersInfo.justWatchLink,
-                                                directContentUrl = topProvider.directContentUrl,
                                                 regionCode = providersInfo.regionCode
                                             )
                                         }

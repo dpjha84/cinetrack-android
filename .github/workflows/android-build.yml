@@ -48,6 +48,15 @@ jobs:
           fi
           python3 -c "import json; json.load(open('app/google-services.json')); print('google-services.json OK')"
 
+      # Optional one-tap provider links. Without the secret, taps open the TMDB watch page.
+      - name: Write .env
+        env:
+          STREAMING_API_KEY: ${{ secrets.STREAMING_API_KEY }}
+        run: |
+          if [ -n "$STREAMING_API_KEY" ]; then
+            printf 'STREAMING_API_KEY=%s\n' "$STREAMING_API_KEY" > .env
+          fi
+
       # Test APK (debug-signed, installable on any phone)
       - name: Build debug APK
         run: |

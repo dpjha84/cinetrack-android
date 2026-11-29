@@ -48,8 +48,6 @@ import com.example.util.CsvLibraryPorter
 import com.example.util.OfflineCachePolicy
 import com.example.util.OnboardingRegionalPolicy
 import com.example.util.PersonalizationEngine
-import com.example.util.ResolvedStreamingDeepLinks
-import com.example.util.StreamingDeepLinkResolver
 import com.example.util.TrendingRotationPolicy
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -1775,10 +1773,6 @@ class MediaRepository(
             if (id.startsWith("tmdb_m_")) {
                 val tmdbId = id.removePrefix("tmdb_m_").toLongOrNull() ?: return@withContext emptyList()
                 val detail = TmdbClient.api.getMovieDetails(tmdbId, apiKey)
-                StreamingDeepLinkResolver.registerImdbId(
-                    mediaId = id,
-                    imdbId = detail.externalIds?.imdbId ?: detail.imdbId
-                )
                 val latestExisting = mediaDao.getMediaByIdDirect(id)
                 val updated = TmdbClient.movieDetailToEntity(detail, latestExisting)
                 mediaDao.insertOrUpdate(updated)
@@ -1793,10 +1787,6 @@ class MediaRepository(
             } else if (id.startsWith("tmdb_tv_")) {
                 val tmdbId = id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@withContext emptyList()
                 val detail = TmdbClient.api.getTvDetails(tmdbId, apiKey)
-                StreamingDeepLinkResolver.registerImdbId(
-                    mediaId = id,
-                    imdbId = detail.externalIds?.imdbId
-                )
                 val latestExisting = mediaDao.getMediaByIdDirect(id)
                 val updated = TmdbClient.tvDetailToEntity(detail, latestExisting)
                 mediaDao.insertOrUpdate(updated)
@@ -1837,8 +1827,7 @@ class MediaRepository(
     suspend fun fetchLiveWatchProviders(
         mediaId: String,
         regionCode: String,
-        apiKey: String,
-        resolveDeepLinks: Boolean = true
+        apiKey: String
     ): WatchProvidersInfo? = withContext(Dispatchers.IO) {
         if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext null
         try {
@@ -1859,27 +1848,6 @@ class MediaRepository(
                 ?: response.results?.values?.firstOrNull()
                 ?: return@withContext null
 
-            val allRawProviders = (
-                regionData.flatrate.orEmpty() +
-                    regionData.free.orEmpty() +
-                    regionData.ads.orEmpty() +
-                    regionData.rent.orEmpty() +
-                    regionData.buy.orEmpty()
-                ).map { it.providerName }.distinct()
-
-            val resolvedDeepLinks = if (resolveDeepLinks) {
-                StreamingDeepLinkResolver.resolveForTitle(
-                    mediaId = mediaId,
-                    title = existing?.title.orEmpty(),
-                    isMovie = isMovie,
-                    releaseYear = existing?.releaseYear ?: 0,
-                    regionCode = regionCode,
-                    providerNames = allRawProviders
-                )
-            } else {
-                ResolvedStreamingDeepLinks()
-            }
-
             val regionLabel = RegionalDefaults.getRegionLabel(regionCode)
             val streamItems = (regionData.flatrate.orEmpty()).mapIndexed { idx, p ->
                 WatchProviderItem(
@@ -1887,12 +1855,7 @@ class MediaRepository(
                     name = p.providerName,
                     logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
                     type = WatchProviderType.STREAM,
-                    webLink = regionData.link,
-                    directContentUrl = StreamingDeepLinkResolver.matchDirectUrl(
-                        resolved = resolvedDeepLinks,
-                        providerName = p.providerName,
-                        regionCode = regionCode
-                    )
+                    webLink = regionData.link
                 )
             }
             val freeItems = (regionData.free.orEmpty() + regionData.ads.orEmpty()).mapIndexed { idx, p ->
@@ -1901,12 +1864,7 @@ class MediaRepository(
                     name = p.providerName,
                     logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
                     type = WatchProviderType.FREE,
-                    webLink = regionData.link,
-                    directContentUrl = StreamingDeepLinkResolver.matchDirectUrl(
-                        resolved = resolvedDeepLinks,
-                        providerName = p.providerName,
-                        regionCode = regionCode
-                    )
+                    webLink = regionData.link
                 )
             }
             val rentItems = regionData.rent.orEmpty().mapIndexed { idx, p ->
@@ -1915,12 +1873,7 @@ class MediaRepository(
                     name = p.providerName,
                     logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
                     type = WatchProviderType.RENT,
-                    webLink = regionData.link,
-                    directContentUrl = StreamingDeepLinkResolver.matchDirectUrl(
-                        resolved = resolvedDeepLinks,
-                        providerName = p.providerName,
-                        regionCode = regionCode
-                    )
+                    webLink = regionData.link
                 )
             }
             val buyItems = regionData.buy.orEmpty().mapIndexed { idx, p ->
@@ -1929,12 +1882,7 @@ class MediaRepository(
                     name = p.providerName,
                     logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
                     type = WatchProviderType.BUY,
-                    webLink = regionData.link,
-                    directContentUrl = StreamingDeepLinkResolver.matchDirectUrl(
-                        resolved = resolvedDeepLinks,
-                        providerName = p.providerName,
-                        regionCode = regionCode
-                    )
+                    webLink = regionData.link
                 )
             }
 
@@ -1990,7 +1938,7 @@ class MediaRepository(
             tracked.map { item ->
                 async {
                     sem.withPermit {
-                        fetchLiveWatchProviders(item.id, upperReg, apiKey, resolveDeepLinks = false)
+                        fetchLiveWatchProviders(item.id, upperReg, apiKey)
                     }
                 }
             }.awaitAll()
@@ -2036,7 +1984,7 @@ class MediaRepository(
                         mediaDao.insertAll(listOf(baseEntity))
                     }
                     if (toSave.getProvidersForRegion(regionCode).isEmpty()) {
-                        fetchLiveWatchProviders(toSave.id, regionCode, apiKey, resolveDeepLinks = false)
+                        fetchLiveWatchProviders(toSave.id, regionCode, apiKey)
                     }
                     return@withContext mediaDao.getMediaByIdDirect(baseEntity.id) ?: toSave
                 }
