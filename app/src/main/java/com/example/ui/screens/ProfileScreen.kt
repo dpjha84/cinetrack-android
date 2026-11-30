@@ -846,7 +846,6 @@ fun ProfileScreen(
 
                 }
                 }
-            }
 
             item {
                 Box(modifier = Modifier.fillMaxWidth().then(sectionWidthMod)) {
@@ -1749,6 +1748,7 @@ fun ProfileScreen(
                         }
                     }
                 }
+            }
             }
 
             // About WatchPilot, TMDB & JustWatch Attribution & Play Store Data Safety Section
