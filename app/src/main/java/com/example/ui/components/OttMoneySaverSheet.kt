@@ -49,6 +49,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -458,11 +459,15 @@ fun OttMoneySaverSheet(
     }
 }
 
+private const val PRIVACY_POLICY_URL = "https://dpjha84.github.io/pixelpocket/watchpilot/privacy.html"
+private const val ACCOUNT_DELETION_URL = "https://dpjha84.github.io/pixelpocket/watchpilot/account-deletion.html"
+
 @Composable
 fun LegalComplianceDialog(
     onDismiss: () -> Unit
 ) {
     val legalColors = WatchPilotColors.current
+    val uriHandler = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -510,6 +515,18 @@ fun LegalComplianceDialog(
                     lineHeight = 17.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                listOf(
+                    Triple("Full privacy policy", PRIVACY_POLICY_URL, "link_privacy_policy"),
+                    Triple("Account & data deletion", ACCOUNT_DELETION_URL, "link_account_deletion")
+                ).forEach { (label, url, tag) ->
+                    TextButton(
+                        // runCatching: a device without a browser must not crash the app
+                        onClick = { runCatching { uriHandler.openUri(url) } },
+                        modifier = Modifier.testTag(tag)
+                    ) {
+                        Text(label, color = legalColors.goldAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         },
         confirmButton = {
