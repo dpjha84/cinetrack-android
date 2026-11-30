@@ -309,7 +309,7 @@ private fun WatchPilotLaunchSplash() {
 @Composable
 fun MovieverseApp(viewModel: MediaViewModel) {
     val context = LocalContext.current
-    var currentNav by remember { mutableStateOf(MainNavDestination.HOME) }
+    var currentNav by rememberSaveable { mutableStateOf(MainNavDestination.HOME) }
 
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
     val trackedMedia by viewModel.trackedMedia.collectAsStateWithLifecycle()

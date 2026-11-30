@@ -18,6 +18,8 @@ import com.example.data.model.MediaType
 import com.example.data.model.WatchAlertEvent
 import com.example.data.model.WatchAlertType
 import com.example.data.model.WatchStatus
+import com.example.data.repository.MediaRepository
+import com.example.data.repository.TrackingRules
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -33,7 +35,9 @@ data class WatchAlertSnapshot(
 object WatchAlertsManager {
 
     private const val PREFS_NAME = "watchpilot_alerts_prefs"
-    private const val KEY_SNAPSHOTS_JSON = "tracked_snapshots_json"
+    // v2: baselines come from freshly fetched data. Older ones could hold placeholder season counts.
+    private const val KEY_SNAPSHOTS_JSON = "tracked_snapshots_v2_json"
+    private const val KEY_CHECK_CURSOR = "check_cursor"
     private const val KEY_RECENT_ALERTS_JSON = "recent_alerts_json"
     private const val CHANNEL_ID = "watchpilot_pro_alerts"
 
@@ -56,10 +60,7 @@ object WatchAlertsManager {
             .filter { it.isNotBlank() }
             .toSet()
 
-        val activeTracked = trackedMedia.filter { item ->
-            val st = item.getWatchStatusEnum()
-            st == WatchStatus.PLAN_TO_WATCH || st == WatchStatus.WATCHING || item.isFavorite
-        }
+        val activeTracked = trackedMedia.filter { TrackingRules.canRaiseAlert(it) }
 
         for (item in activeTracked) {
             val streamProviders = item.getProvidersForRegion(regionCode)
@@ -76,7 +77,8 @@ object WatchAlertsManager {
             val prev = previousSnapshots[item.id]
 
             if (prev != null) {
-                if (!prev.wasOnMyApps && isNowOnMyApps) {
+                val alreadyFinished = item.getWatchStatusEnum() == WatchStatus.COMPLETED && !item.isFavorite
+                if (!prev.wasOnMyApps && isNowOnMyApps && !alreadyFinished) {
                     val appNames = matchingApps.take(2).joinToString(" & ")
                     newAlerts += WatchAlertEvent(
                         id = "stream_${item.id}_${nowMs}",
@@ -217,6 +219,23 @@ object WatchAlertsManager {
             dispatchSystemNotification(appContext, newlyDetected)
         }
         return combined
+    }
+
+    /** Fetches current data, records what changed and notifies. Used by the app and the daily job. */
+    suspend fun checkNow(
+        context: Context,
+        repository: MediaRepository,
+        subscribedProviders: Set<String>,
+        regionCode: String,
+        apiKey: String
+    ): List<WatchAlertEvent> {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val cursor = prefs.getInt(KEY_CHECK_CURSOR, 0)
+        val fresh = repository.fetchFreshAlertCandidates(regionCode, apiKey, startIndex = cursor)
+        if (fresh.isEmpty()) return loadRecentAlerts(appContext)
+        prefs.edit().putInt(KEY_CHECK_CURSOR, cursor + fresh.size).apply()
+        return evaluateAndDispatch(appContext, fresh, subscribedProviders, regionCode, alertsEnabled = true)
     }
 
     fun dismissAlert(context: Context, alertId: String): List<WatchAlertEvent> {

@@ -51,6 +51,7 @@ import com.example.util.PersonalizationEngine
 import com.example.util.TrendingRotationPolicy
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -251,11 +252,39 @@ class MediaRepository(
 
     suspend fun deleteCustomCollection(name: String) = withContext(Dispatchers.IO) {
         val clean = name.trim()
+        moveCollectionTitles(from = clean, to = null)
         collectionDao.deleteByName(clean)
         val uid = currentAuthenticatedUserId()
         if (!uid.isNullOrBlank()) {
             firestoreSyncManager?.deleteCollection(uid, clean)
         }
+    }
+
+    suspend fun renameCustomCollection(oldName: String, newName: String) = withContext(Dispatchers.IO) {
+        val from = oldName.trim()
+        val to = newName.trim()
+        if (to.isBlank() || from == to) return@withContext
+        createCustomCollection(to)
+        moveCollectionTitles(from = from, to = to)
+        collectionDao.deleteByName(from)
+        val uid = currentAuthenticatedUserId()
+        if (!uid.isNullOrBlank()) {
+            firestoreSyncManager?.deleteCollection(uid, from)
+        }
+    }
+
+    /** Titles keep their tracking; only the list they belong to changes. */
+    private suspend fun moveCollectionTitles(from: String, to: String?) {
+        val uid = currentAuthenticatedUserId()
+        mediaDao.getAllMediaList()
+            .filter { it.customWatchlist == from }
+            .forEach { item ->
+                val updated = item.copy(customWatchlist = to)
+                mediaDao.insertOrUpdate(updated)
+                if (!uid.isNullOrBlank()) {
+                    firestoreSyncManager?.uploadTrackedMedia(uid, updated)
+                }
+            }
     }
 
     fun getMediaById(id: String): Flow<MediaEntity?> = mediaDao.getMediaById(id)
@@ -1945,6 +1974,78 @@ class MediaRepository(
         }
     }
 
+    /**
+     * Fetches current availability (and aired season count for shows) for titles that can raise an
+     * alert. Returns only titles that were fetched successfully, so a network failure never looks
+     * like a change. Checks at most [limit] titles, starting at [startIndex] and wrapping around.
+     */
+    suspend fun fetchFreshAlertCandidates(
+        regionCode: String,
+        apiKey: String,
+        startIndex: Int = 0,
+        limit: Int = 60
+    ): List<MediaEntity> = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
+        val upperReg = regionCode.uppercase()
+        val candidates = mediaDao.getAllMediaList()
+            .filter { TrackingRules.canRaiseAlert(it) }
+            .filter { it.id.startsWith("tmdb_m_") || it.id.startsWith("tmdb_tv_") }
+            .sortedBy { it.id }
+        if (candidates.isEmpty()) return@withContext emptyList()
+        val start = startIndex.mod(candidates.size)
+        val batch = (candidates.drop(start) + candidates.take(start)).take(limit)
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val sem = Semaphore(4)
+        coroutineScope {
+            batch.map { item ->
+                async { sem.withPermit { fetchFreshAlertCandidate(item, upperReg, apiKey, today) } }
+            }.awaitAll()
+        }.filterNotNull()
+    }
+
+    private suspend fun fetchFreshAlertCandidate(
+        item: MediaEntity,
+        upperReg: String,
+        apiKey: String,
+        today: String
+    ): MediaEntity? = try {
+        var seasons = item.totalSeasons
+        var episodes = item.totalEpisodes
+        val providers = if (item.id.startsWith("tmdb_tv_")) {
+            val details = TmdbClient.api.getTvDetails(item.id.removePrefix("tmdb_tv_").toLong(), apiKey)
+            seasons = TrackingRules.airedSeasonCount(
+                details.seasons.orEmpty().map { (it.seasonNumber ?: 0) to it.airDate },
+                today
+            )
+            episodes = details.numberOfEpisodes ?: episodes
+            details.watchProviders
+        } else {
+            TmdbClient.api.getMovieWatchProviders(item.id.removePrefix("tmdb_m_").toLong(), apiKey)
+        }
+        // Only the user's own region counts: availability elsewhere is not an arrival.
+        val regionData = providers?.results?.get(upperReg)
+        val names = (regionData?.flatrate.orEmpty() + regionData?.free.orEmpty() + regionData?.ads.orEmpty())
+            .map { it.providerName }
+            .distinct()
+            .joinToString(",")
+        val otherBlocks = item.streamingProviders.split("|")
+            .filter { it.isNotBlank() && !it.startsWith("$upperReg:", ignoreCase = true) }
+        val updatedProviders = (listOf("$upperReg:$names") + otherBlocks).joinToString("|").take(1900)
+        if (providers != null && updatedProviders != item.streamingProviders) {
+            mediaDao.updateStreamingProviders(item.id, updatedProviders)
+        }
+        if (providers == null) null else item.copy(
+            streamingProviders = updatedProviders,
+            totalSeasons = seasons,
+            totalEpisodes = episodes
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
+    }
+
     suspend fun resolveTitleToMediaEntity(
         rawTitle: String,
         releaseYear: Int?,
@@ -2136,7 +2237,12 @@ class MediaRepository(
                     val catalogTotal = baseSeasons.sumOf { it.episodeCount }
                     if (catalogTotal > 0) catalogTotal else existing.totalEpisodes
                 }
-                WatchStatus.PLAN_TO_WATCH -> {
+                // Moving a show back to the watchlist must never erase what was already watched.
+                WatchStatus.PLAN_TO_WATCH -> if (
+                    TrackingRules.hasTvProgress(existing, tvProgressDao.getProgressForMediaDirect(id))
+                ) {
+                    existing.watchedEpisodes
+                } else {
                     val baseSeasons = fetchBaseSeasons(existing, apiKey).sortedBy { it.seasonNumber }
                     val entities = mutableListOf<TvProgressEntity>()
                     baseSeasons.forEach { s ->
@@ -2438,7 +2544,7 @@ class MediaRepository(
             }
             val currentStatus = enriched.getWatchStatusEnum()
             val nextStatus = if (currentStatus == WatchStatus.NONE) {
-                WatchStatus.PLAN_TO_WATCH
+                TrackingRules.statusWhenReAdded(enriched)
             } else {
                 WatchStatus.NONE
             }

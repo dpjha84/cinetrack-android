@@ -51,6 +51,7 @@ import com.example.data.remote.firebase.FirestoreSyncManager
 import com.example.data.remote.firebase.MatchRoomRepository
 import com.example.data.remote.tmdb.TmdbPersonDetailDto
 import com.example.data.repository.MediaRepository
+import com.example.data.repository.TrackingRules
 import com.example.util.AnalyticsTracker
 import com.example.util.AppStoreActions
 import com.example.util.CsvLibraryPorter
@@ -60,6 +61,7 @@ import com.example.util.OttMoneySaverCalculator
 import com.example.util.RateAppEngagementPolicy
 import com.example.util.RewardedTrialAdManager
 import com.example.util.WatchAlertsManager
+import com.example.util.WatchAlertsWorker
 import com.example.util.WrappedCardExporter
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -73,6 +75,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -1271,6 +1275,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
 
+        // Keep the daily background check in step with the Pro alerts switch.
+        viewModelScope.launch {
+            monetizationState
+                .map { it.isPro && it.proAlertsEnabled }
+                .distinctUntilChanged()
+                .collect { WatchAlertsWorker.setScheduled(getApplication(), it) }
+        }
+
         // Fetch Top 10 rated lists upon startup
         viewModelScope.launch {
             fetchTopRated()
@@ -1634,15 +1646,22 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var multiSearchJob: Job? = null
+    private var onboardingPeopleSearchJob: Job? = null
+    private var onboardingTitleSearchJob: Job? = null
+
     fun performMultiSearch(query: String) {
         val trimmed = query.trim()
+        // Only the newest query may publish results.
+        multiSearchJob?.cancel()
         if (trimmed.isBlank()) {
+            isMultiSearching.value = false
             if (selectedSearchGenre.value == null) {
                 multiSearchResults.value = emptyList()
             }
             return
         }
-        viewModelScope.launch {
+        multiSearchJob = viewModelScope.launch {
             isMultiSearching.value = true
             try {
                 val key = getActiveTmdbApiKey()
@@ -1652,15 +1671,19 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     language = userPreferences.value.languageCode,
                     region = null // Pass null for unrestricted global multi-search
                 )
+                ensureActive()
                 multiSearchResults.value = results
                 repository.updateRecordedSearchResultCount(trimmed, results.size)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 val offlineResults = repository.searchLocalAndSample(trimmed)
                 multiSearchResults.value = offlineResults
                 repository.updateRecordedSearchResultCount(trimmed, offlineResults.size)
             } finally {
-                isMultiSearching.value = false
+                // A cancelled search leaves the spinner to its replacement.
+                if (isActive) isMultiSearching.value = false
             }
         }
     }
@@ -1890,7 +1913,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             if (current != null) {
                 val currentStatus = current.getWatchStatusEnum()
                 val nextStatus = if (currentStatus == WatchStatus.NONE) {
-                    WatchStatus.PLAN_TO_WATCH
+                    TrackingRules.statusWhenReAdded(current)
                 } else {
                     WatchStatus.NONE
                 }
@@ -2122,11 +2145,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun searchOnboardingPeople(query: String) {
+        onboardingPeopleSearchJob?.cancel()
         if (query.isBlank()) {
+            isLoadingOnboardingPeople.value = false
             onboardingPersonSearchResults.value = emptyList()
             return
         }
-        viewModelScope.launch {
+        onboardingPeopleSearchJob = viewModelScope.launch {
             isLoadingOnboardingPeople.value = true
             try {
                 onboardingPersonSearchResults.value = repository.searchPeopleTmdb(
@@ -2140,7 +2165,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
-                isLoadingOnboardingPeople.value = false
+                if (isActive) isLoadingOnboardingPeople.value = false
             }
         }
     }
@@ -2157,11 +2182,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun searchOnboardingTitles(query: String) {
+        onboardingTitleSearchJob?.cancel()
         if (query.isBlank()) {
+            isLoadingOnboardingTitles.value = false
             onboardingTitleSearchResults.value = emptyList()
             return
         }
-        viewModelScope.launch {
+        onboardingTitleSearchJob = viewModelScope.launch {
             isLoadingOnboardingTitles.value = true
             try {
                 onboardingTitleSearchResults.value = repository.searchTmdb(
@@ -2175,7 +2202,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
-                isLoadingOnboardingTitles.value = false
+                if (isActive) isLoadingOnboardingTitles.value = false
             }
         }
     }
@@ -2763,7 +2790,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteCustomCollection(name: String) {
         viewModelScope.launch {
+            if (selectedCollectionFilter.value == name) selectedCollectionFilter.value = null
             repository.deleteCustomCollection(name)
+        }
+    }
+
+    fun renameCustomCollection(oldName: String, newName: String) {
+        viewModelScope.launch {
+            repository.renameCustomCollection(oldName, newName)
+            if (selectedCollectionFilter.value == oldName && newName.isNotBlank()) {
+                selectedCollectionFilter.value = newName.trim()
+            }
         }
     }
 
@@ -3061,19 +3098,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val mon = monetizationState.value
         if (!mon.isPro) return
         viewModelScope.launch {
-            val key = getActiveTmdbApiKey()
-            val region = effectiveRegionCode.value
-            repository.refreshWatchlistProvidersForAudit(region, key)
-            val updatedAlerts = withContext(Dispatchers.IO) {
-                WatchAlertsManager.evaluateAndDispatch(
-                    context = getApplication(),
-                    trackedMedia = trackedMedia.value,
-                    subscribedProviders = mon.subscribedProviders,
-                    regionCode = region,
-                    alertsEnabled = mon.proAlertsEnabled
-                )
-            }
-            _watchAlerts.value = updatedAlerts
+            _watchAlerts.value = WatchAlertsManager.checkNow(
+                context = getApplication(),
+                repository = repository,
+                subscribedProviders = mon.subscribedProviders,
+                regionCode = effectiveRegionCode.value,
+                apiKey = getActiveTmdbApiKey()
+            )
         }
     }
 
@@ -3147,19 +3178,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val key = getActiveTmdbApiKey()
             val region = effectiveRegionCode.value
             repository.refreshWatchlistProvidersForAudit(region, key)
-            val mon = monetizationState.value
-            if (mon.isPro && mon.proAlertsEnabled) {
-                val updated = withContext(Dispatchers.IO) {
-                    WatchAlertsManager.evaluateAndDispatch(
-                        context = getApplication(),
-                        trackedMedia = trackedMedia.value,
-                        subscribedProviders = mon.subscribedProviders,
-                        regionCode = region,
-                        alertsEnabled = true
-                    )
-                }
-                _watchAlerts.value = updated
-            }
         }
     }
 

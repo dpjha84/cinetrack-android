@@ -45,6 +45,17 @@ class MonetizationManager(
         private const val KEY_CUSTOM_PRICES = "custom_monthly_prices"
         private const val KEY_STREAM_ON_MY_APPS = "stream_on_my_apps_only"
         private const val KEY_PRO_ALERTS_ENABLED = "pro_alerts_enabled"
+
+        /** The user's apps when Pro alerts are on, else null. Readable without a ViewModel. */
+        fun alertProviders(context: Context): Set<String>? {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean(KEY_IS_PRO, false) || !prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)) return null
+            return prefs.getString(KEY_SUBSCRIBED_PROVIDERS, "").orEmpty()
+                .split(",")
+                .map { OttMoneySaverCalculator.canonicalizeProvider(it) }
+                .filter { it.isNotBlank() }
+                .toSet()
+        }
     }
 
     private val appContext = context.applicationContext
