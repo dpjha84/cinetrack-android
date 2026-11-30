@@ -578,7 +578,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 null -> true
                 HomeCatalogSection.POPULAR -> item.hasFeedTag(HomeCatalogSection.POPULAR.feedTag) || item.feedTags.isBlank()
                 HomeCatalogSection.NOW_PLAYING -> item.hasFeedTag(HomeCatalogSection.NOW_PLAYING.feedTag)
-                HomeCatalogSection.UPCOMING -> item.hasFeedTag(HomeCatalogSection.UPCOMING.feedTag)
+                HomeCatalogSection.UPCOMING -> item.hasFeedTag(HomeCatalogSection.UPCOMING.feedTag) &&
+                    !item.hasFeedTag(HomeCatalogSection.NOW_PLAYING.feedTag)
                 HomeCatalogSection.POPULAR_PEOPLE -> false
             }
 

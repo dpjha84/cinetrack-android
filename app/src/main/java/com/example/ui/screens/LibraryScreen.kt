@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -894,7 +895,7 @@ fun LibraryItemCard(
                         }
                     } else {
                         Text(
-                            text = "⭐ ${media.communityRating}",
+                            text = "⭐ ${formatRating(media.communityRating)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -922,6 +923,7 @@ fun LibraryItemCard(
                     Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { media.progressFraction },
+                        drawStopIndicator = {},
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)

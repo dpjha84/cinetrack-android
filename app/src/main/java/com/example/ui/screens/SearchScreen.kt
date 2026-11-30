@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -799,7 +800,7 @@ fun SearchResultMediaCard(
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
-                            text = String.format("%.1f", media.communityRating),
+                            text = formatRating(media.communityRating),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = resultColors.goldAccent
@@ -1021,7 +1022,7 @@ fun SearchResultPersonCard(
                                         maxLines = 1
                                     )
                                     Text(
-                                        text = "${media.releaseYear} • ★ ${String.format("%.1f", media.communityRating)}",
+                                        text = "${media.releaseYear} • ★ ${formatRating(media.communityRating)}",
                                         fontSize = 11.sp,
                                         color = personColors.goldAccent
                                     )

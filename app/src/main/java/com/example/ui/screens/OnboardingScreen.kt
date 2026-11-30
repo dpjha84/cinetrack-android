@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -1152,63 +1153,32 @@ private fun WelcomeHeadlineAndPills(
     Spacer(modifier = Modifier.height(10.dp))
 
     val featuresModifier = Modifier.testTag("welcome_features_row")
-    if (isTablet) {
-        FlowRow(
-            modifier = featuresModifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            WelcomeFeaturePill(
-                icon = Icons.Filled.AutoAwesome,
-                label = "Top Picks",
-                accent = colors.goldAccent,
-                containerColor = colors.goldChipContainer,
-                borderColor = colors.goldChipBorder
-            )
-            WelcomeFeaturePill(
-                icon = Icons.Filled.LiveTv,
-                label = "Streaming",
-                accent = colors.cyanAccent,
-                containerColor = colors.cyanChipContainer,
-                borderColor = colors.cyanChipBorder
-            )
-            WelcomeFeaturePill(
-                icon = Icons.Filled.CloudSync,
-                label = "Cloud Sync",
-                accent = colors.greenAccent,
-                containerColor = colors.greenChipContainer,
-                borderColor = colors.greenChipBorder
-            )
-        }
-    } else {
-        Row(
-            modifier = featuresModifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-        ) {
-            WelcomeFeaturePill(
-                icon = Icons.Filled.AutoAwesome,
-                label = "Top Picks",
-                accent = colors.goldAccent,
-                containerColor = colors.goldChipContainer,
-                borderColor = colors.goldChipBorder
-            )
-            WelcomeFeaturePill(
-                icon = Icons.Filled.LiveTv,
-                label = "Streaming",
-                accent = colors.cyanAccent,
-                containerColor = colors.cyanChipContainer,
-                borderColor = colors.cyanChipBorder
-            )
-            WelcomeFeaturePill(
-                icon = Icons.Filled.CloudSync,
-                label = "Cloud Sync",
-                accent = colors.greenAccent,
-                containerColor = colors.greenChipContainer,
-                borderColor = colors.greenChipBorder
-            )
-        }
+    FlowRow(
+        modifier = featuresModifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        WelcomeFeaturePill(
+            icon = Icons.Filled.AutoAwesome,
+            label = "Top Picks",
+            accent = colors.goldAccent,
+            containerColor = colors.goldChipContainer,
+            borderColor = colors.goldChipBorder
+        )
+        WelcomeFeaturePill(
+            icon = Icons.Filled.LiveTv,
+            label = "Streaming",
+            accent = colors.cyanAccent,
+            containerColor = colors.cyanChipContainer,
+            borderColor = colors.cyanChipBorder
+        )
+        WelcomeFeaturePill(
+            icon = Icons.Filled.CloudSync,
+            label = "Cloud Sync",
+            accent = colors.greenAccent,
+            containerColor = colors.greenChipContainer,
+            borderColor = colors.greenChipBorder
+        )
     }
 }
 
@@ -1553,7 +1523,7 @@ internal fun OnboardingFavoritePeopleStep(
                         text = "Shape your Top Picks.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -1566,23 +1536,6 @@ internal fun OnboardingFavoritePeopleStep(
                         onClick = onRegionClick,
                         testTag = "onboarding_region_chip_people"
                     )
-                    if (totalSelected > 0) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = colors.goldChipContainer,
-                            border = BorderStroke(1.dp, colors.goldChipBorder)
-                        ) {
-                            Text(
-                                text = "$totalSelected picked",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.goldAccent,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
                 }
             }
 
@@ -1998,10 +1951,14 @@ internal fun OnboardingWatchedTitlesStep(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Heart favorites, mark watched, or save.",
+                        text = buildList {
+                            if (favoriteCount > 0) add("$favoriteCount ♥")
+                            if (watchedCount > 0) add("$watchedCount watched")
+                            if (watchlistCount > 0) add("$watchlistCount saved")
+                        }.joinToString(" • ").ifEmpty { "Heart favorites, mark watched, or save." },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -2121,28 +2078,6 @@ internal fun OnboardingWatchedTitlesStep(
                             selectedBorderColor = colors.goldChipBorder
                         )
                     )
-
-                    if (favoriteCount > 0 || watchedCount > 0 || watchlistCount > 0) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = colors.greenChipContainer,
-                            border = BorderStroke(1.dp, colors.greenChipBorder)
-                        ) {
-                            Text(
-                                text = buildList {
-                                    if (favoriteCount > 0) add("$favoriteCount ♥")
-                                    if (watchedCount > 0) add("$watchedCount watched")
-                                    if (watchlistCount > 0) add("$watchlistCount saved")
-                                }.joinToString(" • "),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.greenAccent,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
                 }
             }
 
@@ -2332,7 +2267,7 @@ private fun OnboardingTitlePickerCard(
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
-                                text = String.format("%.1f", media.communityRating),
+                                text = formatRating(media.communityRating),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -2415,10 +2350,10 @@ private fun OnboardingTitlePickerCard(
                         .heightIn(min = 48.dp)
                         .testTag("onboarding_title_watched_${media.id}")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
                             imageVector = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
@@ -2426,7 +2361,6 @@ private fun OnboardingTitlePickerCard(
                             tint = if (isWatched) colors.onGreenSolid else colors.greenAccent,
                             modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "Watched",
                             fontSize = 11.sp,
@@ -2448,10 +2382,10 @@ private fun OnboardingTitlePickerCard(
                         .heightIn(min = 48.dp)
                         .testTag("onboarding_title_watchlist_${media.id}")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
                             imageVector = if (isWatchlist) Icons.Filled.Bookmark else Icons.Outlined.BookmarkAdd,
@@ -2459,7 +2393,6 @@ private fun OnboardingTitlePickerCard(
                             tint = if (isWatchlist) colors.onCyanSolid else colors.cyanAccent,
                             modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "Save",
                             fontSize = 11.sp,

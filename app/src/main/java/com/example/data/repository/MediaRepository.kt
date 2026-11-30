@@ -604,7 +604,7 @@ class MediaRepository(
                                     region = safeRegion,
                                     language = safeLanguage,
                                     page = page
-                                ).results.map { TmdbClient.toMediaEntity(it) }
+                                ).results.filter { it.releaseDate.isNullOrBlank() || it.releaseDate >= tomorrowStr }.map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             if (list.size < 12 || page > 1) {
                                 runCatching {

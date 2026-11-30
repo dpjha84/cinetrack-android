@@ -4,6 +4,8 @@ import com.example.data.model.ViewingStats
 import com.example.data.model.PlanType
 import com.example.data.model.MonetizationState
 import com.example.data.billing.MonetizationManager
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.IconButton
@@ -1079,7 +1081,7 @@ fun ProfileScreen(
                     ProfileMetricCard(
                         title = "Avg Rating",
                         value = if (stats.ratedItemsCount > 0) String.format("%.1f ★", stats.averageUserRating) else "—",
-                        subtitle = "${stats.ratedItemsCount} Rated Titles",
+                        subtitle = if (stats.ratedItemsCount == 1) "1 rated title" else "${stats.ratedItemsCount} rated titles",
                         icon = Icons.Default.Star,
                         tint = profileColors.goldAccent,
                         modifier = Modifier.weight(1f)
@@ -1231,6 +1233,7 @@ fun ProfileScreen(
                                         Spacer(modifier = Modifier.height(3.dp))
                                         LinearProgressIndicator(
                                             progress = { decadeStat.percentage },
+                                            drawStopIndicator = {},
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(6.dp)
@@ -1331,6 +1334,7 @@ fun ProfileScreen(
                                     Spacer(modifier = Modifier.height(3.dp))
                                     LinearProgressIndicator(
                                         progress = { genreStat.percentage },
+                                        drawStopIndicator = {},
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(6.dp)
@@ -1520,6 +1524,13 @@ fun ProfileScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.LiveTv,
+                                contentDescription = null,
+                                tint = profileColors.goldAccent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -1550,6 +1561,13 @@ fun ProfileScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.Insights,
+                                contentDescription = null,
+                                tint = profileColors.goldAccent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(
                                 modifier = Modifier
                                     .weight(1f)

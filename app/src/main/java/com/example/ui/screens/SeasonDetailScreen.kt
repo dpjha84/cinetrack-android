@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -575,7 +576,7 @@ private fun SeasonHeroHeaderBox(
                                     )
                                     Spacer(modifier = Modifier.width(2.dp))
                                     Text(
-                                        text = String.format("%.1f", season.rating),
+                                        text = formatRating(season.rating),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
                                         color = headerColors.goldAccent
@@ -773,6 +774,7 @@ private fun SeasonWatchStatusCard(
 
                     LinearProgressIndicator(
                         progress = { season.progressFraction },
+                        drawStopIndicator = {},
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
@@ -1173,7 +1175,7 @@ fun EpisodeDetailDialog(
                             Icon(Icons.Default.Star, null, tint = ratingColors.goldAccent, modifier = Modifier.size(12.dp))
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
-                                text = String.format("%.1f", episode.rating),
+                                text = formatRating(episode.rating),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ratingColors.goldAccent

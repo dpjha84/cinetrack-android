@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -801,7 +802,7 @@ private fun PersonCreditCard(
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = String.format("%.1f", media.communityRating),
+                            text = formatRating(media.communityRating),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = creditColors.goldAccent

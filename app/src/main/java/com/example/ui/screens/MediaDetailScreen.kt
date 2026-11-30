@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -1333,6 +1334,7 @@ private fun MediaEpisodeProgressCard(
 
                             LinearProgressIndicator(
                                 progress = { media.progressFraction },
+                                drawStopIndicator = {},
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(7.dp)
@@ -1994,7 +1996,7 @@ fun SeasonOverviewCard(
                                 Icon(Icons.Default.Star, null, tint = cardColors.goldAccent, modifier = Modifier.size(13.dp))
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Text(
-                                    text = String.format("%.1f", season.rating),
+                                    text = formatRating(season.rating),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = cardColors.goldAccent,
@@ -2018,6 +2020,7 @@ fun SeasonOverviewCard(
                     // Progress bar
                     LinearProgressIndicator(
                         progress = { season.progressFraction },
+                        drawStopIndicator = {},
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(5.dp)

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -1386,7 +1387,7 @@ fun SpotlightBannerCard(
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = if (media.userRating > 0f) media.getFormattedUserRating() else String.format("%.1f", media.communityRating),
+                            text = if (media.userRating > 0f) media.getFormattedUserRating() else formatRating(media.communityRating),
                             color = CinemaGold,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -1585,7 +1586,7 @@ private fun PickedForYouCard(
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
-                            text = String.format("%.1f", media.communityRating),
+                            text = formatRating(media.communityRating),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White

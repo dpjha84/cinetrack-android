@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.formatRating
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -602,7 +603,7 @@ fun TrailerCard(
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
-                            text = String.format("%.1f", trailer.communityRating),
+                            text = formatRating(trailer.communityRating),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White

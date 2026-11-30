@@ -202,7 +202,7 @@ fun MediaPosterCard(
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = if (isUserRated) "${displayRating}★" else String.format("%.1f", displayRating),
+                            text = if (isUserRated) "${displayRating}★" else formatRating(displayRating),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isUserRated) Color.Black else Color.White,
                             fontSize = 11.sp,
@@ -277,6 +277,7 @@ fun MediaPosterCard(
                     Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { media.progressFraction },
+                        drawStopIndicator = {},
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
@@ -408,7 +409,7 @@ fun CompactMediaPosterCard(
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
-                            text = if (isUserRated) "${displayRating}" else String.format("%.1f", displayRating),
+                            text = if (isUserRated) "${displayRating}" else formatRating(displayRating),
                             color = if (isUserRated) Color.Black else Color.White,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -671,7 +672,8 @@ fun ContinueWatchingCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = "Episode ${media.watchedEpisodes} of ${media.totalEpisodes}",
+                    text = if (media.watchedEpisodes == 0) "Not started • ${media.totalEpisodes} episodes"
+                    else "Episode ${media.watchedEpisodes} of ${media.totalEpisodes}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -684,6 +686,7 @@ fun ContinueWatchingCard(
                 )
                 LinearProgressIndicator(
                     progress = { animatedProgress },
+                    drawStopIndicator = {},
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(5.dp)
