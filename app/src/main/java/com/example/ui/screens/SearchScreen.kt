@@ -444,7 +444,7 @@ fun SearchScreen(
         ) {
             when {
                 searchQuery.isBlank() && selectedSearchGenre == null -> {
-                    // Empty Query Screen with Trending/Suggested Searches & IMDb Top 10
+                    // Empty Query Screen with Trending/Suggested Searches & All-time Top 10
                     EmptyQueryView(
                         isSearchFocused = isSearchFocused,
                         isOffline = isOffline,
@@ -1361,7 +1361,7 @@ fun EmptyQueryView(
             }
         }
 
-        // IMDb Top 10 Charts (Movies & TV Shows)
+        // All-time Top 10 Charts (Movies & TV Shows)
         Spacer(modifier = Modifier.height(24.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1377,23 +1377,10 @@ fun EmptyQueryView(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "IMDb Top 10",
+                    text = "All-time Top 10",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = emptyColors.goldChipContainer,
-                border = BorderStroke(1.dp, emptyColors.goldChipBorder)
-            ) {
-                Text(
-                    text = "IMDb Chart",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = emptyColors.goldAccent,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
         }
@@ -1610,7 +1597,7 @@ private fun TopRatedEntryCard(
                             )
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
-                                text = String.format(java.util.Locale.US, "IMDb %.1f", entity.communityRating),
+                                text = String.format(java.util.Locale.US, "%.1f", entity.communityRating),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = topRatedCardColors.goldAccent
