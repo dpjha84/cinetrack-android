@@ -774,7 +774,7 @@ fun SearchResultMediaCard(
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "TV SERIES",
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isMovie) resultColors.goldAccent else resultColors.cyanAccent,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -941,7 +941,7 @@ fun SearchResultPersonCard(
                         ) {
                             Text(
                                 text = person.department.uppercase(),
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = personColors.goldAccent,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1022,7 +1022,7 @@ fun SearchResultPersonCard(
                                     )
                                     Text(
                                         text = "${media.releaseYear} • ★ ${String.format("%.1f", media.communityRating)}",
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         color = personColors.goldAccent
                                     )
                                 }
@@ -1191,7 +1191,7 @@ fun EmptyQueryView(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.offline_search_cached_count, cachedCount),
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         color = historyColors.cyanAccent,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,

@@ -55,7 +55,6 @@ class OnboardingConciseUiTest {
                                 onTogglePerson = {},
                                 onRemoveFavoritePerson = {},
                                 onBack = {},
-                                onSkip = {},
                                 onNext = {}
                             )
                         }
@@ -100,7 +99,6 @@ class OnboardingConciseUiTest {
                                 onToggleFavorite = {},
                                 onToggleStatus = { _, _ -> },
                                 onBack = {},
-                                onSkip = {},
                                 onFinish = {}
                             )
                         }
@@ -244,7 +242,6 @@ class OnboardingConciseUiTest {
                             onTogglePerson = {},
                             onRemoveFavoritePerson = {},
                             onBack = {},
-                            onSkip = {},
                             onNext = {}
                         )
                     }

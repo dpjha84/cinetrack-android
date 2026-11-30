@@ -528,7 +528,7 @@ private fun PlanOptionCard(
                 ) {
                     Text(
                         text = badge,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = planColors.greenAccent
                     )

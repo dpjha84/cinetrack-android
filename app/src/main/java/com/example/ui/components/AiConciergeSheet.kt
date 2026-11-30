@@ -378,7 +378,7 @@ fun AiConciergeSheet(
                                             ) {
                                                 Text(
                                                     text = "${pick.matchScore}% MATCH",
-                                                    fontSize = 10.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     color = conciergeColors.greenAccent,
                                                     maxLines = 1,

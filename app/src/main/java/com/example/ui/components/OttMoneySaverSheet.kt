@@ -387,7 +387,7 @@ fun OttMoneySaverSheet(
                                         ) {
                                             Text(
                                                 text = audit.recommendation.badgeText,
-                                                fontSize = 10.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = badgeText,
                                                 maxLines = 1,

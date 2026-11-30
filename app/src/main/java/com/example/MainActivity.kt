@@ -463,7 +463,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                     Text(
                                         text = destination.title,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -806,7 +806,7 @@ internal fun AdaptiveTabletNavigationRail(
                         Text(
                             text = destination.title,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = if (isShortLandscapeHeight) 10.sp else 11.sp,
+                            fontSize = 11.sp,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis

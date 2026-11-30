@@ -360,7 +360,6 @@ fun OnboardingScreen(
                                 onTogglePerson = { person -> viewModel.toggleOnboardingPerson(person) },
                                 onRemoveFavoritePerson = { fav -> viewModel.removeFavoritePerson(fav) },
                                 onBack = { viewModel.setOnboardingStep(0) },
-                                onSkip = { viewModel.setOnboardingStep(2) },
                                 onNext = { viewModel.setOnboardingStep(2) }
                             )
                         }
@@ -391,7 +390,6 @@ fun OnboardingScreen(
                                     viewModel.toggleOnboardingTitleStatus(media, status)
                                 },
                                 onBack = { viewModel.setOnboardingStep(1) },
-                                onSkip = { viewModel.skipOnboarding() },
                                 onFinish = { viewModel.completeOnboarding() }
                             )
                         }
@@ -1517,7 +1515,6 @@ internal fun OnboardingFavoritePeopleStep(
     onTogglePerson: (TmdbSearchResultItem.Person) -> Unit,
     onRemoveFavoritePerson: (FavoritePersonEntity) -> Unit,
     onBack: () -> Unit,
-    onSkip: () -> Unit,
     onNext: () -> Unit
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -1808,11 +1805,9 @@ internal fun OnboardingFavoritePeopleStep(
 
         OnboardingBottomActionBar(
             backTag = "onboarding_btn_back_people",
-            skipTag = "onboarding_btn_skip_people",
             nextTag = "onboarding_btn_next_people",
             nextLabel = if (totalSelected > 0) "Next ($totalSelected)" else "Next",
             onBack = onBack,
-            onSkip = onSkip,
             onNext = onNext
         )
     }
@@ -1927,7 +1922,7 @@ private fun OnboardingPersonCard(
         Text(
             text = person.department.ifBlank { "Acting" },
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1950,7 +1945,6 @@ internal fun OnboardingWatchedTitlesStep(
     onToggleFavorite: (MediaEntity) -> Unit,
     onToggleStatus: (MediaEntity, WatchStatus) -> Unit,
     onBack: () -> Unit,
-    onSkip: () -> Unit,
     onFinish: () -> Unit
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -2203,11 +2197,9 @@ internal fun OnboardingWatchedTitlesStep(
 
         OnboardingBottomActionBar(
             backTag = "onboarding_btn_back_titles",
-            skipTag = "onboarding_btn_skip_titles",
             nextTag = "onboarding_btn_finish",
             nextLabel = if (hasAnyTasteSignal) "Finish" else "Explore",
             onBack = onBack,
-            onSkip = onSkip,
             onNext = onFinish
         )
     }
@@ -2318,7 +2310,7 @@ private fun OnboardingTitlePickerCard(
                     ) {
                         Text(
                             text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (media.getMediaTypeEnum() == MediaType.MOVIE) CinemaGold else CinemaCyan,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -2341,7 +2333,7 @@ private fun OnboardingTitlePickerCard(
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = String.format("%.1f", media.communityRating),
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -2398,7 +2390,7 @@ private fun OnboardingTitlePickerCard(
                     )
                     Text(
                         text = "${media.releaseYear} • ${media.genres.substringBefore(",").trim()}",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = Color.White.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -2437,7 +2429,7 @@ private fun OnboardingTitlePickerCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "Watched",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isWatched) colors.onGreenSolid else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -2470,7 +2462,7 @@ private fun OnboardingTitlePickerCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "Save",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isWatchlist) colors.onCyanSolid else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -2486,11 +2478,9 @@ private fun OnboardingTitlePickerCard(
 @Composable
 private fun OnboardingBottomActionBar(
     backTag: String,
-    skipTag: String,
     nextTag: String,
     nextLabel: String,
     onBack: () -> Unit,
-    onSkip: () -> Unit,
     onNext: () -> Unit
 ) {
     val colors = WatchPilotColors.current
@@ -2522,18 +2512,6 @@ private fun OnboardingBottomActionBar(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    TextButton(
-                        onClick = onSkip,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag(skipTag)
-                    ) {
-                        Text(
-                            text = "Skip",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }

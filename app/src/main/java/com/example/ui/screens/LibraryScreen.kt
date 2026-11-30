@@ -6,7 +6,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +28,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
@@ -44,9 +41,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Visibility
@@ -56,8 +51,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -89,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.BuildConfig
 import com.example.R
+import com.example.ui.components.LibraryToolbar
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaEntity
 import com.example.data.model.MediaType
@@ -385,189 +379,18 @@ fun LibraryScreen(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // OTT Smart Filters + Sort Options + Collections Bar
-        val libColors = WatchPilotColors.current
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FilterChip(
-                selected = monetizationState.streamOnMyAppsOnly,
-                onClick = { viewModel.setStreamOnMyAppsOnly(!monetizationState.streamOnMyAppsOnly) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Subscriptions,
-                        contentDescription = null,
-                        tint = if (monetizationState.streamOnMyAppsOnly) libColors.cyanAccent else libColors.goldAccent,
-                        modifier = Modifier.size(14.dp)
-                    )
-                },
-                label = {
-                    Text(
-                        text = if (monetizationState.isPro) "On My Apps" else "On My Apps • PRO",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = libColors.neutralChipContainer,
-                    labelColor = MaterialTheme.colorScheme.onSurface,
-                    selectedContainerColor = libColors.cyanChipContainer,
-                    selectedLabelColor = libColors.cyanAccent
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = monetizationState.streamOnMyAppsOnly,
-                    borderColor = libColors.neutralChipBorder,
-                    selectedBorderColor = libColors.cyanChipBorder
-                ),
-                modifier = Modifier.testTag("chip_on_my_apps")
-            )
-
-            FilterChip(
-                selected = false,
-                onClick = { viewModel.openOttMoneySaver() },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Savings,
-                        contentDescription = null,
-                        tint = libColors.greenAccent,
-                        modifier = Modifier.size(14.dp)
-                    )
-                },
-                label = {
-                    Text(
-                        text = "OTT Money-Saver",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = libColors.greenAccent,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = libColors.greenChipContainer,
-                    labelColor = libColors.greenAccent
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = false,
-                    borderColor = libColors.greenChipBorder
-                ),
-                modifier = Modifier.testTag("chip_ott_money_saver")
-            )
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Sort,
-                contentDescription = "Sort",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-
-            SortOption.entries.forEach { option ->
-                val isSortSelected = sortOption == option
-                FilterChip(
-                    selected = isSortSelected,
-                    onClick = { viewModel.librarySortOption.value = option },
-                    label = {
-                        Text(
-                            option.label,
-                            fontSize = 11.sp,
-                            fontWeight = if (isSortSelected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = libColors.neutralChipContainer,
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                        selectedContainerColor = libColors.goldChipContainer,
-                        selectedLabelColor = libColors.goldAccent
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = isSortSelected,
-                        borderColor = libColors.neutralChipBorder,
-                        selectedBorderColor = libColors.goldChipBorder
-                    )
-                )
-            }
-
-            if (customCollections.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(8.dp))
-                FilterChip(
-                    selected = selectedCollection == null,
-                    onClick = { viewModel.selectedCollectionFilter.value = null },
-                    label = {
-                        Text(
-                            "All Lists",
-                            fontSize = 11.sp,
-                            fontWeight = if (selectedCollection == null) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = libColors.neutralChipContainer,
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                        selectedContainerColor = libColors.goldChipContainer,
-                        selectedLabelColor = libColors.goldAccent
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = selectedCollection == null,
-                        borderColor = libColors.neutralChipBorder,
-                        selectedBorderColor = libColors.goldChipBorder
-                    )
-                )
-                customCollections.forEach { col ->
-                    val isColSelected = selectedCollection == col
-                    FilterChip(
-                        selected = isColSelected,
-                        onClick = {
-                            viewModel.selectedCollectionFilter.value =
-                                if (isColSelected) null else col
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Bookmark,
-                                contentDescription = null,
-                                modifier = Modifier.size(12.dp)
-                            )
-                        },
-                        label = {
-                            Text(
-                                col,
-                                fontSize = 11.sp,
-                                fontWeight = if (isColSelected) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = libColors.neutralChipContainer,
-                            labelColor = MaterialTheme.colorScheme.onSurface,
-                            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            selectedContainerColor = libColors.goldChipContainer,
-                            selectedLabelColor = libColors.goldAccent,
-                            selectedLeadingIconColor = libColors.goldAccent
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isColSelected,
-                            borderColor = libColors.neutralChipBorder,
-                            selectedBorderColor = libColors.goldChipBorder
-                        )
-                    )
-                }
-            }
-        }
+        LibraryToolbar(
+            isPro = monetizationState.isPro,
+            onMyAppsOnly = monetizationState.streamOnMyAppsOnly,
+            onToggleMyApps = { viewModel.setStreamOnMyAppsOnly(!monetizationState.streamOnMyAppsOnly) },
+            sortOption = sortOption,
+            onSelectSort = { viewModel.librarySortOption.value = it },
+            collections = customCollections,
+            selectedCollection = selectedCollection,
+            onSelectCollection = { viewModel.selectedCollectionFilter.value = it },
+            onRenameCollection = { from, to -> viewModel.renameCustomCollection(from, to) },
+            onDeleteCollection = { viewModel.deleteCustomCollection(it) }
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -867,7 +690,7 @@ fun FavoritePersonLibraryCard(
                 ) {
                     Text(
                         text = person.department.ifBlank { "Acting" }.uppercase(),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = cardColors.cyanAccent,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

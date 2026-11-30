@@ -553,7 +553,7 @@ fun TrailerCard(
                     ) {
                         Text(
                             text = trailer.statusBadgeLabel,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.Black,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -567,7 +567,7 @@ fun TrailerCard(
                         ) {
                             Text(
                                 text = "TEASER",
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -591,7 +591,7 @@ fun TrailerCard(
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "SERIES",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = if (isMovie) CinemaGold else CinemaCyan
                         )
@@ -603,7 +603,7 @@ fun TrailerCard(
                         )
                         Text(
                             text = String.format("%.1f", trailer.communityRating),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )

@@ -928,7 +928,7 @@ fun EpisodeCard(
                     Text(
                         text = "EPISODE ${episode.episodeNumber}",
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = CinemaGold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                     )
@@ -946,7 +946,7 @@ fun EpisodeCard(
                         Text(
                             text = "${episode.runtimeMinutes} min",
                             fontWeight = FontWeight.Medium,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                         )

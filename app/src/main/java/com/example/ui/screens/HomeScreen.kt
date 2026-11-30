@@ -337,6 +337,78 @@ fun HomeScreen(
                 }
             }
 
+            // Continue Watching Section (if active)
+            if (continueWatchingList.isNotEmpty()) {
+                item(span = { GridItemSpan(gridColumns) }) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Continue Watching",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
+                            )
+                            Text(
+                                text = "${continueWatchingList.size} active",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = themeColors.cyanAccent,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        if (adaptive.isTabletOrWide) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                continueWatchingList.chunked(2).forEach { pair ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        pair.forEach { item ->
+                                            ContinueWatchingCard(
+                                                media = item,
+                                                onClick = { onMediaClick(item.id) },
+                                                onIncrementEpisode = { viewModel.incrementEpisode(item.id) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (pair.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                continueWatchingList.forEach { item ->
+                                    ContinueWatchingCard(
+                                        media = item,
+                                        onClick = { onMediaClick(item.id) },
+                                        onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Personalized "Top Picks For You" Carousel (populated from onboarding & library taste)
             if (pickedForYouItems.isNotEmpty() || isLoadingPickedForYou) {
                 item(span = { GridItemSpan(gridColumns) }) {
@@ -396,7 +468,7 @@ fun HomeScreen(
                                     Text(
                                         text = "TUNE",
                                         color = themeColors.cyanAccent,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
                                         softWrap = false
@@ -509,21 +581,6 @@ fun HomeScreen(
                                 )
                             }
 
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = themeColors.goldChipContainer,
-                                border = BorderStroke(1.dp, themeColors.goldChipBorder)
-                            ) {
-                                Text(
-                                    text = "TOP PICKS",
-                                    color = themeColors.goldAccent,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -687,78 +744,6 @@ fun HomeScreen(
                                     selectedBorderColor = chipColors.goldChipBorder
                                 )
                             )
-                        }
-                    }
-                }
-            }
-
-            // Continue Watching Section (if active)
-            if (continueWatchingList.isNotEmpty()) {
-                item(span = { GridItemSpan(gridColumns) }) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Continue Watching",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp)
-                            )
-                            Text(
-                                text = "${continueWatchingList.size} active",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = themeColors.cyanAccent,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        if (adaptive.isTabletOrWide) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                continueWatchingList.chunked(2).forEach { pair ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        pair.forEach { item ->
-                                            ContinueWatchingCard(
-                                                media = item,
-                                                onClick = { onMediaClick(item.id) },
-                                                onIncrementEpisode = { viewModel.incrementEpisode(item.id) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        if (pair.size == 1) {
-                                            Spacer(modifier = Modifier.weight(1f))
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                continueWatchingList.forEach { item ->
-                                    ContinueWatchingCard(
-                                        media = item,
-                                        onClick = { onMediaClick(item.id) },
-                                        onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -956,7 +941,7 @@ private fun HomeHorizontalPeopleSection(
                     Text(
                         text = "$totalCount+",
                         color = accentColor,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
@@ -1162,7 +1147,7 @@ private fun HomeHorizontalCatalogSection(
                     Text(
                         text = "$totalCount+",
                         color = accentColor,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
@@ -1379,7 +1364,7 @@ fun SpotlightBannerCard(
                         Text(
                             text = "• ${if (isMovie) "MOVIE" else "SERIES"}",
                             color = Color.White,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1482,7 +1467,7 @@ private fun HomeQuickFeatureChip(
             )
             Text(
                 text = subtitle,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 maxLines = 1,
                 color = accent
             )
@@ -1574,7 +1559,7 @@ private fun PickedForYouCard(
                 ) {
                     Text(
                         text = if (isMovie) "Film" else "TV",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isMovie) CinemaGold else CinemaCyan,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1601,7 +1586,7 @@ private fun PickedForYouCard(
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = String.format("%.1f", media.communityRating),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -1637,7 +1622,7 @@ private fun PickedForYouCard(
                 ) {
                     Text(
                         text = reasonLabel,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isStarReason) cardColors.goldAccent else cardColors.cyanAccent,
                         maxLines = 1,
@@ -1762,7 +1747,7 @@ private fun GuestSaveLibraryBanner(
                     ) {
                         Text(
                             text = stringResource(R.string.guest_save_dialog_badge),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = themeColors.cyanAccent,
                             maxLines = 1,
@@ -1843,7 +1828,7 @@ private fun GoogleSignInBenefitsDialog(
                     ) {
                         Text(
                             text = stringResource(R.string.guest_save_dialog_badge),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = themeColors.cyanAccent,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)

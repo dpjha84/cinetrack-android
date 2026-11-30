@@ -165,7 +165,7 @@ fun MediaPosterCard(
                             text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false
@@ -173,7 +173,7 @@ fun MediaPosterCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = media.getOriginFlag(),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -380,7 +380,7 @@ fun CompactMediaPosterCard(
                     Text(
                         text = if (isMovie) "Film" else "TV",
                         color = if (isMovie) CinemaGold else CinemaCyan,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
@@ -410,7 +410,7 @@ fun CompactMediaPosterCard(
                         Text(
                             text = if (isUserRated) "${displayRating}" else String.format("%.1f", displayRating),
                             color = if (isUserRated) Color.Black else Color.White,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false
@@ -451,14 +451,14 @@ fun CompactMediaPosterCard(
                     Text(
                         text = if (media.releaseYear > 0) "${media.releaseYear}" else "TBA",
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false
                     )
                     Text(
                         text = media.getOriginFlag(),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -546,7 +546,7 @@ fun CompactPersonCircleCard(
             Text(
                 text = deptLabel,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = personColors.goldAccent,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -644,7 +644,7 @@ fun ContinueWatchingCard(
                         Text(
                             text = "TV SERIES",
                             color = episodeBtnColors.cyanAccent,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
@@ -760,7 +760,7 @@ fun WatchStatusPill(
             color = textColor,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

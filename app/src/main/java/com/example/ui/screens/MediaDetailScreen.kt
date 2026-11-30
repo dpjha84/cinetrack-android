@@ -57,6 +57,8 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -148,6 +150,17 @@ fun MediaDetailScreen(
 
     var showRatingDialog by remember { mutableStateOf(false) }
     var showWatchlistDialog by remember { mutableStateOf(false) }
+    var confirmMarkAllWatched by remember(media.id) { mutableStateOf(false) }
+    // Marking a partly watched show complete overwrites episode history, so ask first.
+    val requestStatus: (WatchStatus) -> Unit = { status ->
+        val partlyWatched = media.getMediaTypeEnum() == MediaType.TV_SHOW &&
+            media.watchedEpisodes in 1 until media.totalEpisodes
+        if (status == WatchStatus.COMPLETED && partlyWatched) {
+            confirmMarkAllWatched = true
+        } else {
+            viewModel.updateStatus(media.id, status)
+        }
+    }
 
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val maxSeasons = maxOf(1, media.totalSeasons, seasons.count { it.seasonNumber > 0 })
@@ -401,6 +414,12 @@ fun MediaDetailScreen(
                     Column(modifier = Modifier.weight(1.06f)) {
                         MediaGenresAndOriginStrip(media = media, isTablet = true)
                         Spacer(modifier = Modifier.height(16.dp))
+                        MediaSynopsisAndCastSection(
+                            media = media,
+                            displayCast = displayCast,
+                            onCastClick = { viewModel.openCastMember(it) }
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
                         MediaRatingAndReviewCard(
                             media = media,
                             onEditRating = { showRatingDialog = true }
@@ -425,12 +444,6 @@ fun MediaDetailScreen(
                                 onRewardEarned = { viewModel.grantRewardedTrialPass("media_detail_recap") }
                             )
                         }
-                        Spacer(modifier = Modifier.height(18.dp))
-                        MediaSynopsisAndCastSection(
-                            media = media,
-                            displayCast = displayCast,
-                            onCastClick = { viewModel.openCastMember(it) }
-                        )
                     }
 
                     // Right Pane: Where to Watch, Watch Status, Episode Progress, Seasons
@@ -463,7 +476,7 @@ fun MediaDetailScreen(
                         MediaWatchStatusSelectorSection(
                             media = media,
                             isTablet = true,
-                            onUpdateStatus = { st -> viewModel.updateStatus(media.id, st) }
+                            onUpdateStatus = requestStatus
                         )
 
                         if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
@@ -536,10 +549,18 @@ fun MediaDetailScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                     }
 
+                    MediaSynopsisAndCastSection(
+                        media = media,
+                        displayCast = displayCast,
+                        onCastClick = { viewModel.openCastMember(it) }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     MediaWatchStatusSelectorSection(
                         media = media,
                         isTablet = adaptive.isTabletOrWide,
-                        onUpdateStatus = { st -> viewModel.updateStatus(media.id, st) }
+                        onUpdateStatus = requestStatus
                     )
 
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
@@ -604,20 +625,31 @@ fun MediaDetailScreen(
                             onRewardEarned = { viewModel.grantRewardedTrialPass("media_detail_recap") }
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    MediaSynopsisAndCastSection(
-                        media = media,
-                        displayCast = displayCast,
-                        onCastClick = { viewModel.openCastMember(it) }
-                    )
                 }
             }
         }
     }
 
     // Dialogs
+    if (confirmMarkAllWatched) {
+        AlertDialog(
+            onDismissRequest = { confirmMarkAllWatched = false },
+            title = { Text("Mark all episodes watched?") },
+            text = {
+                Text("You have watched ${media.watchedEpisodes} of ${media.totalEpisodes}. This marks the rest as watched too.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmMarkAllWatched = false
+                    viewModel.updateStatus(media.id, WatchStatus.COMPLETED)
+                }) { Text("Mark all") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmMarkAllWatched = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (showRatingDialog) {
         RatingReviewDialog(
             mediaTitle = media.title,
@@ -1114,7 +1146,7 @@ private fun MediaWhereToWatchCard(
                         Text(
                             text = "Availability by JustWatch • Data by TMDB",
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
                     }
@@ -1871,7 +1903,7 @@ private fun MediaSynopsisAndCastSection(
                                     Text(
                                         text = member.character,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         lineHeight = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
@@ -2003,7 +2035,7 @@ fun SeasonOverviewCard(
                     ) {
                         Text(
                             text = "${season.watchedEpisodesCount}/${season.episodeCount} eps watched",
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = cardColors.cyanAccent,
                             maxLines = 1,
@@ -2145,7 +2177,7 @@ private fun CompactStepperControl(
                 Text(
                     text = limitHint,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 1,
                     softWrap = false

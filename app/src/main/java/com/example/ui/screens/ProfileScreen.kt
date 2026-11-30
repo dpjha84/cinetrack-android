@@ -305,7 +305,7 @@ fun ProfileScreen(
                         ) {
                             Text(
                                 text = if (monetizationState.isPro) "ACTIVE" else "FREE TIER",
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 softWrap = false,
@@ -799,7 +799,7 @@ fun ProfileScreen(
                                                 ) {
                                                     Text(
                                                         text = "PRO",
-                                                        fontSize = 10.sp,
+                                                        fontSize = 11.sp,
                                                         fontWeight = FontWeight.ExtraBold,
                                                         color = proPillColors.goldAccent,
                                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -1531,7 +1531,7 @@ fun ProfileScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "PRO",
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = dnaLockColors.goldAccent
                                     )
@@ -2061,7 +2061,7 @@ private fun ProfileMetricCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = tint,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
