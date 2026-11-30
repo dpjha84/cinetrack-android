@@ -291,7 +291,9 @@ fun HomeSectionGridScreen(
                                 Text(
                                     "All Genres",
                                     fontSize = 12.sp,
-                                    fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
@@ -320,7 +322,9 @@ fun HomeSectionGridScreen(
                                     Text(
                                         genre,
                                         fontSize = 12.sp,
-                                        fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium
+                                        fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
@@ -385,12 +389,12 @@ fun HomeSectionGridScreen(
                                     if (canResetGenre) onSelectGenre(null)
                                 }
                             ) {
-                                Text("Reset Filters")
+                                Text("Reset Filters", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         if (hasMore) {
                             TextButton(onClick = onLoadMore) {
-                                Text("Load More", color = WatchPilotColors.current.goldAccent, fontWeight = FontWeight.Bold)
+                                Text("Load More", color = WatchPilotColors.current.goldAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -473,7 +477,9 @@ fun HomeSectionGridScreen(
                                         text = "Load More",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }

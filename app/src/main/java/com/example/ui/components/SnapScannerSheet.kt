@@ -219,7 +219,9 @@ fun SnapScannerSheet(
                         scanState is SnapScanUiState.Idle -> "Choose Screenshot"
                         else -> "Scan Another Screenshot"
                     },
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 

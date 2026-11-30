@@ -347,7 +347,7 @@ fun TrailersScreen(
                                 contentColor = emptyColors.onGoldSolid
                             )
                         ) {
-                            Text("Show All", fontWeight = FontWeight.Bold)
+                            Text("Show All", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

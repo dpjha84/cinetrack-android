@@ -643,10 +643,10 @@ fun MediaDetailScreen(
                 TextButton(onClick = {
                     confirmMarkAllWatched = false
                     viewModel.updateStatus(media.id, WatchStatus.COMPLETED)
-                }) { Text("Mark all") }
+                }) { Text("Mark all", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmMarkAllWatched = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmMarkAllWatched = false }) { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         )
     }
@@ -1140,7 +1140,7 @@ private fun MediaWhereToWatchCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Check Digital Stores")
+                                Text("Check Digital Stores", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1229,7 +1229,9 @@ private fun MediaWatchStatusSelectorSection(
                                 label = {
                                     Text(
                                         st.label,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
@@ -1715,7 +1717,7 @@ private fun MediaRatingAndReviewCard(
                             ) {
                                 Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Rate Title", fontWeight = FontWeight.Bold)
+                                Text("Rate Title", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -2419,7 +2421,9 @@ private fun MediaAiCompanionCard(
                             } else {
                                 "Unlock Unlimited AI Recaps with Pro"
                             },
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -2567,7 +2571,9 @@ private fun MediaAiCompanionCard(
                             } else {
                                 "Upgrade to Pro for Unlimited Briefs"
                             },
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -2607,7 +2613,7 @@ private fun MediaAiCompanionCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Try Again", fontWeight = FontWeight.Bold)
+                        Text("Try Again", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

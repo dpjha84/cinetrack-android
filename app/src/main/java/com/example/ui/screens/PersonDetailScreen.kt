@@ -593,7 +593,9 @@ private fun PersonBiographySection(
                     text = if (isBioExpanded) "Show less" else "Read full biography",
                     color = WatchPilotColors.current.cyanAccent,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -653,7 +655,9 @@ private fun PersonFilmographyHeader(
                         label = {
                             Text(
                                 text = filter.label,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(

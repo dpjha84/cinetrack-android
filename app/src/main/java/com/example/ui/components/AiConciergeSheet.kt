@@ -176,7 +176,9 @@ fun AiConciergeSheet(
                             Text(
                                 text = mood,
                                 fontSize = 12.sp,
-                                fontWeight = if (isMoodSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isMoodSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
@@ -209,7 +211,9 @@ fun AiConciergeSheet(
                             Text(
                                 text = budget,
                                 fontSize = 12.sp,
-                                fontWeight = if (isBudgetSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isBudgetSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
@@ -242,7 +246,9 @@ fun AiConciergeSheet(
                             Text(
                                 text = aud,
                                 fontSize = 12.sp,
-                                fontWeight = if (isAudienceSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isAudienceSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
@@ -292,7 +298,9 @@ fun AiConciergeSheet(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (monetizationState.canUseConcierge) "Pick What We Watch Tonight" else "Unlock Unlimited with Pro",
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 

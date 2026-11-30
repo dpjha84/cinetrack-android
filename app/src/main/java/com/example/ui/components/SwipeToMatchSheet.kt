@@ -172,7 +172,7 @@ fun SwipeToMatchSheet(
                         ) {
                             com.example.ui.components.GoogleSignInIcon(modifier = Modifier.testTag("icon_google_match_signin"))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Sign in with Google", fontWeight = FontWeight.Bold)
+                            Text("Sign in with Google", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (matchRoomState is MatchRoomUiState.Error) {
                             Card(
@@ -269,7 +269,9 @@ fun SwipeToMatchSheet(
                                             Text(
                                                 text = OttMoneySaverCalculator.displayLabelForRegion(svc, effectiveRegionCode),
                                                 fontSize = 11.sp,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         },
                                         colors = FilterChipDefaults.filterChipColors(
@@ -307,8 +309,10 @@ fun SwipeToMatchSheet(
                                 )
                             ) {
                                 Text(
-                                    text = if (monetizationState.canHostMatchRoom) "Create 6-Digit Room Code" else "Unlock Unlimited Rooms (Pro)",
-                                    fontWeight = FontWeight.ExtraBold
+                                    text = if (monetizationState.canHostMatchRoom) "Create Room" else "Unlock Unlimited Rooms (Pro)",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -373,7 +377,7 @@ fun SwipeToMatchSheet(
                                         contentColor = matchColors.onCyanSolid
                                     )
                                 ) {
-                                    Text("Join", fontWeight = FontWeight.Bold)
+                                    Text("Join", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -509,7 +513,7 @@ fun SwipeToMatchSheet(
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Open Details & Stream Now", fontWeight = FontWeight.ExtraBold)
+                                    Text("View Details", fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -652,7 +656,7 @@ fun SwipeToMatchSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Leave Room ${room.roomCode}")
+                        Text("Leave Room ${room.roomCode}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

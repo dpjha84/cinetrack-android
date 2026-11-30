@@ -310,7 +310,9 @@ fun WatchPilotProPaywallSheet(
                         else -> "Continue with Google Play"
                     },
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -340,10 +342,12 @@ fun WatchPilotProPaywallSheet(
                         .testTag("manage_subscription_paywall_button")
                 ) {
                     Text(
-                        text = "Manage Subscription in Google Play",
+                        text = "Manage subscription",
                         color = paywallColors.goldAccent,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

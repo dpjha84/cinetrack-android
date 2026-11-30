@@ -293,7 +293,7 @@ fun LocalizationPreferencesDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel")
+                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -307,7 +307,7 @@ fun LocalizationPreferencesDialog(
                         ),
                         modifier = Modifier.testTag("btn_save_localization")
                     ) {
-                        Text("Apply", fontWeight = FontWeight.Bold)
+                        Text("Apply", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

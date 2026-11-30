@@ -469,7 +469,7 @@ fun LibraryScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Explore, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Explore Titles", fontWeight = FontWeight.Bold)
+                            Text("Explore Titles", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
@@ -488,7 +488,7 @@ fun LibraryScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Import CSV", fontWeight = FontWeight.Bold)
+                            Text("Import CSV", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

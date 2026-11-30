@@ -1262,7 +1262,9 @@ private fun WelcomeAuthActionsSection(
                 Text(
                     text = "Continue",
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
@@ -1294,7 +1296,9 @@ private fun WelcomeAuthActionsSection(
                     Text(
                         text = "Signing in...",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 } else {
                     com.example.ui.components.GoogleSignInIcon(
@@ -1304,7 +1308,9 @@ private fun WelcomeAuthActionsSection(
                     Text(
                         text = "Continue with Google",
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -1326,7 +1332,9 @@ private fun WelcomeAuthActionsSection(
                 Text(
                     text = "Continue as Guest",
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 

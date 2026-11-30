@@ -156,7 +156,7 @@ private fun ProfileProRow(
         ) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Upgrade to WatchPilot Pro", fontWeight = FontWeight.ExtraBold)
+            Text("Upgrade to WatchPilot Pro", fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         return
     }
@@ -173,7 +173,7 @@ private fun ProfileProRow(
     }
     if (sku != null) {
         TextButton(onClick = { onManage(sku) }, modifier = Modifier.testTag("btn_manage_subscription_profile")) {
-            Text("Manage Subscription in Google Play")
+            Text("Manage subscription", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -528,7 +528,7 @@ fun ProfileScreen(
                             ) {
                                 GoogleSignInIcon(modifier = Modifier.testTag("icon_google_signin"))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Sign in with Google", fontWeight = FontWeight.Bold)
+                                Text("Sign in with Google", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -657,8 +657,10 @@ fun ProfileScreen(
                                 .testTag("btn_open_ott_audit")
                         ) {
                             Text(
-                                text = if (ottSummary.subscribedCount > 0) "View OTT Audit & Savings" else "Select My Streaming Apps",
-                                fontWeight = FontWeight.Bold
+                                text = if (ottSummary.subscribedCount > 0) "View savings" else "Choose my apps",
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -791,7 +793,7 @@ fun ProfileScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Check Now", fontSize = 12.sp, color = profileColors.cyanAccent, fontWeight = FontWeight.Bold)
+                                            Text("Check Now", fontSize = 12.sp, color = profileColors.cyanAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
 
@@ -1278,7 +1280,7 @@ fun ProfileScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Unlock Cinema DNA Insights", fontWeight = FontWeight.Bold)
+                                Text("Unlock with Pro", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1689,7 +1691,9 @@ fun ProfileScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = if (isImportingCsv) "Importing CSV..." else "Import Watchlist CSV (Free)",
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
@@ -1860,7 +1864,7 @@ fun ProfileScreen(
                                 },
                                 modifier = Modifier.testTag("btn_profile_ad_privacy")
                             ) {
-                                Text("Ad privacy choices")
+                                Text("Ad privacy choices", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -1915,7 +1919,7 @@ fun ProfileScreen(
                             ) {
                                 Icon(imageVector = Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Sign Out", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Sign Out", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
@@ -1936,7 +1940,7 @@ fun ProfileScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Delete Account", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Delete Account", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

@@ -702,7 +702,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedGenre == null,
                             onClick = { viewModel.selectedGenreFilter.value = null },
-                            label = { Text("All Genres", fontSize = 12.sp, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium) },
+                            label = { Text("All Genres", fontSize = 12.sp, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = chipColors.neutralChipContainer,
                                 labelColor = MaterialTheme.colorScheme.onSurface,
@@ -729,7 +729,9 @@ fun HomeScreen(
                                     Text(
                                         genre,
                                         fontSize = 12.sp,
-                                        fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium
+                                        fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
@@ -995,7 +997,7 @@ private fun HomeHorizontalPeopleSection(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold)
+                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1201,7 +1203,7 @@ private fun HomeHorizontalCatalogSection(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold)
+                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

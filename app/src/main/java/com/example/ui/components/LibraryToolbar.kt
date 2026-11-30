@@ -181,9 +181,9 @@ private fun ManageListsDialog(
                             onRename(target, clean)
                             renaming = null
                         }
-                    ) { Text("Rename") }
+                    ) { Text("Rename", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 },
-                dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) } }
             )
         }
         doomed != null -> AlertDialog(
@@ -194,9 +194,9 @@ private fun ManageListsDialog(
                 TextButton(onClick = {
                     onDelete(doomed)
                     deleting = null
-                }) { Text("Delete") }
+                }) { Text("Delete", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         )
         else -> AlertDialog(
             onDismissRequest = onDismiss,
@@ -221,7 +221,7 @@ private fun ManageListsDialog(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Done", maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         )
     }
 }

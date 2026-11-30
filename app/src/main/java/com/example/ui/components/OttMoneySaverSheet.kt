@@ -138,7 +138,9 @@ fun OttMoneySaverSheet(
                             Text(
                                 text = chipLabel,
                                 fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
@@ -185,7 +187,7 @@ fun OttMoneySaverSheet(
                                 onClick = { editingProvider = svc.canonicalName },
                                 modifier = Modifier.testTag("btn_edit_price_${svc.canonicalName}")
                             ) {
-                                Text("Edit")
+                                Text("Edit", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -334,7 +336,7 @@ fun OttMoneySaverSheet(
                             ) {
                                 Icon(Icons.Filled.WorkspacePremium, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Unlock OTT Money-Saver • Pro", fontWeight = FontWeight.ExtraBold)
+                                Text("Unlock with Pro", fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -442,7 +444,7 @@ fun OttMoneySaverSheet(
                         onSetPrice(provider, parsed)
                         editingProvider = null
                     }
-                ) { Text("Save") }
+                ) { Text("Save", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
             dismissButton = {
                 TextButton(
@@ -450,7 +452,7 @@ fun OttMoneySaverSheet(
                         onSetPrice(provider, null)
                         editingProvider = null
                     }
-                ) { Text("Use estimate") }
+                ) { Text("Use estimate", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         )
     }
@@ -512,7 +514,7 @@ fun LegalComplianceDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = legalColors.goldAccent, fontWeight = FontWeight.Bold)
+                Text("Close", color = legalColors.goldAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     )

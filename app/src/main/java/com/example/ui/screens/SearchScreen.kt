@@ -260,7 +260,9 @@ fun SearchScreen(
                         label = {
                             Text(
                                 text = "Scan Screenshot",
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
@@ -298,14 +300,16 @@ fun SearchScreen(
                                     MultiSearchCategory.PEOPLE -> Icon(Icons.Default.Person, null, modifier = Modifier.size(14.dp))
                                 }
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(category.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                Text(category.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (searchQuery.isNotBlank() || selectedSearchGenre != null) {
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "($count)",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selected) searchColors.onGoldSolid else searchColors.goldAccent
+                                        color = if (selected) searchColors.onGoldSolid else searchColors.goldAccent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -550,7 +554,7 @@ fun SearchScreen(
                                 },
                                 modifier = Modifier.testTag("btn_reset_search")
                             ) {
-                                Text(if (selectedSearchGenre != null) "Clear Genre" else "Clear Search")
+                                Text(if (selectedSearchGenre != null) "Clear Genre" else "Clear Search", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1396,7 +1400,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.MOVIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.MOVIES) },
-                label = { Text("Movies", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                label = { Text("Movies", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1420,7 +1424,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.TV_SERIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.TV_SERIES) },
-                label = { Text("TV Shows", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                label = { Text("TV Shows", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1708,7 +1712,9 @@ fun SuggestionChip(
                 text = text,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
