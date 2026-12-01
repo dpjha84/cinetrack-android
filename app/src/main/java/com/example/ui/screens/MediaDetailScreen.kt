@@ -124,6 +124,16 @@ import com.example.ui.components.RewardedTrialPassBanner
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.FeatureFlags
+import com.example.util.EpisodeAlerts
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.widget.Toast
+import android.os.Build
+import android.content.pm.PackageManager
+import android.Manifest
 import com.example.util.WatchProviderLauncher
 
 @Composable
@@ -149,6 +159,16 @@ fun MediaDetailScreen(
     val titleAiBriefs by viewModel.titleAiBriefs.collectAsStateWithLifecycle()
     val aiBriefState = titleAiBriefs[media.id] ?: TitleAiBriefUiState.Idle
 
+    val episodeAlertShows by viewModel.episodeAlertShows.collectAsStateWithLifecycle()
+    val episodeAlertPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.toggleEpisodeAlert(media.id)
+        } else {
+            Toast.makeText(context, "Allow notifications to get episode alerts", Toast.LENGTH_LONG).show()
+        }
+    }
     var showRatingDialog by remember { mutableStateOf(false) }
     var showWatchlistDialog by remember { mutableStateOf(false) }
     var confirmMarkAllWatched by remember(media.id) { mutableStateOf(false) }
@@ -309,18 +329,44 @@ fun MediaDetailScreen(
                         )
                     }
 
-                    IconButton(
-                        onClick = { viewModel.toggleFavorite(media.id, media.isFavorite) },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Color.Black.copy(alpha = 0.6f), CircleShape)
-                            .testTag("detail_fav_button")
-                    ) {
-                        Icon(
-                            imageVector = if (media.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = "Favorite",
-                            tint = if (media.isFavorite) CinemaRed else Color.White
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!isMovie && EpisodeAlerts.supports(media.id)) {
+                            val alertOn = media.id in episodeAlertShows
+                            IconButton(
+                                onClick = {
+                                    if (!alertOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        episodeAlertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.toggleEpisodeAlert(media.id)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                                    .testTag("detail_episode_alert_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (alertOn) Icons.Default.NotificationsActive else Icons.Outlined.NotificationsNone,
+                                    contentDescription = if (alertOn) "Turn off new episode alerts" else "Alert me about new episodes",
+                                    tint = if (alertOn) WatchPilotColors.current.goldSolidBg else Color.White
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { viewModel.toggleFavorite(media.id, media.isFavorite) },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                                .testTag("detail_fav_button")
+                        ) {
+                            Icon(
+                                imageVector = if (media.isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = "Favorite",
+                                tint = if (media.isFavorite) CinemaRed else Color.White
+                            )
+                        }
                     }
                 }
 

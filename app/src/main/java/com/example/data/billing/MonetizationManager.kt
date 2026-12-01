@@ -46,6 +46,11 @@ class MonetizationManager(
         private const val KEY_STREAM_ON_MY_APPS = "stream_on_my_apps_only"
         private const val KEY_PRO_ALERTS_ENABLED = "pro_alerts_enabled"
 
+        /** Cached entitlement, readable without a ViewModel. */
+        fun isProCached(context: Context): Boolean =
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_IS_PRO, false)
+
         /** The user's apps when Pro alerts are on, else null. Readable without a ViewModel. */
         fun alertProviders(context: Context): Set<String>? {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

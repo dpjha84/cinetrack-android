@@ -12,15 +12,18 @@ import com.example.BuildConfig
 import com.example.data.billing.MonetizationManager
 import com.example.data.local.AppDatabase
 import com.example.data.model.RegionalDefaults
+import com.example.data.model.WatchStatus
 import com.example.data.repository.MediaRepository
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 
-/** Daily check for new seasons and streaming arrivals, so alerts arrive with the app closed. */
+/** Daily check for new episodes, new seasons and streaming arrivals, with the app closed. */
 class WatchAlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val providers = MonetizationManager.alertProviders(applicationContext) ?: return Result.success()
+        val providers = MonetizationManager.alertProviders(applicationContext)
+        val pickedShows = EpisodeAlerts.selected(applicationContext)
+        if (providers == null && pickedShows.isEmpty()) return Result.success()
         return try {
             val db = AppDatabase.getDatabase(applicationContext)
             val repository = MediaRepository(
@@ -42,7 +45,19 @@ class WatchAlertsWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
             val apiKey = preferences?.customTmdbApiKey?.trim().orEmpty()
                 .ifBlank { BuildConfig.TMDB_API_KEY.trim() }
-            WatchAlertsManager.checkNow(applicationContext, repository, providers, region, apiKey)
+            val watching = db.mediaDao().getAllMediaList()
+                .filter { it.getWatchStatusEnum() == WatchStatus.WATCHING }
+                .map { it.id }
+            val shows = EpisodeAlertRules.showsToCheck(
+                selected = pickedShows,
+                watching = watching,
+                isPro = MonetizationManager.isProCached(applicationContext),
+                proAlertsOn = providers != null
+            )
+            EpisodeAlerts.check(applicationContext, shows, apiKey)
+            if (providers != null) {
+                WatchAlertsManager.checkNow(applicationContext, repository, providers, region, apiKey)
+            }
             Result.success()
         } catch (e: CancellationException) {
             throw e

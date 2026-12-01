@@ -193,7 +193,7 @@ fun WatchPilotProPaywallSheet(
                     ProBenefitRow(
                         icon = Icons.Filled.Savings,
                         title = "OTT Money-Saver Radar & Streaming Alerts",
-                        subtitle = "Spot idle paid apps with localized pricing, filter Library to 'On My Apps', and get New Season & streaming arrival alerts."
+                        subtitle = "Spot idle paid apps with localized pricing, filter Library to 'On My Apps', and get new episode alerts for every show you watch, plus new season and streaming arrival alerts."
                     )
                     if (FeatureFlags.ENABLE_AI_FEATURES) {
                         ProBenefitRow(

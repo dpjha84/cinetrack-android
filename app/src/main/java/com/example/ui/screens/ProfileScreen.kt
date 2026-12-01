@@ -733,7 +733,7 @@ fun ProfileScreen(
                                             }
                                             Text(
                                                 text = if (monetizationState.proAlertsEnabled) {
-                                                    "Watching for new seasons & titles landing on your OTT apps"
+                                                    "Watching for new episodes, seasons & titles landing on your OTT apps"
                                                 } else {
                                                     "Get alerted when Watchlist items hit your subscribed apps"
                                                 },

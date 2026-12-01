@@ -108,6 +108,7 @@ data class TmdbTvDetailDto(
     @Json(name = "origin_country") val originCountry: List<String>? = null,
     @Json(name = "external_ids") val externalIds: TmdbExternalIdsDto? = null,
     val seasons: List<TmdbSeasonSummaryDto>? = null,
+    @Json(name = "last_episode_to_air") val lastEpisodeToAir: TmdbEpisodeDto? = null,
     val credits: TmdbCreditsDto? = null,
     @Json(name = "watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null
 )

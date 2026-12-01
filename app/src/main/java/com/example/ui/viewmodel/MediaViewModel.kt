@@ -62,6 +62,8 @@ import com.example.util.FeatureFlags
 import com.example.util.NetworkConnectivityMonitor
 import com.example.util.OttMoneySaverCalculator
 import com.example.util.RateAppEngagementPolicy
+import com.example.util.EpisodeAlerts
+import com.example.util.EpisodeAlertRules
 import com.example.util.RewardedTrialAdManager
 import com.example.util.WatchAlertsManager
 import com.example.util.WatchAlertsWorker
@@ -284,6 +286,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _titleAiBriefs = MutableStateFlow<Map<String, TitleAiBriefUiState>>(emptyMap())
     val titleAiBriefs: StateFlow<Map<String, TitleAiBriefUiState>> = _titleAiBriefs.asStateFlow()
+
+    private val _episodeAlertShows = MutableStateFlow(EpisodeAlerts.selected(application))
+    val episodeAlertShows: StateFlow<List<String>> = _episodeAlertShows.asStateFlow()
 
     private val _watchAlerts = MutableStateFlow(WatchAlertsManager.loadRecentAlerts(application))
     val watchAlerts: StateFlow<List<WatchAlertEvent>> = _watchAlerts.asStateFlow()
@@ -1276,10 +1281,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
 
-        // Keep the daily background check in step with the Pro alerts switch.
+        // Run the daily background check while Pro alerts or any episode alert is on.
         viewModelScope.launch {
-            monetizationState
-                .map { it.isPro && it.proAlertsEnabled }
+            combine(monetizationState, _episodeAlertShows) { mon, shows ->
+                (mon.isPro && mon.proAlertsEnabled) || shows.isNotEmpty()
+            }
                 .distinctUntilChanged()
                 .collect { WatchAlertsWorker.setScheduled(getApplication(), it) }
         }
@@ -3113,6 +3119,32 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 regionCode = effectiveRegionCode.value,
                 apiKey = getActiveTmdbApiKey()
             )
+        }
+    }
+
+    fun toggleEpisodeAlert(showId: String) {
+        val (next, result) = EpisodeAlertRules.toggle(
+            _episodeAlertShows.value,
+            showId,
+            monetizationState.value.isPro
+        )
+        if (result == EpisodeAlertRules.ToggleResult.LIMIT_REACHED) {
+            openPaywall("Free covers new episode alerts for 3 shows. WatchPilot Pro covers all your shows.")
+            return
+        }
+        EpisodeAlerts.save(getApplication(), next)
+        _episodeAlertShows.value = next
+        val added = result == EpisodeAlertRules.ToggleResult.ADDED
+        Toast.makeText(
+            getApplication<Application>(),
+            if (added) "New episode alerts on" else "New episode alerts off",
+            Toast.LENGTH_SHORT
+        ).show()
+        if (added) {
+            // Record the latest aired episode now, so the next one is recognised as new.
+            viewModelScope.launch {
+                EpisodeAlerts.check(getApplication(), listOf(showId), getActiveTmdbApiKey())
+            }
         }
     }
 
