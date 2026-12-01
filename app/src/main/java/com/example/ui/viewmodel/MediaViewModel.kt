@@ -1,5 +1,10 @@
 package com.example.ui.viewmodel
 
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import com.example.util.libraryTabFor
 import com.example.util.ThemeMode
 import com.example.util.YearWrapped
 import android.widget.Toast
@@ -395,6 +400,28 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val selectedGenreFilter = MutableStateFlow<String?>(null) // null = all genres
 
     val selectedLibraryTab = MutableStateFlow(LibraryTab.WATCHING)
+
+    private val _statusMarked = MutableSharedFlow<WatchStatus>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    /** A status the user just gave a title, to confirm on screen with a way to the Library. */
+    val statusMarked: SharedFlow<WatchStatus> = _statusMarked.asSharedFlow()
+
+    private fun announceStatus(status: WatchStatus) {
+        if (status != WatchStatus.NONE) _statusMarked.tryEmit(status)
+    }
+
+    /** Leaves any open title or person and selects the Library tab that lists [status]. */
+    fun showInLibrary(status: WatchStatus) {
+        val tab = libraryTabFor(status) ?: return
+        selectPersonForDetail(null)
+        selectMedia(null)
+        closeHomeCatalogSection()
+        selectedCollectionFilter.value = null // a collection filter could hide the title
+        selectedLibraryTab.value = tab
+    }
     val librarySortOption = MutableStateFlow(SortOption.RECENT)
     val selectedCollectionFilter = MutableStateFlow<String?>(null)
 
@@ -1909,6 +1936,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 source = "quick_toggle"
             )
             repository.toggleWatchlistForEntity(entity)
+            announceStatus(nextStatus)
             if (nextStatus != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(entity.id)
             }
@@ -1932,6 +1960,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     source = "quick_toggle"
                 )
                 repository.updateStatus(mediaId, nextStatus)
+                announceStatus(nextStatus)
                 if (nextStatus != WatchStatus.NONE) {
                     triggerOfflineHydrationIfOnline(mediaId)
                 }
@@ -2664,6 +2693,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 source = "status_action"
             )
             repository.updateStatus(id, status, getActiveTmdbApiKey())
+            if (status != prevStatus) announceStatus(status)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
             }

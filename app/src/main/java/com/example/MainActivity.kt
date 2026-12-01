@@ -1,5 +1,10 @@
 package com.example
 
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.R
 import androidx.compose.ui.res.stringResource
@@ -420,6 +425,28 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         AnalyticsTracker.logScreenView(activeScreenName)
     }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalContext.current.resources
+    LaunchedEffect(Unit) {
+        // collectLatest: a newer change replaces the message still on screen.
+        viewModel.statusMarked.collectLatest { status ->
+            val message = if (status == WatchStatus.PLAN_TO_WATCH) {
+                resources.getString(R.string.status_added_to_watchlist)
+            } else {
+                resources.getString(R.string.status_marked_as, status.label)
+            }
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = resources.getString(R.string.status_view_in_library),
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.showInLibrary(status)
+                currentNav = MainNavDestination.LIBRARY
+            }
+        }
+    }
+
     Row(modifier = Modifier.fillMaxSize()) {
         if (useNavigationRail && showTopNav) {
             AdaptiveTabletNavigationRail(
@@ -443,6 +470,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             } else {
                 WindowInsets.safeDrawing
             },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
                 if (!useNavigationRail && showTopNav) {
                     NavigationBar(

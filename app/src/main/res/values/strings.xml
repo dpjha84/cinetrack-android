@@ -341,4 +341,7 @@
     <string name="wrapped_card_dismiss">Hide Wrapped card</string>
     <string name="opening_provider">Opening %1$s…</string>
     <string name="opening_provider_generic">Opening…</string>
+    <string name="status_added_to_watchlist">Added to Watchlist</string>
+    <string name="status_marked_as">Marked as %1$s</string>
+    <string name="status_view_in_library">View</string>
 </resources>

@@ -1,0 +1,14 @@
+package com.example.util
+
+import com.example.data.model.WatchStatus
+import com.example.ui.viewmodel.LibraryTab
+
+/** The Library tab where a title with [status] is listed; null when it left the library. */
+fun libraryTabFor(status: WatchStatus): LibraryTab? = when (status) {
+    WatchStatus.PLAN_TO_WATCH -> LibraryTab.PLAN_TO_WATCH
+    WatchStatus.WATCHING -> LibraryTab.WATCHING
+    WatchStatus.COMPLETED -> LibraryTab.COMPLETED
+    // These two have no tab of their own.
+    WatchStatus.ON_HOLD, WatchStatus.DROPPED -> LibraryTab.ALL_TRACKED
+    WatchStatus.NONE -> null
+}
