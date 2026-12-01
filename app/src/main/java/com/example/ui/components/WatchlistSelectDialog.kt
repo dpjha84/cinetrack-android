@@ -68,7 +68,7 @@ fun WatchlistSelectDialog(
                 .testTag("watchlist_select_dialog")
         ) {
             Column(
-                modifier = Modifier.padding(20.dp)
+                modifier = Modifier.padding(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -88,7 +88,7 @@ fun WatchlistSelectDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 val selectColors = WatchPilotColors.current
 
@@ -97,7 +97,7 @@ fun WatchlistSelectDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { selected = null }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
@@ -114,7 +114,7 @@ fun WatchlistSelectDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { selected = collection }
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -127,13 +127,13 @@ fun WatchlistSelectDialog(
                             imageVector = Icons.Default.Bookmark,
                             contentDescription = null,
                             tint = selectColors.goldAccent,
-                            modifier = Modifier.padding(end = 6.dp)
+                            modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(collection, fontWeight = FontWeight.Medium)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 if (isAddingNew) {
                     OutlinedTextField(

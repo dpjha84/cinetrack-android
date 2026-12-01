@@ -142,7 +142,7 @@ fun TrailersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 8.dp)
+                    .padding(top = 12.dp, bottom = 8.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -195,7 +195,7 @@ fun TrailersScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }
                             }
@@ -254,16 +254,16 @@ fun TrailersScreen(
                             },
                             leadingIcon = when (category) {
                                 TrailerCategory.NOW_PLAYING -> {
-                                    { Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(14.dp)) }
+                                    { Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(16.dp)) }
                                 }
                                 TrailerCategory.UPCOMING -> {
-                                    { Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(14.dp)) }
+                                    { Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(16.dp)) }
                                 }
                                 TrailerCategory.MOVIES -> {
-                                    { Icon(Icons.Default.Movie, null, modifier = Modifier.size(14.dp)) }
+                                    { Icon(Icons.Default.Movie, null, modifier = Modifier.size(16.dp)) }
                                 }
                                 TrailerCategory.TV_SHOWS -> {
-                                    { Icon(Icons.Default.Tv, null, modifier = Modifier.size(14.dp)) }
+                                    { Icon(Icons.Default.Tv, null, modifier = Modifier.size(16.dp)) }
                                 }
                                 else -> null
                             },
@@ -287,7 +287,7 @@ fun TrailersScreen(
                 }
 
                 if (isLoading && trailers.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(
                         color = WatchPilotColors.current.goldSolidBg,
                         trackColor = Color.Transparent,
@@ -310,7 +310,7 @@ fun TrailersScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(color = WatchPilotColors.current.goldAccent)
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "Loading trailers...",
                             style = MaterialTheme.typography.bodyMedium,
@@ -363,8 +363,8 @@ fun TrailersScreen(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(gridColumns),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier
                             .fillMaxSize()
                             .testTag("trailers_feed_list")
@@ -548,8 +548,8 @@ fun TrailerCard(
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
@@ -561,7 +561,7 @@ fun TrailerCard(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.Black,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
 
@@ -575,7 +575,7 @@ fun TrailerCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -587,12 +587,12 @@ fun TrailerCard(
                     color = Color.Black.copy(alpha = 0.75f),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(10.dp)
+                        .padding(12.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "SERIES",
@@ -604,7 +604,7 @@ fun TrailerCard(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = CinemaGold,
-                            modifier = Modifier.size(11.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = formatRating(trailer.communityRating),
@@ -658,7 +658,7 @@ fun TrailerCard(
             }
 
             // Card Body: Concise Overview + Watchlist & Details Actions
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 if (trailer.overview.isNotBlank()) {
                     Text(
                         text = trailer.overview,
@@ -673,7 +673,7 @@ fun TrailerCard(
                 val trailerCardColors = WatchPilotColors.current
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
@@ -697,7 +697,7 @@ fun TrailerCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (isInWatchlist) "In Watchlist" else "Watchlist",
                             style = MaterialTheme.typography.bodySmall,
@@ -725,7 +725,7 @@ fun TrailerCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Details",
                             style = MaterialTheme.typography.bodySmall,

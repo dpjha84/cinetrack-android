@@ -72,7 +72,7 @@ fun SponsoredBannerCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -85,7 +85,7 @@ fun SponsoredBannerCard(
                         .clip(WpShapes.small)
                         .background(bannerColors.neutralChipContainer)
                         .border(1.dp, bannerColors.neutralChipBorder, WpShapes.small)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = "SPONSORED",

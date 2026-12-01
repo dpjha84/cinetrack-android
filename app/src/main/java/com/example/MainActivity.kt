@@ -284,7 +284,7 @@ private fun WatchPilotLaunchSplash() {
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = "WatchPilot",
@@ -294,7 +294,7 @@ private fun WatchPilotLaunchSplash() {
                 letterSpacing = 0.5.sp
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = "STREAM SMARTER • DECIDE FASTER",
@@ -785,7 +785,7 @@ internal fun AdaptiveTabletNavigationRail(
             verticalArrangement = if (isShortLandscapeHeight) {
                 Arrangement.spacedBy(0.dp, Alignment.Top)
             } else {
-                Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
             }
         ) {
             MainNavDestination.entries.forEach { destination ->

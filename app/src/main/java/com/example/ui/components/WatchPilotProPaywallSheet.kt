@@ -105,9 +105,9 @@ fun WatchPilotProPaywallSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
             Row(
@@ -189,8 +189,8 @@ fun WatchPilotProPaywallSheet(
                 shape = WpShapes.medium
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ProBenefitRow(
                         icon = Icons.Filled.Savings,
@@ -443,7 +443,7 @@ private fun ProBenefitRow(
                 .padding(top = 2.dp)
                 .size(20.dp)
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column {
             Text(
                 text = title,
@@ -500,7 +500,7 @@ private fun PlanOptionCard(
                         imageVector = Icons.Filled.CheckCircle,
                         contentDescription = null,
                         tint = if (selected) planColors.goldAccent else Color.Gray.copy(alpha = 0.45f),
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -527,7 +527,7 @@ private fun PlanOptionCard(
                     modifier = Modifier
                         .clip(WpShapes.small)
                         .background(planColors.greenChipContainer)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = badge,

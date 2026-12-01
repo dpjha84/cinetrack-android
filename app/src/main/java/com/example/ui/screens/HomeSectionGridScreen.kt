@@ -139,12 +139,12 @@ fun HomeSectionGridScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp, bottom = 8.dp)
+                    .padding(top = 8.dp, bottom = 8.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
@@ -283,7 +283,7 @@ fun HomeSectionGridScreen(
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
                             selected = selectedGenre == null,
@@ -369,7 +369,7 @@ fun HomeSectionGridScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     val canResetType = !isFilterLocked && selectedType != null
                     val canResetGenre = !isGenreFilterLocked && selectedGenre != null
                     Text(
@@ -382,7 +382,7 @@ fun HomeSectionGridScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (canResetType || canResetGenre) {
                             OutlinedButton(
                                 onClick = {
@@ -409,7 +409,7 @@ fun HomeSectionGridScreen(
                 columns = GridCells.Fixed(columns),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("section_grid_list_${section.name.lowercase()}")
@@ -456,7 +456,7 @@ fun HomeSectionGridScreen(
                             isLoadingMore -> {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.testTag("section_grid_loading_more")
                                 ) {
                                     CircularProgressIndicator(

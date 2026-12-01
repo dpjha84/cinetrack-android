@@ -102,9 +102,9 @@ fun SnapScannerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -153,7 +153,7 @@ fun SnapScannerSheet(
                             color = if (monetizationState.isPro) snapColors.goldChipBorder else snapColors.cyanChipBorder,
                             shape = WpShapes.small
                         )
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = badgeText,
@@ -178,7 +178,7 @@ fun SnapScannerSheet(
                             .background(snapColors.goldChipContainer)
                             .border(1.dp, snapColors.goldChipBorder, WpShapes.small)
                             .clickable(onClick = onUpgradePro)
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -235,7 +235,7 @@ fun SnapScannerSheet(
                             text = "How it works: Zero storage permissions required. Select a screenshot from Instagram Reels, YouTube Shorts, Reddit, or Netflix Top 10 — WatchPilot AI extracts every title and matches live TMDB posters & regional streaming apps.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(14.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -244,7 +244,7 @@ fun SnapScannerSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 28.dp),
+                            .padding(vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -267,7 +267,7 @@ fun SnapScannerSheet(
                             text = scanState.message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(14.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -323,7 +323,7 @@ fun SnapScannerSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 380.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(
                             items = scanState.items,
@@ -345,7 +345,7 @@ fun SnapScannerSheet(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(10.dp),
+                                        .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     AsyncImage(

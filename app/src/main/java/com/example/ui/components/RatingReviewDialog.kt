@@ -88,7 +88,7 @@ fun RatingReviewDialog(
                 .testTag("rating_review_dialog")
         ) {
             Column(
-                modifier = Modifier.padding(20.dp)
+                modifier = Modifier.padding(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -166,7 +166,7 @@ fun RatingReviewDialog(
                         maxLines = 1,
                         softWrap = false
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Surface(
                         shape = WpShapes.small,
                         color = ratingColors.goldChipContainer,
@@ -202,7 +202,7 @@ fun RatingReviewDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(1f, 2f, 3f, 4f, 5f).forEach { star ->
                         val isStarSelected = rating == star
@@ -247,7 +247,7 @@ fun RatingReviewDialog(
                     maxLines = 4
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

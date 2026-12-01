@@ -108,9 +108,9 @@ fun SwipeToMatchSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -140,7 +140,7 @@ fun SwipeToMatchSheet(
                     shape = WpShapes.medium
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
+                        modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -187,7 +187,7 @@ fun SwipeToMatchSheet(
                                     text = matchRoomState.message,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(10.dp)
+                                    modifier = Modifier.padding(12.dp)
                                 )
                             }
                         }
@@ -218,8 +218,8 @@ fun SwipeToMatchSheet(
                         shape = WpShapes.medium
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -256,8 +256,8 @@ fun SwipeToMatchSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode).take(8).forEach { svc ->
                                     val selected = svc.canonicalName in selectedProviders
@@ -325,8 +325,8 @@ fun SwipeToMatchSheet(
                         shape = WpShapes.medium
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -410,7 +410,7 @@ fun SwipeToMatchSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -469,9 +469,9 @@ fun SwipeToMatchSheet(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp),
+                                    .padding(16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Celebration,
@@ -532,7 +532,7 @@ fun SwipeToMatchSheet(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(20.dp),
+                                        .padding(16.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -565,7 +565,7 @@ fun SwipeToMatchSheet(
                                         .fillMaxWidth()
                                         .padding(16.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     AsyncImage(
                                         model = nextCandidate.posterUrl,
@@ -599,8 +599,8 @@ fun SwipeToMatchSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(top = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            .padding(top = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         OutlinedButton(
                                             onClick = { onSwipeCandidate(nextCandidate, false) },
@@ -615,7 +615,7 @@ fun SwipeToMatchSheet(
                                                 .testTag("swipe_pass_button")
                                         ) {
                                             Icon(Icons.Filled.Close, contentDescription = null, tint = matchColors.redAccent)
-                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 text = "Pass",
                                                 color = matchColors.redAccent,
@@ -637,7 +637,7 @@ fun SwipeToMatchSheet(
                                                 .testTag("swipe_like_button")
                                         ) {
                                             Icon(Icons.Filled.Favorite, contentDescription = null)
-                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Spacer(modifier = Modifier.width(8.dp))
                                             Text(
                                                 text = "Watch Tonight",
                                                 fontWeight = FontWeight.SemiBold,

@@ -305,7 +305,7 @@ fun OnboardingScreen(
                     .align(Alignment.CenterHorizontally)
                     .widthIn(max = containerMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
             AnimatedContent(
@@ -686,14 +686,14 @@ internal fun OnboardingWelcomeStep(
                         .weight(0.86f)
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 28.dp, vertical = 16.dp)
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
                 ) {
                     Column(
                         modifier = Modifier.widthIn(max = 420.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         WelcomeHeadlineAndPills(isTablet = true)
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         WelcomeAuthActionsSection(
                             currentUser = currentUser,
                             isLoading = isLoading,
@@ -737,8 +737,8 @@ internal fun OnboardingWelcomeStep(
                                 .align(Alignment.CenterHorizontally)
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 6.dp, bottom = 6.dp),
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 8.dp, bottom = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeHeadlineAndPills(isTablet = adaptive.isTabletOrWide)
@@ -764,8 +764,8 @@ internal fun OnboardingWelcomeStep(
                                 .align(Alignment.CenterHorizontally)
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 8.dp, bottom = 10.dp),
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 8.dp, bottom = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeAuthActionsSection(
@@ -783,14 +783,14 @@ internal fun OnboardingWelcomeStep(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 10.dp),
+                            .padding(bottom = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Column(
                             modifier = Modifier
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeHeadlineAndPills(isTablet = adaptive.isTabletOrWide)
@@ -811,7 +811,7 @@ internal fun OnboardingWelcomeStep(
                             modifier = Modifier
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeAuthActionsSection(
@@ -1151,7 +1151,7 @@ private fun WelcomeHeadlineAndPills(
         textAlign = TextAlign.Center
     )
 
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     val featuresModifier = Modifier.testTag("welcome_features_row")
     FlowRow(
@@ -1196,7 +1196,7 @@ private fun WelcomeAuthActionsSection(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (!errorMessage.isNullOrBlank()) {
             Surface(
@@ -1221,9 +1221,9 @@ private fun WelcomeAuthActionsSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
@@ -1291,7 +1291,7 @@ private fun WelcomeAuthActionsSection(
                         strokeWidth = 2.dp,
                         color = colors.onGoldSolid
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = "Signing in...",
                         fontWeight = FontWeight.SemiBold,
@@ -1303,7 +1303,7 @@ private fun WelcomeAuthActionsSection(
                     com.example.ui.components.GoogleSignInIcon(
                         modifier = Modifier.testTag("icon_google_onboarding_signin")
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = "Continue with Google",
                         fontWeight = FontWeight.SemiBold,
@@ -1360,15 +1360,15 @@ private fun WelcomeFeaturePill(
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(16.dp)
             )
             Text(
                 text = label,
@@ -1446,7 +1446,7 @@ private fun OnboardingSyncBanner(
                         imageVector = Icons.Filled.CloudSync,
                         contentDescription = null,
                         tint = colors.greenAccent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = message,
@@ -1502,7 +1502,7 @@ internal fun OnboardingFavoritePeopleStep(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OnboardingSyncBanner(message = syncNotice, onDismiss = onDismissSyncNotice)
@@ -1535,7 +1535,7 @@ internal fun OnboardingFavoritePeopleStep(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OnboardingRegionBadge(
                         region = detectedRegion,
@@ -1549,7 +1549,7 @@ internal fun OnboardingFavoritePeopleStep(
             if (adaptive.isTabletOrWide) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     ONBOARDING_GENRES.forEach { genre ->
@@ -1562,7 +1562,7 @@ internal fun OnboardingFavoritePeopleStep(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             } else null,
@@ -1606,7 +1606,7 @@ internal fun OnboardingFavoritePeopleStep(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             } else null,
@@ -1695,7 +1695,7 @@ internal fun OnboardingFavoritePeopleStep(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Remove ${fav.name}",
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
@@ -1740,8 +1740,8 @@ internal fun OnboardingFavoritePeopleStep(
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = if (adaptive.isTabletOrWide) 128.dp else 104.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(
@@ -1809,7 +1809,7 @@ private fun OnboardingPersonCard(
                 shape = WpShapes.medium
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp)
+            .padding(horizontal = 8.dp, vertical = 12.dp)
             .testTag("onboarding_person_${person.id}")
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
@@ -1859,7 +1859,7 @@ private fun OnboardingPersonCard(
                             imageVector = Icons.Default.Check,
                             contentDescription = "Selected",
                             tint = colors.onGoldSolid,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -1932,7 +1932,7 @@ internal fun OnboardingWatchedTitlesStep(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OnboardingSyncBanner(message = syncNotice, onDismiss = onDismissSyncNotice)
@@ -2050,7 +2050,7 @@ internal fun OnboardingWatchedTitlesStep(
                             Icon(
                                 imageVector = Icons.Default.Movie,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         },
                         label = { Text("Movies", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
@@ -2071,7 +2071,7 @@ internal fun OnboardingWatchedTitlesStep(
                             Icon(
                                 imageVector = Icons.Default.Tv,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         },
                         label = { Text("Series", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
@@ -2112,8 +2112,8 @@ internal fun OnboardingWatchedTitlesStep(
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = if (adaptive.isTabletOrWide) 174.dp else 152.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(
@@ -2240,7 +2240,7 @@ private fun OnboardingTitlePickerCard(
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp),
+                        .padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -2253,7 +2253,7 @@ private fun OnboardingTitlePickerCard(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (media.getMediaTypeEnum() == MediaType.MOVIE) CinemaGold else CinemaCyan,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                     Surface(
@@ -2261,14 +2261,14 @@ private fun OnboardingTitlePickerCard(
                         color = Color.Black.copy(alpha = 0.72f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = null,
                                 tint = CinemaGold,
-                                modifier = Modifier.size(10.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
@@ -2342,8 +2342,8 @@ private fun OnboardingTitlePickerCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     onClick = onMarkWatched,
@@ -2356,7 +2356,7 @@ private fun OnboardingTitlePickerCard(
                         .testTag("onboarding_title_watched_${media.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -2364,7 +2364,7 @@ private fun OnboardingTitlePickerCard(
                             imageVector = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
                             contentDescription = "Mark ${media.title} as watched",
                             tint = if (isWatched) colors.onGreenSolid else colors.greenAccent,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Watched",
@@ -2388,7 +2388,7 @@ private fun OnboardingTitlePickerCard(
                         .testTag("onboarding_title_watchlist_${media.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -2396,7 +2396,7 @@ private fun OnboardingTitlePickerCard(
                             imageVector = if (isWatchlist) Icons.Filled.Bookmark else Icons.Outlined.BookmarkAdd,
                             contentDescription = "Add ${media.title} to watchlist",
                             tint = if (isWatchlist) colors.onCyanSolid else colors.cyanAccent,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Save",
@@ -2470,11 +2470,11 @@ private fun OnboardingBottomActionBar(
                         maxLines = 1,
                         softWrap = false
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -2503,9 +2503,9 @@ private fun OnboardingRegionBadge(
             border = BorderStroke(1.dp, colors.cyanChipBorder)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = region.flag,

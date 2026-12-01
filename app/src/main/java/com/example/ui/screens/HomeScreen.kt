@@ -200,7 +200,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -210,7 +210,7 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 10.dp)
+                                .padding(end = 12.dp)
                         ) {
                             Text(
                                 text = "WatchPilot",
@@ -239,16 +239,16 @@ fun HomeScreen(
                                 .testTag("home_pro_badge_button")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.WorkspacePremium,
                                     contentDescription = "WatchPilot Pro",
                                     tint = if (monetizationState.isPro) themeColors.onGoldSolid else themeColors.goldAccent,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = if (monetizationState.isPro) "PRO ACTIVE" else "GO PRO",
                                     style = MaterialTheme.typography.bodySmall,
@@ -374,7 +374,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         if (adaptive.isTabletOrWide) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 continueWatchingList.chunked(2).forEach { pair ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -417,12 +417,12 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp, bottom = 6.dp)
+                            .padding(top = 12.dp, bottom = 8.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -436,9 +436,9 @@ fun HomeScreen(
                                     imageVector = Icons.Filled.AutoAwesome,
                                     contentDescription = null,
                                     tint = themeColors.cyanAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Top Picks For You",
                                     style = MaterialTheme.typography.titleMedium,
@@ -457,7 +457,7 @@ fun HomeScreen(
                                 modifier = Modifier.testTag("home_tune_top_picks_button")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
@@ -465,7 +465,7 @@ fun HomeScreen(
                                         imageVector = Icons.Filled.Tune,
                                         contentDescription = "Tune Top Picks",
                                         tint = themeColors.cyanAccent,
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = "TUNE",
@@ -551,12 +551,12 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp, bottom = 6.dp)
+                            .padding(top = 12.dp, bottom = 8.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -570,9 +570,9 @@ fun HomeScreen(
                                     imageVector = Icons.AutoMirrored.Filled.TrendingUp,
                                     contentDescription = null,
                                     tint = themeColors.goldAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "${regionOption.flag} Trending in ${regionOption.name}",
                                     style = MaterialTheme.typography.titleMedium,
@@ -589,7 +589,7 @@ fun HomeScreen(
 
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("home_top_spotlight_carousel")
@@ -691,14 +691,14 @@ fun HomeScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Genre Scrollable Pills
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
                             selected = selectedGenre == null,
@@ -767,7 +767,7 @@ fun HomeScreen(
                             },
                             modifier = Modifier
                                 .widthIn(max = 728.dp)
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             tagSuffix = "home"
                         )
                     }
@@ -891,7 +891,7 @@ private fun HomeHorizontalPeopleSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 8.dp)
+            .padding(top = 12.dp, bottom = 8.dp)
     ) {
         Row(
             modifier = Modifier
@@ -909,9 +909,9 @@ private fun HomeHorizontalPeopleSection(
                     imageVector = Icons.Filled.Groups,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = sectionTitle,
                     style = MaterialTheme.typography.titleMedium,
@@ -949,7 +949,7 @@ private fun HomeHorizontalPeopleSection(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -959,7 +959,7 @@ private fun HomeHorizontalPeopleSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Surface(
                     shape = WpShapes.medium,
@@ -969,9 +969,9 @@ private fun HomeHorizontalPeopleSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (isRefreshing) {
                             CircularProgressIndicator(
@@ -989,7 +989,7 @@ private fun HomeHorizontalPeopleSection(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = "No matching people",
@@ -1007,7 +1007,7 @@ private fun HomeHorizontalPeopleSection(
         } else {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("home_section_row_popular_people")
@@ -1056,7 +1056,7 @@ private fun HomeHorizontalPeopleSection(
                                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                             contentDescription = "See all $sectionTitle",
                                             tint = accentColor,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
@@ -1097,7 +1097,7 @@ private fun HomeHorizontalCatalogSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 4.dp)
+            .padding(top = 12.dp, bottom = 4.dp)
     ) {
         Row(
             modifier = Modifier
@@ -1115,9 +1115,9 @@ private fun HomeHorizontalCatalogSection(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = sectionTitle,
                     style = MaterialTheme.typography.titleMedium,
@@ -1155,7 +1155,7 @@ private fun HomeHorizontalCatalogSection(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -1165,7 +1165,7 @@ private fun HomeHorizontalCatalogSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Surface(
                     shape = WpShapes.medium,
@@ -1175,9 +1175,9 @@ private fun HomeHorizontalCatalogSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (isRefreshing) {
                             CircularProgressIndicator(
@@ -1195,7 +1195,7 @@ private fun HomeHorizontalCatalogSection(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = "No matching titles",
@@ -1213,7 +1213,7 @@ private fun HomeHorizontalCatalogSection(
         } else {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("home_section_row_${section.name.lowercase()}")
@@ -1263,7 +1263,7 @@ private fun HomeHorizontalCatalogSection(
                                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                             contentDescription = "See all ${section.displayPrefix}",
                                             tint = accentColor,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
@@ -1346,7 +1346,7 @@ fun SpotlightBannerCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(10.dp),
+                    .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1355,7 +1355,7 @@ fun SpotlightBannerCard(
                     color = Color.Black.copy(alpha = 0.65f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -1379,16 +1379,16 @@ fun SpotlightBannerCard(
                     color = Color.Black.copy(alpha = 0.65f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = CinemaGold,
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (media.userRating > 0f) media.getFormattedUserRating() else formatRating(media.communityRating),
                             color = CinemaGold,
@@ -1453,14 +1453,14 @@ private fun HomeQuickFeatureChip(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = title,
                 tint = accent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Text(
                 text = title,
@@ -1559,14 +1559,14 @@ private fun PickedForYouCard(
                     color = Color.Black.copy(alpha = 0.7f),
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp)
+                        .padding(8.dp)
                 ) {
                     Text(
                         text = if (isMovie) "Film" else "TV",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isMovie) CinemaGold else CinemaCyan,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
 
@@ -1575,17 +1575,17 @@ private fun PickedForYouCard(
                     color = Color.Black.copy(alpha = 0.7f),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                        .padding(8.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = CinemaGold,
-                            modifier = Modifier.size(11.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
@@ -1602,7 +1602,7 @@ private fun PickedForYouCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = media.title,
@@ -1631,7 +1631,7 @@ private fun PickedForYouCard(
                         color = if (isStarReason) cardColors.goldAccent else cardColors.cyanAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -1686,15 +1686,15 @@ private fun GuestSaveLibraryBanner(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(R.string.guest_save_banner_dismiss_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -1713,7 +1713,7 @@ private fun GuestSaveLibraryBanner(
                                 imageVector = Icons.Filled.CloudSync,
                                 contentDescription = null,
                                 tint = themeColors.goldAccent,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -1721,7 +1721,7 @@ private fun GuestSaveLibraryBanner(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
@@ -1777,7 +1777,7 @@ private fun GuestSaveLibraryBanner(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.guest_save_banner_cta),
                             style = MaterialTheme.typography.bodyMedium,
@@ -1816,8 +1816,8 @@ private fun GoogleSignInBenefitsDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1834,7 +1834,7 @@ private fun GoogleSignInBenefitsDialog(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = themeColors.cyanAccent,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
 
@@ -1868,7 +1868,7 @@ private fun GoogleSignInBenefitsDialog(
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     GoogleSignInBenefitRow(
                         icon = Icons.Filled.CloudSync,
                         accent = themeColors.cyanAccent,
@@ -1920,7 +1920,7 @@ private fun GoogleSignInBenefitsDialog(
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Button(
@@ -1948,7 +1948,7 @@ private fun GoogleSignInBenefitsDialog(
                             )
                         } else {
                             GoogleSignInIcon(modifier = Modifier.testTag("dialog_icon_google_signin"))
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = stringResource(R.string.guest_save_dialog_cta_google),
                                 fontWeight = FontWeight.SemiBold
@@ -2000,11 +2000,11 @@ private fun GoogleSignInBenefitRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)

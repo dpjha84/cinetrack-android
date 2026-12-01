@@ -135,7 +135,7 @@ fun SeasonDetailScreen(
                 .fillMaxSize()
                 .testTag("season_detail_screen"),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 60.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(span = { GridItemSpan(gridColumns) }) {
@@ -364,7 +364,7 @@ fun SeasonDetailScreen(
                             episodeNumber = episode.episodeNumber
                         )
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
         }
@@ -482,7 +482,7 @@ private fun SeasonHeroHeaderBox(
                         color = Color.Black.copy(alpha = 0.65f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -490,7 +490,7 @@ private fun SeasonHeroHeaderBox(
                                 imageVector = Icons.Default.LiveTv,
                                 contentDescription = null,
                                 tint = CinemaGold,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "SEASON ${season.seasonNumber}",
@@ -508,7 +508,7 @@ private fun SeasonHeroHeaderBox(
                         .align(if (isTablet) Alignment.BottomCenter else Alignment.BottomStart)
                         .fillMaxWidth()
                         .then(if (isTablet) Modifier.widthIn(max = 1040.dp) else Modifier)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     // Season Poster
@@ -538,7 +538,7 @@ private fun SeasonHeroHeaderBox(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
                     val headerColors = WatchPilotColors.current
                     Column {
@@ -574,7 +574,7 @@ private fun SeasonHeroHeaderBox(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = null,
                                         tint = headerColors.goldAccent,
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(2.dp))
                                     Text(
@@ -717,7 +717,7 @@ private fun SeasonWatchStatusCard(
                                     Icon(
                                         imageVector = icon,
                                         contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
@@ -772,7 +772,7 @@ private fun SeasonWatchStatusCard(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     LinearProgressIndicator(
                         progress = { season.progressFraction },
@@ -785,7 +785,7 @@ private fun SeasonWatchStatusCard(
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // Quick Actions
                     Row(
@@ -806,7 +806,7 @@ private fun SeasonWatchStatusCard(
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -934,7 +934,7 @@ fun EpisodeCard(
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodySmall,
                         color = CinemaGold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
 
@@ -952,7 +952,7 @@ fun EpisodeCard(
                             fontWeight = FontWeight.Medium,
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -973,7 +973,7 @@ fun EpisodeCard(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = "Play or Stream Episode",
                                 tint = Color.Black,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
@@ -983,7 +983,7 @@ fun EpisodeCard(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(10.dp)
+                        .padding(12.dp)
                 ) {
                     Text(
                         text = episode.title,
@@ -1014,7 +1014,7 @@ fun EpisodeCard(
                         overflow = TextOverflow.Ellipsis,
                         lineHeight = 18.sp
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
                 // Interactive Watch Status Buttons
@@ -1062,7 +1062,7 @@ fun EpisodeCard(
                                 .testTag("btn_ep_${episode.episodeNumber}_${status.name.lowercase()}")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -1075,7 +1075,7 @@ fun EpisodeCard(
                                     },
                                     contentDescription = null,
                                     tint = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = label,
@@ -1139,7 +1139,7 @@ fun EpisodeDetailDialog(
                             color = CinemaGold,
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -1174,7 +1174,7 @@ fun EpisodeDetailDialog(
                         val ratingColors = WatchPilotColors.current
                         Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, null, tint = ratingColors.goldAccent, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.Star, null, tint = ratingColors.goldAccent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = formatRating(episode.rating),
@@ -1319,8 +1319,8 @@ fun EpisodeDetailDialog(
                                 border = BorderStroke(1.dp, epChipColors.neutralChipBorder),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(provider.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }

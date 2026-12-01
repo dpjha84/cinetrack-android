@@ -95,8 +95,8 @@ fun AiConciergeSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -142,7 +142,7 @@ fun AiConciergeSheet(
                         .clip(WpShapes.small)
                         .background(conciergeColors.goldChipContainer)
                         .border(1.dp, conciergeColors.goldChipBorder, WpShapes.small)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = quotaLabel,
@@ -295,7 +295,7 @@ fun AiConciergeSheet(
                     contentColor = conciergeColors.onGoldSolid
                 )
             ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (monetizationState.canUseConcierge) "Pick What We Watch Tonight" else "Unlock Unlimited with Pro",
@@ -311,9 +311,9 @@ fun AiConciergeSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 20.dp),
+                            .padding(vertical = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         CircularProgressIndicator(color = conciergeColors.goldAccent)
                         Text(
@@ -334,7 +334,7 @@ fun AiConciergeSheet(
                             text = conciergeState.message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(14.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -342,7 +342,7 @@ fun AiConciergeSheet(
                     val trackedIds = remember(trackedMedia) {
                         trackedMedia.filter { it.getWatchStatusEnum() != WatchStatus.NONE }.map { it.id }.toSet()
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         conciergeState.picks.forEach { pick ->
                             val entity = pick.matchedEntity
                             val isTracked = entity != null && entity.id in trackedIds
@@ -383,7 +383,7 @@ fun AiConciergeSheet(
                                                     .clip(WpShapes.small)
                                                     .background(conciergeColors.greenChipContainer)
                                                     .border(1.dp, conciergeColors.greenChipBorder, WpShapes.small)
-                                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
                                             ) {
                                                 Text(
                                                     text = "${pick.matchScore}% MATCH",

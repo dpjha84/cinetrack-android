@@ -256,7 +256,7 @@ fun SearchScreen(
                             Icon(
                                 imageVector = Icons.Default.PhotoCamera,
                                 contentDescription = "Scan Screenshot",
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         },
                         label = {
@@ -296,12 +296,12 @@ fun SearchScreen(
                         label = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 when (category) {
-                                    MultiSearchCategory.ALL -> Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.size(14.dp))
-                                    MultiSearchCategory.MOVIES -> Icon(Icons.Default.Movie, null, modifier = Modifier.size(14.dp))
-                                    MultiSearchCategory.TV_SHOWS -> Icon(Icons.Default.Tv, null, modifier = Modifier.size(14.dp))
-                                    MultiSearchCategory.PEOPLE -> Icon(Icons.Default.Person, null, modifier = Modifier.size(14.dp))
+                                    MultiSearchCategory.ALL -> Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.size(16.dp))
+                                    MultiSearchCategory.MOVIES -> Icon(Icons.Default.Movie, null, modifier = Modifier.size(16.dp))
+                                    MultiSearchCategory.TV_SHOWS -> Icon(Icons.Default.Tv, null, modifier = Modifier.size(16.dp))
+                                    MultiSearchCategory.PEOPLE -> Icon(Icons.Default.Person, null, modifier = Modifier.size(16.dp))
                                 }
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(category.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (searchQuery.isNotBlank() || selectedSearchGenre != null) {
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -343,7 +343,7 @@ fun SearchScreen(
                         border = BorderStroke(1.dp, searchColors.cyanChipBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp)
+                            .padding(top = 8.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -384,14 +384,14 @@ fun SearchScreen(
                                     .testTag("btn_clear_genre")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Clear,
                                         contentDescription = "Clear genre filter",
                                         tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
@@ -413,13 +413,13 @@ fun SearchScreen(
                     border = BorderStroke(1.dp, searchColors.goldChipBorder),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp)
+                        .padding(top = 8.dp)
                         .testTag("banner_offline_search")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -427,7 +427,7 @@ fun SearchScreen(
                             imageVector = Icons.Default.CloudOff,
                             contentDescription = stringResource(R.string.offline_search_banner),
                             tint = searchColors.goldAccent,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = stringResource(R.string.offline_search_banner),
@@ -537,7 +537,7 @@ fun SearchScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = if (selectedSearchGenre != null) {
                                     "Try another filter or genre."
@@ -548,7 +548,7 @@ fun SearchScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             OutlinedButton(
                                 onClick = {
                                     viewModel.clearSearchGenre()
@@ -567,7 +567,7 @@ fun SearchScreen(
                     if (adaptive.isTabletOrWide) {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(adaptive.cardGridColumns),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier
@@ -732,7 +732,7 @@ fun SearchResultMediaCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp)
+                .padding(12.dp)
         ) {
             // Poster
             Box(
@@ -747,7 +747,7 @@ fun SearchResultMediaCard(
                     imageVector = if (isMovie) Icons.Default.Movie else Icons.Default.Tv,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(24.dp)
                 )
                 val posterSource = media.posterUrl.ifBlank { media.backdropUrl }
                 if (posterSource.isNotBlank()) {
@@ -772,7 +772,7 @@ fun SearchResultMediaCard(
                 val resultColors = WatchPilotColors.current
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Type Badge
                     Surface(
@@ -785,7 +785,7 @@ fun SearchResultMediaCard(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isMovie) resultColors.goldAccent else resultColors.cyanAccent,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
 
@@ -803,7 +803,7 @@ fun SearchResultMediaCard(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = resultColors.goldAccent,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
@@ -847,7 +847,7 @@ fun SearchResultMediaCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Watchlist button
                 Row(
@@ -864,14 +864,14 @@ fun SearchResultMediaCard(
                             .testTag("btn_toggle_watchlist_${media.id}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
                                 contentDescription = null,
                                 tint = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -940,7 +940,7 @@ fun SearchResultPersonCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
                             shape = WpShapes.small,
@@ -952,7 +952,7 @@ fun SearchResultPersonCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = personColors.goldAccent,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
 
@@ -1017,7 +1017,7 @@ fun SearchResultPersonCard(
                                             .clip(WpShapes.small),
                                         contentScale = ContentScale.Crop
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                 }
                                 Column {
                                     Text(
@@ -1116,7 +1116,7 @@ fun EmptyQueryView(
                         imageVector = Icons.Default.History,
                         contentDescription = null,
                         tint = historyColors.cyanAccent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -1161,7 +1161,7 @@ fun EmptyQueryView(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -1175,7 +1175,7 @@ fun EmptyQueryView(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = item,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1187,7 +1187,7 @@ fun EmptyQueryView(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (cachedCount > 0) {
                                 Surface(
@@ -1203,7 +1203,7 @@ fun EmptyQueryView(
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
@@ -1241,7 +1241,7 @@ fun EmptyQueryView(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         // Suggested Searches Section
@@ -1250,7 +1250,7 @@ fun EmptyQueryView(
                 imageVector = Icons.AutoMirrored.Filled.TrendingUp,
                 contentDescription = null,
                 tint = emptyColors.goldAccent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -1261,7 +1261,7 @@ fun EmptyQueryView(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (adaptive.isTabletOrWide) {
             FlowRow(
@@ -1293,7 +1293,7 @@ fun EmptyQueryView(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Browse by Genre Section
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1301,7 +1301,7 @@ fun EmptyQueryView(
                 imageVector = Icons.Default.Movie,
                 contentDescription = null,
                 tint = emptyColors.cyanAccent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -1312,7 +1312,7 @@ fun EmptyQueryView(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (adaptive.isTabletOrWide) {
             FlowRow(
@@ -1334,7 +1334,7 @@ fun EmptyQueryView(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -1360,7 +1360,7 @@ fun EmptyQueryView(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -1391,7 +1391,7 @@ fun EmptyQueryView(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Switcher between Movies and TV Series
         val topRatedColors = WatchPilotColors.current
@@ -1498,7 +1498,7 @@ fun EmptyQueryView(
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     rankedTopTen.forEachIndexed { index, item ->
                         val currentEntity = allTrackedMedia.find { it.id == item.id } ?: item
                         val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
@@ -1593,15 +1593,15 @@ private fun TopRatedEntryCard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = null,
                                 tint = topRatedCardColors.goldAccent,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = String.format(java.util.Locale.US, "%.1f", entity.communityRating),
                                 style = MaterialTheme.typography.bodySmall,
@@ -1656,14 +1656,14 @@ private fun TopRatedEntryCard(
                             .testTag("btn_top_rated_watchlist_${entity.id}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
                                 contentDescription = if (isInWatchlist) "In Watchlist" else "Add to Watchlist",
                                 tint = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -1696,16 +1696,16 @@ fun SuggestionChip(
             .testTag("suggestion_chip_$text")
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = chipColors.goldAccent,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodySmall,

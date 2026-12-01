@@ -330,7 +330,7 @@ fun MediaDetailScreen(
                     modifier = Modifier
                         .align(if (adaptive.isTabletOrWide) Alignment.BottomCenter else Alignment.BottomStart)
                         .then(if (adaptive.isTabletOrWide) Modifier.fillMaxWidth().widthIn(max = tabletMaxWidth) else Modifier)
-                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 20.dp, vertical = 12.dp),
+                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Box(
@@ -380,7 +380,7 @@ fun MediaDetailScreen(
                                 color = if (isMovie) heroColors.onGoldSolid else heroColors.onCyanSolid,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
 
@@ -408,7 +408,7 @@ fun MediaDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = tabletMaxWidth)
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.Top
                 ) {
@@ -432,7 +432,7 @@ fun MediaDetailScreen(
                             onChangeClick = { showWatchlistDialog = true }
                         )
                         if (FeatureFlags.ENABLE_AI_FEATURES) {
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
                             MediaAiCompanionCard(
                                 isMovie = isMovie,
                                 monetizationState = monetizationState,
@@ -499,7 +499,7 @@ fun MediaDetailScreen(
                         }
 
                         if (media.getMediaTypeEnum() == MediaType.TV_SHOW) {
-                            Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
                             MediaSeasonsSection(
                                 media = media,
                                 seasons = seasons,
@@ -520,11 +520,11 @@ fun MediaDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(if (adaptive.isTabletOrWide) Modifier.widthIn(max = tabletMaxWidth) else Modifier)
-                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 20.dp, vertical = 12.dp)
+                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 12.dp)
                 ) {
                     MediaGenresAndOriginStrip(media = media, isTablet = adaptive.isTabletOrWide)
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     if (showStreamingProviders) {
                         MediaWhereToWatchCard(
@@ -583,7 +583,7 @@ fun MediaDetailScreen(
                     }
 
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW) {
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         MediaSeasonsSection(
                             media = media,
                             seasons = seasons,
@@ -701,7 +701,7 @@ private fun MediaGenresAndOriginStrip(
                     style = MaterialTheme.typography.labelSmall,
                     color = stripColors.cyanAccent,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
 
@@ -715,7 +715,7 @@ private fun MediaGenresAndOriginStrip(
                         text = genre,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -725,7 +725,7 @@ private fun MediaGenresAndOriginStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Origin and Language Badges
             Surface(
@@ -738,7 +738,7 @@ private fun MediaGenresAndOriginStrip(
                     style = MaterialTheme.typography.labelSmall,
                     color = stripColors.cyanAccent,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
 
@@ -752,7 +752,7 @@ private fun MediaGenresAndOriginStrip(
                         text = genre,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -872,16 +872,16 @@ private fun MediaWhereToWatchCard(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                             )
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         CompactStepperControl(
@@ -932,7 +932,7 @@ private fun MediaWhereToWatchCard(
                         }
 
                         if (isLoadingWatchProviders) {
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -971,7 +971,7 @@ private fun MediaWhereToWatchCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 streamAndFree.forEach { provider ->
                                     Surface(
@@ -1014,7 +1014,7 @@ private fun MediaWhereToWatchCard(
                                                     imageVector = Icons.Default.PlayArrow,
                                                     contentDescription = null,
                                                     tint = whereColors.goldAccent,
-                                                    modifier = Modifier.size(18.dp)
+                                                    modifier = Modifier.size(20.dp)
                                                 )
                                             }
                                             Text(
@@ -1027,7 +1027,7 @@ private fun MediaWhereToWatchCard(
                                                 imageVector = Icons.Default.OpenInNew,
                                                 contentDescription = "Where to watch",
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                                modifier = Modifier.size(13.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
@@ -1043,7 +1043,7 @@ private fun MediaWhereToWatchCard(
                                     imageVector = Icons.Default.ShoppingCart,
                                     contentDescription = null,
                                     tint = whereColors.cyanAccent,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
@@ -1053,7 +1053,7 @@ private fun MediaWhereToWatchCard(
                                     color = whereColors.cyanAccent
                                 )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1082,9 +1082,9 @@ private fun MediaWhereToWatchCard(
                                             .testTag("btn_buy_${provider.name.lowercase().replace(" ", "_")}")
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             if (provider.logoUrl != null) {
                                                 AsyncImage(
@@ -1115,7 +1115,7 @@ private fun MediaWhereToWatchCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             FilledTonalButton(
                                 onClick = {
                                     WatchProviderLauncher.launchProvider(
@@ -1140,7 +1140,7 @@ private fun MediaWhereToWatchCard(
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Check Digital Stores", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -1167,7 +1167,7 @@ private fun MediaWatchStatusSelectorSection(
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 val statuses = remember {
                     listOf(
@@ -1184,7 +1184,7 @@ private fun MediaWatchStatusSelectorSection(
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         statuses.forEach { st ->
                             val isSelected = media.getWatchStatusEnum() == st
@@ -1295,7 +1295,7 @@ private fun MediaEpisodeProgressCard(
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
                                         text = "${media.watchedEpisodes} / ${media.totalEpisodes} watched",
@@ -1325,7 +1325,7 @@ private fun MediaEpisodeProgressCard(
                                                 color = if (isSeriesCompleted) progressColors.greenAccent else progressColors.goldAccent,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                             )
                                         }
                                     }
@@ -1401,12 +1401,12 @@ private fun MediaEpisodeProgressCard(
                                         },
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
                             // Dedicated full-width Progress Actions row so buttons never clamp or wrap
                             Row(
@@ -1428,15 +1428,15 @@ private fun MediaEpisodeProgressCard(
                                             .testTag("btn_undo_episode")
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.Undo,
                                                 contentDescription = "Undo last watched episode",
                                                 tint = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.size(15.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                             Text(
                                                 text = "Undo",
@@ -1475,7 +1475,7 @@ private fun MediaEpisodeProgressCard(
                                         .testTag("btn_mark_next_episode")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
                                     ) {
@@ -1491,9 +1491,9 @@ private fun MediaEpisodeProgressCard(
                                                 "Mark episode $nextUpEpisode watched"
                                             },
                                             tint = if (isSeriesCompleted) progressColors.greenAccent else progressColors.cyanAccent,
-                                            modifier = Modifier.size(15.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = when {
                                                 isSeriesCompleted -> "All Watched"
@@ -1512,7 +1512,7 @@ private fun MediaEpisodeProgressCard(
 
                             if (showStreamingProviders && streamAndFree.isNotEmpty()) {
                                 val topProvider = streamAndFree.first()
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 Surface(
                                     shape = WpShapes.small,
                                     color = progressColors.greenChipContainer,
@@ -1536,7 +1536,7 @@ private fun MediaEpisodeProgressCard(
                                         .testTag("btn_watch_episode_progress_direct")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
                                     ) {
@@ -1546,7 +1546,7 @@ private fun MediaEpisodeProgressCard(
                                             tint = progressColors.greenAccent,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "Watch S$selectedSeason · E$selectedEpisode on ${topProvider.name}",
                                             style = MaterialTheme.typography.bodySmall,
@@ -1560,7 +1560,7 @@ private fun MediaEpisodeProgressCard(
                                             imageVector = Icons.Default.OpenInNew,
                                             contentDescription = null,
                                             tint = progressColors.greenAccent.copy(alpha = 0.8f),
-                                            modifier = Modifier.size(13.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                 }
@@ -1619,9 +1619,9 @@ private fun MediaSeasonsSection(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         seasons.forEach { seasonItem ->
                             SeasonOverviewCard(
                                 season = seasonItem,
@@ -1718,7 +1718,7 @@ private fun MediaRatingAndReviewCard(
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Rate Title", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -1772,11 +1772,11 @@ private fun MediaCustomCollectionCard(
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             ),
                             border = BorderStroke(1.dp, collectionColors.neutralChipBorder),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 104.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Change",
                                 maxLines = 1,
@@ -1802,7 +1802,7 @@ private fun MediaSynopsisAndCastSection(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = media.overview.ifBlank { "No overview available." },
                     style = MaterialTheme.typography.bodyMedium,
@@ -1834,7 +1834,7 @@ private fun MediaSynopsisAndCastSection(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1892,7 +1892,7 @@ private fun MediaSynopsisAndCastSection(
                                         }
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = member.name,
                                     fontWeight = FontWeight.SemiBold,
@@ -1938,7 +1938,7 @@ fun SeasonOverviewCard(
             .clickable { onClick() }
             .testTag("season_card_${season.seasonNumber}")
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -1956,7 +1956,7 @@ fun SeasonOverviewCard(
                         imageVector = Icons.Default.Tv,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     val posterSource = season.posterUrl.ifBlank { media.posterUrl }
                     if (posterSource.isNotBlank()) {
@@ -1993,7 +1993,7 @@ fun SeasonOverviewCard(
                         // Rating badge
                         if (season.rating > 0f) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Star, null, tint = cardColors.goldAccent, modifier = Modifier.size(13.dp))
+                                Icon(Icons.Default.Star, null, tint = cardColors.goldAccent, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Text(
                                     text = formatRating(season.rating),
@@ -2015,7 +2015,7 @@ fun SeasonOverviewCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Progress bar
                     LinearProgressIndicator(
@@ -2065,21 +2065,21 @@ fun SeasonOverviewCard(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = "View episodes",
                                 tint = cardColors.goldAccent,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Season Watch Status Selection Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
                     TvWatchStatus.WATCHED to "Watched",
@@ -2115,7 +2115,7 @@ fun SeasonOverviewCard(
                             .testTag("chip_s_${season.seasonNumber}_${status.name.lowercase()}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -2128,7 +2128,7 @@ fun SeasonOverviewCard(
                                 },
                                 contentDescription = null,
                                 tint = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = label,
@@ -2186,7 +2186,7 @@ private fun CompactStepperControl(
             }
         }
 
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Surface(
             shape = WpShapes.small,
@@ -2216,7 +2216,7 @@ private fun CompactStepperControl(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                         },
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
 
@@ -2260,7 +2260,7 @@ private fun CompactStepperControl(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                         },
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -2335,7 +2335,7 @@ private fun MediaAiCompanionCard(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = "AI Companion",
                                 tint = aiColors.cyanAccent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -2407,7 +2407,7 @@ private fun MediaAiCompanionCard(
                                 Icons.Filled.Lock
                             },
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -2461,7 +2461,7 @@ private fun MediaAiCompanionCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = aiColors.greenAccent,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
                         if (brief.watchPriorityTag.isNotBlank()) {
@@ -2477,7 +2477,7 @@ private fun MediaAiCompanionCard(
                                     color = aiColors.goldAccent,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                 )
                             }
                         }
@@ -2490,7 +2490,7 @@ private fun MediaAiCompanionCard(
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = "WHY IT FITS YOU",
@@ -2514,7 +2514,7 @@ private fun MediaAiCompanionCard(
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = if (isMovie) "SPOILER-FREE HOOK" else "SPOILER-FREE RECAP",
@@ -2558,7 +2558,7 @@ private fun MediaAiCompanionCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (monetizationState.canUseAiRecap) {
                                 "Refresh Brief"
@@ -2605,7 +2605,7 @@ private fun MediaAiCompanionCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text("Try Again", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

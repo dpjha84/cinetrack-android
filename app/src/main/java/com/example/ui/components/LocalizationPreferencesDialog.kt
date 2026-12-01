@@ -78,7 +78,7 @@ fun LocalizationPreferencesDialog(
         ) {
             Column(
                 modifier = Modifier
-                    .padding(20.dp)
+                    .padding(16.dp)
                     .verticalScroll(rememberScrollState())
             ) {
                 // Header
@@ -117,9 +117,9 @@ fun LocalizationPreferencesDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Section 1: Region / Country
                 Row(
@@ -155,13 +155,13 @@ fun LocalizationPreferencesDialog(
                 }
 
                 if (!autoDetect) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = "Select Country / Region:",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Column(
                         modifier = Modifier
@@ -182,7 +182,7 @@ fun LocalizationPreferencesDialog(
                                     onClick = { selectedRegion = region.code },
                                     colors = RadioButtonDefaults.colors(selectedColor = locColors.goldAccent)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "${region.flag}  ${region.name}",
                                     style = MaterialTheme.typography.bodyMedium
@@ -192,9 +192,9 @@ fun LocalizationPreferencesDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Section 2: Media Language
                 Text(
@@ -214,7 +214,7 @@ fun LocalizationPreferencesDialog(
                     RegionalDefaults.supportedLanguages.chunked(2).forEach { rowLangs ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             rowLangs.forEach { lang ->
                                 val isLangSelected = selectedLanguage.equals(lang.code, ignoreCase = true)
@@ -252,7 +252,7 @@ fun LocalizationPreferencesDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Filter strict toggle
                 Row(

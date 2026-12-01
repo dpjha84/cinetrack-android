@@ -189,7 +189,7 @@ fun LibraryScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -235,7 +235,7 @@ fun LibraryScreen(
                         modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (isImportingCsv) "Importing..." else "Import CSV",
                     style = MaterialTheme.typography.bodySmall,
@@ -359,7 +359,7 @@ fun LibraryScreen(
                     text = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = tabIcon,
@@ -380,7 +380,7 @@ fun LibraryScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         LibraryToolbar(
             isPro = monetizationState.isPro,
@@ -448,7 +448,7 @@ fun LibraryScreen(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (monetizationState.streamOnMyAppsOnly) {
                                 "Turn off 'On My Apps' or add more streaming apps."
@@ -471,10 +471,10 @@ fun LibraryScreen(
                             shape = WpShapes.medium
                         ) {
                             Icon(imageVector = Icons.Default.Explore, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Explore Titles", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         OutlinedButton(
                             onClick = launchCsvImport,
                             shape = WpShapes.medium,
@@ -490,7 +490,7 @@ fun LibraryScreen(
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Import CSV", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -501,7 +501,7 @@ fun LibraryScreen(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(gridColumns),
                         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 96.dp, top = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -567,7 +567,7 @@ fun LibraryScreen(
                                     tagSuffix = "library",
                                     modifier = Modifier
                                         .widthIn(max = 728.dp)
-                                        .padding(top = 6.dp)
+                                        .padding(top = 8.dp)
                                 )
                             }
                         }
@@ -575,7 +575,7 @@ fun LibraryScreen(
                 } else {
                     LazyColumn(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp, top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         if (pageFavoritePeople.isNotEmpty()) {
@@ -625,7 +625,7 @@ fun LibraryScreen(
                                     viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.")
                                 },
                                 tagSuffix = "library",
-                                modifier = Modifier.padding(top = 6.dp)
+                                modifier = Modifier.padding(top = 8.dp)
                             )
                         }
                     }
@@ -657,7 +657,7 @@ fun FavoritePersonLibraryCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -697,7 +697,7 @@ fun FavoritePersonLibraryCard(
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = cardColors.cyanAccent,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
 
@@ -777,7 +777,7 @@ fun LibraryItemCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Poster
@@ -793,7 +793,7 @@ fun LibraryItemCard(
                     imageVector = if (media.getMediaTypeEnum() == MediaType.MOVIE) Icons.Default.Movie else Icons.Default.Tv,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(24.dp)
                 )
                 val posterSource = media.posterUrl.ifBlank { media.backdropUrl }
                 if (posterSource.isNotBlank()) {
@@ -853,7 +853,7 @@ fun LibraryItemCard(
                     )
 
                     if (media.customWatchlist != null) {
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "• ${media.customWatchlist}",
                             style = MaterialTheme.typography.labelSmall,
@@ -878,15 +878,15 @@ fun LibraryItemCard(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 6.dp)
+                                .padding(end = 8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = null,
                                 tint = itemColors.goldAccent,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = media.getFormattedUserRating(),
                                 style = MaterialTheme.typography.bodySmall,
@@ -905,7 +905,7 @@ fun LibraryItemCard(
                             softWrap = false,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 6.dp)
+                                .padding(end = 8.dp)
                         )
                     }
 
@@ -923,7 +923,7 @@ fun LibraryItemCard(
 
                 // Progress Bar for TV Shows
                 if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(
                         progress = { media.progressFraction },
                         drawStopIndicator = {},
