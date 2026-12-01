@@ -35,10 +35,8 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -678,54 +676,54 @@ fun ContinueWatchingCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
                 val animatedProgress by animateFloatAsState(
                     targetValue = media.progressFraction,
                     label = "epProgress"
                 )
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    drawStopIndicator = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(CircleShape),
-                    color = episodeBtnColors.goldSolidBg,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // Quick +1 Episode Button
-            FilledTonalButton(
-                onClick = onIncrementEpisode,
-                modifier = Modifier.heightIn(min = 48.dp)
-                    .testTag("increment_ep_${media.id}"),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = episodeBtnColors.goldChipContainer,
-                    contentColor = episodeBtnColors.goldAccent
-                ),
-                border = BorderStroke(1.dp, episodeBtnColors.goldChipBorder),
-                shape = WpShapes.medium
-            ) {
+                // The +1 chip sits beside the progress it moves, so the title keeps the full width.
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add Episode",
-                        modifier = Modifier.size(16.dp)
+                    LinearProgressIndicator(
+                        progress = { animatedProgress },
+                        drawStopIndicator = {},
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(5.dp)
+                            .clip(CircleShape),
+                        color = episodeBtnColors.goldSolidBg,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(
-                        text = stringResource(R.string.ui_1_ep),
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    // A clickable Surface keeps a 48dp touch target around the smaller chip.
+                    Surface(
+                        onClick = onIncrementEpisode,
+                        modifier = Modifier.testTag("increment_ep_${media.id}"),
+                        shape = WpShapes.small,
+                        color = episodeBtnColors.goldChipContainer,
+                        contentColor = episodeBtnColors.goldAccent,
+                        border = BorderStroke(1.dp, episodeBtnColors.goldChipBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Add Episode",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = stringResource(R.string.ui_1_ep),
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
                 }
             }
         }
