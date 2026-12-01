@@ -1,0 +1,47 @@
+package com.example.util
+
+import com.example.data.local.MediaEntity
+import com.example.data.local.TvProgressEntity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import java.util.GregorianCalendar
+import java.util.TimeZone
+
+class YearWrappedTest {
+    private val utc = TimeZone.getTimeZone("UTC")
+
+    private fun time(year: Int, month: Int = 5) =
+        GregorianCalendar(utc).apply { clear(); set(year, month, 10) }.timeInMillis
+
+    private fun item(id: String, type: String, status: String, watched: Long?) = MediaEntity(
+        id = id, title = id, mediaType = type, releaseYear = 2024, genres = "Drama",
+        posterUrl = "", backdropUrl = "", overview = "", directorOrCreator = "", cast = "",
+        communityRating = 0f, runtimeMinutes = 100, status = status, lastWatchedDate = watched
+    )
+
+    @Test
+    fun countsOnlyThatYear() {
+        val items = listOf(
+            item("new", "MOVIE", "COMPLETED", time(2026)),
+            item("old", "MOVIE", "COMPLETED", time(2025)),
+            item("show", "TV_SHOW", "WATCHING", time(2026))
+        )
+        val progress = listOf(
+            TvProgressEntity("show", 1, 0, "WATCHED", time(2026)),
+            TvProgressEntity("show", 1, 1, "WATCHED", time(2026)),
+            TvProgressEntity("show", 1, 2, "WATCHED", time(2025))
+        )
+        val stats = YearWrapped.statsFor(2026, items, progress, utc)
+        assertEquals(1, stats.completedMoviesCount)
+        assertEquals(1, stats.totalEpisodesLogged)
+        assertEquals(200L, stats.totalTimeMinutes)
+        assertFalse(YearWrapped.hasActivity(YearWrapped.statsFor(2024, items, progress, utc)))
+    }
+
+    @Test
+    fun januaryShowsThePreviousYear() {
+        assertEquals(2026, YearWrapped.wrappedYear(time(2027, 0), utc))
+        assertEquals(2026, YearWrapped.wrappedYear(time(2026, 11), utc))
+    }
+}

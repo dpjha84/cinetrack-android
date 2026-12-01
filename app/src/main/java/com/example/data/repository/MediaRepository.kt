@@ -149,6 +149,8 @@ class MediaRepository(
         }
     }
 
+    suspend fun allTvProgress(): List<TvProgressEntity> = tvProgressDao.getAllProgressList()
+
     fun isAutoCloudSyncDue(userId: String): Boolean =
         firestoreSyncManager?.isAutoSyncDue(userId) ?: false
 

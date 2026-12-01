@@ -78,6 +78,13 @@ object AnalyticsTracker {
     // 2. Onboarding Steps & Sign-In Choices
     // =========================================================================
 
+    fun logShare(contentType: String) {
+        logEvent(
+            name = FirebaseAnalytics.Event.SHARE,
+            params = mapOf(FirebaseAnalytics.Param.CONTENT_TYPE to contentType)
+        )
+    }
+
     fun logOnboardingBegin() {
         logEvent(FirebaseAnalytics.Event.TUTORIAL_BEGIN)
     }

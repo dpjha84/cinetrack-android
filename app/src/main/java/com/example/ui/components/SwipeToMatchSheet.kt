@@ -443,9 +443,11 @@ fun SwipeToMatchSheet(
                                             type = "text/plain"
                                             putExtra(
                                                 Intent.EXTRA_TEXT,
-                                                "Join my WatchPilot Swipe-to-Match room! Enter code: ${room.roomCode}"
+                                                "Join my WatchPilot Swipe-to-Match room! Enter code: ${room.roomCode}\n" +
+                                                    "Get the app: " + com.example.util.AppStoreActions.shareLink(context.packageName, "match_room")
                                             )
                                         }
+                                        com.example.util.AnalyticsTracker.logShare("match_room")
                                         context.startActivity(Intent.createChooser(share, "Share Room Code"))
                                     }
                                 ) {

@@ -25,7 +25,8 @@ object WrappedCardExporter {
     fun createShareableWrappedIntent(
         context: Context,
         userName: String,
-        stats: ViewingStats
+        stats: ViewingStats,
+        year: Int? = null
     ): Result<Intent> {
         return runCatching {
             val width = 1080
@@ -70,7 +71,7 @@ object WrappedCardExporter {
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                     letterSpacing = 0.14f
                 }
-                canvas.drawText("WATCHPILOT • CINEMA DNA", 96f, 136f, brandPaint)
+                canvas.drawText(if (year != null) "WATCHPILOT • $year WRAPPED" else "WATCHPILOT • CINEMA DNA", 96f, 136f, brandPaint)
 
                 val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = Color.WHITE
@@ -78,7 +79,8 @@ object WrappedCardExporter {
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 }
                 val safeUser = userName.ifBlank { "Cinephile" }.take(22)
-                canvas.drawText("$safeUser's Wrapped", 96f, 224f, titlePaint)
+                val heading = if (year != null) "$safeUser's $year" else "$safeUser's Wrapped"
+                canvas.drawText(heading, 96f, 224f, titlePaint)
 
                 val rankPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = cyanColor
@@ -150,14 +152,19 @@ object WrappedCardExporter {
                     textSize = 26f
                 }
                 val topEra = stats.decadeBreakdown.firstOrNull()?.decadeLabel ?: "Modern Cinema"
-                canvas.drawText("Favorite Era: $topEra  •  Completion Rate: ${stats.completionRatePercent}%", 96f, 1235f, footerPaint)
+                val footer = if (year != null) {
+                    "Favorite Era: $topEra  •  Shows Finished: ${stats.completedShowsCount}"
+                } else {
+                    "Favorite Era: $topEra  •  Completion Rate: ${stats.completionRatePercent}%"
+                }
+                canvas.drawText(footer, 96f, 1235f, footerPaint)
 
                 val footerBrandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = goldColor
                     textSize = 28f
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 }
-                canvas.drawText("Tracked with WatchPilot", 96f, 1280f, footerBrandPaint)
+                canvas.drawText("Tracked with WatchPilot on Google Play", 96f, 1280f, footerBrandPaint)
 
                 FileOutputStream(outFile).use { fos ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
@@ -177,7 +184,8 @@ object WrappedCardExporter {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(
                     Intent.EXTRA_TEXT,
-                    "My WatchPilot Cinema DNA: ${stats.cinephileBadge} ${stats.cinephileRank} (${stats.formattedDuration} watched, ${stats.completedMoviesCount} movies, ${stats.totalEpisodesLogged} episodes)!"
+                    "My ${year?.let { "$it " }.orEmpty()}WatchPilot Wrapped: ${stats.cinephileBadge} ${stats.cinephileRank} (${stats.formattedDuration} watched, ${stats.completedMoviesCount} movies, ${stats.totalEpisodesLogged} episodes)!\n" +
+                        AppStoreActions.shareLink(context.packageName, "wrapped")
                 )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }

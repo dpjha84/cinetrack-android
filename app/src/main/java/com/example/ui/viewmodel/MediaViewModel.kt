@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+import com.example.util.YearWrapped
+import android.widget.Toast
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -3673,12 +3675,22 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             val userName = currentUser.value?.displayName?.takeIf { it.isNotBlank() } ?: "Cinephile"
-            val currentStats = stats.value
+            val year = YearWrapped.wrappedYear()
+            val items = trackedMedia.value
             val res = withContext(Dispatchers.IO) {
-                WrappedCardExporter.createShareableWrappedIntent(context, userName, currentStats)
+                val yearStats = YearWrapped.statsFor(year, items, repository.allTvProgress())
+                if (!YearWrapped.hasActivity(yearStats)) return@withContext null
+                WrappedCardExporter.createShareableWrappedIntent(context, userName, yearStats, year)
+            }
+            if (res == null) {
+                Toast.makeText(context, "Mark something watched to build your $year Wrapped", Toast.LENGTH_LONG).show()
+                return@launch
             }
             res.fold(
-                onSuccess = { intent -> onShareIntentReady(intent) },
+                onSuccess = { intent ->
+                    AnalyticsTracker.logShare("wrapped")
+                    onShareIntentReady(intent)
+                },
                 onFailure = { err -> syncStatusMessage.value = "Could not create Wrapped card: ${err.localizedMessage}" }
             )
         }

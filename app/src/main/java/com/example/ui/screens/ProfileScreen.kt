@@ -1046,7 +1046,7 @@ fun ProfileScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Wrapped",
+                                text = "${com.example.util.YearWrapped.wrappedYear()} Wrapped",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,

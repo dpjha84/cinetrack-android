@@ -1,0 +1,103 @@
+package com.example.util
+
+import com.example.data.local.MediaEntity
+import com.example.data.local.TvProgressEntity
+import com.example.data.model.DecadeStat
+import com.example.data.model.GenreStat
+import com.example.data.model.MediaType
+import com.example.data.model.ViewingStats
+import com.example.data.model.WatchStatus
+import java.util.Calendar
+import java.util.TimeZone
+
+/**
+ * Viewing stats for one calendar year. Movies count by the date they were marked watched,
+ * episodes by the date each one was logged.
+ */
+object YearWrapped {
+
+    /** In January the year people want to share is the one that just ended. */
+    fun wrappedYear(now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): Int {
+        val calendar = Calendar.getInstance(zone).apply { timeInMillis = now }
+        val year = calendar.get(Calendar.YEAR)
+        return if (calendar.get(Calendar.MONTH) == Calendar.JANUARY) year - 1 else year
+    }
+
+    fun hasActivity(stats: ViewingStats): Boolean =
+        stats.completedMoviesCount > 0 || stats.completedShowsCount > 0 || stats.totalEpisodesLogged > 0
+
+    fun statsFor(
+        year: Int,
+        items: List<MediaEntity>,
+        progress: List<TvProgressEntity>,
+        zone: TimeZone = TimeZone.getDefault()
+    ): ViewingStats {
+        val calendar = Calendar.getInstance(zone)
+        fun inYear(time: Long?): Boolean {
+            if (time == null || time <= 0L) return false
+            calendar.timeInMillis = time
+            return calendar.get(Calendar.YEAR) == year
+        }
+
+        val episodesByShow = progress
+            .filter { it.episodeNumber > 0 && it.status == "WATCHED" && inYear(it.updatedAt) }
+            .groupingBy { it.mediaId }
+            .eachCount()
+
+        val movies = items.filter {
+            it.getMediaTypeEnum() == MediaType.MOVIE &&
+                it.getWatchStatusEnum() == WatchStatus.COMPLETED &&
+                inYear(it.lastWatchedDate)
+        }
+        val shows = items.filter { it.getMediaTypeEnum() != MediaType.MOVIE && it.id in episodesByShow }
+        val finishedShows = shows.count {
+            it.getWatchStatusEnum() == WatchStatus.COMPLETED && inYear(it.lastWatchedDate)
+        }
+        val watched = movies + shows
+
+        val minutes = movies.sumOf { it.runtimeMinutes.toLong() } +
+            shows.sumOf { (episodesByShow[it.id] ?: 0).toLong() * it.runtimeMinutes }
+        val rated = watched.filter { it.userRating > 0f }
+        val share = { count: Int -> if (watched.isEmpty()) 0f else count.toFloat() / watched.size }
+
+        val genres = watched.flatMap { it.getGenreList() }
+            .groupingBy { it }.eachCount().entries
+            .sortedByDescending { it.value }.take(5)
+            .map { GenreStat(it.key, it.value, share(it.value)) }
+        val decades = watched
+            .groupingBy {
+                when {
+                    it.releaseYear >= 2020 -> "2020s"
+                    it.releaseYear >= 2010 -> "2010s"
+                    it.releaseYear >= 2000 -> "2000s"
+                    it.releaseYear >= 1990 -> "1990s"
+                    else -> "Classics"
+                }
+            }
+            .eachCount().entries
+            .sortedByDescending { it.value }
+            .map { DecadeStat(it.key, it.value, share(it.value)) }
+
+        // Thresholds are for a single year, so lower than the all-time ranks.
+        val (rank, badge) = when {
+            minutes >= 10000 -> "Cinema Legend" to "🏆"
+            minutes >= 5000 -> "Master Cinephile" to "🌟"
+            minutes >= 2500 -> "Binge Specialist" to "🍿"
+            minutes >= 750 -> "Movie Buff" to "🎞️"
+            else -> "Film Explorer" to "🎬"
+        }
+
+        return ViewingStats(
+            totalTimeMinutes = minutes,
+            completedMoviesCount = movies.size,
+            completedShowsCount = finishedShows,
+            totalEpisodesLogged = episodesByShow.values.sum(),
+            averageUserRating = if (rated.isEmpty()) 0f else rated.map { it.userRating }.average().toFloat(),
+            ratedItemsCount = rated.size,
+            topGenres = genres,
+            decadeBreakdown = decades,
+            cinephileRank = rank,
+            cinephileBadge = badge
+        )
+    }
+}

@@ -11,6 +11,10 @@ object AppStoreActions {
     fun playStoreWebUrl(packageName: String): String =
         "https://play.google.com/store/apps/details?id=$packageName"
 
+    /** Store link for shared content; the referrer shows installs by source in Play Console. */
+    fun shareLink(packageName: String, source: String): String =
+        playStoreWebUrl(packageName) + "&referrer=utm_source%3D$source%26utm_medium%3Dshare"
+
     fun openPlayStoreForRating(context: Context) {
         val pkg = context.packageName
         val marketIntent = Intent(
