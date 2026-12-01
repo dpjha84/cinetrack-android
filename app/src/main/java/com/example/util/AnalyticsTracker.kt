@@ -8,6 +8,7 @@ import com.example.data.model.WatchStatus
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 
 /**
  * Centralized Firebase Analytics instrumentation for WatchPilot.
@@ -41,6 +42,10 @@ object AnalyticsTracker {
     private fun applyCollectionEnabled(enabled: Boolean) {
         runCatching {
             Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
+        }
+        // Crash reports follow the same "Usage analytics" switch.
+        runCatching {
+            FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = enabled
         }
     }
 
