@@ -136,7 +136,7 @@
     <string name="ui_go_unlimited">Go Unlimited →</string>
     <string name="ui_pick_any_reel_tiktok_streaming_row">Pick any Reel, TikTok, streaming row, or Top-10 list screenshot</string>
     <string name="ui_snap_to_watchlist_vision">Snap-to-Watchlist Vision</string>
-    <string name="ui_remove_ads_watchpilot_pro">Remove Ads • WatchPilot Pro</string>
+    <string name="ui_remove_ads">Remove ads</string>
     <string name="ui_sponsored">SPONSORED</string>
     <string name="ui_leave_room">Leave Room %1$s</string>
     <string name="ui_watch_tonight">Watch Tonight</string>

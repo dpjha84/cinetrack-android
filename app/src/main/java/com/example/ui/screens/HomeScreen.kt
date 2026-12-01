@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import android.content.Intent
 import com.example.util.YearWrapped
 import com.example.ui.components.WrappedCard
@@ -192,6 +193,28 @@ fun HomeScreen(
     }
     val themeColors = WatchPilotColors.current
     val trackedById = remember(trackedMediaList) { trackedMediaList.associateBy { it.id } }
+
+    // Under the first section with content, so it shows without scrolling but never comes first.
+    val bannerSlot = when {
+        continueWatchingList.isNotEmpty() -> HomeBannerSlot.CONTINUE_WATCHING
+        pickedForYouItems.isNotEmpty() || isLoadingPickedForYou -> HomeBannerSlot.TOP_PICKS
+        else -> HomeBannerSlot.SPOTLIGHT
+    }
+    val sponsoredBanner: LazyGridScope.() -> Unit = {
+        // Collapses to nothing when WatchPilot Pro is active
+        if (!monetizationState.isPro) {
+            item(key = "home_sponsored_banner", span = { GridItemSpan(gridColumns) }) {
+                SponsoredBannerCard(
+                    isPro = monetizationState.isPro,
+                    onRemoveAdsClick = {
+                        viewModel.openPaywall("Go 100% Ad-Free across WatchPilot with WatchPilot Pro.")
+                    },
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    tagSuffix = "home"
+                )
+            }
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -433,6 +456,8 @@ fun HomeScreen(
                 }
             }
 
+            if (bannerSlot == HomeBannerSlot.CONTINUE_WATCHING) sponsoredBanner()
+
             // Personalized "Top Picks For You" Carousel (populated from onboarding & library taste)
             if (pickedForYouItems.isNotEmpty() || isLoadingPickedForYou) {
                 item(span = { GridItemSpan(gridColumns) }) {
@@ -567,6 +592,8 @@ fun HomeScreen(
                 }
             }
 
+            if (bannerSlot == HomeBannerSlot.TOP_PICKS) sponsoredBanner()
+
             // Top Horizontal Scrolling Spotlight Carousel (Trending & Featured)
             if (topSpotlightItems.isNotEmpty()) {
                 item(span = { GridItemSpan(gridColumns) }) {
@@ -631,6 +658,8 @@ fun HomeScreen(
                     }
                 }
             }
+
+            if (bannerSlot == HomeBannerSlot.SPOTLIGHT) sponsoredBanner()
 
             // Category & Genre Filter Section (Consolidated & Streamlined)
             item(span = { GridItemSpan(gridColumns) }) {
@@ -771,27 +800,6 @@ fun HomeScreen(
                                 )
                             )
                         }
-                    }
-                }
-            }
-
-            // Calm Inline Sponsored Banner (Collapses to 0dp when WatchPilot Pro is active)
-            if (!monetizationState.isPro) {
-                item(span = { GridItemSpan(gridColumns) }) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        SponsoredBannerCard(
-                            isPro = monetizationState.isPro,
-                            onRemoveAdsClick = {
-                                viewModel.openPaywall("Go 100% Ad-Free across WatchPilot with WatchPilot Pro.")
-                            },
-                            modifier = Modifier
-                                .widthIn(max = 728.dp)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            tagSuffix = "home"
-                        )
                     }
                 }
             }
@@ -2053,3 +2061,4 @@ private fun GoogleSignInBenefitRow(
     }
 }
 
+private enum class HomeBannerSlot { CONTINUE_WATCHING, TOP_PICKS, SPOTLIGHT }
