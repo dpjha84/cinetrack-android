@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Looked up by name at run time, so resource shrinking cannot see them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/recaptcha_site_key,@string/default_web_client_id,@string/google_*,@string/gcm_defaultSenderId,@string/project_id" />
