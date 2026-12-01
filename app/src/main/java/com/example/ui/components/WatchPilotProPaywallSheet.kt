@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import android.app.Activity
@@ -141,7 +143,7 @@ fun WatchPilotProPaywallSheet(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "WatchPilot Pro",
+                            text = stringResource(R.string.ui_watchpilot_pro),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -149,7 +151,7 @@ fun WatchPilotProPaywallSheet(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Track Smarter • Decide Faster • Save on streaming",
+                            text = stringResource(R.string.ui_track_smarter_decide_faster_save_on),
                             style = MaterialTheme.typography.bodySmall,
                             color = paywallColors.goldAccent,
                             fontWeight = FontWeight.SemiBold,
@@ -231,7 +233,7 @@ fun WatchPilotProPaywallSheet(
 
             // Plan Selector
             Text(
-                text = "Choose Your Plan",
+                text = stringResource(R.string.ui_choose_your_plan),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -343,7 +345,7 @@ fun WatchPilotProPaywallSheet(
                         .testTag("manage_subscription_paywall_button")
                 ) {
                     Text(
-                        text = "Manage subscription",
+                        text = stringResource(R.string.ui_manage_subscription),
                         color = paywallColors.goldAccent,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -365,7 +367,7 @@ fun WatchPilotProPaywallSheet(
                         .testTag("restore_purchases_button")
                 ) {
                     Text(
-                        text = "Restore Purchases",
+                        text = stringResource(R.string.ui_restore_purchases),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
@@ -382,7 +384,7 @@ fun WatchPilotProPaywallSheet(
                             modifier = Modifier.heightIn(min = 48.dp).testTag("switch_to_free_sandbox_button")
                         ) {
                             Text(
-                                text = "Switch to Free (Sandbox)",
+                                text = stringResource(R.string.ui_switch_to_free_sandbox),
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 softWrap = false
@@ -403,7 +405,7 @@ fun WatchPilotProPaywallSheet(
                             modifier = Modifier.heightIn(min = 48.dp).testTag("try_pro_sandbox_button")
                         ) {
                             Text(
-                                text = "Pro Preview (Sandbox)",
+                                text = stringResource(R.string.ui_pro_preview_sandbox),
                                 color = paywallColors.cyanAccent,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -417,7 +419,7 @@ fun WatchPilotProPaywallSheet(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
             Text(
-                text = "Subscriptions auto-renew via Google Play unless canceled at least 24 hours before renewal. Watchlist tracking, CSV import & Google Cloud Sync remain 100% free forever.",
+                text = stringResource(R.string.ui_subscriptions_auto_renew_via_google_play),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

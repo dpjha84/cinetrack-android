@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.animation.AnimatedVisibility
@@ -254,7 +255,7 @@ fun MediaPosterCard(
                     val cardColors = WatchPilotColors.current
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                         Text(
-                            text = "${media.watchedEpisodes}/${media.totalEpisodes} eps",
+                            text = stringResource(R.string.ui_eps, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = cardColors.cyanAccent,
                             fontWeight = FontWeight.Medium,
@@ -641,7 +642,7 @@ fun ContinueWatchingCard(
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "TV SERIES",
+                            text = stringResource(R.string.ui_tv_series),
                             color = episodeBtnColors.cyanAccent,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
@@ -718,7 +719,7 @@ fun ContinueWatchingCard(
                     )
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
-                        text = "1 Ep",
+                        text = stringResource(R.string.ui_1_ep),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -101,7 +103,7 @@ fun LibraryToolbar(
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Rename or delete lists") },
+                        text = { Text(stringResource(R.string.ui_rename_or_delete_lists)) },
                         leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
                         onClick = {
                             filterOpen = false
@@ -164,14 +166,14 @@ private fun ManageListsDialog(
             val taken = collections.any { it != target && it.equals(clean, ignoreCase = true) }
             AlertDialog(
                 onDismissRequest = { renaming = null },
-                title = { Text("Rename list") },
+                title = { Text(stringResource(R.string.ui_rename_list)) },
                 text = {
                     OutlinedTextField(
                         value = newName,
                         onValueChange = { newName = it.replace("/", "").take(60) },
                         singleLine = true,
                         isError = taken,
-                        supportingText = { if (taken) Text("A list with this name already exists.") }
+                        supportingText = { if (taken) Text(stringResource(R.string.ui_a_list_with_this_name_already)) }
                     )
                 },
                 confirmButton = {
@@ -181,26 +183,26 @@ private fun ManageListsDialog(
                             onRename(target, clean)
                             renaming = null
                         }
-                    ) { Text("Rename", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    ) { Text(stringResource(R.string.ui_rename), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 },
-                dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+                dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
             )
         }
         doomed != null -> AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete \"$doomed\"?") },
-            text = { Text("Titles in this list stay in your library.") },
+            title = { Text(stringResource(R.string.ui_delete_2, doomed.toString())) },
+            text = { Text(stringResource(R.string.ui_titles_in_this_list_stay_in)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(doomed)
                     deleting = null
-                }) { Text("Delete", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }) { Text(stringResource(R.string.ui_delete), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         )
         else -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("Your lists") },
+            title = { Text(stringResource(R.string.ui_your_lists)) },
             text = {
                 Column(
                     modifier = Modifier
@@ -221,7 +223,7 @@ private fun ManageListsDialog(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("Done", maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_done), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import android.util.Log
 import android.view.View
@@ -88,7 +89,7 @@ fun SponsoredBannerCard(
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "SPONSORED",
+                        text = stringResource(R.string.ui_sponsored),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.8.sp,
@@ -108,7 +109,7 @@ fun SponsoredBannerCard(
                         .testTag("remove_ads_cta_$tagSuffix")
                 ) {
                     Text(
-                        text = "Remove Ads • WatchPilot Pro",
+                        text = stringResource(R.string.ui_remove_ads_watchpilot_pro),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = bannerColors.goldAccent,

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,12 +103,12 @@ fun RatingReviewDialog(
                             .padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "Rate (1–5 Stars)",
+                            text = stringResource(R.string.ui_rate_1_5_stars),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Save your personal score in local Room database",
+                            text = stringResource(R.string.ui_save_your_personal_score_in_local),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -238,8 +240,8 @@ fun RatingReviewDialog(
                 OutlinedTextField(
                     value = review,
                     onValueChange = { review = it },
-                    label = { Text("Personal Review & Notes (Optional)") },
-                    placeholder = { Text("What did you think of the cast, story, or cinematography?") },
+                    label = { Text(stringResource(R.string.ui_personal_review_notes_optional)) },
+                    placeholder = { Text(stringResource(R.string.ui_what_did_you_think_of_the)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(110.dp)
@@ -254,7 +256,7 @@ fun RatingReviewDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -266,7 +268,7 @@ fun RatingReviewDialog(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_rating"),
                         shape = WpShapes.medium
                     ) {
-                        Text("Save Rating", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_save_rating), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

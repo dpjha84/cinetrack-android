@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
@@ -400,7 +401,7 @@ private fun PersonHeroBanner(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Profile",
+                                text = stringResource(R.string.ui_profile),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White.copy(alpha = 0.9f),
@@ -502,7 +503,7 @@ private fun PersonHeroBanner(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Born ${detailDto?.birthday}",
+                                        text = stringResource(R.string.ui_born, (detailDto?.birthday).toString()),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -552,7 +553,7 @@ private fun PersonLoadingRow() {
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
-            text = "Loading...",
+            text = stringResource(R.string.ui_loading),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -570,7 +571,7 @@ private fun PersonBiographySection(
         modifier = modifier.animateContentSize()
     ) {
         Text(
-            text = "Biography",
+            text = stringResource(R.string.ui_biography),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -620,7 +621,7 @@ private fun PersonFilmographyHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Filmography",
+                text = stringResource(R.string.ui_filmography),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -632,7 +633,7 @@ private fun PersonFilmographyHeader(
             )
             if (totalCreditsCount > 0) {
                 Text(
-                    text = "$filteredCreditsCount titles",
+                    text = stringResource(R.string.ui_titles, filteredCreditsCount.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = WatchPilotColors.current.goldAccent,
                     fontWeight = FontWeight.SemiBold,
@@ -697,7 +698,7 @@ private fun PersonEmptyFilmography() {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "No credits available.",
+            text = stringResource(R.string.ui_no_credits_available),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

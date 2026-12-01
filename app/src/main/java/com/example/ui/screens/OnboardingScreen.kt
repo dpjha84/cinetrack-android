@@ -441,7 +441,7 @@ internal fun OnboardingProgressBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "STEP ${currentStep + 1} OF $totalSteps",
+                text = stringResource(R.string.ui_step_of, (currentStep + 1).toString(), totalSteps.toString()),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.8.sp,
@@ -1135,7 +1135,7 @@ private fun WelcomeHeadlineAndPills(
 ) {
     val colors = WatchPilotColors.current
     Text(
-        text = "Welcome to WatchPilot",
+        text = stringResource(R.string.ui_welcome_to_watchpilot),
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
@@ -1145,7 +1145,7 @@ private fun WelcomeHeadlineAndPills(
     Spacer(modifier = Modifier.height(4.dp))
 
     Text(
-        text = "Your cinema guide. Personalized and synced.",
+        text = stringResource(R.string.ui_your_cinema_guide_personalized_and_synced),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
@@ -1232,7 +1232,7 @@ private fun WelcomeAuthActionsSection(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Cloud Sync Active",
+                            text = stringResource(R.string.ui_cloud_sync_active),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.greenAccent
@@ -1260,7 +1260,7 @@ private fun WelcomeAuthActionsSection(
                     .testTag("onboarding_btn_continue_signed_in")
             ) {
                 Text(
-                    text = "Continue",
+                    text = stringResource(R.string.ui_continue),
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
@@ -1293,7 +1293,7 @@ private fun WelcomeAuthActionsSection(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Signing in...",
+                        text = stringResource(R.string.ui_signing_in),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
@@ -1305,7 +1305,7 @@ private fun WelcomeAuthActionsSection(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Continue with Google",
+                        text = stringResource(R.string.ui_continue_with_google),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
@@ -1328,7 +1328,7 @@ private fun WelcomeAuthActionsSection(
                     .testTag("onboarding_btn_guest")
             ) {
                 Text(
-                    text = "Continue as Guest",
+                    text = stringResource(R.string.ui_continue_as_guest),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -1337,7 +1337,7 @@ private fun WelcomeAuthActionsSection(
             }
 
             Text(
-                text = "2 quick steps next",
+                text = stringResource(R.string.ui_2_quick_steps_next),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -1518,7 +1518,7 @@ internal fun OnboardingFavoritePeopleStep(
                         .padding(end = 8.dp)
                 ) {
                     Text(
-                        text = "Genres & stars",
+                        text = stringResource(R.string.ui_genres_stars),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -1526,7 +1526,7 @@ internal fun OnboardingFavoritePeopleStep(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Shape your Top Picks.",
+                        text = stringResource(R.string.ui_shape_your_top_picks),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -1644,7 +1644,7 @@ internal fun OnboardingFavoritePeopleStep(
                 textStyle = MaterialTheme.typography.bodyMedium,
                 placeholder = {
                     Text(
-                        text = "Search people",
+                        text = stringResource(R.string.ui_search_people),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1728,7 +1728,7 @@ internal fun OnboardingFavoritePeopleStep(
                 )
             } else if (people.isEmpty()) {
                 Text(
-                    text = "No people found",
+                    text = stringResource(R.string.ui_no_people_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -1948,7 +1948,7 @@ internal fun OnboardingWatchedTitlesStep(
                         .padding(end = 8.dp)
                 ) {
                     Text(
-                        text = "Titles you love",
+                        text = stringResource(R.string.ui_titles_you_love),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -1982,7 +1982,7 @@ internal fun OnboardingWatchedTitlesStep(
                     textStyle = MaterialTheme.typography.bodyMedium,
                     placeholder = {
                         Text(
-                            text = "Search titles",
+                            text = stringResource(R.string.ui_search_titles),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -2032,7 +2032,7 @@ internal fun OnboardingWatchedTitlesStep(
                     FilterChip(
                         selected = selectedType == null,
                         onClick = { selectedType = null },
-                        label = { Text("All", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(stringResource(R.string.ui_all), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -2053,7 +2053,7 @@ internal fun OnboardingWatchedTitlesStep(
                                 modifier = Modifier.size(16.dp)
                             )
                         },
-                        label = { Text("Movies", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(stringResource(R.string.ui_movies), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -2074,7 +2074,7 @@ internal fun OnboardingWatchedTitlesStep(
                                 modifier = Modifier.size(16.dp)
                             )
                         },
-                        label = { Text("Series", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(stringResource(R.string.ui_series), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -2100,7 +2100,7 @@ internal fun OnboardingWatchedTitlesStep(
                     )
             } else if (displayedTitles.isEmpty()) {
                 Text(
-                    text = "No titles found",
+                    text = stringResource(R.string.ui_no_titles_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -2367,7 +2367,7 @@ private fun OnboardingTitlePickerCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Watched",
+                            text = stringResource(R.string.ui_watched_2),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isWatched) colors.onGreenSolid else MaterialTheme.colorScheme.onSurface,
@@ -2399,7 +2399,7 @@ private fun OnboardingTitlePickerCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Save",
+                            text = stringResource(R.string.ui_save),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isWatchlist) colors.onCyanSolid else MaterialTheme.colorScheme.onSurface,

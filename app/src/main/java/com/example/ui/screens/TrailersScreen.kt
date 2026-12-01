@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import com.example.ui.components.ScreenTitle
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
@@ -195,7 +197,7 @@ fun TrailersScreen(
                                 }
                             }
                             Text(
-                                text = "Now Playing & Upcoming • ${regionOption.name}",
+                                text = stringResource(R.string.ui_now_playing_upcoming, (regionOption.name).toString()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -307,7 +309,7 @@ fun TrailersScreen(
                         CircularProgressIndicator(color = WatchPilotColors.current.goldAccent)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Loading trailers...",
+                            text = stringResource(R.string.ui_loading_trailers),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -332,7 +334,7 @@ fun TrailersScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "No trailers found",
+                            text = stringResource(R.string.ui_no_trailers_found),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -346,7 +348,7 @@ fun TrailersScreen(
                             shape = WpShapes.medium,
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("Show All", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.ui_show_all), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -566,7 +568,7 @@ fun TrailerCard(
                             color = Color.Black.copy(alpha = 0.72f)
                         ) {
                             Text(
-                                text = "TEASER",
+                                text = stringResource(R.string.ui_teaser),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
@@ -722,7 +724,7 @@ fun TrailerCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Details",
+                            text = stringResource(R.string.ui_details),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,

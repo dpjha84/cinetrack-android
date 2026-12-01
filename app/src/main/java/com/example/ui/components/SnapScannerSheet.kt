@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -113,12 +115,12 @@ fun SnapScannerSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Snap-to-Watchlist Vision",
+                        text = stringResource(R.string.ui_snap_to_watchlist_vision),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Pick any Reel, TikTok, streaming row, or Top-10 list screenshot",
+                        text = stringResource(R.string.ui_pick_any_reel_tiktok_streaming_row),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -167,7 +169,7 @@ fun SnapScannerSheet(
 
                 if (!monetizationState.isPro) {
                     Text(
-                        text = "Go Unlimited →",
+                        text = stringResource(R.string.ui_go_unlimited),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = snapColors.goldAccent,
@@ -232,7 +234,7 @@ fun SnapScannerSheet(
                         shape = WpShapes.medium
                     ) {
                         Text(
-                            text = "How it works: Zero storage permissions required. Select a screenshot from Instagram Reels, YouTube Shorts, Reddit, or Netflix Top 10 — WatchPilot AI extracts every title and matches live TMDB posters & regional streaming apps.",
+                            text = stringResource(R.string.ui_how_it_works_zero_storage_permissions),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(12.dp)
@@ -250,7 +252,7 @@ fun SnapScannerSheet(
                     ) {
                         CircularProgressIndicator(color = snapColors.goldAccent)
                         Text(
-                            text = "Analyzing screenshot with WatchPilot Vision AI & matching TMDB catalog...",
+                            text = stringResource(R.string.ui_analyzing_screenshot_with_watchpilot_vision_ai),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -279,7 +281,7 @@ fun SnapScannerSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Detected ${scanState.items.size} Title(s)",
+                            text = stringResource(R.string.ui_detected_title_s, (scanState.items.size).toString()),
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,

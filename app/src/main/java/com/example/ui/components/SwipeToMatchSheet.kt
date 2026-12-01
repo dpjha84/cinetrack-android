@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import android.app.Activity
@@ -119,12 +121,12 @@ fun SwipeToMatchSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Live Swipe-to-Match",
+                        text = stringResource(R.string.ui_live_swipe_to_match),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Swipe together with your partner or friends — instant alert on mutual match!",
+                        text = stringResource(R.string.ui_swipe_together_with_your_partner_or),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -151,12 +153,12 @@ fun SwipeToMatchSheet(
                             modifier = Modifier.size(38.dp)
                         )
                         Text(
-                            text = "Sign in with Google for Live Rooms",
+                            text = stringResource(R.string.ui_sign_in_with_google_for_live),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Live 6-digit Swipe-to-Match rooms sync swipes in real time across devices via WatchPilot Cloud.",
+                            text = stringResource(R.string.ui_live_6_digit_swipe_to_match),
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -174,7 +176,7 @@ fun SwipeToMatchSheet(
                         ) {
                             com.example.ui.components.GoogleSignInIcon(modifier = Modifier.testTag("icon_google_match_signin"))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Sign in with Google", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.ui_sign_in_with_google), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (matchRoomState is MatchRoomUiState.Error) {
                             Card(
@@ -227,7 +229,7 @@ fun SwipeToMatchSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Host a New Room",
+                                    text = stringResource(R.string.ui_host_a_new_room),
                                     fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.bodyMedium,
                                     maxLines = 1,
@@ -251,7 +253,7 @@ fun SwipeToMatchSheet(
                                 )
                             }
                             Text(
-                                text = "Optional: Filter deck to shared streaming services",
+                                text = stringResource(R.string.ui_optional_filter_deck_to_shared_streaming),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -334,7 +336,7 @@ fun SwipeToMatchSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Join Partner or Friend's Room",
+                                    text = stringResource(R.string.ui_join_partner_or_friend_s_room),
                                     fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.bodyMedium,
                                     maxLines = 1,
@@ -344,7 +346,7 @@ fun SwipeToMatchSheet(
                                         .padding(end = 8.dp)
                                 )
                                 Text(
-                                    text = "ALWAYS FREE",
+                                    text = stringResource(R.string.ui_always_free),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = matchColors.greenAccent,
@@ -360,7 +362,7 @@ fun SwipeToMatchSheet(
                                 OutlinedTextField(
                                     value = joinCodeInput,
                                     onValueChange = { joinCodeInput = it.uppercase().take(6) },
-                                    placeholder = { Text("Enter 6-digit code") },
+                                    placeholder = { Text(stringResource(R.string.ui_enter_6_digit_code)) },
                                     singleLine = true,
                                     modifier = Modifier
                                         .weight(1f)
@@ -377,7 +379,7 @@ fun SwipeToMatchSheet(
                                         contentColor = matchColors.onGoldSolid
                                     )
                                 ) {
-                                    Text("Join", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(stringResource(R.string.ui_join), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -420,7 +422,7 @@ fun SwipeToMatchSheet(
                                     .padding(end = 8.dp)
                             ) {
                                 Text(
-                                    text = "ROOM CODE: ${room.roomCode}",
+                                    text = stringResource(R.string.ui_room_code, (room.roomCode).toString()),
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleLarge,
                                     letterSpacing = 1.5.sp,
@@ -429,7 +431,7 @@ fun SwipeToMatchSheet(
                                     softWrap = false
                                 )
                                 Text(
-                                    text = "${room.participantUids.size} participant(s) connected • Host: ${room.hostName}",
+                                    text = stringResource(R.string.ui_participant_s_connected_host, (room.participantUids.size).toString(), (room.hostName).toString()),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = roomBannerColors.cyanAccent,
                                     maxLines = 1,
@@ -480,7 +482,7 @@ fun SwipeToMatchSheet(
                                     modifier = Modifier.size(36.dp)
                                 )
                                 Text(
-                                    text = "IT'S A MUTUAL MATCH!",
+                                    text = stringResource(R.string.ui_it_s_a_mutual_match),
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleLarge,
                                     color = matchColors.greenAccent
@@ -515,7 +517,7 @@ fun SwipeToMatchSheet(
                                     shape = WpShapes.medium,
                                     modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
                                 ) {
-                                    Text("View Details", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(stringResource(R.string.ui_view_details), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -537,7 +539,7 @@ fun SwipeToMatchSheet(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "You've swiped through all ${room.candidates.size} titles!",
+                                        text = stringResource(R.string.ui_you_ve_swiped_through_all_titles, (room.candidates.size).toString()),
                                         fontWeight = FontWeight.SemiBold,
                                         style = MaterialTheme.typography.bodyMedium,
                                         textAlign = TextAlign.Center
@@ -617,7 +619,7 @@ fun SwipeToMatchSheet(
                                             Icon(Icons.Filled.Close, contentDescription = null, tint = matchColors.redAccent)
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = "Pass",
+                                                text = stringResource(R.string.ui_pass),
                                                 color = matchColors.redAccent,
                                                 fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
@@ -639,7 +641,7 @@ fun SwipeToMatchSheet(
                                             Icon(Icons.Filled.Favorite, contentDescription = null)
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = "Watch Tonight",
+                                                text = stringResource(R.string.ui_watch_tonight),
                                                 fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
                                                 softWrap = false
@@ -656,7 +658,7 @@ fun SwipeToMatchSheet(
                         modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth(),
                         shape = WpShapes.medium
                     ) {
-                        Text("Leave Room ${room.roomCode}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_leave_room, (room.roomCode).toString()), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

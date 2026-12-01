@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
@@ -106,12 +108,12 @@ fun AiConciergeSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Tonight's AI Concierge",
+                        text = stringResource(R.string.ui_tonight_s_ai_concierge),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "3 tailored picks grounded in your ratings, watchlist & streaming apps",
+                        text = stringResource(R.string.ui_3_tailored_picks_grounded_in_your),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -155,7 +157,7 @@ fun AiConciergeSheet(
                 }
                 if (monetizationState.subscribedProviders.isNotEmpty()) {
                     Text(
-                        text = "Using ${monetizationState.subscribedProviders.size} streaming app(s)",
+                        text = stringResource(R.string.ui_using_streaming_app_s, (monetizationState.subscribedProviders.size).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = conciergeColors.cyanAccent,
                         maxLines = 1,
@@ -164,7 +166,7 @@ fun AiConciergeSheet(
                 }
             }
 
-            Text("1. Tonight's Mood", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_1_tonight_s_mood), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -199,7 +201,7 @@ fun AiConciergeSheet(
                 }
             }
 
-            Text("2. Time Budget", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_2_time_budget), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -234,7 +236,7 @@ fun AiConciergeSheet(
                 }
             }
 
-            Text("3. Watching With", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ui_3_watching_with), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -317,7 +319,7 @@ fun AiConciergeSheet(
                     ) {
                         CircularProgressIndicator(color = conciergeColors.goldAccent)
                         Text(
-                            text = "Curating 3 high-match picks for your $selectedMood vibe...",
+                            text = stringResource(R.string.ui_curating_3_high_match_picks_for, selectedMood.toString()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -386,7 +388,7 @@ fun AiConciergeSheet(
                                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                                             ) {
                                                 Text(
-                                                    text = "${pick.matchScore}% MATCH",
+                                                    text = stringResource(R.string.ui_match, (pick.matchScore).toString()),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = conciergeColors.greenAccent,

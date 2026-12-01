@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
@@ -200,7 +202,7 @@ fun HomeSectionGridScreen(
                         FilterChip(
                             selected = selectedType == null,
                             onClick = { onSelectType(null) },
-                            label = { Text("All Media", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_all_media), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = chipColors.neutralChipContainer,
                                 labelColor = MaterialTheme.colorScheme.onSurface,
@@ -218,7 +220,7 @@ fun HomeSectionGridScreen(
                         FilterChip(
                             selected = selectedType == MediaType.MOVIE,
                             onClick = { onSelectType(MediaType.MOVIE) },
-                            label = { Text("Movies", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_movies), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Movie,
@@ -245,7 +247,7 @@ fun HomeSectionGridScreen(
                         FilterChip(
                             selected = selectedType == MediaType.TV_SHOW,
                             onClick = { onSelectType(MediaType.TV_SHOW) },
-                            label = { Text("TV Shows", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_tv_shows), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Tv,
@@ -290,7 +292,7 @@ fun HomeSectionGridScreen(
                             onClick = { onSelectGenre(null) },
                             label = {
                                 Text(
-                                    "All Genres",
+                                    stringResource(R.string.ui_all_genres),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
@@ -392,12 +394,12 @@ fun HomeSectionGridScreen(
                                 shape = WpShapes.medium,
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text("Reset Filters", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_reset_filters), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         if (hasMore) {
                             TextButton(onClick = onLoadMore) {
-                                Text("Load More", color = WatchPilotColors.current.goldAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_load_more), color = WatchPilotColors.current.goldAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -465,7 +467,7 @@ fun HomeSectionGridScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Loading more...",
+                                        text = stringResource(R.string.ui_loading_more),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -477,7 +479,7 @@ fun HomeSectionGridScreen(
                                     modifier = Modifier.testTag("section_grid_load_more")
                                 ) {
                                     Text(
-                                        text = "Load More",
+                                        text = stringResource(R.string.ui_load_more),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.SemiBold,
@@ -488,7 +490,7 @@ fun HomeSectionGridScreen(
                             }
                             displayedCount > 0 -> {
                                 Text(
-                                    text = "All ${maxOf(displayedCount, totalAvailableCount)} loaded",
+                                    text = stringResource(R.string.ui_all_loaded, (maxOf(displayedCount, totalAvailableCount)).toString()),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

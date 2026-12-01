@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
@@ -636,18 +637,18 @@ fun MediaDetailScreen(
     if (confirmMarkAllWatched) {
         AlertDialog(
             onDismissRequest = { confirmMarkAllWatched = false },
-            title = { Text("Mark all episodes watched?") },
+            title = { Text(stringResource(R.string.ui_mark_all_episodes_watched)) },
             text = {
-                Text("You have watched ${media.watchedEpisodes} of ${media.totalEpisodes}. This marks the rest as watched too.")
+                Text(stringResource(R.string.ui_you_have_watched_of_this_marks, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()))
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmMarkAllWatched = false
                     viewModel.updateStatus(media.id, WatchStatus.COMPLETED)
-                }) { Text("Mark all", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }) { Text(stringResource(R.string.ui_mark_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmMarkAllWatched = false }) { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                TextButton(onClick = { confirmMarkAllWatched = false }) { Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         )
     }
@@ -804,7 +805,7 @@ private fun MediaWhereToWatchCard(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Where to Watch",
+                                    text = stringResource(R.string.ui_where_to_watch),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -849,13 +850,13 @@ private fun MediaWhereToWatchCard(
                                     ) {
                                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                              Text(
-                                                 text = "Target Episode",
+                                                 text = stringResource(R.string.ui_target_episode),
                                                  style = MaterialTheme.typography.labelLarge,
                                                  fontWeight = FontWeight.SemiBold,
                                                  color = MaterialTheme.colorScheme.onSurface
                                              )
                                              Text(
-                                                 text = "Opens in selected streaming app",
+                                                 text = stringResource(R.string.ui_opens_in_selected_streaming_app),
                                                  style = MaterialTheme.typography.bodySmall,
                                                  color = MaterialTheme.colorScheme.onSurfaceVariant
                                              )
@@ -866,7 +867,7 @@ private fun MediaWhereToWatchCard(
                                             border = BorderStroke(1.dp, whereColors.cyanChipBorder)
                                         ) {
                                             Text(
-                                                text = "S$selectedSeason · E$selectedEpisode",
+                                                text = stringResource(R.string.ui_s_e, selectedSeason.toString(), selectedEpisode.toString()),
                                                 color = whereColors.cyanAccent,
                                                 fontWeight = FontWeight.SemiBold,
                                                 style = MaterialTheme.typography.bodySmall,
@@ -943,7 +944,7 @@ private fun MediaWhereToWatchCard(
                                     strokeWidth = 2.dp
                                 )
                                 Text(
-                                    text = "Checking availability...",
+                                    text = stringResource(R.string.ui_checking_availability),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1047,7 +1048,7 @@ private fun MediaWhereToWatchCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "RENT OR BUY",
+                                    text = stringResource(R.string.ui_rent_or_buy),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = whereColors.cyanAccent
@@ -1111,7 +1112,7 @@ private fun MediaWhereToWatchCard(
                         if (streamAndFree.isEmpty() && rentOrBuy.isEmpty() && !isLoadingWatchProviders) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Not on subscription in ${RegionalDefaults.getRegionLabel(effectiveRegionCode)}.",
+                                text = stringResource(R.string.ui_not_on_subscription_in, (RegionalDefaults.getRegionLabel(effectiveRegionCode)).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1141,12 +1142,12 @@ private fun MediaWhereToWatchCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Check Digital Stores", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_check_digital_stores), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Availability by JustWatch • Data by TMDB",
+                            text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
@@ -1162,7 +1163,7 @@ private fun MediaWatchStatusSelectorSection(
     onUpdateStatus: (WatchStatus) -> Unit
 ) {
                 Text(
-                    text = "Watch Status",
+                    text = stringResource(R.string.ui_watch_status),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1284,7 +1285,7 @@ private fun MediaEpisodeProgressCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Episode Progress",
+                                    text = stringResource(R.string.ui_episode_progress),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1298,7 +1299,7 @@ private fun MediaEpisodeProgressCard(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "${media.watchedEpisodes} / ${media.totalEpisodes} watched",
+                                        text = stringResource(R.string.ui_watched, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (hasStartedWatching) FontWeight.Bold else FontWeight.Medium,
                                         color = if (hasStartedWatching) {
@@ -1439,7 +1440,7 @@ private fun MediaEpisodeProgressCard(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
-                                                text = "Undo",
+                                                text = stringResource(R.string.ui_undo),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface,
@@ -1548,7 +1549,7 @@ private fun MediaEpisodeProgressCard(
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "Watch S$selectedSeason · E$selectedEpisode on ${topProvider.name}",
+                                            text = stringResource(R.string.ui_watch_s_e_on, selectedSeason.toString(), selectedEpisode.toString(), (topProvider.name).toString()),
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = progressColors.greenAccent,
@@ -1598,13 +1599,13 @@ private fun MediaSeasonsSection(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Seasons & Episodes",
+                                    text = stringResource(R.string.ui_seasons_episodes),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
-                                text = "Tap a season for episodes & details",
+                                text = stringResource(R.string.ui_tap_a_season_for_episodes_details),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1656,7 +1657,7 @@ private fun MediaRatingAndReviewCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Your Rating & Review",
+                                text = stringResource(R.string.ui_your_rating_review),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -1685,7 +1686,7 @@ private fun MediaRatingAndReviewCard(
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "${media.getFormattedUserRating()} Stars",
+                                    text = stringResource(R.string.ui_stars, (media.getFormattedUserRating()).toString()),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = ratingColors.goldAccent
@@ -1702,7 +1703,7 @@ private fun MediaRatingAndReviewCard(
                             }
                         } else {
                             Text(
-                                text = "Not rated yet",
+                                text = stringResource(R.string.ui_not_rated_yet),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1719,7 +1720,7 @@ private fun MediaRatingAndReviewCard(
                             ) {
                                 Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Rate Title", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_rate_title), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1750,7 +1751,7 @@ private fun MediaCustomCollectionCard(
                                 .padding(end = 12.dp)
                         ) {
                             Text(
-                                text = "Collection / List",
+                                text = stringResource(R.string.ui_collection_list),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1778,7 +1779,7 @@ private fun MediaCustomCollectionCard(
                             Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Change",
+                                text = stringResource(R.string.ui_change),
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1798,7 +1799,7 @@ private fun MediaSynopsisAndCastSection(
 
                 // Overview / Synopsis
                 Text(
-                    text = "Synopsis",
+                    text = stringResource(R.string.ui_synopsis),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1830,7 +1831,7 @@ private fun MediaSynopsisAndCastSection(
                 // Starring Cast with Circular Images & Name Below
                 if (displayCast.isNotEmpty()) {
                     Text(
-                        text = "Starring Cast",
+                        text = stringResource(R.string.ui_starring_cast),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -2010,7 +2011,7 @@ fun SeasonOverviewCard(
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = "${season.releaseYear} • ${season.episodeCount} Episodes",
+                        text = stringResource(R.string.ui_episodes_2, (season.releaseYear).toString(), (season.episodeCount).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2037,7 +2038,7 @@ fun SeasonOverviewCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${season.watchedEpisodesCount}/${season.episodeCount} eps watched",
+                            text = stringResource(R.string.ui_eps_watched, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = cardColors.cyanAccent,
@@ -2053,7 +2054,7 @@ fun SeasonOverviewCard(
                             modifier = Modifier.clickable { onClick() }
                         ) {
                             Text(
-                                text = "Episodes",
+                                text = stringResource(R.string.ui_episodes),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = cardColors.goldAccent,
@@ -2341,7 +2342,7 @@ private fun MediaAiCompanionCard(
                     }
                     Column {
                         Text(
-                            text = "AI Companion • Recap & Fit",
+                            text = stringResource(R.string.ui_ai_companion_recap_fit),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -2437,7 +2438,7 @@ private fun MediaAiCompanionCard(
                             color = aiColors.cyanAccent
                         )
                         Text(
-                            text = "Generating spoiler-free AI brief...",
+                            text = stringResource(R.string.ui_generating_spoiler_free_ai_brief),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2457,7 +2458,7 @@ private fun MediaAiCompanionCard(
                             border = BorderStroke(1.dp, aiColors.greenChipBorder)
                         ) {
                             Text(
-                                text = "${brief.personalMatchScore}% Match",
+                                text = stringResource(R.string.ui_match_2, (brief.personalMatchScore).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = aiColors.greenAccent,
@@ -2493,7 +2494,7 @@ private fun MediaAiCompanionCard(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "WHY IT FITS YOU",
+                                text = stringResource(R.string.ui_why_it_fits_you),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = aiColors.cyanAccent,
@@ -2606,7 +2607,7 @@ private fun MediaAiCompanionCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Try Again", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_try_again), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

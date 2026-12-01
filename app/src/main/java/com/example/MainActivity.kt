@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -287,7 +289,7 @@ private fun WatchPilotLaunchSplash() {
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "WatchPilot",
+                text = stringResource(R.string.ui_watchpilot),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -297,7 +299,7 @@ private fun WatchPilotLaunchSplash() {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "STREAM SMARTER • DECIDE FASTER",
+                text = stringResource(R.string.ui_stream_smarter_decide_faster),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = CinemaGold,

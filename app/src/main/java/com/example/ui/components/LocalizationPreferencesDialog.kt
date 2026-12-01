@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.clickable
@@ -101,7 +103,7 @@ fun LocalizationPreferencesDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Region & Language",
+                            text = stringResource(R.string.ui_region_language),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -112,7 +114,7 @@ fun LocalizationPreferencesDialog(
                 }
 
                 Text(
-                    text = "Set catalog language & region.",
+                    text = stringResource(R.string.ui_set_catalog_language_region),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -129,12 +131,12 @@ fun LocalizationPreferencesDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Auto-Detect Region",
+                            text = stringResource(R.string.ui_auto_detect_region),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Detected: ${detected.flag} ${detected.name}",
+                            text = stringResource(R.string.ui_detected, (detected.flag).toString(), (detected.name).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = WatchPilotColors.current.cyanAccent
                         )
@@ -157,7 +159,7 @@ fun LocalizationPreferencesDialog(
                 if (!autoDetect) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Select Country / Region:",
+                        text = stringResource(R.string.ui_select_country_region),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -198,12 +200,12 @@ fun LocalizationPreferencesDialog(
 
                 // Section 2: Media Language
                 Text(
-                    text = "Media Language",
+                    text = stringResource(R.string.ui_media_language),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Boost or filter by original language",
+                    text = stringResource(R.string.ui_boost_or_filter_by_original_language),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -266,7 +268,7 @@ fun LocalizationPreferencesDialog(
                             .padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "Strict Language Filter",
+                            text = stringResource(R.string.ui_strict_language_filter),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -295,7 +297,7 @@ fun LocalizationPreferencesDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -310,7 +312,7 @@ fun LocalizationPreferencesDialog(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_localization"),
                         shape = WpShapes.medium
                     ) {
-                        Text("Apply", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_apply), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

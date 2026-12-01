@@ -215,7 +215,7 @@ fun HomeScreen(
                         ) {
                             ScreenTitle(text = "WatchPilot")
                             Text(
-                                text = "Track • Decide • Stream",
+                                text = stringResource(R.string.ui_track_decide_stream),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -347,7 +347,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Continue Watching",
+                                text = stringResource(R.string.ui_continue_watching),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -357,7 +357,7 @@ fun HomeScreen(
                                     .padding(end = 8.dp)
                             )
                             Text(
-                                text = "${continueWatchingList.size} active",
+                                text = stringResource(R.string.ui_active, (continueWatchingList.size).toString()),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = themeColors.cyanAccent,
                                 maxLines = 1,
@@ -434,7 +434,7 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Top Picks For You",
+                                    text = stringResource(R.string.ui_top_picks_for_you),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground,
@@ -462,7 +462,7 @@ fun HomeScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "TUNE",
+                                        text = stringResource(R.string.ui_tune),
                                         color = themeColors.cyanAccent,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
@@ -568,7 +568,7 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "${regionOption.flag} Trending in ${regionOption.name}",
+                                    text = stringResource(R.string.ui_trending_in, (regionOption.flag).toString(), (regionOption.name).toString()),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground,
@@ -617,7 +617,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedType == null,
                             onClick = { viewModel.selectedTypeFilter.value = null },
-                            label = { Text("All Media", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_all_media), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = chipColors.neutralChipContainer,
                                 labelColor = MaterialTheme.colorScheme.onSurface,
@@ -634,7 +634,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedType == MediaType.MOVIE,
                             onClick = { viewModel.selectedTypeFilter.value = MediaType.MOVIE },
-                            label = { Text("Movies", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_movies), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Movie,
@@ -660,7 +660,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedType == MediaType.TV_SHOW,
                             onClick = { viewModel.selectedTypeFilter.value = MediaType.TV_SHOW },
-                            label = { Text("TV Shows", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_tv_shows), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Tv,
@@ -697,7 +697,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedGenre == null,
                             onClick = { viewModel.selectedGenreFilter.value = null },
-                            label = { Text("All Genres", style = MaterialTheme.typography.bodySmall, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(stringResource(R.string.ui_all_genres), style = MaterialTheme.typography.bodySmall, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = chipColors.neutralChipContainer,
                                 labelColor = MaterialTheme.colorScheme.onSurface,
@@ -974,7 +974,7 @@ private fun HomeHorizontalPeopleSection(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Loading...",
+                                text = stringResource(R.string.ui_loading),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -986,13 +986,13 @@ private fun HomeHorizontalPeopleSection(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "No matching people",
+                                text = stringResource(R.string.ui_no_matching_people),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1056,7 +1056,7 @@ private fun HomeHorizontalPeopleSection(
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "View All",
+                                    text = stringResource(R.string.ui_view_all),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = accentColor,
@@ -1180,7 +1180,7 @@ private fun HomeHorizontalCatalogSection(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Loading...",
+                                text = stringResource(R.string.ui_loading),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1192,13 +1192,13 @@ private fun HomeHorizontalCatalogSection(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "No matching titles",
+                                text = stringResource(R.string.ui_no_matching_titles),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1263,7 +1263,7 @@ private fun HomeHorizontalCatalogSection(
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "View All",
+                                    text = stringResource(R.string.ui_view_all),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = accentColor,

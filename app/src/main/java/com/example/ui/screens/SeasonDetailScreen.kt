@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
@@ -172,7 +173,7 @@ fun SeasonDetailScreen(
                                 .padding(vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Season Synopsis",
+                                text = stringResource(R.string.ui_season_synopsis),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -199,7 +200,7 @@ fun SeasonDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Episodes (${episodes.size})",
+                            text = stringResource(R.string.ui_episodes_3, (episodes.size).toString()),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -288,7 +289,7 @@ fun SeasonDetailScreen(
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
-                            text = "Season Synopsis",
+                            text = stringResource(R.string.ui_season_synopsis),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -313,7 +314,7 @@ fun SeasonDetailScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Episodes (${episodes.size})",
+                        text = stringResource(R.string.ui_episodes_3, (episodes.size).toString()),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -493,7 +494,7 @@ private fun SeasonHeroHeaderBox(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "SEASON ${season.seasonNumber}",
+                                text = stringResource(R.string.ui_season, (season.seasonNumber).toString()),
                                 color = CinemaGold,
                                 fontWeight = FontWeight.SemiBold,
                                 style = MaterialTheme.typography.bodySmall
@@ -563,7 +564,7 @@ private fun SeasonHeroHeaderBox(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "${season.releaseYear} • ${season.episodeCount} Episodes",
+                                text = stringResource(R.string.ui_episodes_2, (season.releaseYear).toString(), (season.episodeCount).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -619,7 +620,7 @@ private fun SeasonWatchStatusCard(
                                 .padding(end = 8.dp)
                         ) {
                             Text(
-                                text = "Season Status",
+                                text = stringResource(R.string.ui_season_status),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -753,7 +754,7 @@ private fun SeasonWatchStatusCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Season Progress",
+                            text = stringResource(R.string.ui_season_progress),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -763,7 +764,7 @@ private fun SeasonWatchStatusCard(
                                 .padding(end = 8.dp)
                         )
                         Text(
-                            text = "${season.watchedEpisodesCount} of ${season.episodeCount} episodes (${(season.progressFraction * 100).toInt()}%)",
+                            text = stringResource(R.string.ui_of_episodes, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString(), ((season.progressFraction * 100).toInt()).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = chipColors.cyanAccent,
@@ -810,7 +811,7 @@ private fun SeasonWatchStatusCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Mark All Watched",
+                                text = stringResource(R.string.ui_mark_all_watched),
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 softWrap = false,
@@ -851,7 +852,7 @@ private fun SeasonWatchStatusCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Play S${season.seasonNumber}:E1",
+                                    text = stringResource(R.string.ui_play_s_e1, (season.seasonNumber).toString()),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -930,7 +931,7 @@ fun EpisodeCard(
                         .padding(8.dp)
                 ) {
                     Text(
-                        text = "EPISODE ${episode.episodeNumber}",
+                        text = stringResource(R.string.ui_episode, (episode.episodeNumber).toString()),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodySmall,
                         color = CinemaGold,
@@ -948,7 +949,7 @@ fun EpisodeCard(
                             .padding(8.dp)
                     ) {
                         Text(
-                            text = "${episode.runtimeMinutes} min",
+                            text = stringResource(R.string.ui_min, (episode.runtimeMinutes).toString()),
                             fontWeight = FontWeight.Medium,
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White,
@@ -1135,7 +1136,7 @@ fun EpisodeDetailDialog(
                             .padding(8.dp)
                     ) {
                         Text(
-                            text = "S${episode.seasonNumber}:E${episode.episodeNumber}",
+                            text = stringResource(R.string.ui_s_e_2, (episode.seasonNumber).toString(), (episode.episodeNumber).toString()),
                             color = CinemaGold,
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.bodySmall,
@@ -1160,7 +1161,7 @@ fun EpisodeDetailDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${episode.runtimeMinutes} min",
+                        text = stringResource(R.string.ui_min, (episode.runtimeMinutes).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1189,7 +1190,7 @@ fun EpisodeDetailDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Episode Synopsis",
+                    text = stringResource(R.string.ui_episode_synopsis),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1204,21 +1205,21 @@ fun EpisodeDetailDialog(
                 if (episode.director.isNotBlank() || episode.writer.isNotBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Credits",
+                        text = stringResource(R.string.ui_credits),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     if (episode.director.isNotBlank()) {
                         Text(
-                            text = "Director: ${episode.director}",
+                            text = stringResource(R.string.ui_director, (episode.director).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     if (episode.writer.isNotBlank()) {
                         Text(
-                            text = "Writer: ${episode.writer}",
+                            text = stringResource(R.string.ui_writer, (episode.writer).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1228,7 +1229,7 @@ fun EpisodeDetailDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Watch Status",
+                    text = stringResource(R.string.ui_watch_status),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1297,7 +1298,7 @@ fun EpisodeDetailDialog(
                 if (streamProviders.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Stream This Episode",
+                        text = stringResource(R.string.ui_stream_this_episode),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -1336,7 +1337,7 @@ fun EpisodeDetailDialog(
                 shape = WpShapes.medium,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("Done", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.ui_done), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     )

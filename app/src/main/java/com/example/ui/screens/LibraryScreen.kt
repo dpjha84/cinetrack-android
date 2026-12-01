@@ -469,7 +469,7 @@ fun LibraryScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Explore, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Explore Titles", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.ui_explore_titles), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedButton(
@@ -488,7 +488,7 @@ fun LibraryScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Import CSV", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.ui_import_csv), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -508,7 +508,7 @@ fun LibraryScreen(
                                 span = { GridItemSpan(gridColumns) }
                             ) {
                                 Text(
-                                    text = "People (${pageFavoritePeople.size})",
+                                    text = stringResource(R.string.ui_people, (pageFavoritePeople.size).toString()),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = tabColors.goldAccent,
@@ -530,7 +530,7 @@ fun LibraryScreen(
                                     span = { GridItemSpan(gridColumns) }
                                 ) {
                                     Text(
-                                        text = "Movies & Series (${pageItems.size})",
+                                        text = stringResource(R.string.ui_movies_series, (pageItems.size).toString()),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = tabColors.goldAccent,
@@ -578,7 +578,7 @@ fun LibraryScreen(
                         if (pageFavoritePeople.isNotEmpty()) {
                             item(key = "fav_people_header") {
                                 Text(
-                                    text = "People (${pageFavoritePeople.size})",
+                                    text = stringResource(R.string.ui_people, (pageFavoritePeople.size).toString()),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = tabColors.goldAccent,
@@ -597,7 +597,7 @@ fun LibraryScreen(
                             if (pageItems.isNotEmpty()) {
                                 item(key = "fav_media_header") {
                                     Text(
-                                        text = "Movies & Series (${pageItems.size})",
+                                        text = stringResource(R.string.ui_movies_series, (pageItems.size).toString()),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = tabColors.goldAccent,
@@ -727,7 +727,7 @@ fun FavoritePersonLibraryCard(
                     )
                 } else {
                     Text(
-                        text = "Profile & filmography",
+                        text = stringResource(R.string.ui_profile_filmography),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -908,7 +908,7 @@ fun LibraryItemCard(
 
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                         Text(
-                            text = "${media.watchedEpisodes} / ${media.totalEpisodes} eps",
+                            text = stringResource(R.string.ui_eps_2, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = itemColors.cyanAccent,

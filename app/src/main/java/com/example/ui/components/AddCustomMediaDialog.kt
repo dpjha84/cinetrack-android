@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,7 +113,7 @@ fun AddCustomMediaDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Add Custom Title",
+                        text = stringResource(R.string.ui_add_custom_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -167,7 +169,7 @@ fun AddCustomMediaDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title *") },
+                    label = { Text(stringResource(R.string.ui_title)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -183,7 +185,7 @@ fun AddCustomMediaDialog(
                     OutlinedTextField(
                         value = releaseYear,
                         onValueChange = { releaseYear = it },
-                        label = { Text("Year") },
+                        label = { Text(stringResource(R.string.ui_year)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -193,7 +195,7 @@ fun AddCustomMediaDialog(
                         OutlinedTextField(
                             value = runtimeMinutes,
                             onValueChange = { runtimeMinutes = it },
-                            label = { Text("Runtime (min)") },
+                            label = { Text(stringResource(R.string.ui_runtime_min)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -202,7 +204,7 @@ fun AddCustomMediaDialog(
                         OutlinedTextField(
                             value = totalEpisodes,
                             onValueChange = { totalEpisodes = it },
-                            label = { Text("Episodes") },
+                            label = { Text(stringResource(R.string.ui_episodes)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -215,7 +217,7 @@ fun AddCustomMediaDialog(
                     OutlinedTextField(
                         value = totalSeasons,
                         onValueChange = { totalSeasons = it },
-                        label = { Text("Seasons") },
+                        label = { Text(stringResource(R.string.ui_seasons)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -227,7 +229,7 @@ fun AddCustomMediaDialog(
                 OutlinedTextField(
                     value = genres,
                     onValueChange = { genres = it },
-                    label = { Text("Genres (comma separated)") },
+                    label = { Text(stringResource(R.string.ui_genres_comma_separated)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -247,7 +249,7 @@ fun AddCustomMediaDialog(
                 OutlinedTextField(
                     value = cast,
                     onValueChange = { cast = it },
-                    label = { Text("Cast (comma separated)") },
+                    label = { Text(stringResource(R.string.ui_cast_comma_separated)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -257,7 +259,7 @@ fun AddCustomMediaDialog(
                 OutlinedTextField(
                     value = posterUrl,
                     onValueChange = { posterUrl = it },
-                    label = { Text("Poster Image URL (optional)") },
+                    label = { Text(stringResource(R.string.ui_poster_image_url_optional)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -271,14 +273,14 @@ fun AddCustomMediaDialog(
                     OutlinedTextField(
                         value = language,
                         onValueChange = { language = it },
-                        label = { Text("Language Code (e.g. en, ja)") },
+                        label = { Text(stringResource(R.string.ui_language_code_e_g_en_ja)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = originCountry,
                         onValueChange = { originCountry = it },
-                        label = { Text("Country Code (e.g. US, JP)") },
+                        label = { Text(stringResource(R.string.ui_country_code_e_g_us_jp)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -289,7 +291,7 @@ fun AddCustomMediaDialog(
                 OutlinedTextField(
                     value = overview,
                     onValueChange = { overview = it },
-                    label = { Text("Overview / Synopsis") },
+                    label = { Text(stringResource(R.string.ui_overview_synopsis)) },
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -297,7 +299,7 @@ fun AddCustomMediaDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Initial Watch Status",
+                    text = stringResource(R.string.ui_initial_watch_status),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -348,7 +350,7 @@ fun AddCustomMediaDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Score / Rating",
+                        text = stringResource(R.string.ui_score_rating),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -387,7 +389,7 @@ fun AddCustomMediaDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -426,7 +428,7 @@ fun AddCustomMediaDialog(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_custom_media"),
                         shape = WpShapes.medium
                     ) {
-                        Text("Save Title", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_save_title), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

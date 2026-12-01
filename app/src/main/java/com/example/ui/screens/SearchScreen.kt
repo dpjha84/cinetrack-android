@@ -175,7 +175,7 @@ fun SearchScreen(
                 textStyle = MaterialTheme.typography.bodyMedium,
                 placeholder = {
                     Text(
-                        text = "Search movies, TV & people",
+                        text = stringResource(R.string.ui_search_movies_tv_people),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -261,7 +261,7 @@ fun SearchScreen(
                         },
                         label = {
                             Text(
-                                text = "Scan Screenshot",
+                                text = stringResource(R.string.ui_scan_screenshot),
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -366,7 +366,7 @@ fun SearchScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Genre: $activeGenre",
+                                    text = stringResource(R.string.ui_genre, activeGenre.toString()),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = searchColors.cyanAccent,
@@ -395,7 +395,7 @@ fun SearchScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Clear",
+                                        text = stringResource(R.string.ui_clear),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -975,7 +975,7 @@ fun SearchResultPersonCard(
                     )
 
                     Text(
-                        text = "Bio & filmography",
+                        text = stringResource(R.string.ui_bio_filmography),
                         color = personColors.cyanAccent,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -986,7 +986,7 @@ fun SearchResultPersonCard(
             if (person.knownFor.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Known for:",
+                    text = stringResource(R.string.ui_known_for),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold
@@ -1120,7 +1120,7 @@ fun EmptyQueryView(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Recent Searches",
+                        text = stringResource(R.string.ui_recent_searches),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -1135,7 +1135,7 @@ fun EmptyQueryView(
                     modifier = Modifier.testTag("btn_clear_all_recent_searches")
                 ) {
                     Text(
-                        text = "Clear all",
+                        text = stringResource(R.string.ui_clear_all),
                         color = historyColors.goldAccent,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
@@ -1214,7 +1214,7 @@ fun EmptyQueryView(
                                 modifier = Modifier.clickable { onSuggestionClick(item) }
                             ) {
                                 Text(
-                                    text = "Re-run",
+                                    text = stringResource(R.string.ui_re_run),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = historyColors.goldAccent,
                                     fontWeight = FontWeight.SemiBold,
@@ -1254,7 +1254,7 @@ fun EmptyQueryView(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Trending Searches",
+                text = stringResource(R.string.ui_trending_searches),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -1305,7 +1305,7 @@ fun EmptyQueryView(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Genres",
+                text = stringResource(R.string.ui_genres),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -1383,7 +1383,7 @@ fun EmptyQueryView(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "All-time Top 10",
+                    text = stringResource(R.string.ui_all_time_top_10),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -1402,7 +1402,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.MOVIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.MOVIES) },
-                label = { Text("Movies", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(R.string.ui_movies), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1426,7 +1426,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.TV_SERIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.TV_SERIES) },
-                label = { Text("TV Shows", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(R.string.ui_tv_shows), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1465,7 +1465,7 @@ fun EmptyQueryView(
             }
         } else if (topRatedList.isEmpty()) {
             Text(
-                text = "No top rated titles found.",
+                text = stringResource(R.string.ui_no_top_rated_titles_found),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 12.dp)
