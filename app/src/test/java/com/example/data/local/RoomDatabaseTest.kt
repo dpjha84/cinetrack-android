@@ -231,7 +231,8 @@ class RoomDatabaseTest {
         repository.seedIfEmpty()
 
         assertTrue(mediaDao.countTotal() > 0)
-        assertTrue(searchHistoryDao.count() > 0)
+        // No made-up recent searches: history holds only what the user searched.
+        assertEquals(0, searchHistoryDao.count())
         assertTrue(customCollectionDao.count() > 0)
         assertNotNull(preferencesDao.getPreferencesDirect())
 
@@ -239,6 +240,23 @@ class RoomDatabaseTest {
         val initialCount = mediaDao.countTotal()
         repository.seedIfEmpty()
         assertEquals(initialCount, mediaDao.countTotal())
+    }
+
+    @Test
+    fun oldStarterSearchesAreRemovedButRealOnesStay() = runTest {
+        searchHistoryDao.insertAll(
+            listOf(
+                SearchHistoryEntity(query = "Zendaya", timestamp = 1L),
+                SearchHistoryEntity(query = "Dune", timestamp = 2L, resultCount = 5),
+                SearchHistoryEntity(query = "Heat", timestamp = 3L)
+            )
+        )
+
+        repository.seedIfEmpty()
+
+        assertNull(searchHistoryDao.getByQuery("Zendaya"))
+        assertNotNull(searchHistoryDao.getByQuery("Dune"))
+        assertNotNull(searchHistoryDao.getByQuery("Heat"))
     }
 
     @Test
