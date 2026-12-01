@@ -157,7 +157,7 @@ fun LocalizationPreferencesDialog(
                     Text(
                         text = "Select Country / Region:",
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
 
@@ -222,7 +222,7 @@ fun LocalizationPreferencesDialog(
                                     label = {
                                         Text(
                                             text = "${lang.flag} ${lang.nativeName}",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             fontWeight = if (isLangSelected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -307,7 +307,7 @@ fun LocalizationPreferencesDialog(
                         ),
                         modifier = Modifier.testTag("btn_save_localization")
                     ) {
-                        Text("Apply", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Apply", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

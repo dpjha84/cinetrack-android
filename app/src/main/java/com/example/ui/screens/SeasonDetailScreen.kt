@@ -493,8 +493,8 @@ private fun SeasonHeroHeaderBox(
                             Text(
                                 text = "SEASON ${season.seasonNumber}",
                                 color = CinemaGold,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.sp
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -543,7 +543,7 @@ private fun SeasonHeroHeaderBox(
                         Text(
                             text = media.title,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = headerColors.cyanAccent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -577,8 +577,8 @@ private fun SeasonHeroHeaderBox(
                                     Spacer(modifier = Modifier.width(2.dp))
                                     Text(
                                         text = formatRating(season.rating),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = headerColors.goldAccent
                                     )
                                 }
@@ -655,8 +655,8 @@ private fun SeasonWatchStatusCard(
                         ) {
                             Text(
                                 text = season.watchStatus.chipLabel.uppercase(),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 softWrap = false,
                                 color = when (season.watchStatus) {
@@ -705,7 +705,7 @@ private fun SeasonWatchStatusCard(
                                 label = {
                                     Text(
                                         text = status.chipLabel,
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         softWrap = false
@@ -763,7 +763,7 @@ private fun SeasonWatchStatusCard(
                         Text(
                             text = "${season.watchedEpisodesCount} of ${season.episodeCount} episodes (${(season.progressFraction * 100).toInt()}%)",
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = chipColors.cyanAccent,
                             maxLines = 1,
                             softWrap = false
@@ -809,7 +809,7 @@ private fun SeasonWatchStatusCard(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Mark All Watched",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -850,8 +850,8 @@ private fun SeasonWatchStatusCard(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "Play S${season.seasonNumber}:E1",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -929,8 +929,8 @@ fun EpisodeCard(
                 ) {
                     Text(
                         text = "EPISODE ${episode.episodeNumber}",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall,
                         color = CinemaGold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                     )
@@ -948,7 +948,7 @@ fun EpisodeCard(
                         Text(
                             text = "${episode.runtimeMinutes} min",
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                         )
@@ -1077,7 +1077,7 @@ fun EpisodeCard(
                                 )
                                 Text(
                                     text = label,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -1135,8 +1135,8 @@ fun EpisodeDetailDialog(
                         Text(
                             text = "S${episode.seasonNumber}:E${episode.episodeNumber}",
                             color = CinemaGold,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -1176,8 +1176,8 @@ fun EpisodeDetailDialog(
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = formatRating(episode.rating),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = ratingColors.goldAccent
                             )
                         }
@@ -1264,7 +1264,7 @@ fun EpisodeDetailDialog(
                             label = {
                                 Text(
                                     text = label,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
@@ -1318,7 +1318,7 @@ fun EpisodeDetailDialog(
                             ) {
                                 Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(provider.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(provider.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1331,7 +1331,7 @@ fun EpisodeDetailDialog(
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(containerColor = doneColors.goldSolidBg, contentColor = doneColors.onGoldSolid)
             ) {
-                Text("Done", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Done", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     )

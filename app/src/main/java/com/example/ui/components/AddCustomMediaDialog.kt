@@ -316,7 +316,7 @@ fun AddCustomMediaDialog(
                             label = {
                                 Text(
                                     st.label,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
@@ -354,7 +354,7 @@ fun AddCustomMediaDialog(
                         text = String.format("%.1f / 10", initialRating),
                         style = MaterialTheme.typography.labelLarge,
                         color = statusChipColors.goldAccent,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -423,7 +423,7 @@ fun AddCustomMediaDialog(
                         ),
                         modifier = Modifier.testTag("btn_save_custom_media")
                     ) {
-                        Text("Save Title", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Save Title", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

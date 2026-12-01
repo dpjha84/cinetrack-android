@@ -163,17 +163,16 @@ fun MediaPosterCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
-                            style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = media.getOriginFlag(),
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -203,10 +202,9 @@ fun MediaPosterCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = if (isUserRated) "${displayRating}★" else formatRating(displayRating),
-                            style = MaterialTheme.typography.labelSmall,
                             color = if (isUserRated) Color.Black else Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -381,8 +379,8 @@ fun CompactMediaPosterCard(
                     Text(
                         text = if (isMovie) "Film" else "TV",
                         color = if (isMovie) CinemaGold else CinemaCyan,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -411,8 +409,8 @@ fun CompactMediaPosterCard(
                         Text(
                             text = if (isUserRated) "${displayRating}" else formatRating(displayRating),
                             color = if (isUserRated) Color.Black else Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -451,15 +449,14 @@ fun CompactMediaPosterCard(
                 ) {
                     Text(
                         text = if (media.releaseYear > 0) "${media.releaseYear}" else "TBA",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false
                     )
                     Text(
                         text = media.getOriginFlag(),
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -546,8 +543,7 @@ fun CompactPersonCircleCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = deptLabel,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = personColors.goldAccent,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -645,8 +641,8 @@ fun ContinueWatchingCard(
                         Text(
                             text = "TV SERIES",
                             color = episodeBtnColors.cyanAccent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -722,8 +718,8 @@ fun ContinueWatchingCard(
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         text = "1 Ep",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -761,9 +757,8 @@ fun WatchStatusPill(
         Text(
             text = status.label,
             color = textColor,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

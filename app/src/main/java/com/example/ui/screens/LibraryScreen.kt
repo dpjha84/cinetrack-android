@@ -236,8 +236,8 @@ fun LibraryScreen(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = if (isImportingCsv) "Importing..." else "Import CSV",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -469,7 +469,7 @@ fun LibraryScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Explore, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Explore Titles", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Explore Titles", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
@@ -488,7 +488,7 @@ fun LibraryScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Import CSV", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Import CSV", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -691,8 +691,8 @@ fun FavoritePersonLibraryCard(
                 ) {
                     Text(
                         text = person.department.ifBlank { "Acting" }.uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = cardColors.cyanAccent,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
@@ -887,7 +887,7 @@ fun LibraryItemCard(
                             Text(
                                 text = media.getFormattedUserRating(),
                                 style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = itemColors.goldAccent,
                                 maxLines = 1,
                                 softWrap = false
@@ -968,7 +968,7 @@ fun LibraryItemCard(
                         contentDescription = "Log Episode",
                         modifier = Modifier.size(16.dp)
                     )
-                    Text("+1", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("+1", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             }
         }

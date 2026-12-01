@@ -141,14 +141,14 @@ fun WatchPilotProPaywallSheet(
                         Text(
                             text = "WatchPilot Pro",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "Track Smarter • Decide Faster • Save on OTT",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = paywallColors.goldAccent,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -175,7 +175,7 @@ fun WatchPilotProPaywallSheet(
                     Text(
                         text = triggerReason,
                         modifier = Modifier.padding(12.dp),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -268,7 +268,7 @@ fun WatchPilotProPaywallSheet(
             if (!monetizationState.billingStatusMessage.isNullOrBlank()) {
                 Text(
                     text = monetizationState.billingStatusMessage,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = paywallColors.cyanAccent,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
@@ -309,8 +309,8 @@ fun WatchPilotProPaywallSheet(
                         monetizationState.isPro -> "Switch / Upgrade Plan"
                         else -> "Continue with Google Play"
                     },
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -344,8 +344,8 @@ fun WatchPilotProPaywallSheet(
                     Text(
                         text = "Manage subscription",
                         color = paywallColors.goldAccent,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -366,7 +366,7 @@ fun WatchPilotProPaywallSheet(
                     Text(
                         text = "Restore Purchases",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -382,7 +382,7 @@ fun WatchPilotProPaywallSheet(
                         ) {
                             Text(
                                 text = "Switch to Free (Sandbox)",
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -404,8 +404,8 @@ fun WatchPilotProPaywallSheet(
                             Text(
                                 text = "Pro Preview (Sandbox)",
                                 color = paywallColors.cyanAccent,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -417,8 +417,7 @@ fun WatchPilotProPaywallSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
             Text(
                 text = "Subscriptions auto-renew via Google Play unless canceled at least 24 hours before renewal. Watchlist tracking, CSV import & Google Cloud Sync remain 100% free forever.",
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -447,14 +446,13 @@ private fun ProBenefitRow(
         Column {
             Text(
                 text = title,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -506,8 +504,8 @@ private fun PlanOptionCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = title,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -515,8 +513,8 @@ private fun PlanOptionCard(
                 }
                 Text(
                     text = price,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (selected) planColors.goldAccent else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false
@@ -532,8 +530,8 @@ private fun PlanOptionCard(
                 ) {
                     Text(
                         text = badge,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = planColors.greenAccent
                     )
                 }
@@ -541,7 +539,7 @@ private fun PlanOptionCard(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

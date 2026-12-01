@@ -260,7 +260,7 @@ fun SearchScreen(
                         label = {
                             Text(
                                 text = "Scan Screenshot",
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -305,8 +305,8 @@ fun SearchScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "($count)",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = if (selected) searchColors.onGoldSolid else searchColors.goldAccent,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -366,7 +366,7 @@ fun SearchScreen(
                                 Text(
                                     text = "Genre: $activeGenre",
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = searchColors.cyanAccent,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -394,7 +394,7 @@ fun SearchScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "Clear",
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -779,8 +779,8 @@ fun SearchResultMediaCard(
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "TV SERIES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isMovie) resultColors.goldAccent else resultColors.cyanAccent,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -788,7 +788,7 @@ fun SearchResultMediaCard(
 
                     Text(
                         text = "• ${media.releaseYear}",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -805,8 +805,8 @@ fun SearchResultMediaCard(
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = formatRating(media.communityRating),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = resultColors.goldAccent
                         )
                     }
@@ -873,8 +873,8 @@ fun SearchResultMediaCard(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = if (isInWatchlist) "In Watchlist" else "+ Watchlist",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent
                             )
                         }
@@ -946,8 +946,8 @@ fun SearchResultPersonCard(
                         ) {
                             Text(
                                 text = person.department.uppercase(),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = personColors.goldAccent,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
@@ -956,7 +956,7 @@ fun SearchResultPersonCard(
                         if (person.popularity > 0) {
                             Text(
                                 text = "• Popularity ${String.format("%.1f", person.popularity)}",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -973,9 +973,8 @@ fun SearchResultPersonCard(
 
                     Text(
                         text = "Bio & filmography",
-                        style = MaterialTheme.typography.bodySmall,
                         color = personColors.cyanAccent,
-                        fontSize = 11.sp
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
@@ -1021,13 +1020,13 @@ fun SearchResultPersonCard(
                                     Text(
                                         text = media.title,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1
                                     )
                                     Text(
                                         text = "${media.releaseYear} • ★ ${formatRating(media.communityRating)}",
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = personColors.goldAccent
                                     )
                                 }
@@ -1135,7 +1134,7 @@ fun EmptyQueryView(
                     Text(
                         text = "Clear all",
                         color = historyColors.goldAccent,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
@@ -1196,7 +1195,7 @@ fun EmptyQueryView(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.offline_search_cached_count, cachedCount),
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = historyColors.cyanAccent,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -1213,9 +1212,9 @@ fun EmptyQueryView(
                             ) {
                                 Text(
                                     text = "Re-run",
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = historyColors.goldAccent,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1400,7 +1399,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.MOVIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.MOVIES) },
-                label = { Text("Movies", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text("Movies", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1424,7 +1423,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.TV_SERIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.TV_SERIES) },
-                label = { Text("TV Shows", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text("TV Shows", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1549,7 +1548,7 @@ private fun TopRatedEntryCard(
                     Text(
                         text = "#${rankIndex + 1}",
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (rankIndex < 3) topRatedCardColors.onGoldSolid else MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1602,8 +1601,8 @@ private fun TopRatedEntryCard(
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = String.format(java.util.Locale.US, "%.1f", entity.communityRating),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = topRatedCardColors.goldAccent
                             )
                         }
@@ -1611,9 +1610,8 @@ private fun TopRatedEntryCard(
 
                     Text(
                         text = "${entity.releaseYear}" + if (entity.runtimeMinutes > 0) " • ${entity.runtimeMinutes}m" else "",
-                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
 
@@ -1621,9 +1619,8 @@ private fun TopRatedEntryCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = entity.genres,
-                        style = MaterialTheme.typography.bodySmall,
                         color = topRatedCardColors.cyanAccent,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1633,12 +1630,10 @@ private fun TopRatedEntryCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = entity.overview,
-                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 15.sp
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -1670,8 +1665,8 @@ private fun TopRatedEntryCard(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = if (isInWatchlist) "In Watchlist" else "+ Watchlist",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent
                             )
                         }

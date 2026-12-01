@@ -189,8 +189,8 @@ fun TrailersScreen(
                                     Text(
                                         text = "${regionOption.flag} ${regionOption.code}",
                                         color = trailerColors.goldAccent,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -244,7 +244,7 @@ fun TrailersScreen(
                             label = {
                                 Text(
                                     text = labelWithCount,
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
@@ -347,7 +347,7 @@ fun TrailersScreen(
                                 contentColor = emptyColors.onGoldSolid
                             )
                         ) {
-                            Text("Show All", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Show All", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -554,8 +554,8 @@ fun TrailerCard(
                     ) {
                         Text(
                             text = trailer.statusBadgeLabel,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color.Black,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
@@ -568,8 +568,8 @@ fun TrailerCard(
                         ) {
                             Text(
                                 text = "TEASER",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
@@ -592,8 +592,8 @@ fun TrailerCard(
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "SERIES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isMovie) CinemaGold else CinemaCyan
                         )
                         Icon(
@@ -604,8 +604,8 @@ fun TrailerCard(
                         )
                         Text(
                             text = formatRating(trailer.communityRating),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         )
                     }
@@ -638,7 +638,7 @@ fun TrailerCard(
                     Text(
                         text = trailer.title,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -696,7 +696,7 @@ fun TrailerCard(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isInWatchlist) "In Watchlist" else "Watchlist",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false,
@@ -724,7 +724,7 @@ fun TrailerCard(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Details",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,

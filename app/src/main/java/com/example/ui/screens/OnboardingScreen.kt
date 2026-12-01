@@ -442,7 +442,7 @@ internal fun OnboardingProgressBar(
             Text(
                 text = "STEP ${currentStep + 1} OF $totalSteps",
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.8.sp,
                 color = colors.goldAccent
             )
@@ -1136,7 +1136,7 @@ private fun WelcomeHeadlineAndPills(
     Text(
         text = "Welcome to WatchPilot",
         style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
         textAlign = TextAlign.Center
     )
@@ -1233,7 +1233,7 @@ private fun WelcomeAuthActionsSection(
                         Text(
                             text = "Cloud Sync Active",
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = colors.greenAccent
                         )
                         Text(
@@ -1261,8 +1261,8 @@ private fun WelcomeAuthActionsSection(
             ) {
                 Text(
                     text = "Continue",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1295,8 +1295,8 @@ private fun WelcomeAuthActionsSection(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Signing in...",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1307,8 +1307,8 @@ private fun WelcomeAuthActionsSection(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Continue with Google",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1374,8 +1374,8 @@ private fun WelcomeFeaturePill(
             )
             Text(
                 text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false
@@ -1522,7 +1522,7 @@ internal fun OnboardingFavoritePeopleStep(
                     Text(
                         text = "Genres & stars",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1873,7 +1873,7 @@ private fun OnboardingPersonCard(
         Text(
             text = person.name,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = if (isSelected) colors.goldAccent else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -1882,8 +1882,7 @@ private fun OnboardingPersonCard(
 
         Text(
             text = person.department.ifBlank { "Acting" },
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1953,7 +1952,7 @@ internal fun OnboardingWatchedTitlesStep(
                     Text(
                         text = "Titles you love",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -2253,8 +2252,8 @@ private fun OnboardingTitlePickerCard(
                     ) {
                         Text(
                             text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (media.getMediaTypeEnum() == MediaType.MOVIE) CinemaGold else CinemaCyan,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -2276,8 +2275,8 @@ private fun OnboardingTitlePickerCard(
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = formatRating(media.communityRating),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = Color.White
                             )
                         }
@@ -2326,14 +2325,14 @@ private fun OnboardingTitlePickerCard(
                     Text(
                         text = media.title,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${media.releaseYear} • ${media.genres.substringBefore(",").trim()}",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -2371,8 +2370,8 @@ private fun OnboardingTitlePickerCard(
                         )
                         Text(
                             text = "Watched",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isWatched) colors.onGreenSolid else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             softWrap = false
@@ -2403,8 +2402,8 @@ private fun OnboardingTitlePickerCard(
                         )
                         Text(
                             text = "Save",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isWatchlist) colors.onCyanSolid else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             softWrap = false
@@ -2470,7 +2469,7 @@ private fun OnboardingBottomActionBar(
                 ) {
                     Text(
                         text = nextLabel,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -2513,12 +2512,12 @@ private fun OnboardingRegionBadge(
             ) {
                 Text(
                     text = region.flag,
-                    fontSize = 12.sp
+                    style = MaterialTheme.typography.bodySmall
                 )
                 Text(
                     text = stringResource(R.string.onboarding_region_popular, region.code),
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = colors.cyanAccent,
                     maxLines = 1,
                     softWrap = false

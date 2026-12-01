@@ -114,11 +114,11 @@ fun SnapScannerSheet(
                     Text(
                         text = "Snap-to-Watchlist Vision",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Pick any Reel, TikTok, streaming row, or Top-10 list screenshot",
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -156,8 +156,8 @@ fun SnapScannerSheet(
                 ) {
                     Text(
                         text = badgeText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (monetizationState.isPro) snapColors.goldAccent else snapColors.cyanAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -167,8 +167,8 @@ fun SnapScannerSheet(
                 if (!monetizationState.isPro) {
                     Text(
                         text = "Go Unlimited →",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = snapColors.goldAccent,
                         maxLines = 1,
                         softWrap = false,
@@ -219,7 +219,7 @@ fun SnapScannerSheet(
                         scanState is SnapScanUiState.Idle -> "Choose Screenshot"
                         else -> "Scan Another Screenshot"
                     },
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -233,8 +233,7 @@ fun SnapScannerSheet(
                     ) {
                         Text(
                             text = "How it works: Zero storage permissions required. Select a screenshot from Instagram Reels, YouTube Shorts, Reddit, or Netflix Top 10 — WatchPilot AI extracts every title and matches live TMDB posters & regional streaming apps.",
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(14.dp)
                         )
@@ -252,7 +251,7 @@ fun SnapScannerSheet(
                         CircularProgressIndicator(color = snapColors.goldAccent)
                         Text(
                             text = "Analyzing screenshot with WatchPilot Vision AI & matching TMDB catalog...",
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -266,7 +265,7 @@ fun SnapScannerSheet(
                     ) {
                         Text(
                             text = scanState.message,
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(14.dp)
                         )
@@ -281,8 +280,8 @@ fun SnapScannerSheet(
                     ) {
                         Text(
                             text = "Detected ${scanState.items.size} Title(s)",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -312,8 +311,8 @@ fun SnapScannerSheet(
                             Text(
                                 text = if (addedAllClicked) "Added All!" else "Add All to Watchlist",
                                 color = snapColors.greenAccent,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -362,8 +361,8 @@ fun SnapScannerSheet(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = entity?.title ?: cand.rawTitle,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -376,20 +375,20 @@ fun SnapScannerSheet(
                                                     append(" • ★ ${String.format(java.util.Locale.US, "%.1f", entity.communityRating)}")
                                                 }
                                             },
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         if (providers.isNotEmpty()) {
                                             Text(
                                                 text = "On: ${providers.joinToString(", ")}",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = snapColors.cyanAccent,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         } else if (cand.note.isNotBlank()) {
                                             Text(
                                                 text = cand.note,
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant

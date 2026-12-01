@@ -163,7 +163,7 @@ fun HomeSectionGridScreen(
                         Text(
                             text = section.formattedTitle(regionName, selectedType),
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("section_grid_title")
@@ -290,7 +290,7 @@ fun HomeSectionGridScreen(
                             label = {
                                 Text(
                                     "All Genres",
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -321,7 +321,7 @@ fun HomeSectionGridScreen(
                                 label = {
                                     Text(
                                         genre,
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -394,7 +394,7 @@ fun HomeSectionGridScreen(
                         }
                         if (hasMore) {
                             TextButton(onClick = onLoadMore) {
-                                Text("Load More", color = WatchPilotColors.current.goldAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Load More", color = WatchPilotColors.current.goldAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

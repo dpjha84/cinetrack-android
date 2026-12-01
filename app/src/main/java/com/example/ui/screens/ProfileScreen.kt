@@ -157,14 +157,14 @@ private fun ProfileProRow(
         ) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Upgrade to WatchPilot Pro", fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Upgrade to WatchPilot Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         return
     }
     Text(
         text = "${state.planType.displayLabel} • Active",
         style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = colors.goldAccent
     )
     val sku = when (state.planType) {
@@ -335,7 +335,7 @@ fun ProfileScreen(
                                 Text(
                                     text = "Profile",
                                     style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                             }
@@ -388,7 +388,7 @@ fun ProfileScreen(
                                                 ?: currentUser?.email?.firstOrNull()?.uppercase()
                                                 ?: "U",
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 22.sp,
+                                            style = MaterialTheme.typography.headlineSmall,
                                             color = profileColors.onGoldSolid
                                         )
                                     }
@@ -418,8 +418,8 @@ fun ProfileScreen(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "Cloud Sync Active",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = profileColors.greenAccent
                                         )
                                     }
@@ -448,11 +448,11 @@ fun ProfileScreen(
                                     if (isSyncing) {
                                         CircularProgressIndicator(modifier = Modifier.size(15.dp), color = profileColors.onGoldSolid, strokeWidth = 2.dp)
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Syncing...", maxLines = 1, softWrap = false, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Text("Syncing...", maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     } else {
                                         Icon(imageVector = Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Sync Cloud", maxLines = 1, softWrap = false, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Text("Sync Cloud", maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
@@ -529,7 +529,7 @@ fun ProfileScreen(
                             ) {
                                 GoogleSignInIcon(modifier = Modifier.testTag("icon_google_signin"))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Sign in with Google", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Sign in with Google", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -633,8 +633,8 @@ fun ProfileScreen(
                                     Text(
                                         text = "Save ${ottSummary.potentialMonthlySavingsShortLabel}/mo",
                                         color = profileColors.greenAccent,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -659,7 +659,7 @@ fun ProfileScreen(
                         ) {
                             Text(
                                 text = if (ottSummary.subscribedCount > 0) "View savings" else "Choose my apps",
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -723,8 +723,8 @@ fun ProfileScreen(
                                                     ) {
                                                         Text(
                                                             text = "PRO",
-                                                            fontSize = 11.sp,
-                                                            fontWeight = FontWeight.ExtraBold,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            fontWeight = FontWeight.SemiBold,
                                                             color = proPillColors.goldAccent,
                                                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                                         )
@@ -779,7 +779,7 @@ fun ProfileScreen(
                                             } else {
                                                 "${watchAlerts.size} active watchlist update(s)"
                                             },
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = profileColors.cyanAccent,
                                             modifier = Modifier.weight(1f)
                                         )
@@ -794,7 +794,7 @@ fun ProfileScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Check Now", fontSize = 12.sp, color = profileColors.cyanAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("Check Now", style = MaterialTheme.typography.bodySmall, color = profileColors.cyanAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
 
@@ -818,14 +818,14 @@ fun ProfileScreen(
                                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                                     Text(
                                                         text = alert.title,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        style = MaterialTheme.typography.bodyMedium,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                     Text(
                                                         text = "${alert.alertType.badgeLabel} • ${alert.detailMessage}",
-                                                        fontSize = 11.sp,
+                                                        style = MaterialTheme.typography.bodySmall,
                                                         color = profileColors.greenAccent,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -1055,7 +1055,7 @@ fun ProfileScreen(
                             modifier = Modifier.size(52.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(text = stats.cinephileBadge, fontSize = 26.sp)
+                                Text(text = stats.cinephileBadge, style = MaterialTheme.typography.headlineSmall)
                             }
                         }
 
@@ -1097,8 +1097,8 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "${com.example.util.YearWrapped.wrappedYear()} Wrapped",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1225,8 +1225,8 @@ fun ProfileScreen(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "PRO",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = dnaLockColors.goldAccent
                                         )
                                     }
@@ -1247,7 +1247,7 @@ fun ProfileScreen(
                                     text = "${stats.completionRatePercent}% Completion • ${stats.topOriginLanguage}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = dnaColors.cyanAccent,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1330,7 +1330,7 @@ fun ProfileScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Unlock with Pro", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Unlock with Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1454,8 +1454,8 @@ fun ProfileScreen(
                                 Column {
                                     Text(
                                         text = stringResource(R.string.pref_theme_title),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodyMedium
                                     )
                                     Text(
                                         text = stringResource(
@@ -1503,7 +1503,7 @@ fun ProfileScreen(
                                 Icon(imageVector = Icons.Default.Public, contentDescription = null, tint = profileColors.goldAccent)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text("Streaming Region", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("Streaming Region", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                     Text(
                                         text = if (userPrefs.autoDetect) "Auto (${RegionalDefaults.getRegionLabel(effectiveRegion)})" else RegionalDefaults.getRegionLabel(userPrefs.regionCode),
                                         style = MaterialTheme.typography.bodySmall,
@@ -1534,8 +1534,8 @@ fun ProfileScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             text = "Catalog Language",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
@@ -1549,8 +1549,8 @@ fun ProfileScreen(
                                             Text(
                                                 text = RegionalDefaults.getLanguageLabel(userPrefs.languageCode),
                                                 color = profileColors.cyanAccent,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1560,9 +1560,8 @@ fun ProfileScreen(
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "Titles, overviews & search language",
-                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 11.sp
+                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                             }
@@ -1588,7 +1587,7 @@ fun ProfileScreen(
                                     .weight(1f)
                                     .padding(end = 8.dp)
                             ) {
-                                Text("Where to Watch Links", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Where to Watch Links", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                 Text("Show streaming apps on title pages", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
@@ -1625,7 +1624,7 @@ fun ProfileScreen(
                                     .weight(1f)
                                     .padding(end = 8.dp)
                             ) {
-                                Text("Usage Analytics", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Usage Analytics", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                 Text("Anonymous insights to improve app features", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
@@ -1662,7 +1661,7 @@ fun ProfileScreen(
                                 Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = null, tint = profileColors.goldAccent)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text("Personalize Taste", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("Personalize Taste", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                     Text(
                                         text = "Update genres, stars & watched titles",
                                         style = MaterialTheme.typography.bodySmall,
@@ -1741,7 +1740,7 @@ fun ProfileScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = if (isImportingCsv) "Importing CSV..." else "Import Watchlist CSV (Free)",
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -1774,7 +1773,7 @@ fun ProfileScreen(
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = "Export CSV",
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -1802,7 +1801,7 @@ fun ProfileScreen(
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = "Export JSON",
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -1894,10 +1893,8 @@ fun ProfileScreen(
 
                         Text(
                             text = "This product uses the TMDB API but is not endorsed or certified by TMDB. Regional streaming availability data is powered by JustWatch via TMDB.",
-                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp
+                            style = MaterialTheme.typography.bodySmall
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -1969,7 +1966,7 @@ fun ProfileScreen(
                             ) {
                                 Icon(imageVector = Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Sign Out", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Sign Out", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
@@ -1990,7 +1987,7 @@ fun ProfileScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Delete Account", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Delete Account", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -2003,7 +2000,7 @@ fun ProfileScreen(
     if (showDeleteAccountConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteAccountConfirm = false },
-            title = { Text("Delete Account?", fontWeight = FontWeight.Bold) },
+            title = { Text("Delete Account?", fontWeight = FontWeight.SemiBold) },
             text = {
                 Text("Permanently deletes your WatchPilot account, library, and ratings.")
             },
@@ -2018,7 +2015,7 @@ fun ProfileScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = profileColors.redAccent, contentColor = Color.White),
                     modifier = Modifier.testTag("btn_confirm_delete_account")
                 ) {
-                    Text("Delete Permanently", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Delete Permanently", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             },
             dismissButton = {
@@ -2079,7 +2076,7 @@ private fun ProfileMetricCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -2094,7 +2091,7 @@ private fun ProfileMetricCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = tint,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

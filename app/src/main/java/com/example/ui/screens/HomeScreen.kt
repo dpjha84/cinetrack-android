@@ -214,14 +214,14 @@ fun HomeScreen(
                             Text(
                                 text = "WatchPilot",
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
                                 softWrap = false
                             )
                             Text(
                                 text = "Track • Decide • Stream",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -250,8 +250,8 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = if (monetizationState.isPro) "PRO ACTIVE" else "GO PRO",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = if (monetizationState.isPro) themeColors.onGoldSolid else themeColors.goldAccent,
                                     maxLines = 1,
                                     softWrap = false
@@ -469,8 +469,8 @@ fun HomeScreen(
                                     Text(
                                         text = "TUNE",
                                         color = themeColors.cyanAccent,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -702,7 +702,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedGenre == null,
                             onClick = { viewModel.selectedGenreFilter.value = null },
-                            label = { Text("All Genres", fontSize = 12.sp, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text("All Genres", style = MaterialTheme.typography.bodySmall, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = chipColors.neutralChipContainer,
                                 labelColor = MaterialTheme.colorScheme.onSurface,
@@ -728,7 +728,7 @@ fun HomeScreen(
                                 label = {
                                     Text(
                                         genre,
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -944,8 +944,8 @@ private fun HomeHorizontalPeopleSection(
                     Text(
                         text = "$totalCount+",
                         color = accentColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -997,7 +997,7 @@ private fun HomeHorizontalPeopleSection(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Explore", color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1063,7 +1063,7 @@ private fun HomeHorizontalPeopleSection(
                                 Text(
                                     text = "View All",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = accentColor,
                                     maxLines = 1
                                 )
@@ -1150,8 +1150,8 @@ private fun HomeHorizontalCatalogSection(
                     Text(
                         text = "$totalCount+",
                         color = accentColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -1203,7 +1203,7 @@ private fun HomeHorizontalCatalogSection(
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Explore", color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1270,7 +1270,7 @@ private fun HomeHorizontalCatalogSection(
                                 Text(
                                     text = "View All",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = accentColor,
                                     maxLines = 1
                                 )
@@ -1360,15 +1360,15 @@ fun SpotlightBannerCard(
                         Text(
                             text = "#$rank",
                             color = CinemaGold,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "• ${if (isMovie) "MOVIE" else "SERIES"}",
                             color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -1391,8 +1391,8 @@ fun SpotlightBannerCard(
                         Text(
                             text = if (media.userRating > 0f) media.getFormattedUserRating() else formatRating(media.communityRating),
                             color = CinemaGold,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -1412,7 +1412,7 @@ fun SpotlightBannerCard(
                 Text(
                     text = media.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1463,14 +1463,14 @@ private fun HomeQuickFeatureChip(
             )
             Text(
                 text = title,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 color = accent
             )
@@ -1562,8 +1562,8 @@ private fun PickedForYouCard(
                 ) {
                     Text(
                         text = if (isMovie) "Film" else "TV",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (isMovie) CinemaGold else CinemaCyan,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
@@ -1589,8 +1589,8 @@ private fun PickedForYouCard(
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = formatRating(media.communityRating),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         )
                     }
@@ -1606,7 +1606,7 @@ private fun PickedForYouCard(
                 Text(
                     text = media.title,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1625,8 +1625,8 @@ private fun PickedForYouCard(
                 ) {
                     Text(
                         text = reasonLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (isStarReason) cardColors.goldAccent else cardColors.cyanAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1726,7 +1726,7 @@ private fun GuestSaveLibraryBanner(
                         Text(
                             text = stringResource(R.string.guest_save_banner_title),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -1750,8 +1750,8 @@ private fun GuestSaveLibraryBanner(
                     ) {
                         Text(
                             text = stringResource(R.string.guest_save_dialog_badge),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = themeColors.cyanAccent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1780,8 +1780,8 @@ private fun GuestSaveLibraryBanner(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.guest_save_banner_cta),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -1831,8 +1831,8 @@ private fun GoogleSignInBenefitsDialog(
                     ) {
                         Text(
                             text = stringResource(R.string.guest_save_dialog_badge),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = themeColors.cyanAccent,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
@@ -1857,7 +1857,7 @@ private fun GoogleSignInBenefitsDialog(
                     Text(
                         text = stringResource(R.string.guest_save_dialog_title),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -1945,14 +1945,14 @@ private fun GoogleSignInBenefitsDialog(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.guest_save_dialog_signing_in),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         } else {
                             GoogleSignInIcon(modifier = Modifier.testTag("dialog_icon_google_signin"))
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = stringResource(R.string.guest_save_dialog_cta_google),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -2013,7 +2013,7 @@ private fun GoogleSignInBenefitRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(

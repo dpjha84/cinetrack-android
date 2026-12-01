@@ -289,7 +289,7 @@ private fun WatchPilotLaunchSplash() {
             Text(
                 text = "WatchPilot",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = Color.White,
                 letterSpacing = 0.5.sp
             )
@@ -298,8 +298,8 @@ private fun WatchPilotLaunchSplash() {
 
             Text(
                 text = "STREAM SMARTER • DECIDE FASTER",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
                 color = CinemaGold,
                 letterSpacing = 1.8.sp
             )
@@ -463,7 +463,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                     Text(
                                         text = destination.title,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -805,7 +805,7 @@ internal fun AdaptiveTabletNavigationRail(
                         Text(
                             text = destination.title,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis

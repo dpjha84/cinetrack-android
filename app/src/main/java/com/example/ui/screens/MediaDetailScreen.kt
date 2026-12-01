@@ -378,7 +378,7 @@ fun MediaDetailScreen(
                                 text = if (isMovie) "MOVIE" else "TV SERIES",
                                 color = if (isMovie) heroColors.onGoldSolid else heroColors.onCyanSolid,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -699,7 +699,7 @@ private fun MediaGenresAndOriginStrip(
                     text = "${media.getOriginFlag()} ${media.originCountry} • ${media.getLanguageFlagAndName()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = stripColors.cyanAccent,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
@@ -736,7 +736,7 @@ private fun MediaGenresAndOriginStrip(
                     text = "${media.getOriginFlag()} ${media.originCountry} • ${media.getLanguageFlagAndName()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = stripColors.cyanAccent,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
@@ -820,8 +820,8 @@ private fun MediaWhereToWatchCard(
                                 Text(
                                     text = "${RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegionCode, ignoreCase = true) }?.flag ?: "🌐"} ${RegionalDefaults.getRegionLabel(effectiveRegionCode)}",
                                     color = whereColors.goldAccent,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -850,13 +850,12 @@ private fun MediaWhereToWatchCard(
                                              Text(
                                                  text = "Target Episode",
                                                  style = MaterialTheme.typography.labelLarge,
-                                                 fontWeight = FontWeight.Bold,
+                                                 fontWeight = FontWeight.SemiBold,
                                                  color = MaterialTheme.colorScheme.onSurface
                                              )
                                              Text(
                                                  text = "Opens in selected streaming app",
-                                                 style = MaterialTheme.typography.labelSmall,
-                                                 fontSize = 11.sp,
+                                                 style = MaterialTheme.typography.bodySmall,
                                                  color = MaterialTheme.colorScheme.onSurfaceVariant
                                              )
                                         }
@@ -868,8 +867,8 @@ private fun MediaWhereToWatchCard(
                                             Text(
                                                 text = "S$selectedSeason · E$selectedEpisode",
                                                 color = whereColors.cyanAccent,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -961,8 +960,8 @@ private fun MediaWhereToWatchCard(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = if (isMovie) "STREAM NOW" else "WATCH S$selectedSeason:E$selectedEpisode NOW",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = whereColors.greenAccent
                                 )
                             }
@@ -1019,8 +1018,8 @@ private fun MediaWhereToWatchCard(
                                             }
                                             Text(
                                                 text = provider.name,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Icon(
@@ -1048,8 +1047,8 @@ private fun MediaWhereToWatchCard(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "RENT OR BUY",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = whereColors.cyanAccent
                                 )
                             }
@@ -1098,7 +1097,7 @@ private fun MediaWhereToWatchCard(
                                             }
                                             Text(
                                                 text = provider.name,
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -1146,8 +1145,7 @@ private fun MediaWhereToWatchCard(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Availability by JustWatch • Data by TMDB",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
                     }
@@ -1320,8 +1318,8 @@ private fun MediaEpisodeProgressCard(
                                         ) {
                                             Text(
                                                 text = "$progressPercent%",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
                                                 color = if (isSeriesCompleted) progressColors.greenAccent else progressColors.goldAccent,
                                                 maxLines = 1,
                                                 softWrap = false,
@@ -1393,7 +1391,7 @@ private fun MediaEpisodeProgressCard(
                                             else -> "Episode $nextUpEpisode"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = when {
                                             isSeriesCompleted -> progressColors.greenAccent
                                             hasStartedWatching -> progressColors.cyanAccent
@@ -1440,7 +1438,7 @@ private fun MediaEpisodeProgressCard(
                                             )
                                             Text(
                                                 text = "Undo",
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,
@@ -1500,8 +1498,8 @@ private fun MediaEpisodeProgressCard(
                                                 maxSeasons > 1 -> "Mark S$nextUpSeason·E$nextUpEpisode Watched"
                                                 else -> "Mark E$nextUpEpisode Watched"
                                             },
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = if (isSeriesCompleted) progressColors.greenAccent else progressColors.cyanAccent,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1549,7 +1547,7 @@ private fun MediaEpisodeProgressCard(
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             text = "Watch S$selectedSeason · E$selectedEpisode on ${topProvider.name}",
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = progressColors.greenAccent,
                                             maxLines = 1,
@@ -1717,7 +1715,7 @@ private fun MediaRatingAndReviewCard(
                             ) {
                                 Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Rate Title", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Rate Title", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1893,10 +1891,8 @@ private fun MediaSynopsisAndCastSection(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = member.name,
-                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp,
-                                    lineHeight = 14.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     textAlign = TextAlign.Center,
                                     maxLines = 2,
@@ -1906,9 +1902,7 @@ private fun MediaSynopsisAndCastSection(
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = member.character,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 11.sp,
-                                        lineHeight = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1,
@@ -1999,8 +1993,8 @@ fun SeasonOverviewCard(
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Text(
                                     text = formatRating(season.rating),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = cardColors.goldAccent,
                                     maxLines = 1,
                                     softWrap = false
@@ -2040,7 +2034,7 @@ fun SeasonOverviewCard(
                     ) {
                         Text(
                             text = "${season.watchedEpisodesCount}/${season.episodeCount} eps watched",
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = cardColors.cyanAccent,
                             maxLines = 1,
@@ -2056,8 +2050,8 @@ fun SeasonOverviewCard(
                         ) {
                             Text(
                                 text = "Episodes",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = cardColors.goldAccent,
                                 maxLines = 1,
                                 softWrap = false
@@ -2134,7 +2128,7 @@ fun SeasonOverviewCard(
                             )
                             Text(
                                 text = label,
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -2171,8 +2165,7 @@ private fun CompactStepperControl(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -2181,8 +2174,7 @@ private fun CompactStepperControl(
             if (!limitHint.isNullOrBlank()) {
                 Text(
                     text = limitHint,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 1,
                     softWrap = false
@@ -2237,8 +2229,8 @@ private fun CompactStepperControl(
                 ) {
                     Text(
                         text = "$value",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -2371,8 +2363,8 @@ private fun MediaAiCompanionCard(
                 ) {
                     Text(
                         text = pillText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = pillFg,
                         maxLines = 1,
                         softWrap = false,
@@ -2421,7 +2413,7 @@ private fun MediaAiCompanionCard(
                             } else {
                                 "Unlock Unlimited AI Recaps with Pro"
                             },
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -2463,8 +2455,8 @@ private fun MediaAiCompanionCard(
                         ) {
                             Text(
                                 text = "${brief.personalMatchScore}% Match",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = aiColors.greenAccent,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
@@ -2477,8 +2469,8 @@ private fun MediaAiCompanionCard(
                             ) {
                                 Text(
                                     text = brief.watchPriorityTag,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = aiColors.goldAccent,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -2499,8 +2491,8 @@ private fun MediaAiCompanionCard(
                         ) {
                             Text(
                                 text = "WHY IT FITS YOU",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = aiColors.cyanAccent,
                                 letterSpacing = 0.7.sp
                             )
@@ -2523,8 +2515,8 @@ private fun MediaAiCompanionCard(
                         ) {
                             Text(
                                 text = if (isMovie) "SPOILER-FREE HOOK" else "SPOILER-FREE RECAP",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = aiColors.goldAccent,
                                 letterSpacing = 0.7.sp
                             )
@@ -2613,7 +2605,7 @@ private fun MediaAiCompanionCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Try Again", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Try Again", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

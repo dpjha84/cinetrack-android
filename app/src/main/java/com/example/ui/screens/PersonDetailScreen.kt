@@ -466,7 +466,7 @@ private fun PersonHeroBanner(
                             Text(
                                 text = displayName,
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -481,8 +481,8 @@ private fun PersonHeroBanner(
                             ) {
                                 Text(
                                     text = department.uppercase(),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = heroColors.goldAccent,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
@@ -593,7 +593,7 @@ private fun PersonBiographySection(
                     text = if (isBioExpanded) "Show less" else "Read full biography",
                     color = WatchPilotColors.current.cyanAccent,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -782,8 +782,8 @@ private fun PersonCreditCard(
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "SERIES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isMovie) creditColors.goldAccent else creditColors.cyanAccent,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )

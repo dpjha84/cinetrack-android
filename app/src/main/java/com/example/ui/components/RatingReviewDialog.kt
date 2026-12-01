@@ -159,7 +159,7 @@ fun RatingReviewDialog(
                     Text(
                         text = String.format("%.1f / 5.0", rating),
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = ratingColors.goldAccent,
                         maxLines = 1,
                         softWrap = false
@@ -173,8 +173,8 @@ fun RatingReviewDialog(
                         Text(
                             text = ratingLabel,
                             color = ratingColors.goldAccent,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -263,7 +263,7 @@ fun RatingReviewDialog(
                         ),
                         modifier = Modifier.testTag("btn_save_rating")
                     ) {
-                        Text("Save Rating", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Save Rating", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

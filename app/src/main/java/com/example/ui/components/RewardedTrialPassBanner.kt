@@ -100,16 +100,15 @@ fun RewardedTrialPassBanner(
                         } else {
                             "Watch 1 Short Ad • Try Pro Once"
                         },
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (monetizationState.rewardedTrialCredits > 0) colors.greenAccent else colors.cyanAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = monetizationState.rewardedCapStatusText,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -156,8 +155,8 @@ fun RewardedTrialPassBanner(
                                 isAdReady -> "Watch Ad"
                                 else -> "Load Ad"
                             },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -168,7 +167,7 @@ fun RewardedTrialPassBanner(
             if (!feedbackMessage.isNullOrBlank()) {
                 Text(
                     text = feedbackMessage.orEmpty(),
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.cyanAccent
                 )
             }

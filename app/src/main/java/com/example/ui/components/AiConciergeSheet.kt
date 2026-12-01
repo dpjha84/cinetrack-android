@@ -106,11 +106,11 @@ fun AiConciergeSheet(
                     Text(
                         text = "Tonight's AI Concierge",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "3 tailored picks grounded in your ratings, watchlist & streaming apps",
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -144,8 +144,8 @@ fun AiConciergeSheet(
                 ) {
                     Text(
                         text = quotaLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = conciergeColors.goldAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -154,7 +154,7 @@ fun AiConciergeSheet(
                 if (monetizationState.subscribedProviders.isNotEmpty()) {
                     Text(
                         text = "Using ${monetizationState.subscribedProviders.size} OTT app(s)",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = conciergeColors.cyanAccent,
                         maxLines = 1,
                         softWrap = false
@@ -162,7 +162,7 @@ fun AiConciergeSheet(
                 }
             }
 
-            Text("1. Tonight's Mood", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("1. Tonight's Mood", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -175,7 +175,7 @@ fun AiConciergeSheet(
                         label = {
                             Text(
                                 text = mood,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isMoodSelected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -197,7 +197,7 @@ fun AiConciergeSheet(
                 }
             }
 
-            Text("2. Time Budget", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("2. Time Budget", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -210,7 +210,7 @@ fun AiConciergeSheet(
                         label = {
                             Text(
                                 text = budget,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isBudgetSelected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -232,7 +232,7 @@ fun AiConciergeSheet(
                 }
             }
 
-            Text("3. Watching With", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text("3. Watching With", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -245,7 +245,7 @@ fun AiConciergeSheet(
                         label = {
                             Text(
                                 text = aud,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isAudienceSelected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -298,7 +298,7 @@ fun AiConciergeSheet(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (monetizationState.canUseConcierge) "Pick What We Watch Tonight" else "Unlock Unlimited with Pro",
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -317,7 +317,7 @@ fun AiConciergeSheet(
                         CircularProgressIndicator(color = conciergeColors.goldAccent)
                         Text(
                             text = "Curating 3 high-match picks for your $selectedMood vibe...",
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -331,7 +331,7 @@ fun AiConciergeSheet(
                     ) {
                         Text(
                             text = conciergeState.message,
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(14.dp)
                         )
@@ -386,8 +386,8 @@ fun AiConciergeSheet(
                                             ) {
                                                 Text(
                                                     text = "${pick.matchScore}% MATCH",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.SemiBold,
                                                     color = conciergeColors.greenAccent,
                                                     maxLines = 1,
                                                     softWrap = false
@@ -395,7 +395,7 @@ fun AiConciergeSheet(
                                             }
                                             Text(
                                                 text = "${pick.releaseYear} • ${pick.mediaType.label}",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
                                                 softWrap = false
@@ -404,22 +404,21 @@ fun AiConciergeSheet(
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = pick.title,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = pick.whyItFits,
-                                            fontSize = 12.sp,
-                                            lineHeight = 16.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(top = 2.dp)
                                         )
                                         if (regionalProviders.isNotEmpty()) {
                                             Text(
                                                 text = "Stream on: ${regionalProviders.joinToString(", ")}",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = conciergeColors.cyanAccent,
                                                 fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier.padding(top = 4.dp)

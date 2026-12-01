@@ -88,7 +88,7 @@ fun SponsoredBannerCard(
                 ) {
                     Text(
                         text = "SPONSORED",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.8.sp,
                         maxLines = 1,
@@ -108,8 +108,8 @@ fun SponsoredBannerCard(
                 ) {
                     Text(
                         text = "Remove Ads • WatchPilot Pro",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = bannerColors.goldAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

@@ -175,7 +175,7 @@ fun WatchlistSelectDialog(
                             contentColor = WatchPilotColors.current.onGoldSolid
                         )
                     ) {
-                        Text("Save", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Save", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
