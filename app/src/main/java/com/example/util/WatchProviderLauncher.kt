@@ -12,6 +12,11 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 import java.util.Locale
@@ -28,6 +33,20 @@ object WatchProviderLauncher {
 
     private val scope = MainScope()
     private var pending: Job? = null
+
+    private val _opening = MutableStateFlow<String?>(null)
+
+    /** Set from a tap until the provider app or page is opening; holds the provider's name. */
+    val opening: StateFlow<String?> = _opening.asStateFlow()
+
+    /** Long enough for the other app to cover this one, so the screen never looks idle. */
+    private const val HANDOVER_MS = 1_500L
+
+    /** Stops a lookup the user no longer wants. Nothing is opened. */
+    fun cancel() {
+        pending?.cancel()
+        _opening.value = null
+    }
 
     private suspend fun appCheckToken(): String? = withTimeoutOrNull(3_000) {
         runCatching { Firebase.appCheck.getAppCheckToken(false).await().token }.getOrNull()
@@ -46,6 +65,7 @@ object WatchProviderLauncher {
     ) {
         if (pending?.isActive == true) return // ignore repeat taps during a lookup
         val appContext = context.applicationContext
+        _opening.value = providerName
         pending = scope.launch {
             val direct = DirectStreamingLinks.find(
                 apiKey = BuildConfig.STREAMING_API_KEY,
@@ -57,6 +77,7 @@ object WatchProviderLauncher {
                 proxyUrl = BuildConfig.STREAMING_PROXY_URL,
                 appCheckToken = ::appCheckToken
             )
+            ensureActive() // the user may have cancelled while we were looking
             if (direct != null && open(appContext, direct.url)) {
                 Log.d(TAG, "route=direct exact=${direct.exact} provider=$providerName url=${direct.url}")
                 if (!direct.exact) {
@@ -66,6 +87,7 @@ object WatchProviderLauncher {
                         Toast.LENGTH_LONG
                     ).show()
                 }
+                delay(HANDOVER_MS)
                 return@launch
             }
 
@@ -77,6 +99,10 @@ object WatchProviderLauncher {
             } else if (watchPage != null && providerName.isNotBlank()) {
                 Toast.makeText(appContext, "Choose $providerName on this page to watch", Toast.LENGTH_LONG).show()
             }
+            delay(HANDOVER_MS)
+        }.also { job ->
+            // Only the latest tap may clear the spinner.
+            job.invokeOnCompletion { if (pending === job) _opening.value = null }
         }
     }
 

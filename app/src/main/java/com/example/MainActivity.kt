@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.example.ui.components.OpeningProviderDialog
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -200,6 +201,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             WatchPilotLaunchSplash()
                         }
+                        OpeningProviderDialog()
                     }
                 }
             }
