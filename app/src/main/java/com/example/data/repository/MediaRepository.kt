@@ -80,7 +80,8 @@ class MediaRepository(
     private val popularPersonDao: PopularPersonDao? = null,
     private val tvEpisodeCacheDao: TvEpisodeCacheDao? = null,
     private val cachedPersonDao: CachedPersonDao? = null,
-    private val cachedSearchDao: CachedSearchDao? = null
+    private val cachedSearchDao: CachedSearchDao? = null,
+    private val earlierStatusStore: EarlierStatusStore? = null
 ) {
 
     private val syncMutex = Mutex()
@@ -370,6 +371,7 @@ class MediaRepository(
     suspend fun clearAllUserData(): Unit = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             clearLocalUserDataLocked()
+            earlierStatusStore?.clear()
             firestoreSyncManager?.setLastSyncedUserId(null)
         }
     }
@@ -2756,12 +2758,8 @@ class MediaRepository(
                 (season.seasonNumber to epNum) in watchedSet
             }
 
-            val effectiveStatus = when {
-                watchedEpsCount >= season.episodeCount && season.episodeCount > 0 -> TvWatchStatus.WATCHED
-                watchedEpsCount > 0 && seasonStatus == TvWatchStatus.UNWATCHED -> TvWatchStatus.WATCHING
-                watchedEpsCount == 0 && seasonStatus == TvWatchStatus.WATCHED -> TvWatchStatus.UNWATCHED
-                else -> seasonStatus
-            }
+            val effectiveStatus =
+                SeasonProgressRules.seasonStatus(seasonStatus, watchedEpsCount, season.episodeCount)
 
             season.copy(
                 watchStatus = effectiveStatus,
@@ -2843,21 +2841,38 @@ class MediaRepository(
         }
     }
 
-    suspend fun setSeasonWatchStatus(media: MediaEntity, seasonNumber: Int, status: TvWatchStatus) = withContext(Dispatchers.IO) {
+    suspend fun setSeasonWatchStatus(
+        media: MediaEntity,
+        seasonNumber: Int,
+        status: TvWatchStatus,
+        apiKey: String = ""
+    ) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
+        val before = mediaDao.getMediaByIdDirect(media.id) ?: media
+        val episodes = getEpisodesForSeason(media, seasonNumber, apiKey)
+        // "Watched" covers only what has aired.
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+        val aired = episodes.filter { SeasonProgressRules.hasAired(it.airDate, today) }
+        if (status == TvWatchStatus.WATCHED && episodes.isNotEmpty() && aired.isEmpty()) return@withContext false
+
+        val storedSeasonStatus =
+            if (status == TvWatchStatus.WATCHED && aired.size < episodes.size) TvWatchStatus.WATCHING else status
         val seasonProgress = TvProgressEntity(
             mediaId = media.id,
             seasonNumber = seasonNumber,
             episodeNumber = 0,
-            status = status.name,
+            status = storedSeasonStatus.name,
             updatedAt = now
         )
+        // Episodes already ticked keep the date they were watched on.
+        val alreadyWatched = tvProgressDao.getProgressForMediaDirect(media.id)
+            .filter { it.seasonNumber == seasonNumber && it.episodeNumber > 0 && it.status == "WATCHED" }
+            .map { it.episodeNumber }
+            .toSet()
         tvProgressDao.insertOrUpdate(seasonProgress)
 
-        // If WATCHED, mark all episodes in this season as WATCHED
-        val episodes = getEpisodesForSeason(media, seasonNumber, "")
         val epEntities = when (status) {
-            TvWatchStatus.WATCHED -> episodes.map {
+            TvWatchStatus.WATCHED -> aired.filter { it.episodeNumber !in alreadyWatched }.map {
                 TvProgressEntity(media.id, seasonNumber, it.episodeNumber, "WATCHED", now)
             }
             TvWatchStatus.UNWATCHED -> episodes.map {
@@ -2874,15 +2889,21 @@ class MediaRepository(
         val watchedCount = allProgress.count { it.episodeNumber > 0 && it.status == "WATCHED" }
         mediaDao.updateWatchedEpisodes(media.id, watchedCount, now)
 
+        val cleared = status == TvWatchStatus.UNWATCHED
         val newMediaStatus = if (watchedCount >= media.totalEpisodes && media.totalEpisodes > 0) {
             WatchStatus.COMPLETED
+        } else if (cleared && (before.getWatchStatusEnum() == WatchStatus.ON_HOLD ||
+                before.getWatchStatusEnum() == WatchStatus.DROPPED)
+        ) {
+            before.getWatchStatusEnum()
         } else if (watchedCount > 0 || status == TvWatchStatus.WATCHING) {
             WatchStatus.WATCHING
         } else if (status == TvWatchStatus.PLAN_TO_WATCH) {
             WatchStatus.PLAN_TO_WATCH
         } else {
-            media.getWatchStatusEnum()
+            statusWithNothingWatched(before, cleared)
         }
+        rememberEarlierStatus(before, watchedCount)
         mediaDao.updateStatus(media.id, newMediaStatus.name, now)
 
         // Upload to Firestore if logged in
@@ -2893,10 +2914,12 @@ class MediaRepository(
             }
             firestoreSyncManager?.uploadTvProgressList(uid, listOf(seasonProgress) + epEntities)
         }
+        true
     }
 
     suspend fun setEpisodeWatchStatus(media: MediaEntity, seasonNumber: Int, episodeNumber: Int, status: TvWatchStatus) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
+        val before = mediaDao.getMediaByIdDirect(media.id) ?: media
         val epProgress = TvProgressEntity(
             mediaId = media.id,
             seasonNumber = seasonNumber,
@@ -2938,8 +2961,9 @@ class MediaRepository(
         } else if (watchedCount > 0 || status == TvWatchStatus.WATCHING) {
             WatchStatus.WATCHING
         } else {
-            media.getWatchStatusEnum()
+            statusWithNothingWatched(before, status == TvWatchStatus.UNWATCHED)
         }
+        rememberEarlierStatus(before, watchedCount)
         mediaDao.updateStatus(media.id, newMediaStatus.name, now)
 
         val uid = currentAuthenticatedUserId()
@@ -2950,6 +2974,20 @@ class MediaRepository(
             val progressBatch = listOfNotNull(epProgress, updatedSeasonProgress)
             firestoreSyncManager?.uploadTvProgressList(uid, progressBatch)
         }
+    }
+
+    /** Notes the status a show had when its first episode was ticked. */
+    private fun rememberEarlierStatus(before: MediaEntity, watchedNow: Int) {
+        if (before.watchedEpisodes == 0 && watchedNow > 0) {
+            earlierStatusStore?.remember(before.id, before.getWatchStatusEnum())
+        }
+    }
+
+    private fun statusWithNothingWatched(before: MediaEntity, cleared: Boolean): WatchStatus {
+        val current = before.getWatchStatusEnum()
+        // Only undo progress that was really there.
+        if (!cleared || before.watchedEpisodes == 0) return current
+        return SeasonProgressRules.statusAfterClearing(current, earlierStatusStore?.take(before.id))
     }
 
     private fun normalizeTrailerTitle(title: String): String {

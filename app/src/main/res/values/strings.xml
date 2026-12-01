@@ -353,4 +353,5 @@
     <string name="first_three_body">%1$d of 3 added. Your library and suggestions get better from here.</string>
     <string name="first_three_action">Find titles</string>
     <string name="first_three_dismiss">Not now</string>
+    <string name="season_not_aired">No episodes have aired yet</string>
 </resources>

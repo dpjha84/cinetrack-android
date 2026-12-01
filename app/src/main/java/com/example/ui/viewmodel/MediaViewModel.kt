@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import com.example.R
 import com.example.util.LibraryNotice
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -242,7 +243,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             db.popularPersonDao(),
             db.tvEpisodeCacheDao(),
             db.cachedPersonDao(),
-            db.cachedSearchDao()
+            db.cachedSearchDao(),
+            earlierStatusStore = com.example.data.repository.EarlierStatusStore(application)
         )
     }
 
@@ -2598,12 +2600,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSeasonWatchStatus(media: MediaEntity, seasonNumber: Int, status: TvWatchStatus) {
         viewModelScope.launch {
-            val prevUnwatchedInSeason = currentTvSeasons.value
+            val watchedBefore = currentTvSeasons.value
                 .find { it.seasonNumber == seasonNumber }
-                ?.let { (it.episodeCount - it.watchedEpisodesCount).coerceAtLeast(0) }
-                ?: 1
-            repository.setSeasonWatchStatus(media, seasonNumber, status)
+                ?.watchedEpisodesCount ?: 0
             val apiKey = getActiveTmdbApiKey()
+            if (!repository.setSeasonWatchStatus(media, seasonNumber, status, apiKey)) {
+                Toast.makeText(getApplication(), R.string.season_not_aired, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
             val seasons = repository.getSeasonsForTvShow(media, apiKey)
             currentTvSeasons.value = seasons
             selectedSeasonForDetail.value?.let { current ->
@@ -2612,8 +2616,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     loadEpisodesForSeason(media, seasonNumber)
                 }
             }
-            if (status == TvWatchStatus.WATCHED && prevUnwatchedInSeason > 0) {
-                recordWatchedMilestone(prevUnwatchedInSeason)
+            val newlyWatched =
+                (seasons.find { it.seasonNumber == seasonNumber }?.watchedEpisodesCount ?: 0) - watchedBefore
+            if (status == TvWatchStatus.WATCHED && newlyWatched > 0) {
+                recordWatchedMilestone(newlyWatched)
             }
         }
     }
