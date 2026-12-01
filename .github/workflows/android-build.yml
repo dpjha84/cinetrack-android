@@ -122,7 +122,7 @@ jobs:
       # Warns only: an outside image going missing should not block a release.
       - name: Check built-in image links
         continue-on-error: true
-        run: tools/check-sample-images.sh
+        run: python3 tools/check_sample_images.py
       - name: Test the streaming proxy
         run: node --test server/streaming-proxy/worker.test.js
       # The Firestore rules tests need the Firebase emulators.
