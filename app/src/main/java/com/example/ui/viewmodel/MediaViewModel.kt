@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+import com.example.data.remote.firebase.ProblemReportSender
+import com.example.util.ThemeMode
 import com.example.util.YearWrapped
 import android.widget.Toast
 import android.app.Activity
@@ -315,10 +317,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         OnboardingPreferences.isAnalyticsEnabled(application)
     )
     val analyticsEnabled: StateFlow<Boolean> = _analyticsEnabled.asStateFlow()
-    private val _isDarkTheme = MutableStateFlow(
-        OnboardingPreferences.isDarkTheme(application)
+    private val _themeMode = MutableStateFlow(
+        OnboardingPreferences.getThemeMode(application)
     )
-    val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
     private val _hasDismissedGuestSaveBanner = MutableStateFlow(
         OnboardingPreferences.hasDismissedGuestSaveBanner(application)
     )
@@ -2866,9 +2868,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         _analyticsEnabled.value = enabled
     }
 
-    fun setDarkTheme(enabled: Boolean) {
-        OnboardingPreferences.setDarkTheme(getApplication(), enabled)
-        _isDarkTheme.value = enabled
+    fun setThemeMode(mode: ThemeMode) {
+        OnboardingPreferences.setThemeMode(getApplication(), mode)
+        _themeMode.value = mode
     }
 
     fun updatePreferences(prefs: UserPreferencesEntity) {
@@ -2982,8 +2984,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         AppStoreActions.openPlayStoreForRating(context)
     }
 
-    fun reportProblem(context: Context) {
-        AppStoreActions.reportProblem(context)
+    suspend fun sendProblemReport(message: String, contact: String): Boolean =
+        ProblemReportSender.send(getApplication(), message, contact)
+
+    fun reportProblem(context: Context, message: String = "") {
+        AppStoreActions.reportProblem(context, message)
     }
 
     fun shareWatchPilotApp(context: Context) {

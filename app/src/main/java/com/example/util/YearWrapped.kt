@@ -23,6 +23,12 @@ object YearWrapped {
         return if (calendar.get(Calendar.MONTH) == Calendar.JANUARY) year - 1 else year
     }
 
+    /** Wrapped is promoted on Home in December and January. */
+    fun isSeason(now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): Boolean {
+        val month = Calendar.getInstance(zone).apply { timeInMillis = now }.get(Calendar.MONTH)
+        return month == Calendar.DECEMBER || month == Calendar.JANUARY
+    }
+
     fun hasActivity(stats: ViewingStats): Boolean =
         stats.completedMoviesCount > 0 || stats.completedShowsCount > 0 || stats.totalEpisodesLogged > 0
 

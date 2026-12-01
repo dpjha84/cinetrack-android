@@ -32,4 +32,8 @@ interface SearchHistoryDao {
 
     @Query("DELETE FROM search_history")
     suspend fun clearAll()
+
+    /** Removes entries that were never searched: no results were ever recorded for them. */
+    @Query("DELETE FROM search_history WHERE resultCount = 0 AND query IN (:queries)")
+    suspend fun deleteUnsearched(queries: List<String>)
 }

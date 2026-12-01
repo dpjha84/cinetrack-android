@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import android.os.Bundle
@@ -154,8 +155,8 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
-            WatchPilotTheme(darkTheme = isDarkTheme) {
+            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            WatchPilotTheme(darkTheme = themeMode.isDark(isSystemInDarkTheme())) {
                 AdaptiveLayoutProvider {
                     var showLaunchSplash by rememberSaveable { mutableStateOf(true) }
                     val hasCompletedOnboarding by viewModel.hasCompletedOnboarding.collectAsStateWithLifecycle()
