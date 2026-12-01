@@ -90,6 +90,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -266,7 +267,7 @@ private fun WatchPilotLaunchSplash() {
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .alpha(contentAlpha)
-                .padding(horizontal = 32.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Surface(
                 shape = CircleShape,
@@ -302,7 +303,8 @@ private fun WatchPilotLaunchSplash() {
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
-                letterSpacing = 0.5.sp
+                letterSpacing = 0.5.sp,
+                textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -312,7 +314,8 @@ private fun WatchPilotLaunchSplash() {
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = CinemaGold,
-                letterSpacing = 1.8.sp
+                letterSpacing = 1.sp,
+                textAlign = TextAlign.Center
             )
         }
     }
