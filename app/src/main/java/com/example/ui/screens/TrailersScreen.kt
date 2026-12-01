@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.quickButtonLabel
+import com.example.ui.components.isBeyondWatchlist
+import com.example.ui.components.icon
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import com.example.ui.components.ScreenTitle
@@ -374,12 +377,11 @@ fun TrailersScreen(
                             val tracked = allTrackedMedia.find {
                                 it.id == trailer.mediaId || it.title.equals(trailer.title, ignoreCase = true)
                             }
-                            val isInWatchlist = tracked != null && tracked.getWatchStatusEnum() != WatchStatus.NONE
 
                             TrailerCard(
                                 trailer = trailer,
                                 isMovie = isMovie,
-                                isInWatchlist = isInWatchlist,
+                                status = tracked?.getWatchStatusEnum() ?: WatchStatus.NONE,
                                 onPlayClick = {
                                     TrailerInterstitialAdManager.maybeShowBeforeTrailer(
                                         activity = activity,
@@ -439,12 +441,11 @@ fun TrailersScreen(
                             val tracked = allTrackedMedia.find {
                                 it.id == trailer.mediaId || it.title.equals(trailer.title, ignoreCase = true)
                             }
-                            val isInWatchlist = tracked != null && tracked.getWatchStatusEnum() != WatchStatus.NONE
 
                             TrailerCard(
                                 trailer = trailer,
                                 isMovie = isMovie,
-                                isInWatchlist = isInWatchlist,
+                                status = tracked?.getWatchStatusEnum() ?: WatchStatus.NONE,
                                 onPlayClick = {
                                     TrailerInterstitialAdManager.maybeShowBeforeTrailer(
                                         activity = activity,
@@ -492,12 +493,15 @@ fun TrailersScreen(
 fun TrailerCard(
     trailer: TrailerItem,
     isMovie: Boolean,
-    isInWatchlist: Boolean,
+    status: WatchStatus,
     onPlayClick: () -> Unit,
     onToggleWatchlist: () -> Unit,
     onCardClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isInWatchlist = status != WatchStatus.NONE
+    // Past the watchlist, the button opens the title where the status can be changed.
+    val onQuickAction = if (status.isBeyondWatchlist) onCardClick else onToggleWatchlist
     Card(
         shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -672,7 +676,7 @@ fun TrailerCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
-                        onClick = onToggleWatchlist,
+                        onClick = onQuickAction,
                         shape = WpShapes.medium,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -688,13 +692,13 @@ fun TrailerCard(
                             .testTag("btn_watchlist_trailer_${trailer.id}")
                     ) {
                         Icon(
-                            imageVector = if (isInWatchlist) Icons.Default.Check else Icons.Default.Add,
+                            imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Check else Icons.Default.Add,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isInWatchlist) "In Watchlist" else "Watchlist",
+                            text = status.quickButtonLabel("Watchlist"),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.isBeyondWatchlist
+import com.example.ui.components.icon
 import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
@@ -217,11 +219,10 @@ fun PersonDetailScreen(
             if (filteredCredits.isNotEmpty()) {
                 gridItems(filteredCredits, key = { it.id }) { media ->
                     val currentEntity = trackedMap[media.id] ?: media
-                    val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
 
                     PersonCreditCard(
                         media = currentEntity,
-                        isInWatchlist = isInWatchlist,
+                        status = currentEntity.getWatchStatusEnum(),
                         onCardClick = { onMediaClick(currentEntity) },
                         onToggleWatchlist = { onToggleWatchlist(currentEntity) },
                         modifier = Modifier.fillMaxWidth()
@@ -295,11 +296,10 @@ fun PersonDetailScreen(
             if (filteredCredits.isNotEmpty()) {
                 items(filteredCredits, key = { it.id }) { media ->
                     val currentEntity = trackedMap[media.id] ?: media
-                    val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
 
                     PersonCreditCard(
                         media = currentEntity,
-                        isInWatchlist = isInWatchlist,
+                        status = currentEntity.getWatchStatusEnum(),
                         onCardClick = { onMediaClick(currentEntity) },
                         onToggleWatchlist = { onToggleWatchlist(currentEntity) },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -708,11 +708,14 @@ private fun PersonEmptyFilmography() {
 @Composable
 private fun PersonCreditCard(
     media: MediaEntity,
-    isInWatchlist: Boolean,
+    status: WatchStatus,
     onCardClick: () -> Unit,
     onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isInWatchlist = status != WatchStatus.NONE
+    // Past the watchlist, the button opens the title where the status can be changed.
+    val onQuickAction = if (status.isBeyondWatchlist) onCardClick else onToggleWatchlist
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
 
     Card(
@@ -832,14 +835,18 @@ private fun PersonCreditCard(
             Spacer(modifier = Modifier.width(8.dp))
 
             IconButton(
-                onClick = onToggleWatchlist,
+                onClick = onQuickAction,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .testTag("person_credit_watchlist_${media.id}")
             ) {
                 Icon(
-                    imageVector = if (isInWatchlist) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    contentDescription = if (isInWatchlist) "Remove from Watchlist" else "Add to Watchlist",
+                    imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                    contentDescription = when {
+                        status.isBeyondWatchlist -> status.label
+                        isInWatchlist -> "Remove from Watchlist"
+                        else -> "Add to Watchlist"
+                    },
                     tint = if (isInWatchlist) WatchPilotColors.current.goldAccent else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
