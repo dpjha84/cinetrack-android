@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.util.LibraryNotice
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
@@ -429,11 +430,16 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val resources = LocalContext.current.resources
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
-        viewModel.statusMarked.collectLatest { status ->
-            val message = if (status == WatchStatus.PLAN_TO_WATCH) {
-                resources.getString(R.string.status_added_to_watchlist)
-            } else {
-                resources.getString(R.string.status_marked_as, status.label)
+        viewModel.libraryNotices.collectLatest { notice ->
+            val message = when (notice) {
+                is LibraryNotice.Status -> if (notice.status == WatchStatus.PLAN_TO_WATCH) {
+                    resources.getString(R.string.status_added_to_watchlist)
+                } else {
+                    resources.getString(R.string.status_marked_as, notice.status.label)
+                }
+                LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
+                is LibraryNotice.FavoritePerson ->
+                    resources.getString(R.string.favorite_person_added, notice.name)
             }
             val result = snackbarHostState.showSnackbar(
                 message = message,
@@ -441,7 +447,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
-                viewModel.showInLibrary(status)
+                viewModel.showInLibrary(notice.tab)
                 currentNav = MainNavDestination.LIBRARY
             }
         }

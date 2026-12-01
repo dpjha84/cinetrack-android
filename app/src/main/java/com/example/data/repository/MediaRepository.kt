@@ -2462,7 +2462,8 @@ class MediaRepository(
         }
     }
 
-    suspend fun toggleFavoritePerson(person: FavoritePersonEntity) = withContext(Dispatchers.IO) {
+    /** Returns true when the person was added, false when removed. */
+    suspend fun toggleFavoritePerson(person: FavoritePersonEntity): Boolean = withContext(Dispatchers.IO) {
         val allExisting = favoritePersonDao.getAllFavoritePeopleList()
         val matching = allExisting.filter {
             it.id == person.id ||
@@ -2483,6 +2484,7 @@ class MediaRepository(
                 firestoreSyncManager?.uploadFavoritePerson(uid, person)
             }
         }
+        matching.isEmpty()
     }
 
     suspend fun updateCustomWatchlist(id: String, watchlist: String?) = withContext(Dispatchers.IO) {
