@@ -10,15 +10,16 @@
     <string name="tmdb_attribution">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is powered by JustWatch.</string>
     <string name="pro_title">WatchPilot Pro</string>
     <string name="pro_tagline">Stop wasting money on idle streaming apps, match tonight\'s movie live, and track ad-free.</string>
-    <string name="pref_theme_title">Dark Mode</string>
-    <string name="pref_theme_dark_subtitle">Cinematic dark theme active</string>
-    <string name="pref_theme_light_subtitle">Crisp light theme active</string>
+    <string name="pref_theme_title">Theme</string>
+    <string name="pref_theme_system">System</string>
+    <string name="pref_theme_light">Light</string>
+    <string name="pref_theme_dark">Dark</string>
     <string name="rate_app_title">Rate WatchPilot</string>
     <string name="rate_app_subtitle">Leave a quick review on Google Play</string>
     <string name="rate_app_store_unavailable">Google Play Store is unavailable on this device.</string>
     <string name="support_email" translatable="false">dpjha84@gmail.com</string>
     <string name="report_problem_title">Report a problem</string>
-    <string name="report_problem_subtitle">Email us about a bug or a missing feature</string>
+    <string name="report_problem_subtitle">Tell us about a bug or a missing feature</string>
     <string name="report_problem_subject">WatchPilot %1$s feedback</string>
     <string name="report_problem_body">What happened?\n\n\nWhat did you expect?\n\n\n---\nApp version: %1$s\nAndroid: %2$s\nDevice: %3$s</string>
     <string name="report_problem_no_email_app">No email app found. Write to %1$s</string>
@@ -282,8 +283,7 @@
     <string name="ui_completion">%1$s%% Completion • %2$s</string>
     <string name="ui_pro">PRO</string>
     <string name="ui_cinema_dna_insights">Cinema DNA Insights</string>
-    <string name="ui_wrapped">%1$s Wrapped</string>
-    <string name="ui_cinema_dna_wrapped">Cinema DNA &amp; Wrapped</string>
+    <string name="ui_cinema_dna">Cinema DNA</string>
     <string name="ui_check_now">Check Now</string>
     <string name="ui_streaming_season_alerts">Streaming &amp; Season Alerts</string>
     <string name="ui_save_mo">Save %1$s/mo</string>
@@ -335,4 +335,17 @@
     <string name="ui_loading_trailers">Loading trailers...</string>
     <string name="ui_now_playing_upcoming">Now Playing &amp; Upcoming • %1$s</string>
     <string name="ui_stream_smarter_decide_faster">STREAM SMARTER • DECIDE FASTER</string>
+    <string name="wrapped_card_title">Your %1$s Wrapped</string>
+    <string name="wrapped_card_subtitle">Your year in movies and shows, as a card you can share.</string>
+    <string name="wrapped_card_share">Share my Wrapped</string>
+    <string name="wrapped_card_dismiss">Hide Wrapped card</string>
+    <string name="report_problem_message_label">What went wrong or what is missing?</string>
+    <string name="report_problem_contact_label">Email for a reply (optional)</string>
+    <string name="report_problem_included">Your app version, Android version and phone model are sent with this.</string>
+    <string name="report_problem_send">Send</string>
+    <string name="report_problem_sending">Sending…</string>
+    <string name="report_problem_cancel">Cancel</string>
+    <string name="report_problem_sent">Thanks, your report was sent.</string>
+    <string name="report_problem_failed">Could not send. Check your connection and try again.</string>
+    <string name="report_problem_email_instead">Email it instead</string>
 </resources>

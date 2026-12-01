@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import com.example.util.YearWrapped
+import com.example.ui.components.WrappedCard
 import com.example.ui.components.ScreenTitle
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
@@ -163,6 +166,13 @@ fun HomeScreen(
     var showGoogleSavePromptDialog by remember { mutableStateOf(false) }
     var isSigningInFromBanner by remember { mutableStateOf(false) }
     var bannerSignInError by remember { mutableStateOf<String?>(null) }
+
+    val wrappedYear = remember { YearWrapped.wrappedYear() }
+    var wrappedDismissed by remember {
+        mutableStateOf(OnboardingPreferences.getDismissedWrappedYear(context) == wrappedYear)
+    }
+    val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } &&
+        trackedMediaList.any { it.watchedEpisodes > 0 || it.status == "COMPLETED" }
 
     val showGuestSaveBanner = OnboardingPreferences.shouldShowGuestSaveBanner(
         isSignedIn = currentUser != null,
@@ -330,6 +340,24 @@ fun HomeScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (showWrappedCard) {
+                item(span = { GridItemSpan(gridColumns) }) {
+                    WrappedCard(
+                        year = wrappedYear,
+                        onShare = {
+                            viewModel.shareWrappedCard(context) { intent ->
+                                context.startActivity(Intent.createChooser(intent, "Share WatchPilot Wrapped"))
+                            }
+                        },
+                        onDismiss = {
+                            OnboardingPreferences.setDismissedWrappedYear(context, wrappedYear)
+                            wrappedDismissed = true
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                 }
             }
 
@@ -1450,19 +1478,25 @@ private fun HomeQuickFeatureChip(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = accent,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = title,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,

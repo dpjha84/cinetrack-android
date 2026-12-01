@@ -1,5 +1,14 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.Feedback
+import com.example.ui.components.ReportProblemDialog
+import com.example.ui.components.WrappedCard
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.BrightnessAuto
+import com.example.util.ThemeMode
 import com.example.ui.components.ScreenTitle
 import com.example.ui.theme.WpShapes
 import com.example.data.model.ViewingStats
@@ -213,6 +222,42 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
 }
 
 @Composable
+private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val colors = WatchPilotColors.current
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(
+            text = stringResource(R.string.pref_theme_title),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                Triple(ThemeMode.SYSTEM, R.string.pref_theme_system, Icons.Default.BrightnessAuto),
+                Triple(ThemeMode.LIGHT, R.string.pref_theme_light, Icons.Default.LightMode),
+                Triple(ThemeMode.DARK, R.string.pref_theme_dark, Icons.Default.DarkMode)
+            ).forEach { (mode, label, icon) ->
+                FilterChip(
+                    selected = selected == mode,
+                    onClick = { onSelect(mode) },
+                    label = { Text(stringResource(label), maxLines = 1) },
+                    leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.goldSolidBg,
+                        selectedLabelColor = colors.onGoldSolid,
+                        selectedLeadingIconColor = colors.onGoldSolid
+                    ),
+                    modifier = Modifier.testTag("chip_theme_${mode.name.lowercase()}")
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ProfileSettingsEntry(onClick: () -> Unit) {
     Card(
         onClick = onClick,
@@ -253,7 +298,7 @@ fun ProfileScreen(
     val userPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
-    val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val ottSummary by viewModel.ottMoneySaverSummary.collectAsStateWithLifecycle()
@@ -264,6 +309,19 @@ fun ProfileScreen(
     var showRegionDialog by remember { mutableStateOf(false) }
     var showDeleteAccountConfirm by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(ProfilePage.MAIN) }
+    var showReportDialog by rememberSaveable { mutableStateOf(false) }
+    if (showReportDialog) {
+        val sentMessage = stringResource(R.string.report_problem_sent)
+        ReportProblemDialog(
+            send = viewModel::sendProblemReport,
+            onSent = {
+                showReportDialog = false
+                Toast.makeText(context, sentMessage, Toast.LENGTH_LONG).show()
+            },
+            onEmail = { viewModel.reportProblem(context, it) },
+            onDismiss = { showReportDialog = false }
+        )
+    }
     if (page != ProfilePage.MAIN) {
         BackHandler { page = ProfilePage.MAIN }
     }
@@ -546,6 +604,20 @@ fun ProfileScreen(
                             )
                         }
                     }
+                }
+            }
+
+            item {
+                Box(modifier = Modifier.fillMaxWidth().then(sectionWidthMod)) {
+                    WrappedCard(
+                        year = com.example.util.YearWrapped.wrappedYear(),
+                        onShare = {
+                            viewModel.shareWrappedCard(context) { intent ->
+                                context.startActivity(Intent.createChooser(intent, "Share WatchPilot Wrapped"))
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                 }
             }
 
@@ -916,7 +988,7 @@ fun ProfileScreen(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clip(WpShapes.small)
-                            .clickable { viewModel.reportProblem(context) }
+                            .clickable { showReportDialog = true }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_report_problem"),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -929,7 +1001,7 @@ fun ProfileScreen(
                                 .padding(end = 8.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Email,
+                                imageVector = Icons.Default.Feedback,
                                 contentDescription = stringResource(R.string.report_problem_title),
                                 tint = profileColors.cyanAccent,
                                 modifier = Modifier.size(20.dp)
@@ -1025,7 +1097,7 @@ fun ProfileScreen(
                 ) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = stringResource(R.string.ui_cinema_dna_wrapped),
+                    text = stringResource(R.string.ui_cinema_dna),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -1071,35 +1143,6 @@ fun ProfileScreen(
                             )
                         }
 
-                        FilledTonalButton(
-                            onClick = {
-                                viewModel.shareWrappedCard(context) { intent ->
-                                    context.startActivity(Intent.createChooser(intent, "Share WatchPilot Wrapped"))
-                                }
-                            },
-                            shape = WpShapes.medium,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = badgeColors.goldChipContainer,
-                                contentColor = badgeColors.goldAccent
-                            ),
-                            border = BorderStroke(1.dp, badgeColors.goldChipBorder),
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_share_wrapped")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = "Share WatchPilot Wrapped",
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.ui_wrapped, (com.example.util.YearWrapped.wrappedYear()).toString()),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
                     }
                 }
                 }
@@ -1426,57 +1469,10 @@ fun ProfileScreen(
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clip(WpShapes.medium)
-                                .clickable { viewModel.setDarkTheme(!isDarkTheme) }
-                                .padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isDarkTheme) Icons.Default.DarkMode else Icons.Default.LightMode,
-                                    contentDescription = stringResource(R.string.pref_theme_title),
-                                    tint = WatchPilotColors.current.goldAccent
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.pref_theme_title),
-                                        fontWeight = FontWeight.SemiBold,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            if (isDarkTheme) {
-                                                R.string.pref_theme_dark_subtitle
-                                            } else {
-                                                R.string.pref_theme_light_subtitle
-                                            }
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Switch(
-                                checked = isDarkTheme,
-                                onCheckedChange = { viewModel.setDarkTheme(it) },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = profileColors.onGoldSolid,
-                                    checkedTrackColor = profileColors.goldSolidBg
-                                ),
-                                modifier = Modifier.testTag("switch_dark_theme")
-                            )
-                        }
+                        ThemeModeSelector(
+                            selected = themeMode,
+                            onSelect = { viewModel.setThemeMode(it) }
+                        )
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 4.dp),

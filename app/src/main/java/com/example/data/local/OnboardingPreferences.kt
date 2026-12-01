@@ -1,5 +1,6 @@
 package com.example.data.local
 
+import com.example.util.ThemeMode
 import android.content.Context
 import com.example.util.RateAppEngagementPolicy
 import com.example.util.RateAppPromptState
@@ -10,6 +11,8 @@ object OnboardingPreferences {
     private const val KEY_SELECTED_GENRES = "onboarding_selected_genres"
     private const val KEY_ANALYTICS_ENABLED = "analytics_collection_enabled"
     private const val KEY_DARK_THEME = "dark_theme_enabled"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_DISMISSED_WRAPPED_YEAR = "dismissed_wrapped_year"
     private const val KEY_RATE_WATCHED_COUNT = "rate_prompt_watched_count"
     private const val KEY_RATE_NEXT_THRESHOLD = "rate_prompt_next_threshold"
     private const val KEY_RATE_DISMISS_COUNT = "rate_prompt_dismiss_count"
@@ -55,15 +58,28 @@ object OnboardingPreferences {
             .apply()
     }
 
-    fun isDarkTheme(context: Context): Boolean {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_DARK_THEME, true)
+    fun getThemeMode(context: Context): ThemeMode {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val legacyDark = if (prefs.contains(KEY_DARK_THEME)) prefs.getBoolean(KEY_DARK_THEME, true) else null
+        return ThemeMode.from(prefs.getString(KEY_THEME_MODE, null), legacyDark)
     }
 
-    fun setDarkTheme(context: Context, enabled: Boolean) {
+    fun setThemeMode(context: Context, mode: ThemeMode) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putBoolean(KEY_DARK_THEME, enabled)
+            .putString(KEY_THEME_MODE, mode.name)
+            .apply()
+    }
+
+    /** The Wrapped year whose Home card the user closed. */
+    fun getDismissedWrappedYear(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_DISMISSED_WRAPPED_YEAR, 0)
+
+    fun setDismissedWrappedYear(context: Context, year: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_DISMISSED_WRAPPED_YEAR, year)
             .apply()
     }
 

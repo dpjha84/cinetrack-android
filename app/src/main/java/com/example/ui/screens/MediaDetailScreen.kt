@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.icon
 import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
@@ -1238,6 +1239,7 @@ private fun MediaWatchStatusSelectorSection(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { onUpdateStatus(st) },
+                                leadingIcon = { Icon(st.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 label = {
                                     Text(
                                         st.label,
@@ -1250,7 +1252,8 @@ private fun MediaWatchStatusSelectorSection(
                                     containerColor = detailChipColors.neutralChipContainer,
                                     labelColor = MaterialTheme.colorScheme.onSurface,
                                     selectedContainerColor = detailChipColors.goldSolidBg,
-                                    selectedLabelColor = detailChipColors.onGoldSolid
+                                    selectedLabelColor = detailChipColors.onGoldSolid,
+                                    selectedLeadingIconColor = detailChipColors.onGoldSolid
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
@@ -1273,6 +1276,7 @@ private fun MediaWatchStatusSelectorSection(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { onUpdateStatus(st) },
+                                leadingIcon = { Icon(st.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 label = {
                                     Text(
                                         st.label,
@@ -1285,7 +1289,8 @@ private fun MediaWatchStatusSelectorSection(
                                     containerColor = detailChipColors.neutralChipContainer,
                                     labelColor = MaterialTheme.colorScheme.onSurface,
                                     selectedContainerColor = detailChipColors.goldSolidBg,
-                                    selectedLabelColor = detailChipColors.onGoldSolid
+                                    selectedLabelColor = detailChipColors.onGoldSolid,
+                                    selectedLeadingIconColor = detailChipColors.onGoldSolid
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
@@ -2168,7 +2173,7 @@ fun SeasonOverviewCard(
                         ) {
                             Icon(
                                 imageVector = when (status) {
-                                    TvWatchStatus.WATCHED -> Icons.Default.Check
+                                    TvWatchStatus.WATCHED -> Icons.Default.CheckCircle
                                     TvWatchStatus.WATCHING -> Icons.Default.Visibility
                                     TvWatchStatus.PLAN_TO_WATCH -> Icons.Default.Bookmark
                                     TvWatchStatus.UNWATCHED -> Icons.Default.Close

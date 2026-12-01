@@ -127,6 +127,11 @@ jobs:
           chmod +x gradlew
           npx --yes firebase-tools@14 emulators:exec --config firebase.emulator.json --only firestore,auth --project demo-no-project \
             "./gradlew testDebugUnitTest --continue --stacktrace"
+      - name: Test the Firestore rules
+        run: |
+          npm install --silent --no-save --prefix /tmp/rules-test @firebase/rules-unit-testing firebase
+          NODE_PATH=/tmp/rules-test/node_modules npx --yes firebase-tools@14 emulators:exec --config firebase.emulator.json --only firestore,auth --project demo-no-project \
+            "node --test firestore.test.js"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

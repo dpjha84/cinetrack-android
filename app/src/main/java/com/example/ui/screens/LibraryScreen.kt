@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.icon
 import com.example.ui.components.ScreenTitle
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
@@ -339,9 +340,9 @@ fun LibraryScreen(
                     label = "tabColor"
                 )
                 val tabIcon = when (tab) {
-                    LibraryTab.WATCHING -> Icons.Default.Visibility
-                    LibraryTab.PLAN_TO_WATCH -> Icons.Default.Bookmark
-                    LibraryTab.COMPLETED -> Icons.Default.CheckCircle
+                    LibraryTab.WATCHING -> WatchStatus.WATCHING.icon
+                    LibraryTab.PLAN_TO_WATCH -> WatchStatus.PLAN_TO_WATCH.icon
+                    LibraryTab.COMPLETED -> WatchStatus.COMPLETED.icon
                     LibraryTab.FAVORITES -> Icons.Default.Favorite
                     LibraryTab.ALL_TRACKED -> Icons.Default.VideoLibrary
                 }

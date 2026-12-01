@@ -415,19 +415,10 @@ class MediaRepository(
                 )
             )
         }
-        if (searchHistoryDao.count() == 0) {
-            val starterSearches = listOf(
-                "Christopher Nolan",
-                "Dune",
-                "Stranger Things",
-                "Zendaya",
-                "Oppenheimer",
-                "Pedro Pascal"
-            ).mapIndexed { idx, q ->
-                SearchHistoryEntity(query = q, timestamp = System.currentTimeMillis() - (idx * 60000L))
-            }
-            searchHistoryDao.insertAll(starterSearches)
-        }
+        // Older versions filled "Recent searches" with these made-up entries. Remove them.
+        searchHistoryDao.deleteUnsearched(
+            listOf("Christopher Nolan", "Dune", "Stranger Things", "Zendaya", "Oppenheimer", "Pedro Pascal")
+        )
         if (collectionDao.count() == 0) {
             val starterCollections = listOf(
                 "Must Watch",

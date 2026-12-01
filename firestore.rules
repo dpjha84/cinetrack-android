@@ -317,6 +317,20 @@ service cloud.firestore {
       }
     }
 
+    // In-app problem reports. Anyone can add one (guests have no account); nobody can read,
+    // change or delete them from an app. Read them in the Firebase console.
+    match /problem_reports/{reportId} {
+      allow create: if isValidStrictId(reportId) &&
+                       incoming().keys().hasAll(['message', 'contact', 'appVersion', 'android', 'device', 'createdAt']) &&
+                       incoming().keys().hasOnly(['message', 'contact', 'appVersion', 'android', 'device', 'createdAt']) &&
+                       incoming().message is string && incoming().message.size() >= 10 && incoming().message.size() <= 2000 &&
+                       incoming().contact is string && incoming().contact.size() <= 254 &&
+                       incoming().appVersion is string && incoming().appVersion.size() <= 32 &&
+                       incoming().android is string && incoming().android.size() <= 32 &&
+                       incoming().device is string && incoming().device.size() <= 120 &&
+                       incoming().createdAt == request.time;
+    }
+
     match /match_rooms/{roomCode} {
       allow get: if isSignedIn() && isValidRoomCode(roomCode);
       allow list: if isSignedIn() && request.auth.uid in resource.data.participantUids;
