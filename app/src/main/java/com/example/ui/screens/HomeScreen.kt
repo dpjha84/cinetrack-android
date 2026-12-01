@@ -158,6 +158,8 @@ fun HomeScreen(
     val isLoadingPickedForYou by viewModel.isLoadingPickedForYou.collectAsStateWithLifecycle()
     val onboardingSelectedGenres by viewModel.onboardingSelectedGenres.collectAsStateWithLifecycle()
     val trackedMediaList by viewModel.trackedMedia.collectAsStateWithLifecycle()
+    // Empty until the database has been read, so the first-titles card does not flash.
+    val libraryLoaded = viewModel.allMedia.collectAsStateWithLifecycle().value.isNotEmpty()
     val favoritePeopleList by viewModel.favoritePeople.collectAsStateWithLifecycle()
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
@@ -370,7 +372,7 @@ fun HomeScreen(
                 }
             }
 
-            if (!firstThreeDismissed && trackedMediaList.count { it.status != "NONE" } < 3) {
+            if (libraryLoaded && !firstThreeDismissed && trackedMediaList.count { it.status != "NONE" } < 3) {
                 item(key = "home_first_titles", span = { GridItemSpan(gridColumns) }) {
                     FirstTitlesCard(
                         added = trackedMediaList.count { it.status != "NONE" },
