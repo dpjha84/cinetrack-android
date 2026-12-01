@@ -53,16 +53,15 @@ object AppStoreActions {
     }
 
     /** Opens the user's email app. Nothing is sent unless they press send. */
-    fun reportProblem(context: Context, message: String = "") {
+    fun reportProblem(context: Context) {
         val address = context.getString(R.string.support_email)
         val subject = context.getString(R.string.report_problem_subject, BuildConfig.VERSION_NAME)
-        val template = context.getString(
+        val body = context.getString(
             R.string.report_problem_body,
             BuildConfig.VERSION_NAME,
             Build.VERSION.RELEASE,
             "${Build.MANUFACTURER} ${Build.MODEL}"
         )
-        val body = if (message.isBlank()) template else "$message\n\n$template"
         val intent = Intent(
             Intent.ACTION_SENDTO,
             Uri.parse("mailto:$address?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")

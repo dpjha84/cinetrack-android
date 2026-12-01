@@ -359,21 +359,3 @@ test("Schema validation rejects ghost fields, spoofed hostUid/userId, and invali
     })
   );
 });
-
-test("anyone can add a valid problem report, and no one can read it", async () => {
-  const db = testEnv.unauthenticatedContext().firestore();
-  const report = {
-    message: "The search box keeps freezing",
-    contact: "",
-    appVersion: "5.3.0",
-    android: "15",
-    device: "Google Pixel",
-    createdAt: serverTs(),
-  };
-  const ref = db.collection("problem_reports").doc("report1");
-  await assertSucceeds(ref.set(report));
-  await assertFails(ref.get());
-  await assertFails(ref.delete());
-  await assertFails(db.collection("problem_reports").doc("report2").set({ ...report, message: "short" }));
-  await assertFails(db.collection("problem_reports").doc("report3").set({ ...report, extra: 1 }));
-});

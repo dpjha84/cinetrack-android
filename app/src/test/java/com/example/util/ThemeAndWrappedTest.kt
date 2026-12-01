@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ThemeAndReportTest {
+class ThemeAndWrappedTest {
     @Test
     fun themeFollowsTheSystemUnlessTheUserChose() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.from(null, null))
@@ -29,12 +29,5 @@ class ThemeAndReportTest {
         assertTrue(YearWrapped.isSeason(at(Calendar.DECEMBER), utc))
         assertTrue(YearWrapped.isSeason(at(Calendar.JANUARY), utc))
         assertFalse(YearWrapped.isSeason(at(Calendar.NOVEMBER), utc))
-    }
-
-    @Test
-    fun reportNeedsARealMessage() {
-        assertFalse(ProblemReport.canSend("  help  ", ""))
-        assertTrue(ProblemReport.canSend("The app froze on search", ""))
-        assertEquals(32, ProblemReport.payload("message here", "", "v".repeat(50), "15", "x")["appVersion"]?.length)
     }
 }
