@@ -1,5 +1,15 @@
 package com.example
 
+import androidx.core.content.ContextCompat
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.Snackbar
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.widget.Toast
+import android.os.Build
+import android.content.pm.PackageManager
+import android.Manifest
 import com.example.util.LibraryNotice
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material3.SnackbarResult
@@ -431,6 +441,30 @@ fun MovieverseApp(viewModel: MediaViewModel) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
+    val alertContext = LocalContext.current
+    var pendingAlertShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    val alertPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val showId = pendingAlertShowId
+        pendingAlertShowId = null
+        if (granted && showId != null) {
+            viewModel.toggleEpisodeAlert(showId)
+        } else if (!granted) {
+            Toast.makeText(alertContext, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+    val onAlertMe: (String) -> Unit = { showId ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(alertContext, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingAlertShowId = showId
+            alertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.toggleEpisodeAlert(showId)
+        }
+    }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
         viewModel.libraryNotices.collectLatest { notice ->
@@ -444,11 +478,17 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 is LibraryNotice.FavoritePerson ->
                     resources.getString(R.string.favorite_person_added, notice.name)
             }
-            val result = snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = resources.getString(R.string.status_view_in_library),
-                duration = SnackbarDuration.Short
-            )
+            val viewLabel = resources.getString(R.string.status_view_in_library)
+            val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId
+            val result = if (alertShowId != null) {
+                snackbarHostState.showSnackbar(AlertSnackbarVisuals(message, viewLabel, alertShowId))
+            } else {
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    actionLabel = viewLabel,
+                    duration = SnackbarDuration.Short
+                )
+            }
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.showInLibrary(notice.tab)
                 currentNav = MainNavDestination.LIBRARY
@@ -479,7 +519,41 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             } else {
                 WindowInsets.safeDrawing
             },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = {
+                SnackbarHost(snackbarHostState) { data ->
+                    val alert = data.visuals as? AlertSnackbarVisuals
+                    if (alert == null) {
+                        Snackbar(data)
+                    } else {
+                        Snackbar(
+                            modifier = Modifier.padding(12.dp),
+                            actionOnNewLine = true,
+                            action = {
+                                Row {
+                                    TextButton(
+                                        onClick = {
+                                            onAlertMe(alert.showId)
+                                            data.dismiss()
+                                        },
+                                        modifier = Modifier.testTag("snackbar_alert_me")
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.alert_me_action),
+                                            color = MaterialTheme.colorScheme.inversePrimary
+                                        )
+                                    }
+                                    TextButton(onClick = { data.performAction() }) {
+                                        Text(
+                                            alert.actionLabel,
+                                            color = MaterialTheme.colorScheme.inversePrimary
+                                        )
+                                    }
+                                }
+                            }
+                        ) { Text(alert.message) }
+                    }
+                }
+            },
             bottomBar = {
                 if (!useNavigationRail && showTopNav) {
                     NavigationBar(
@@ -865,4 +939,14 @@ internal fun AdaptiveTabletNavigationRail(
             }
         }
     }
+}
+
+/** A status message that also offers to turn on new episode alerts for the show. */
+private class AlertSnackbarVisuals(
+    override val message: String,
+    override val actionLabel: String,
+    val showId: String
+) : SnackbarVisuals {
+    override val withDismissAction: Boolean = false
+    override val duration: SnackbarDuration = SnackbarDuration.Long
 }

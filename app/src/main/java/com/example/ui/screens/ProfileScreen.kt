@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.WeeklySummaryCard
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import com.example.ui.components.WrappedCard
@@ -431,6 +434,17 @@ fun ProfileScreen(
                                             style = MaterialTheme.typography.headlineSmall,
                                             color = profileColors.onGoldSolid
                                         )
+                                        currentUser?.photoUrl?.let { photo ->
+                                            AsyncImage(
+                                                model = photo,
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .clip(CircleShape)
+                                                    .testTag("img_profile_photo")
+                                            )
+                                        }
                                     }
                                 }
 
@@ -902,6 +916,8 @@ fun ProfileScreen(
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
+
+                        WeeklySummaryCard()
 
                 }
                 }

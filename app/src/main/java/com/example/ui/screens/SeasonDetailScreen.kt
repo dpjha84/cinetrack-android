@@ -626,7 +626,7 @@ private fun SeasonWatchStatusCard(
                             )
                             Text(
                                 text = when (season.watchStatus) {
-                                    TvWatchStatus.WATCHED -> "Completed"
+                                    TvWatchStatus.WATCHED -> "Watched"
                                     TvWatchStatus.WATCHING -> "Watching"
                                     TvWatchStatus.PLAN_TO_WATCH -> "Plan to watch"
                                     TvWatchStatus.UNWATCHED -> "Unwatched"

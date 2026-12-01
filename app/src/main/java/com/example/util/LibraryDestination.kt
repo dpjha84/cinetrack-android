@@ -17,7 +17,12 @@ fun libraryTabFor(status: WatchStatus): LibraryTab? = when (status) {
 sealed interface LibraryNotice {
     val tab: LibraryTab
 
-    data class Status(val status: WatchStatus, override val tab: LibraryTab) : LibraryNotice
+    data class Status(
+        val status: WatchStatus,
+        override val tab: LibraryTab,
+        /** Set when this is a show being watched that has no episode alert yet. */
+        val alertShowId: String? = null
+    ) : LibraryNotice
 
     data object FavoriteTitle : LibraryNotice {
         override val tab = LibraryTab.FAVORITES

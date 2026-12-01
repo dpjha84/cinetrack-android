@@ -341,6 +341,24 @@ object AnalyticsTracker {
         }
     }
 
+    /** Records the library size bucket, and the first time it reaches three titles. */
+    fun trackLibrarySize(context: Context, trackedCount: Int) {
+        if (!analyticsEnabled) return
+        val bucket = when {
+            trackedCount <= 0 -> "0"
+            trackedCount < 3 -> "1-2"
+            else -> "3+"
+        }
+        runCatching { Firebase.analytics.setUserProperty("tracked_titles", bucket) }
+        if (trackedCount >= 3) {
+            val prefs = context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("reached_three_titles", false)) {
+                prefs.edit().putBoolean("reached_three_titles", true).apply()
+                logEvent("reached_three_titles")
+            }
+        }
+    }
+
     // =========================================================================
     // Internal Dispatcher & Parameter Sanitization
     // =========================================================================

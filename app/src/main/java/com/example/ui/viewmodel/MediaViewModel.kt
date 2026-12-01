@@ -409,8 +409,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     val libraryNotices: SharedFlow<LibraryNotice> = _libraryNotices.asSharedFlow()
 
-    private fun announceStatus(status: WatchStatus) {
-        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it)) }
+    private fun announceStatus(status: WatchStatus, showId: String? = null) {
+        val alertShowId = showId?.takeIf {
+            status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
+        }
+        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it, alertShowId)) }
     }
 
     /** Leaves any open title or person and selects the given Library tab. */
@@ -1315,6 +1318,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
                 .distinctUntilChanged()
                 .collect { WatchAlertsWorker.setScheduled(getApplication(), it) }
+        }
+
+        // How many people get as far as tracking a few titles.
+        viewModelScope.launch {
+            repository.allMedia
+                .map { list -> list.count { it.getWatchStatusEnum() != WatchStatus.NONE } }
+                .distinctUntilChanged()
+                .collect { AnalyticsTracker.trackLibrarySize(getApplication(), it) }
         }
 
         // Fetch Top 10 rated lists upon startup
@@ -2692,7 +2703,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 source = "status_action"
             )
             repository.updateStatus(id, status, getActiveTmdbApiKey())
-            if (status != prevStatus) announceStatus(status)
+            if (status != prevStatus) announceStatus(status, id)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
             }
@@ -3148,6 +3159,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         EpisodeAlerts.save(getApplication(), next)
         _episodeAlertShows.value = next
         val added = result == EpisodeAlertRules.ToggleResult.ADDED
+        if (added) AnalyticsTracker.logEvent("episode_alert_enabled")
         Toast.makeText(
             getApplication<Application>(),
             if (added) "New episode alerts on" else "New episode alerts off",

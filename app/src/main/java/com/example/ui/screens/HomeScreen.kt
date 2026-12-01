@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.FirstTitlesCardPrefs
+import com.example.ui.components.FirstTitlesCard
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import android.content.Intent
 import com.example.util.YearWrapped
@@ -216,6 +218,8 @@ fun HomeScreen(
         }
     }
 
+    var firstThreeDismissed by remember { mutableStateOf(FirstTitlesCardPrefs.isDismissed(context)) }
+
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(gridColumns),
@@ -363,6 +367,19 @@ fun HomeScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (!firstThreeDismissed && trackedMediaList.count { it.status != "NONE" } < 3) {
+                item(key = "home_first_titles", span = { GridItemSpan(gridColumns) }) {
+                    FirstTitlesCard(
+                        added = trackedMediaList.count { it.status != "NONE" },
+                        onFind = onNavigateToSearch,
+                        onDismiss = {
+                            FirstTitlesCardPrefs.dismiss(context)
+                            firstThreeDismissed = true
+                        }
+                    )
                 }
             }
 
