@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -219,7 +220,7 @@ fun LibraryScreen(
                     containerColor = headerColors.goldChipContainer,
                     contentColor = headerColors.goldAccent
                 ),
-                modifier = Modifier.testTag("btn_import_csv_library")
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_import_csv_library")
             ) {
                 if (isImportingCsv) {
                     CircularProgressIndicator(
@@ -466,7 +467,8 @@ fun LibraryScreen(
                                 containerColor = tabColors.goldSolidBg,
                                 contentColor = tabColors.onGoldSolid
                             ),
-                            modifier = Modifier.testTag("btn_explore_from_empty_library")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_explore_from_empty_library"),
+                            shape = WpShapes.medium
                         ) {
                             Icon(imageVector = Icons.Default.Explore, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
@@ -481,7 +483,7 @@ fun LibraryScreen(
                                 contentColor = tabColors.goldAccent
                             ),
                             border = BorderStroke(1.dp, tabColors.goldChipBorder),
-                            modifier = Modifier.testTag("btn_import_csv_empty_state")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_import_csv_empty_state")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FileUpload,
@@ -956,13 +958,14 @@ fun LibraryItemCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
                     onClick = onIncrementEpisode,
-                    shape = WpShapes.small,
+                    shape = WpShapes.medium,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     border = BorderStroke(1.dp, itemColors.goldChipBorder),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = itemColors.goldChipContainer,
                         contentColor = itemColors.goldAccent
-                    )
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,

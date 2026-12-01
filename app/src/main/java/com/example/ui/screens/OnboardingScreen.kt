@@ -1255,9 +1255,8 @@ private fun WelcomeAuthActionsSection(
                     containerColor = colors.goldSolidBg,
                     contentColor = colors.onGoldSolid
                 ),
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(52.dp)
                     .testTag("onboarding_btn_continue_signed_in")
             ) {
                 Text(
@@ -1282,9 +1281,8 @@ private fun WelcomeAuthActionsSection(
                     containerColor = colors.goldSolidBg,
                     contentColor = colors.onGoldSolid
                 ),
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(52.dp)
                     .testTag("onboarding_btn_google_signin")
             ) {
                 if (isLoading) {
@@ -1325,9 +1323,8 @@ private fun WelcomeAuthActionsSection(
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (colors.isDark) 0.55f else 0.70f)),
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(48.dp)
                     .testTag("onboarding_btn_guest")
             ) {
                 Text(
@@ -2464,8 +2461,7 @@ private fun OnboardingBottomActionBar(
                         containerColor = colors.goldSolidBg,
                         contentColor = colors.onGoldSolid
                     ),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                         .testTag(nextTag)
                 ) {
                     Text(

@@ -134,14 +134,13 @@ fun RewardedTrialPassBanner(
                             )
                         },
                         enabled = !isLoading,
-                        shape = WpShapes.small,
+                        shape = WpShapes.medium,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = colors.cyanSolidBg,
                             contentColor = colors.onCyanSolid
                         ),
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .testTag("btn_watch_ad_trial_$sourceTag")
                     ) {
                         Icon(

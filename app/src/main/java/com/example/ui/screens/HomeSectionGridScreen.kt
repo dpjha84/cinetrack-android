@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -387,7 +388,9 @@ fun HomeSectionGridScreen(
                                 onClick = {
                                     if (canResetType) onSelectType(null)
                                     if (canResetGenre) onSelectGenre(null)
-                                }
+                                },
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Text("Reset Filters", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }

@@ -1768,9 +1768,8 @@ private fun GuestSaveLibraryBanner(
                             contentColor = themeColors.onGoldSolid
                         ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .minimumInteractiveComponentSize()
-                            .heightIn(min = 38.dp)
                             .testTag("home_btn_save_library_banner")
                     ) {
                         Icon(
@@ -1932,9 +1931,8 @@ private fun GoogleSignInBenefitsDialog(
                             containerColor = themeColors.goldSolidBg,
                             contentColor = themeColors.onGoldSolid
                         ),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("dialog_btn_google_signin")
                     ) {
                         if (isLoading) {

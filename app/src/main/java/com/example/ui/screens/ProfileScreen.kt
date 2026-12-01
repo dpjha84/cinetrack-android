@@ -152,7 +152,7 @@ private fun ProfileProRow(
             onClick = onUpgrade,
             colors = ButtonDefaults.buttonColors(containerColor = colors.goldSolidBg, contentColor = colors.onGoldSolid),
             shape = WpShapes.medium,
-            modifier = Modifier
+            modifier = Modifier.heightIn(min = 48.dp)
                 .fillMaxWidth()
                 .testTag("btn_upgrade_pro_profile")
         ) {
@@ -442,7 +442,7 @@ fun ProfileScreen(
                                     ),
                                     shape = WpShapes.medium,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                    modifier = Modifier
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                         .weight(1f)
                                         .testTag("btn_sync_now")
                                 ) {
@@ -524,7 +524,7 @@ fun ProfileScreen(
                                     contentColor = profileColors.onGoldSolid
                                 ),
                                 shape = WpShapes.medium,
-                                modifier = Modifier
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_google_signin")
                             ) {
@@ -654,7 +654,7 @@ fun ProfileScreen(
                                 contentColor = profileColors.greenAccent
                             ),
                             border = BorderStroke(1.dp, profileColors.greenChipBorder),
-                            modifier = Modifier
+                            modifier = Modifier.heightIn(min = 48.dp)
                                 .fillMaxWidth()
                                 .testTag("btn_open_ott_audit")
                         ) {
@@ -1088,7 +1088,7 @@ fun ProfileScreen(
                                 contentColor = badgeColors.goldAccent
                             ),
                             border = BorderStroke(1.dp, badgeColors.goldChipBorder),
-                            modifier = Modifier.testTag("btn_share_wrapped")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_share_wrapped")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
@@ -1321,7 +1321,7 @@ fun ProfileScreen(
                                 ),
                                 border = BorderStroke(1.dp, dnaColors.goldChipBorder),
                                 shape = WpShapes.medium,
-                                modifier = Modifier
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_unlock_cinema_dna_pro")
                             ) {
@@ -1729,7 +1729,7 @@ fun ProfileScreen(
                                         contentColor = profileColors.onGoldSolid
                                     ),
                                     shape = WpShapes.medium,
-                                    modifier = Modifier
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                         .fillMaxWidth()
                                         .testTag("btn_profile_import_csv")
                                 ) {
@@ -1759,10 +1759,10 @@ fun ProfileScreen(
                                         context.startActivity(Intent.createChooser(intent, "Export WatchPilot CSV"))
                                     }
                                 },
-                                shape = WpShapes.small,
+                                shape = WpShapes.medium,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                modifier = Modifier
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .weight(1f)
                                     .testTag("btn_export_csv")
                             ) {
@@ -1787,10 +1787,10 @@ fun ProfileScreen(
                                         context.startActivity(Intent.createChooser(intent, "Export WatchPilot JSON"))
                                     }
                                 },
-                                shape = WpShapes.small,
+                                shape = WpShapes.medium,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                modifier = Modifier
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .weight(1f)
                                     .testTag("btn_export_json")
                             ) {
@@ -1960,8 +1960,8 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
                                 onClick = { viewModel.signOut(context) },
-                                shape = WpShapes.small,
-                                modifier = Modifier
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_sign_out")
                             ) {
@@ -1972,13 +1972,13 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
                                 onClick = { showDeleteAccountConfirm = true },
-                                shape = WpShapes.small,
+                                shape = WpShapes.medium,
                                 border = BorderStroke(1.dp, profileColors.redChipBorder),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = profileColors.redChipContainer,
                                     contentColor = profileColors.redAccent
                                 ),
-                                modifier = Modifier
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_delete_account")
                             ) {
@@ -2014,7 +2014,8 @@ fun ProfileScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = profileColors.redAccent, contentColor = Color.White),
-                    modifier = Modifier.testTag("btn_confirm_delete_account")
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_confirm_delete_account"),
+                    shape = WpShapes.medium
                 ) {
                     Text("Delete Permanently", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }

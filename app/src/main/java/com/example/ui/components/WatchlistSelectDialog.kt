@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
@@ -174,7 +175,9 @@ fun WatchlistSelectDialog(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = WatchPilotColors.current.goldSolidBg,
                             contentColor = WatchPilotColors.current.onGoldSolid
-                        )
+                        ),
+                        shape = WpShapes.medium,
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text("Save", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import android.content.ActivityNotFoundException
@@ -346,7 +347,9 @@ fun TrailersScreen(
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = emptyColors.goldSolidBg,
                                 contentColor = emptyColors.onGoldSolid
-                            )
+                            ),
+                            shape = WpShapes.medium,
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Show All", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -675,7 +678,7 @@ fun TrailerCard(
                 ) {
                     OutlinedButton(
                         onClick = onToggleWatchlist,
-                        shape = WpShapes.small,
+                        shape = WpShapes.medium,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = if (isInWatchlist) trailerCardColors.greenChipContainer else trailerCardColors.goldChipContainer,
@@ -685,7 +688,7 @@ fun TrailerCard(
                             1.dp,
                             if (isInWatchlist) trailerCardColors.greenChipBorder else trailerCardColors.goldChipBorder
                         ),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .weight(1f)
                             .testTag("btn_watchlist_trailer_${trailer.id}")
                     ) {
@@ -707,13 +710,13 @@ fun TrailerCard(
 
                     OutlinedButton(
                         onClick = onCardClick,
-                        shape = WpShapes.small,
+                        shape = WpShapes.medium,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         border = BorderStroke(1.dp, trailerCardColors.neutralChipBorder),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .weight(1f)
                             .testTag("btn_details_trailer_${trailer.id}")
                     ) {

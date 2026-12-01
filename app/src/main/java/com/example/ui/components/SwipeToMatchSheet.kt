@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import android.app.Activity
 import android.content.Intent
@@ -169,7 +170,7 @@ fun SwipeToMatchSheet(
                                 contentColor = matchColors.onGoldSolid
                             ),
                             shape = WpShapes.medium,
-                            modifier = Modifier.testTag("match_room_google_signin_button")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("match_room_google_signin_button")
                         ) {
                             com.example.ui.components.GoogleSignInIcon(modifier = Modifier.testTag("icon_google_match_signin"))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -299,9 +300,8 @@ fun SwipeToMatchSheet(
                             }
                             Button(
                                 onClick = { onCreateRoom(selectedProviders.toList()) },
-                                modifier = Modifier
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
-                                    .height(48.dp)
                                     .testTag("create_match_room_button"),
                                 shape = WpShapes.medium,
                                 colors = ButtonDefaults.buttonColors(
@@ -369,8 +369,7 @@ fun SwipeToMatchSheet(
                                 Button(
                                     onClick = { onJoinRoom(joinCodeInput) },
                                     enabled = joinCodeInput.length == 6,
-                                    modifier = Modifier
-                                        .height(54.dp)
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                         .testTag("join_match_room_button"),
                                     shape = WpShapes.medium,
                                     colors = ButtonDefaults.buttonColors(
@@ -514,7 +513,7 @@ fun SwipeToMatchSheet(
                                         contentColor = matchColors.onGoldSolid
                                     ),
                                     shape = WpShapes.medium,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
                                 ) {
                                     Text("View Details", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -611,9 +610,8 @@ fun SwipeToMatchSheet(
                                                 contentColor = matchColors.redAccent
                                             ),
                                             border = BorderStroke(1.5.dp, matchColors.redChipBorder),
-                                            modifier = Modifier
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                                 .weight(1f)
-                                                .height(50.dp)
                                                 .testTag("swipe_pass_button")
                                         ) {
                                             Icon(Icons.Filled.Close, contentDescription = null, tint = matchColors.redAccent)
@@ -634,9 +632,8 @@ fun SwipeToMatchSheet(
                                                 containerColor = matchColors.greenSolidBg,
                                                 contentColor = matchColors.onGreenSolid
                                             ),
-                                            modifier = Modifier
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                                 .weight(1.35f)
-                                                .height(50.dp)
                                                 .testTag("swipe_like_button")
                                         ) {
                                             Icon(Icons.Filled.Favorite, contentDescription = null)
@@ -656,7 +653,7 @@ fun SwipeToMatchSheet(
 
                     OutlinedButton(
                         onClick = onLeaveOrCloseRoom,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth(),
                         shape = WpShapes.medium
                     ) {
                         Text("Leave Room ${room.roomCode}", maxLines = 1, overflow = TextOverflow.Ellipsis)

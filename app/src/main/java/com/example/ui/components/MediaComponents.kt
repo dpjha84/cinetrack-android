@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -698,15 +699,14 @@ fun ContinueWatchingCard(
             // Quick +1 Episode Button
             FilledTonalButton(
                 onClick = onIncrementEpisode,
-                modifier = Modifier
-                    .height(44.dp)
+                modifier = Modifier.heightIn(min = 48.dp)
                     .testTag("increment_ep_${media.id}"),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = episodeBtnColors.goldChipContainer,
                     contentColor = episodeBtnColors.goldAccent
                 ),
                 border = BorderStroke(1.dp, episodeBtnColors.goldChipBorder),
-                shape = WpShapes.small
+                shape = WpShapes.medium
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically

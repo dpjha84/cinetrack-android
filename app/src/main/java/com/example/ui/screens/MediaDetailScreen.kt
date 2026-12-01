@@ -1132,7 +1132,8 @@ private fun MediaWhereToWatchCard(
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 ),
                                 border = BorderStroke(1.dp, whereColors.neutralChipBorder),
-                                modifier = Modifier.testTag("btn_search_digital_stores")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_search_digital_stores"),
+                                shape = WpShapes.medium
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.OpenInNew,
@@ -1712,7 +1713,9 @@ private fun MediaRatingAndReviewCard(
                                     containerColor = ratingColors.goldChipContainer,
                                     contentColor = ratingColors.goldAccent
                                 ),
-                                border = BorderStroke(1.dp, ratingColors.goldChipBorder)
+                                border = BorderStroke(1.dp, ratingColors.goldChipBorder),
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -1770,7 +1773,7 @@ private fun MediaCustomCollectionCard(
                             ),
                             border = BorderStroke(1.dp, collectionColors.neutralChipBorder),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.widthIn(min = 104.dp)
+                            modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 104.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -2393,9 +2396,8 @@ private fun MediaAiCompanionCard(
                             containerColor = if (monetizationState.canUseAiRecap) aiColors.cyanSolidBg else aiColors.goldSolidBg,
                             contentColor = if (monetizationState.canUseAiRecap) aiColors.onCyanSolid else aiColors.onGoldSolid
                         ),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("btn_generate_ai_brief")
                     ) {
                         Icon(
@@ -2543,9 +2545,8 @@ private fun MediaAiCompanionCard(
                         },
                         shape = WpShapes.medium,
                         border = BorderStroke(1.dp, aiColors.neutralChipBorder),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("btn_refresh_ai_brief")
                     ) {
                         Icon(
@@ -2595,9 +2596,8 @@ private fun MediaAiCompanionCard(
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         border = BorderStroke(1.dp, aiColors.neutralChipBorder),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("btn_retry_ai_brief")
                     ) {
                         Icon(

@@ -202,9 +202,8 @@ fun SnapScannerSheet(
                     }
                 },
                 enabled = scanState !is SnapScanUiState.Scanning,
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(50.dp)
                     .testTag("pick_screenshot_button"),
                 shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
@@ -294,13 +293,13 @@ fun SnapScannerSheet(
                                 addedAllClicked = true
                                 onAddAllToWatchlist()
                             },
-                            shape = WpShapes.small,
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = snapColors.greenChipContainer,
                                 contentColor = snapColors.greenAccent
                             ),
                             border = BorderStroke(1.dp, snapColors.greenChipBorder),
-                            modifier = Modifier.testTag("add_all_scanned_button")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("add_all_scanned_button")
                         ) {
                             Icon(
                                 imageVector = if (addedAllClicked) Icons.Filled.Check else Icons.Filled.Add,

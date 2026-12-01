@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
@@ -796,9 +797,9 @@ private fun SeasonWatchStatusCard(
                             onClick = {
                                 viewModel.setSeasonWatchStatus(media, season.seasonNumber, TvWatchStatus.WATCHED)
                             },
-                            shape = WpShapes.small,
+                            shape = WpShapes.medium,
                             border = BorderStroke(1.dp, chipColors.neutralChipBorder),
-                            modifier = Modifier
+                            modifier = Modifier.heightIn(min = 48.dp)
                                 .weight(1f)
                                 .testTag("btn_mark_all_season_watched")
                         ) {
@@ -838,8 +839,8 @@ private fun SeasonWatchStatusCard(
                                     containerColor = WatchPilotColors.current.goldSolidBg,
                                     contentColor = WatchPilotColors.current.onGoldSolid
                                 ),
-                                shape = WpShapes.small,
-                                modifier = Modifier
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .weight(1.1f)
                                     .testTag("btn_play_s1_direct")
                             ) {
@@ -1310,12 +1311,13 @@ fun EpisodeDetailDialog(
                         streamProviders.forEach { provider ->
                             FilledTonalButton(
                                 onClick = { onPlayClick(provider) },
-                                shape = WpShapes.small,
+                                shape = WpShapes.medium,
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = epChipColors.neutralChipContainer,
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                border = BorderStroke(1.dp, epChipColors.neutralChipBorder)
+                                border = BorderStroke(1.dp, epChipColors.neutralChipBorder),
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -1330,7 +1332,9 @@ fun EpisodeDetailDialog(
             val doneColors = WatchPilotColors.current
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = doneColors.goldSolidBg, contentColor = doneColors.onGoldSolid)
+                colors = ButtonDefaults.buttonColors(containerColor = doneColors.goldSolidBg, contentColor = doneColors.onGoldSolid),
+                shape = WpShapes.medium,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text("Done", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

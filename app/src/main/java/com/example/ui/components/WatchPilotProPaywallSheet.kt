@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
@@ -292,9 +293,8 @@ fun WatchPilotProPaywallSheet(
                         }
                     }
                 },
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(52.dp)
                     .testTag("continue_play_billing_button"),
                 shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
@@ -338,7 +338,7 @@ fun WatchPilotProPaywallSheet(
                     onClick = { AppStoreActions.openPlayStoreSubscriptions(context, activeSku) },
                     shape = WpShapes.medium,
                     border = BorderStroke(1.dp, paywallColors.goldChipBorder),
-                    modifier = Modifier
+                    modifier = Modifier.heightIn(min = 48.dp)
                         .fillMaxWidth()
                         .testTag("manage_subscription_paywall_button")
                 ) {
@@ -378,8 +378,8 @@ fun WatchPilotProPaywallSheet(
                     if (monetizationState.isPro) {
                         OutlinedButton(
                             onClick = onDeactivateSandboxPro,
-                            shape = WpShapes.small,
-                            modifier = Modifier.testTag("switch_to_free_sandbox_button")
+                            shape = WpShapes.medium,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("switch_to_free_sandbox_button")
                         ) {
                             Text(
                                 text = "Switch to Free (Sandbox)",
@@ -399,8 +399,8 @@ fun WatchPilotProPaywallSheet(
                                 contentColor = paywallColors.cyanAccent
                             ),
                             border = BorderStroke(1.dp, paywallColors.cyanChipBorder),
-                            shape = WpShapes.small,
-                            modifier = Modifier.testTag("try_pro_sandbox_button")
+                            shape = WpShapes.medium,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("try_pro_sandbox_button")
                         ) {
                             Text(
                                 text = "Pro Preview (Sandbox)",

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.BorderStroke
@@ -262,7 +263,8 @@ fun RatingReviewDialog(
                             containerColor = ratingColors.goldSolidBg,
                             contentColor = ratingColors.onGoldSolid
                         ),
-                        modifier = Modifier.testTag("btn_save_rating")
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_rating"),
+                        shape = WpShapes.medium
                     ) {
                         Text("Save Rating", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

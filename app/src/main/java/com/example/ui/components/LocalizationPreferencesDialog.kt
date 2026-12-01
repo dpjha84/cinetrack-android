@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -306,7 +307,8 @@ fun LocalizationPreferencesDialog(
                             containerColor = WatchPilotColors.current.goldSolidBg,
                             contentColor = WatchPilotColors.current.onGoldSolid
                         ),
-                        modifier = Modifier.testTag("btn_save_localization")
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_localization"),
+                        shape = WpShapes.medium
                     ) {
                         Text("Apply", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

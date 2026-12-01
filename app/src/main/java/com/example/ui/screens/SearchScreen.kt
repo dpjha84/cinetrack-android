@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
@@ -553,7 +554,8 @@ fun SearchScreen(
                                     viewModel.clearSearchGenre()
                                     viewModel.setMultiSearchQuery("")
                                 },
-                                modifier = Modifier.testTag("btn_reset_search")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_reset_search"),
+                                shape = WpShapes.medium
                             ) {
                                 Text(if (selectedSearchGenre != null) "Clear Genre" else "Clear Search", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }

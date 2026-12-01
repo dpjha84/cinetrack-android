@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -285,9 +286,8 @@ fun AiConciergeSheet(
                     }
                 },
                 enabled = conciergeState !is ConciergeUiState.Loading,
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(50.dp)
                     .testTag("generate_tonights_picks_button"),
                 shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -332,8 +333,8 @@ fun OttMoneySaverSheet(
                                     containerColor = ottColors.goldSolidBg,
                                     contentColor = ottColors.onGoldSolid
                                 ),
-                                shape = WpShapes.small,
-                                modifier = Modifier.fillMaxWidth()
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
                             ) {
                                 Icon(Icons.Filled.WorkspacePremium, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))

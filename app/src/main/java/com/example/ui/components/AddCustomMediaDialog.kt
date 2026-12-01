@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
@@ -422,7 +423,8 @@ fun AddCustomMediaDialog(
                             containerColor = WatchPilotColors.current.goldSolidBg,
                             contentColor = WatchPilotColors.current.onGoldSolid
                         ),
-                        modifier = Modifier.testTag("btn_save_custom_media")
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_custom_media"),
+                        shape = WpShapes.medium
                     ) {
                         Text("Save Title", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
