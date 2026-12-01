@@ -487,7 +487,8 @@ fun CompactPersonCircleCard(
             .testTag("${testTagPrefix}_${person.id}"),
         shape = WpShapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+            // Opaque: a see-through card lets its own shadow show as a lighter box in light mode.
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
