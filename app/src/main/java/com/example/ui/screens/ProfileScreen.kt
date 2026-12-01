@@ -2,8 +2,6 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material.icons.filled.Feedback
-import com.example.ui.components.ReportProblemDialog
 import com.example.ui.components.WrappedCard
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilterChip
@@ -309,19 +307,6 @@ fun ProfileScreen(
     var showRegionDialog by remember { mutableStateOf(false) }
     var showDeleteAccountConfirm by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(ProfilePage.MAIN) }
-    var showReportDialog by rememberSaveable { mutableStateOf(false) }
-    if (showReportDialog) {
-        val sentMessage = stringResource(R.string.report_problem_sent)
-        ReportProblemDialog(
-            send = viewModel::sendProblemReport,
-            onSent = {
-                showReportDialog = false
-                Toast.makeText(context, sentMessage, Toast.LENGTH_LONG).show()
-            },
-            onEmail = { viewModel.reportProblem(context, it) },
-            onDismiss = { showReportDialog = false }
-        )
-    }
     if (page != ProfilePage.MAIN) {
         BackHandler { page = ProfilePage.MAIN }
     }
@@ -988,7 +973,7 @@ fun ProfileScreen(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clip(WpShapes.small)
-                            .clickable { showReportDialog = true }
+                            .clickable { viewModel.reportProblem(context) }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_report_problem"),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1001,7 +986,7 @@ fun ProfileScreen(
                                 .padding(end = 8.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Feedback,
+                                imageVector = Icons.Default.Email,
                                 contentDescription = stringResource(R.string.report_problem_title),
                                 tint = profileColors.cyanAccent,
                                 modifier = Modifier.size(20.dp)

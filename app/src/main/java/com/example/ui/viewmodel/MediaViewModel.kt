@@ -1,6 +1,5 @@
 package com.example.ui.viewmodel
 
-import com.example.data.remote.firebase.ProblemReportSender
 import com.example.util.ThemeMode
 import com.example.util.YearWrapped
 import android.widget.Toast
@@ -2984,11 +2983,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         AppStoreActions.openPlayStoreForRating(context)
     }
 
-    suspend fun sendProblemReport(message: String, contact: String): Boolean =
-        ProblemReportSender.send(getApplication(), message, contact)
-
-    fun reportProblem(context: Context, message: String = "") {
-        AppStoreActions.reportProblem(context, message)
+    fun reportProblem(context: Context) {
+        AppStoreActions.reportProblem(context)
     }
 
     fun shareWatchPilotApp(context: Context) {
