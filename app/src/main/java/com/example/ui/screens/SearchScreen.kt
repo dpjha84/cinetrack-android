@@ -55,7 +55,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Star
@@ -209,18 +208,6 @@ fun SearchScreen(
                                 imageVector = Icons.Default.Clear,
                                 contentDescription = "Clear",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        IconButton(
-                            onClick = { showLocalizationDialog = true },
-                            modifier = Modifier.testTag("btn_search_settings")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Public,
-                                contentDescription = "Region & language",
-                                tint = if (isTmdbConfigured) searchColors.greenAccent else searchColors.goldAccent,
-                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
