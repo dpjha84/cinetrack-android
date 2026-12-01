@@ -2012,10 +2012,7 @@ fun ProfileScreen(
             activeApiKey = viewModel.getActiveTmdbApiKey(),
             onDismiss = { showRegionDialog = false },
             onSave = { regionCode, autoDetect, langCode, filterOnly, tmdbKey ->
-                viewModel.updateRegion(regionCode, autoDetect)
-                viewModel.updateLanguage(langCode)
-                viewModel.toggleFilterByLanguage(filterOnly)
-                viewModel.updateCustomTmdbApiKey(tmdbKey)
+                viewModel.saveLocalization(regionCode, autoDetect, langCode, filterOnly, tmdbKey)
                 showRegionDialog = false
             }
         )
