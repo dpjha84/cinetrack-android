@@ -119,6 +119,10 @@ jobs:
           fi
           python3 -c "import json; json.load(open('app/google-services.json')); print('google-services.json OK')"
 
+      # Warns only: an outside image going missing should not block a release.
+      - name: Check built-in image links
+        continue-on-error: true
+        run: tools/check-sample-images.sh
       - name: Test the streaming proxy
         run: node --test server/streaming-proxy/worker.test.js
       # The Firestore rules tests need the Firebase emulators.
