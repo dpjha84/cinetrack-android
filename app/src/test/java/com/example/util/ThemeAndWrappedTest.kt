@@ -1,5 +1,7 @@
 package com.example.util
 
+import com.example.ui.viewmodel.LibraryTab
+import com.example.data.model.WatchStatus
 import java.util.Calendar
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -29,5 +31,14 @@ class ThemeAndWrappedTest {
         assertTrue(YearWrapped.isSeason(at(Calendar.DECEMBER), utc))
         assertTrue(YearWrapped.isSeason(at(Calendar.JANUARY), utc))
         assertFalse(YearWrapped.isSeason(at(Calendar.NOVEMBER), utc))
+    }
+
+    @Test
+    fun everyStatusLeadsToALibraryTab() {
+        assertEquals(LibraryTab.PLAN_TO_WATCH, libraryTabFor(WatchStatus.PLAN_TO_WATCH))
+        assertEquals(LibraryTab.WATCHING, libraryTabFor(WatchStatus.WATCHING))
+        assertEquals(LibraryTab.COMPLETED, libraryTabFor(WatchStatus.COMPLETED))
+        assertEquals(LibraryTab.ALL_TRACKED, libraryTabFor(WatchStatus.DROPPED))
+        assertEquals(null, libraryTabFor(WatchStatus.NONE))
     }
 }

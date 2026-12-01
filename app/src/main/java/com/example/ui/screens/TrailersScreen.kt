@@ -393,7 +393,6 @@ fun TrailersScreen(
                                         viewModel.toggleWatchlistQuick(tracked.id)
                                     } else {
                                         viewModel.toggleWatchlistQuick(trailer.toMediaEntity())
-                                        Toast.makeText(context, "Added to Watchlist", Toast.LENGTH_SHORT).show()
                                     }
                                 },
                                 onCardClick = {
@@ -459,7 +458,6 @@ fun TrailersScreen(
                                         viewModel.toggleWatchlistQuick(tracked.id)
                                     } else {
                                         viewModel.toggleWatchlistQuick(trailer.toMediaEntity())
-                                        Toast.makeText(context, "Added to Watchlist", Toast.LENGTH_SHORT).show()
                                     }
                                 },
                                 onCardClick = {
