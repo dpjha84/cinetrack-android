@@ -1649,87 +1649,90 @@ private fun MediaRatingAndReviewCard(
     media: MediaEntity,
     onEditRating: () -> Unit
 ) {
-                val ratingColors = WatchPilotColors.current
-                Card(
-                    shape = WpShapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier.fillMaxWidth()
+    val ratingColors = WatchPilotColors.current
+    val isRated = media.userRating > 0f
+    // Same one-row shape as the collection card below it.
+    Card(
+        onClick = onEditRating,
+        shape = WpShapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ui_your_rating_review),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp)
-                            )
-                            IconButton(onClick = onEditRating) {
-                                Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit Rating", tint = ratingColors.goldAccent)
-                            }
-                        }
-
-                        if (media.userRating > 0f) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                for (i in 1..5) {
-                                    val isFilled = media.getUserRatingInStars() >= i.toFloat() - 0.25f
-                                    Icon(
-                                        imageVector = Icons.Default.Star,
-                                        contentDescription = null,
-                                        tint = if (isFilled) ratingColors.goldAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.ui_stars, (media.getFormattedUserRating()).toString()),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ratingColors.goldAccent
+                    Text(
+                        text = stringResource(R.string.ui_your_rating_review),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isRated) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            for (i in 1..5) {
+                                val isFilled = media.getUserRatingInStars() >= i.toFloat() - 0.25f
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = if (isFilled) ratingColors.goldAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
-                            if (media.userReview.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "\"${media.userReview}\"",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        } else {
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.ui_not_rated_yet),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = stringResource(R.string.ui_stars, (media.getFormattedUserRating()).toString()),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = ratingColors.goldAccent
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            FilledTonalButton(
-                                onClick = onEditRating,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = ratingColors.goldChipContainer,
-                                    contentColor = ratingColors.goldAccent
-                                ),
-                                border = BorderStroke(1.dp, ratingColors.goldChipBorder),
-                                shape = WpShapes.medium,
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.ui_rate_title), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
                         }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.ui_not_rated_yet),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
+                if (isRated) {
+                    IconButton(onClick = onEditRating) {
+                        Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit Rating", tint = ratingColors.goldAccent)
+                    }
+                } else {
+                    FilledTonalButton(
+                        onClick = onEditRating,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = ratingColors.goldChipContainer,
+                            contentColor = ratingColors.goldAccent
+                        ),
+                        border = BorderStroke(1.dp, ratingColors.goldChipBorder),
+                        shape = WpShapes.medium
+                    ) {
+                        Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.ui_rate), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                }
+            }
+            if (isRated && media.userReview.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "\"${media.userReview}\"",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
 }
 
 @Composable
