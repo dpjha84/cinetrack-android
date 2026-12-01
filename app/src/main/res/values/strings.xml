@@ -13,15 +13,15 @@
     <string name="pref_theme_title">Dark Mode</string>
     <string name="pref_theme_dark_subtitle">Cinematic dark theme active</string>
     <string name="pref_theme_light_subtitle">Crisp light theme active</string>
-    <string name="rate_app_milestone_badge">%1$d+ WATCHED MILESTONE</string>
-    <string name="rate_app_dialog_title">Enjoying WatchPilot?</string>
-    <string name="rate_app_dialog_body">You\'ve logged your first 5 movies &amp; episodes! If WatchPilot helps you decide what to watch, a quick rating on Google Play helps others discover us.</string>
-    <string name="rate_app_cta_primary">Rate on Google Play</string>
-    <string name="rate_app_cta_later">Maybe Later</string>
-    <string name="rate_app_cta_never">Don\'t Ask Again</string>
     <string name="rate_app_title">Rate WatchPilot</string>
     <string name="rate_app_subtitle">Leave a quick review on Google Play</string>
     <string name="rate_app_store_unavailable">Google Play Store is unavailable on this device.</string>
+    <string name="support_email" translatable="false">dpjha84@gmail.com</string>
+    <string name="report_problem_title">Report a problem</string>
+    <string name="report_problem_subtitle">Email us about a bug or a missing feature</string>
+    <string name="report_problem_subject">WatchPilot %1$s feedback</string>
+    <string name="report_problem_body">What happened?\n\n\nWhat did you expect?\n\n\n---\nApp version: %1$s\nAndroid: %2$s\nDevice: %3$s</string>
+    <string name="report_problem_no_email_app">No email app found. Write to %1$s</string>
     <string name="share_app_title">Share WatchPilot</string>
     <string name="share_app_subtitle">Invite friends to track movies &amp; match tonight</string>
     <string name="share_app_subject">Track movies &amp; shows with WatchPilot</string>

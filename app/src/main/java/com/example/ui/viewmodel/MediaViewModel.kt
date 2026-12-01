@@ -303,10 +303,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val showSwipeMatchSheet = MutableStateFlow(false)
     val showOttMoneySaverSheet = MutableStateFlow(false)
     val showLegalComplianceDialog = MutableStateFlow(false)
-    val showRateAppDialog = MutableStateFlow(false)
-    val rateAppWatchedCount = MutableStateFlow(
-        OnboardingPreferences.getRateAppPromptState(application).watchedCount
-    )
+    val reviewRequested = MutableStateFlow(false)
     private var rateAppPromptShownThisSession = false
 
     // New-User Onboarding & Home Personalization ("Top Picks For You")
@@ -2955,40 +2952,38 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             alreadyPromptedThisSession = rateAppPromptShownThisSession
         )
         OnboardingPreferences.saveRateAppPromptState(getApplication(), updatedState)
-        rateAppWatchedCount.value = updatedState.watchedCount
         if (shouldPrompt) {
             rateAppPromptShownThisSession = true
-            showRateAppDialog.value = true
+            reviewRequested.value = true
         }
     }
 
-    fun onRateAppNow(context: Context) {
-        val updated = RateAppEngagementPolicy.onRateNow(
-            OnboardingPreferences.getRateAppPromptState(getApplication())
+    /**
+     * Called once the review card has been requested. Play does not report the outcome,
+     * so each request counts as a snooze, which caps how often we ask.
+     */
+    fun onReviewRequestLaunched() {
+        reviewRequested.value = false
+        OnboardingPreferences.saveRateAppPromptState(
+            getApplication(),
+            RateAppEngagementPolicy.onMaybeLater(
+                OnboardingPreferences.getRateAppPromptState(getApplication())
+            )
         )
-        OnboardingPreferences.saveRateAppPromptState(getApplication(), updated)
-        showRateAppDialog.value = false
-        AppStoreActions.openPlayStoreForRating(context)
-    }
-
-    fun onRateAppLater() {
-        val updated = RateAppEngagementPolicy.onMaybeLater(
-            OnboardingPreferences.getRateAppPromptState(getApplication())
-        )
-        OnboardingPreferences.saveRateAppPromptState(getApplication(), updated)
-        showRateAppDialog.value = false
-    }
-
-    fun onRateAppNeverAskAgain() {
-        val updated = RateAppEngagementPolicy.onNeverAskAgain(
-            OnboardingPreferences.getRateAppPromptState(getApplication())
-        )
-        OnboardingPreferences.saveRateAppPromptState(getApplication(), updated)
-        showRateAppDialog.value = false
     }
 
     fun rateWatchPilotApp(context: Context) {
-        onRateAppNow(context)
+        OnboardingPreferences.saveRateAppPromptState(
+            getApplication(),
+            RateAppEngagementPolicy.onRateNow(
+                OnboardingPreferences.getRateAppPromptState(getApplication())
+            )
+        )
+        AppStoreActions.openPlayStoreForRating(context)
+    }
+
+    fun reportProblem(context: Context) {
+        AppStoreActions.reportProblem(context)
     }
 
     fun shareWatchPilotApp(context: Context) {

@@ -91,7 +91,6 @@ import com.example.data.model.WatchStatus
 import com.example.ui.components.AiConciergeSheet
 import com.example.ui.components.LegalComplianceDialog
 import com.example.ui.components.OttMoneySaverSheet
-import com.example.ui.components.RateAppDialog
 import com.example.ui.components.SnapScannerSheet
 import com.example.ui.components.SwipeToMatchSheet
 import com.example.ui.components.WatchPilotProPaywallSheet
@@ -114,8 +113,10 @@ import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.AdsConsentManager
 import com.example.util.AnalyticsTracker
 import com.example.util.FeatureFlags
+import com.example.util.InAppReview
 import com.example.util.TrailerInterstitialAdManager
 import com.example.util.configureAppCheck
+import com.example.util.findActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -351,8 +352,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
     val showLegalDialog by viewModel.showLegalComplianceDialog.collectAsStateWithLifecycle()
-    val showRateAppDialog by viewModel.showRateAppDialog.collectAsStateWithLifecycle()
-    val rateAppWatchedCount by viewModel.rateAppWatchedCount.collectAsStateWithLifecycle()
+    val reviewRequested by viewModel.reviewRequested.collectAsStateWithLifecycle()
 
     val selectedMedia = remember(
         selectedMediaId,
@@ -714,14 +714,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             )
         }
 
-        if (showRateAppDialog) {
-            RateAppDialog(
-                watchedCount = rateAppWatchedCount,
-                onRateNow = { viewModel.onRateAppNow(context) },
-                onShareApp = { viewModel.shareWatchPilotApp(context) },
-                onMaybeLater = { viewModel.onRateAppLater() },
-                onNeverAskAgain = { viewModel.onRateAppNeverAskAgain() }
-            )
+        LaunchedEffect(reviewRequested) {
+            if (reviewRequested) {
+                // Let the "marked watched" feedback finish before Play's card appears.
+                delay(1_500)
+                context.findActivity()?.let { InAppReview.launch(it) }
+                viewModel.onReviewRequestLaunched()
+            }
         }
     }
     }

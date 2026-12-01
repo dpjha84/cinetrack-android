@@ -3,7 +3,9 @@ package com.example.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
+import com.example.BuildConfig
 import com.example.R
 
 object AppStoreActions {
@@ -47,6 +49,35 @@ object AppStoreActions {
                     Toast.LENGTH_SHORT
                 ).show()
             }
+        }
+    }
+
+    /** Opens the user's email app. Nothing is sent unless they press send. */
+    fun reportProblem(context: Context) {
+        val address = context.getString(R.string.support_email)
+        val subject = context.getString(R.string.report_problem_subject, BuildConfig.VERSION_NAME)
+        val body = context.getString(
+            R.string.report_problem_body,
+            BuildConfig.VERSION_NAME,
+            Build.VERSION.RELEASE,
+            "${Build.MANUFACTURER} ${Build.MODEL}"
+        )
+        val intent = Intent(
+            Intent.ACTION_SENDTO,
+            Uri.parse("mailto:$address?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val launched = runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
+        if (!launched) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.report_problem_no_email_app, address),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
