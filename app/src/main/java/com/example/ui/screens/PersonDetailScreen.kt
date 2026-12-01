@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
@@ -159,8 +161,8 @@ fun PersonDetailScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .testTag("person_detail_screen"),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 56.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(span = { GridItemSpan(gridColumns) }) {
                 PersonHeroBanner(
@@ -285,7 +287,7 @@ fun PersonDetailScreen(
                     onSelectFilter = { selectedFilter = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
                 )
             }
 
@@ -300,7 +302,7 @@ fun PersonDetailScreen(
                         isInWatchlist = isInWatchlist,
                         onCardClick = { onMediaClick(currentEntity) },
                         onToggleWatchlist = { onToggleWatchlist(currentEntity) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
             } else if (!isLoading) {
@@ -327,7 +329,7 @@ private fun PersonHeroBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(if (isTablet) RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp) else RoundedCornerShape(0.dp))
+            .clip(if (isTablet) RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp) else RoundedCornerShape(0.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
     ) {
                 // Atmospheric ambient backdrop
@@ -372,7 +374,7 @@ private fun PersonHeroBanner(
                         .fillMaxWidth()
                         .then(if (isTablet) Modifier.widthIn(max = 1040.dp).align(Alignment.Center) else Modifier)
                         .statusBarsPadding()
-                        .padding(horizontal = if (isTablet) 24.dp else 16.dp, vertical = if (isTablet) 18.dp else 12.dp)
+                        .padding(horizontal = if (isTablet) 24.dp else 16.dp, vertical = if (isTablet) 16.dp else 12.dp)
                 ) {
                     // Top Bar with Back and Favorite Buttons
                     Row(
@@ -399,7 +401,7 @@ private fun PersonHeroBanner(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Profile",
+                                text = stringResource(R.string.ui_profile),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White.copy(alpha = 0.9f),
@@ -423,7 +425,7 @@ private fun PersonHeroBanner(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     val heroColors = WatchPilotColors.current
 
@@ -466,25 +468,25 @@ private fun PersonHeroBanner(
                             Text(
                                 text = displayName,
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
 
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
 
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = WpShapes.small,
                                 color = heroColors.goldChipContainer,
                                 border = BorderStroke(1.dp, heroColors.goldChipBorder)
                             ) {
                                 Text(
                                     text = department.uppercase(),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = heroColors.goldAccent,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
 
@@ -492,16 +494,16 @@ private fun PersonHeroBanner(
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.CalendarToday,
                                         contentDescription = null,
                                         tint = heroColors.cyanAccent,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Born ${detailDto?.birthday}",
+                                        text = stringResource(R.string.ui_born, (detailDto?.birthday).toString()),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -512,13 +514,13 @@ private fun PersonHeroBanner(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.LocationOn,
                                         contentDescription = null,
                                         tint = heroColors.cyanAccent,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = detailDto?.placeOfBirth.orEmpty(),
@@ -549,9 +551,9 @@ private fun PersonLoadingRow() {
             color = WatchPilotColors.current.goldAccent,
             strokeWidth = 2.dp
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
-            text = "Loading...",
+            text = stringResource(R.string.ui_loading),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -569,12 +571,12 @@ private fun PersonBiographySection(
         modifier = modifier.animateContentSize()
     ) {
         Text(
-            text = "Biography",
+            text = stringResource(R.string.ui_biography),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = bio,
             style = MaterialTheme.typography.bodyMedium,
@@ -593,7 +595,7 @@ private fun PersonBiographySection(
                     text = if (isBioExpanded) "Show less" else "Read full biography",
                     color = WatchPilotColors.current.cyanAccent,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -619,7 +621,7 @@ private fun PersonFilmographyHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Filmography",
+                text = stringResource(R.string.ui_filmography),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -631,7 +633,7 @@ private fun PersonFilmographyHeader(
             )
             if (totalCreditsCount > 0) {
                 Text(
-                    text = "$filteredCreditsCount titles",
+                    text = stringResource(R.string.ui_titles, filteredCreditsCount.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = WatchPilotColors.current.goldAccent,
                     fontWeight = FontWeight.SemiBold,
@@ -696,7 +698,7 @@ private fun PersonEmptyFilmography() {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "No credits available.",
+            text = stringResource(R.string.ui_no_credits_available),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -718,7 +720,7 @@ private fun PersonCreditCard(
             .fillMaxWidth()
             .clickable(onClick = onCardClick)
             .testTag("person_filmography_${media.id}"),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         )
@@ -726,13 +728,13 @@ private fun PersonCreditCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(width = 66.dp, height = 98.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -748,7 +750,7 @@ private fun PersonCreditCard(
                         imageVector = if (isMovie) Icons.Default.Movie else Icons.Default.Tv,
                         contentDescription = media.title,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -773,7 +775,7 @@ private fun PersonCreditCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = if (isMovie) creditColors.goldChipContainer else creditColors.cyanChipContainer,
                         border = BorderStroke(
                             1.dp,
@@ -782,10 +784,10 @@ private fun PersonCreditCard(
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "SERIES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isMovie) creditColors.goldAccent else creditColors.cyanAccent,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
 
@@ -803,7 +805,7 @@ private fun PersonCreditCard(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = creditColors.goldAccent,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = formatRating(media.communityRating),
@@ -815,7 +817,7 @@ private fun PersonCreditCard(
                 }
 
                 if (media.overview.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = media.overview,
                         style = MaterialTheme.typography.bodySmall,
@@ -827,7 +829,7 @@ private fun PersonCreditCard(
                 }
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
             IconButton(
                 onClick = onToggleWatchlist,

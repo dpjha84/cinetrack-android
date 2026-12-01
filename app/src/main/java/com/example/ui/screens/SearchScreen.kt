@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -173,7 +175,7 @@ fun SearchScreen(
                 textStyle = MaterialTheme.typography.bodyMedium,
                 placeholder = {
                     Text(
-                        text = "Search movies, TV & people",
+                        text = stringResource(R.string.ui_search_movies_tv_people),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -221,7 +223,7 @@ fun SearchScreen(
                         }
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -254,13 +256,13 @@ fun SearchScreen(
                             Icon(
                                 imageVector = Icons.Default.PhotoCamera,
                                 contentDescription = "Scan Screenshot",
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         },
                         label = {
                             Text(
-                                text = "Scan Screenshot",
-                                fontWeight = FontWeight.Bold,
+                                text = stringResource(R.string.ui_scan_screenshot),
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -294,19 +296,19 @@ fun SearchScreen(
                         label = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 when (category) {
-                                    MultiSearchCategory.ALL -> Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.size(14.dp))
-                                    MultiSearchCategory.MOVIES -> Icon(Icons.Default.Movie, null, modifier = Modifier.size(14.dp))
-                                    MultiSearchCategory.TV_SHOWS -> Icon(Icons.Default.Tv, null, modifier = Modifier.size(14.dp))
-                                    MultiSearchCategory.PEOPLE -> Icon(Icons.Default.Person, null, modifier = Modifier.size(14.dp))
+                                    MultiSearchCategory.ALL -> Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.size(16.dp))
+                                    MultiSearchCategory.MOVIES -> Icon(Icons.Default.Movie, null, modifier = Modifier.size(16.dp))
+                                    MultiSearchCategory.TV_SHOWS -> Icon(Icons.Default.Tv, null, modifier = Modifier.size(16.dp))
+                                    MultiSearchCategory.PEOPLE -> Icon(Icons.Default.Person, null, modifier = Modifier.size(16.dp))
                                 }
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(category.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (searchQuery.isNotBlank() || selectedSearchGenre != null) {
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "($count)",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = if (selected) searchColors.onGoldSolid else searchColors.goldAccent,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -336,12 +338,12 @@ fun SearchScreen(
             AnimatedVisibility(visible = selectedSearchGenre != null) {
                 selectedSearchGenre?.let { activeGenre ->
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = searchColors.cyanChipContainer,
                         border = BorderStroke(1.dp, searchColors.cyanChipBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp)
+                            .padding(top = 8.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -364,9 +366,9 @@ fun SearchScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Genre: $activeGenre",
+                                    text = stringResource(R.string.ui_genre, activeGenre.toString()),
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = searchColors.cyanAccent,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -374,7 +376,7 @@ fun SearchScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, searchColors.neutralChipBorder),
                                 modifier = Modifier
@@ -382,19 +384,19 @@ fun SearchScreen(
                                     .testTag("btn_clear_genre")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Clear,
                                         contentDescription = "Clear genre filter",
                                         tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Clear",
-                                        fontSize = 11.sp,
+                                        text = stringResource(R.string.ui_clear),
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -406,18 +408,18 @@ fun SearchScreen(
             }
             AnimatedVisibility(visible = isOffline) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = searchColors.goldChipContainer,
                     border = BorderStroke(1.dp, searchColors.goldChipBorder),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp)
+                        .padding(top = 8.dp)
                         .testTag("banner_offline_search")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -425,7 +427,7 @@ fun SearchScreen(
                             imageVector = Icons.Default.CloudOff,
                             contentDescription = stringResource(R.string.offline_search_banner),
                             tint = searchColors.goldAccent,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = stringResource(R.string.offline_search_banner),
@@ -535,7 +537,7 @@ fun SearchScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = if (selectedSearchGenre != null) {
                                     "Try another filter or genre."
@@ -546,13 +548,14 @@ fun SearchScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             OutlinedButton(
                                 onClick = {
                                     viewModel.clearSearchGenre()
                                     viewModel.setMultiSearchQuery("")
                                 },
-                                modifier = Modifier.testTag("btn_reset_search")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_reset_search"),
+                                shape = WpShapes.medium
                             ) {
                                 Text(if (selectedSearchGenre != null) "Clear Genre" else "Clear Search", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -564,7 +567,7 @@ fun SearchScreen(
                     if (adaptive.isTabletOrWide) {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(adaptive.cardGridColumns),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier
@@ -723,20 +726,20 @@ fun SearchResultMediaCard(
             .clickable(onClick = onCardClick)
             .testTag("search_card_${media.id}"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp)
+                .padding(12.dp)
         ) {
             // Poster
             Box(
                 modifier = Modifier
                     .width(76.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
@@ -744,7 +747,7 @@ fun SearchResultMediaCard(
                     imageVector = if (isMovie) Icons.Default.Movie else Icons.Default.Tv,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(24.dp)
                 )
                 val posterSource = media.posterUrl.ifBlank { media.backdropUrl }
                 if (posterSource.isNotBlank()) {
@@ -769,26 +772,26 @@ fun SearchResultMediaCard(
                 val resultColors = WatchPilotColors.current
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Type Badge
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = if (isMovie) resultColors.goldChipContainer else resultColors.cyanChipContainer,
                         border = BorderStroke(1.dp, if (isMovie) resultColors.goldChipBorder else resultColors.cyanChipBorder)
                     ) {
                         Text(
                             text = if (isMovie) "MOVIE" else "TV SERIES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isMovie) resultColors.goldAccent else resultColors.cyanAccent,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
 
                     Text(
                         text = "• ${media.releaseYear}",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -800,13 +803,13 @@ fun SearchResultMediaCard(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = resultColors.goldAccent,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = formatRating(media.communityRating),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = resultColors.goldAccent
                         )
                     }
@@ -844,7 +847,7 @@ fun SearchResultMediaCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Watchlist button
                 Row(
@@ -853,7 +856,7 @@ fun SearchResultMediaCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = if (isInWatchlist) resultColors.greenChipContainer else resultColors.goldChipContainer,
                         border = BorderStroke(1.dp, if (isInWatchlist) resultColors.greenChipBorder else resultColors.goldChipBorder),
                         modifier = Modifier
@@ -861,20 +864,20 @@ fun SearchResultMediaCard(
                             .testTag("btn_toggle_watchlist_${media.id}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
                                 contentDescription = null,
                                 tint = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = if (isInWatchlist) "In Watchlist" else "+ Watchlist",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent
                             )
                         }
@@ -899,7 +902,7 @@ fun SearchResultPersonCard(
             .clickable(onClick = onPersonClick)
             .testTag("person_card_${person.id}"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -937,26 +940,26 @@ fun SearchResultPersonCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(4.dp),
+                            shape = WpShapes.small,
                             color = personColors.goldChipContainer,
                             border = BorderStroke(1.dp, personColors.goldChipBorder)
                         ) {
                             Text(
                                 text = person.department.uppercase(),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = personColors.goldAccent,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
 
                         if (person.popularity > 0) {
                             Text(
                                 text = "• Popularity ${String.format("%.1f", person.popularity)}",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -972,10 +975,9 @@ fun SearchResultPersonCard(
                     )
 
                     Text(
-                        text = "Bio & filmography",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = stringResource(R.string.ui_bio_filmography),
                         color = personColors.cyanAccent,
-                        fontSize = 11.sp
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
@@ -984,7 +986,7 @@ fun SearchResultPersonCard(
             if (person.knownFor.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Known for:",
+                    text = stringResource(R.string.ui_known_for),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold
@@ -995,7 +997,7 @@ fun SearchResultPersonCard(
                 ) {
                     items(person.knownFor, key = { it.id }) { media ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = WpShapes.small,
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, personColors.neutralChipBorder),
                             modifier = Modifier
@@ -1012,22 +1014,22 @@ fun SearchResultPersonCard(
                                         contentDescription = media.title,
                                         modifier = Modifier
                                             .size(20.dp, 30.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
+                                            .clip(WpShapes.small),
                                         contentScale = ContentScale.Crop
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                 }
                                 Column {
                                     Text(
                                         text = media.title,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1
                                     )
                                     Text(
                                         text = "${media.releaseYear} • ★ ${formatRating(media.communityRating)}",
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = personColors.goldAccent
                                     )
                                 }
@@ -1114,11 +1116,11 @@ fun EmptyQueryView(
                         imageVector = Icons.Default.History,
                         contentDescription = null,
                         tint = historyColors.cyanAccent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Recent Searches",
+                        text = stringResource(R.string.ui_recent_searches),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -1133,9 +1135,9 @@ fun EmptyQueryView(
                     modifier = Modifier.testTag("btn_clear_all_recent_searches")
                 ) {
                     Text(
-                        text = "Clear all",
+                        text = stringResource(R.string.ui_clear_all),
                         color = historyColors.goldAccent,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
@@ -1148,7 +1150,7 @@ fun EmptyQueryView(
             recentHistory.forEach { item ->
                 val cachedCount = historyCountMap[item] ?: 0
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1159,7 +1161,7 @@ fun EmptyQueryView(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -1173,7 +1175,7 @@ fun EmptyQueryView(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = item,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1185,37 +1187,37 @@ fun EmptyQueryView(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (cachedCount > 0) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     color = historyColors.cyanChipContainer,
                                     border = BorderStroke(1.dp, historyColors.cyanChipBorder),
                                     modifier = Modifier.testTag("recent_search_cached_count_$item")
                                 ) {
                                     Text(
                                         text = stringResource(R.string.offline_search_cached_count, cachedCount),
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = historyColors.cyanAccent,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = historyColors.goldChipContainer,
                                 border = BorderStroke(1.dp, historyColors.goldChipBorder),
                                 modifier = Modifier.clickable { onSuggestionClick(item) }
                             ) {
                                 Text(
-                                    text = "Re-run",
-                                    fontSize = 11.sp,
+                                    text = stringResource(R.string.ui_re_run),
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = historyColors.goldAccent,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1239,7 +1241,7 @@ fun EmptyQueryView(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         // Suggested Searches Section
@@ -1248,18 +1250,18 @@ fun EmptyQueryView(
                 imageVector = Icons.AutoMirrored.Filled.TrendingUp,
                 contentDescription = null,
                 tint = emptyColors.goldAccent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Trending Searches",
+                text = stringResource(R.string.ui_trending_searches),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (adaptive.isTabletOrWide) {
             FlowRow(
@@ -1291,7 +1293,7 @@ fun EmptyQueryView(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Browse by Genre Section
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1299,18 +1301,18 @@ fun EmptyQueryView(
                 imageVector = Icons.Default.Movie,
                 contentDescription = null,
                 tint = emptyColors.cyanAccent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Genres",
+                text = stringResource(R.string.ui_genres),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (adaptive.isTabletOrWide) {
             FlowRow(
@@ -1320,7 +1322,7 @@ fun EmptyQueryView(
             ) {
                 popularGenres.forEach { genre ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = emptyColors.neutralChipContainer,
                         border = BorderStroke(1.dp, emptyColors.neutralChipBorder),
                         modifier = Modifier
@@ -1332,7 +1334,7 @@ fun EmptyQueryView(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -1346,7 +1348,7 @@ fun EmptyQueryView(
             ) {
                 popularGenres.forEach { genre ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = emptyColors.neutralChipContainer,
                         border = BorderStroke(1.dp, emptyColors.neutralChipBorder),
                         modifier = Modifier
@@ -1358,7 +1360,7 @@ fun EmptyQueryView(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -1381,7 +1383,7 @@ fun EmptyQueryView(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "All-time Top 10",
+                    text = stringResource(R.string.ui_all_time_top_10),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -1389,7 +1391,7 @@ fun EmptyQueryView(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Switcher between Movies and TV Series
         val topRatedColors = WatchPilotColors.current
@@ -1400,7 +1402,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.MOVIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.MOVIES) },
-                label = { Text("Movies", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(R.string.ui_movies), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1424,7 +1426,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.TV_SERIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.TV_SERIES) },
-                label = { Text("TV Shows", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(R.string.ui_tv_shows), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1463,7 +1465,7 @@ fun EmptyQueryView(
             }
         } else if (topRatedList.isEmpty()) {
             Text(
-                text = "No top rated titles found.",
+                text = stringResource(R.string.ui_no_top_rated_titles_found),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 12.dp)
@@ -1496,7 +1498,7 @@ fun EmptyQueryView(
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     rankedTopTen.forEachIndexed { index, item ->
                         val currentEntity = allTrackedMedia.find { it.id == item.id } ?: item
                         val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
@@ -1525,7 +1527,7 @@ private fun TopRatedEntryCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = modifier
             .fillMaxWidth()
@@ -1540,7 +1542,7 @@ private fun TopRatedEntryCard(
         ) {
             val topRatedCardColors = WatchPilotColors.current
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = WpShapes.small,
                 color = if (rankIndex < 3) topRatedCardColors.goldSolidBg else topRatedCardColors.neutralChipContainer,
                 border = BorderStroke(1.dp, if (rankIndex < 3) topRatedCardColors.goldChipBorder else topRatedCardColors.neutralChipBorder),
                 modifier = Modifier.size(32.dp)
@@ -1549,7 +1551,7 @@ private fun TopRatedEntryCard(
                     Text(
                         text = "#${rankIndex + 1}",
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (rankIndex < 3) topRatedCardColors.onGoldSolid else MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1564,7 +1566,7 @@ private fun TopRatedEntryCard(
                 modifier = Modifier
                     .width(58.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surface)
             )
 
@@ -1584,26 +1586,26 @@ private fun TopRatedEntryCard(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = topRatedCardColors.goldChipContainer,
                         border = BorderStroke(1.dp, topRatedCardColors.goldChipBorder),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = null,
                                 tint = topRatedCardColors.goldAccent,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = String.format(java.util.Locale.US, "%.1f", entity.communityRating),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = topRatedCardColors.goldAccent
                             )
                         }
@@ -1611,9 +1613,8 @@ private fun TopRatedEntryCard(
 
                     Text(
                         text = "${entity.releaseYear}" + if (entity.runtimeMinutes > 0) " • ${entity.runtimeMinutes}m" else "",
-                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
 
@@ -1621,9 +1622,8 @@ private fun TopRatedEntryCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = entity.genres,
-                        style = MaterialTheme.typography.bodySmall,
                         color = topRatedCardColors.cyanAccent,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1633,12 +1633,10 @@ private fun TopRatedEntryCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = entity.overview,
-                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 15.sp
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -1650,7 +1648,7 @@ private fun TopRatedEntryCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = if (isInWatchlist) topRatedCardColors.greenChipContainer else topRatedCardColors.goldChipContainer,
                         border = BorderStroke(1.dp, if (isInWatchlist) topRatedCardColors.greenChipBorder else topRatedCardColors.goldChipBorder),
                         modifier = Modifier
@@ -1658,20 +1656,20 @@ private fun TopRatedEntryCard(
                             .testTag("btn_top_rated_watchlist_${entity.id}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
                                 contentDescription = if (isInWatchlist) "In Watchlist" else "Add to Watchlist",
                                 tint = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = if (isInWatchlist) "In Watchlist" else "+ Watchlist",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent
                             )
                         }
@@ -1690,7 +1688,7 @@ fun SuggestionChip(
 ) {
     val chipColors = WatchPilotColors.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         color = chipColors.neutralChipContainer,
         border = BorderStroke(1.dp, chipColors.neutralChipBorder),
         modifier = modifier
@@ -1698,16 +1696,16 @@ fun SuggestionChip(
             .testTag("suggestion_chip_$text")
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = chipColors.goldAccent,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodySmall,

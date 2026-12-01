@@ -171,6 +171,7 @@ fun MovieverseTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
+            shapes = MaterialShapes,
             content = content
         )
     }

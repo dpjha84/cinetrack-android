@@ -84,7 +84,7 @@ object RewardedTrialAdManager {
         onDismissedWithoutReward: () -> Unit = {}
     ) {
         if (!canWatchNow) {
-            onUnavailable("Ad trial pass cap reached. Upgrade to WatchPilot Pro for unlimited access.")
+            onUnavailable("Ad trial pass cap reached. Get WatchPilot Pro for unlimited access.")
             return
         }
         if (activity == null) {
@@ -96,7 +96,7 @@ object RewardedTrialAdManager {
             .getOrDefault("")
             .trim()
         if (unitId.isBlank()) {
-            onUnavailable("Rewarded ads are not configured for this build yet. Upgrade to WatchPilot Pro to unlock.")
+            onUnavailable("Rewarded ads are not configured for this build yet. Get WatchPilot Pro to unlock.")
             return
         }
 

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -304,7 +305,7 @@ fun OnboardingScreen(
                     .align(Alignment.CenterHorizontally)
                     .widthIn(max = containerMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
             AnimatedContent(
@@ -440,9 +441,9 @@ internal fun OnboardingProgressBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "STEP ${currentStep + 1} OF $totalSteps",
+                text = stringResource(R.string.ui_step_of, (currentStep + 1).toString(), totalSteps.toString()),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.8.sp,
                 color = colors.goldAccent
             )
@@ -482,7 +483,7 @@ internal fun OnboardingProgressBar(
                     modifier = Modifier
                         .weight(1f)
                         .height(5.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(WpShapes.small)
                         .background(barColor)
                 )
             }
@@ -685,14 +686,14 @@ internal fun OnboardingWelcomeStep(
                         .weight(0.86f)
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 28.dp, vertical = 16.dp)
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
                 ) {
                     Column(
                         modifier = Modifier.widthIn(max = 420.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         WelcomeHeadlineAndPills(isTablet = true)
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         WelcomeAuthActionsSection(
                             currentUser = currentUser,
                             isLoading = isLoading,
@@ -736,8 +737,8 @@ internal fun OnboardingWelcomeStep(
                                 .align(Alignment.CenterHorizontally)
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 6.dp, bottom = 6.dp),
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 8.dp, bottom = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeHeadlineAndPills(isTablet = adaptive.isTabletOrWide)
@@ -763,8 +764,8 @@ internal fun OnboardingWelcomeStep(
                                 .align(Alignment.CenterHorizontally)
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 8.dp, bottom = 10.dp),
+                                .padding(horizontal = 16.dp)
+                                .padding(top = 8.dp, bottom = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeAuthActionsSection(
@@ -782,14 +783,14 @@ internal fun OnboardingWelcomeStep(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(bottom = 10.dp),
+                            .padding(bottom = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Column(
                             modifier = Modifier
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeHeadlineAndPills(isTablet = adaptive.isTabletOrWide)
@@ -810,7 +811,7 @@ internal fun OnboardingWelcomeStep(
                             modifier = Modifier
                                 .widthIn(max = 520.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             WelcomeAuthActionsSection(
@@ -1076,7 +1077,7 @@ private fun WelcomeShowcasePosterCard(
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val colors = WatchPilotColors.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = when {
             isFocused && colors.isDark -> BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
@@ -1086,7 +1087,7 @@ private fun WelcomeShowcasePosterCard(
         },
         shadowElevation = if (isFocused) 20.dp else 4.dp,
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(WpShapes.large)
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -1134,9 +1135,9 @@ private fun WelcomeHeadlineAndPills(
 ) {
     val colors = WatchPilotColors.current
     Text(
-        text = "Welcome to WatchPilot",
+        text = stringResource(R.string.ui_welcome_to_watchpilot),
         style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
         textAlign = TextAlign.Center
     )
@@ -1144,13 +1145,13 @@ private fun WelcomeHeadlineAndPills(
     Spacer(modifier = Modifier.height(4.dp))
 
     Text(
-        text = "Your cinema guide. Personalized and synced.",
+        text = stringResource(R.string.ui_your_cinema_guide_personalized_and_synced),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
     )
 
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     val featuresModifier = Modifier.testTag("welcome_features_row")
     FlowRow(
@@ -1195,11 +1196,11 @@ private fun WelcomeAuthActionsSection(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (!errorMessage.isNullOrBlank()) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (colors.isDark) 0.35f else 0.85f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1214,15 +1215,15 @@ private fun WelcomeAuthActionsSection(
 
         if (currentUser != null) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 color = colors.greenChipContainer,
                 border = BorderStroke(1.dp, colors.greenChipBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
@@ -1231,9 +1232,9 @@ private fun WelcomeAuthActionsSection(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Cloud Sync Active",
+                            text = stringResource(R.string.ui_cloud_sync_active),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = colors.greenAccent
                         )
                         Text(
@@ -1249,20 +1250,19 @@ private fun WelcomeAuthActionsSection(
 
             Button(
                 onClick = onContinueSignedIn,
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.goldSolidBg,
                     contentColor = colors.onGoldSolid
                 ),
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(52.dp)
                     .testTag("onboarding_btn_continue_signed_in")
             ) {
                 Text(
-                    text = "Continue",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
+                    text = stringResource(R.string.ui_continue),
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1276,14 +1276,13 @@ private fun WelcomeAuthActionsSection(
             Button(
                 onClick = onGoogleSignIn,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.goldSolidBg,
                     contentColor = colors.onGoldSolid
                 ),
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(52.dp)
                     .testTag("onboarding_btn_google_signin")
             ) {
                 if (isLoading) {
@@ -1292,11 +1291,11 @@ private fun WelcomeAuthActionsSection(
                         strokeWidth = 2.dp,
                         color = colors.onGoldSolid
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Signing in...",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        text = stringResource(R.string.ui_signing_in),
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1304,11 +1303,11 @@ private fun WelcomeAuthActionsSection(
                     com.example.ui.components.GoogleSignInIcon(
                         modifier = Modifier.testTag("icon_google_onboarding_signin")
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Continue with Google",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
+                        text = stringResource(R.string.ui_continue_with_google),
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1318,19 +1317,18 @@ private fun WelcomeAuthActionsSection(
             OutlinedButton(
                 onClick = onContinueAsGuest,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = if (colors.isDark) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (colors.isDark) 0.55f else 0.70f)),
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(48.dp)
                     .testTag("onboarding_btn_guest")
             ) {
                 Text(
-                    text = "Continue as Guest",
+                    text = stringResource(R.string.ui_continue_as_guest),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -1339,7 +1337,7 @@ private fun WelcomeAuthActionsSection(
             }
 
             Text(
-                text = "2 quick steps next",
+                text = stringResource(R.string.ui_2_quick_steps_next),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -1357,25 +1355,25 @@ private fun WelcomeFeaturePill(
     borderColor: Color = accent.copy(alpha = 0.35f)
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(16.dp)
             )
             Text(
                 text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false
@@ -1396,7 +1394,7 @@ private fun OnboardingBenefitRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = WpShapes.small,
             color = accent.copy(alpha = 0.16f),
             modifier = Modifier.size(36.dp)
         ) {
@@ -1434,7 +1432,7 @@ private fun OnboardingSyncBanner(
     AnimatedVisibility(visible = !message.isNullOrBlank()) {
         if (!message.isNullOrBlank()) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 color = colors.greenChipContainer,
                 border = BorderStroke(1.dp, colors.greenChipBorder),
                 modifier = Modifier.fillMaxWidth()
@@ -1448,7 +1446,7 @@ private fun OnboardingSyncBanner(
                         imageVector = Icons.Filled.CloudSync,
                         contentDescription = null,
                         tint = colors.greenAccent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = message,
@@ -1504,7 +1502,7 @@ internal fun OnboardingFavoritePeopleStep(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OnboardingSyncBanner(message = syncNotice, onDismiss = onDismissSyncNotice)
@@ -1520,15 +1518,15 @@ internal fun OnboardingFavoritePeopleStep(
                         .padding(end = 8.dp)
                 ) {
                     Text(
-                        text = "Genres & stars",
+                        text = stringResource(R.string.ui_genres_stars),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Shape your Top Picks.",
+                        text = stringResource(R.string.ui_shape_your_top_picks),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -1537,7 +1535,7 @@ internal fun OnboardingFavoritePeopleStep(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OnboardingRegionBadge(
                         region = detectedRegion,
@@ -1551,7 +1549,7 @@ internal fun OnboardingFavoritePeopleStep(
             if (adaptive.isTabletOrWide) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     ONBOARDING_GENRES.forEach { genre ->
@@ -1564,7 +1562,7 @@ internal fun OnboardingFavoritePeopleStep(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             } else null,
@@ -1608,7 +1606,7 @@ internal fun OnboardingFavoritePeopleStep(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             } else null,
@@ -1646,7 +1644,7 @@ internal fun OnboardingFavoritePeopleStep(
                 textStyle = MaterialTheme.typography.bodyMedium,
                 placeholder = {
                     Text(
-                        text = "Search people",
+                        text = stringResource(R.string.ui_search_people),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1665,7 +1663,7 @@ internal fun OnboardingFavoritePeopleStep(
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.goldAccent,
                     unfocusedBorderColor = if (colors.isDark) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant,
@@ -1697,7 +1695,7 @@ internal fun OnboardingFavoritePeopleStep(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Remove ${fav.name}",
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
@@ -1730,7 +1728,7 @@ internal fun OnboardingFavoritePeopleStep(
                 )
             } else if (people.isEmpty()) {
                 Text(
-                    text = "No people found",
+                    text = stringResource(R.string.ui_no_people_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -1742,8 +1740,8 @@ internal fun OnboardingFavoritePeopleStep(
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = if (adaptive.isTabletOrWide) 128.dp else 104.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(
@@ -1793,7 +1791,7 @@ private fun OnboardingPersonCard(
         modifier = Modifier
             .fillMaxWidth()
             .scale(cardScale)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .background(
                 when {
                     isSelected -> colors.goldChipContainer
@@ -1808,10 +1806,10 @@ private fun OnboardingPersonCard(
                     colors.isDark -> Color.White.copy(alpha = 0.08f)
                     else -> MaterialTheme.colorScheme.outlineVariant
                 },
-                shape = RoundedCornerShape(14.dp)
+                shape = WpShapes.medium
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp)
+            .padding(horizontal = 8.dp, vertical = 12.dp)
             .testTag("onboarding_person_${person.id}")
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
@@ -1861,7 +1859,7 @@ private fun OnboardingPersonCard(
                             imageVector = Icons.Default.Check,
                             contentDescription = "Selected",
                             tint = colors.onGoldSolid,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -1873,7 +1871,7 @@ private fun OnboardingPersonCard(
         Text(
             text = person.name,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = if (isSelected) colors.goldAccent else MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -1882,8 +1880,7 @@ private fun OnboardingPersonCard(
 
         Text(
             text = person.department.ifBlank { "Acting" },
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1935,7 +1932,7 @@ internal fun OnboardingWatchedTitlesStep(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OnboardingSyncBanner(message = syncNotice, onDismiss = onDismissSyncNotice)
@@ -1951,9 +1948,9 @@ internal fun OnboardingWatchedTitlesStep(
                         .padding(end = 8.dp)
                 ) {
                     Text(
-                        text = "Titles you love",
+                        text = stringResource(R.string.ui_titles_you_love),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1985,7 +1982,7 @@ internal fun OnboardingWatchedTitlesStep(
                     textStyle = MaterialTheme.typography.bodyMedium,
                     placeholder = {
                         Text(
-                            text = "Search titles",
+                            text = stringResource(R.string.ui_search_titles),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -2004,7 +2001,7 @@ internal fun OnboardingWatchedTitlesStep(
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = WpShapes.medium,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = colors.goldAccent,
                         unfocusedBorderColor = if (colors.isDark) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant,
@@ -2035,7 +2032,7 @@ internal fun OnboardingWatchedTitlesStep(
                     FilterChip(
                         selected = selectedType == null,
                         onClick = { selectedType = null },
-                        label = { Text("All", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(stringResource(R.string.ui_all), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -2053,10 +2050,10 @@ internal fun OnboardingWatchedTitlesStep(
                             Icon(
                                 imageVector = Icons.Default.Movie,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         },
-                        label = { Text("Movies", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(stringResource(R.string.ui_movies), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -2074,10 +2071,10 @@ internal fun OnboardingWatchedTitlesStep(
                             Icon(
                                 imageVector = Icons.Default.Tv,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         },
-                        label = { Text("Series", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(stringResource(R.string.ui_series), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                         colors = chipColors,
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -2103,7 +2100,7 @@ internal fun OnboardingWatchedTitlesStep(
                     )
             } else if (displayedTitles.isEmpty()) {
                 Text(
-                    text = "No titles found",
+                    text = stringResource(R.string.ui_no_titles_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -2115,8 +2112,8 @@ internal fun OnboardingWatchedTitlesStep(
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = if (adaptive.isTabletOrWide) 174.dp else 152.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 14.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(
@@ -2168,7 +2165,7 @@ private fun OnboardingTitlePickerCard(
 
     val colors = WatchPilotColors.current
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (colors.isDark) Color(0x99131A26) else MaterialTheme.colorScheme.surface
         ),
@@ -2243,41 +2240,41 @@ private fun OnboardingTitlePickerCard(
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp),
+                        .padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.72f)
                     ) {
                         Text(
                             text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (media.getMediaTypeEnum() == MediaType.MOVIE) CinemaGold else CinemaCyan,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.72f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = null,
                                 tint = CinemaGold,
-                                modifier = Modifier.size(10.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = formatRating(media.communityRating),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = Color.White
                             )
                         }
@@ -2326,14 +2323,14 @@ private fun OnboardingTitlePickerCard(
                     Text(
                         text = media.title,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${media.releaseYear} • ${media.genres.substringBefore(",").trim()}",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -2345,12 +2342,12 @@ private fun OnboardingTitlePickerCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     onClick = onMarkWatched,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = if (isWatched) colors.greenSolidBg else colors.neutralChipContainer,
                     border = BorderStroke(1.dp, if (isWatched) colors.greenChipBorder else colors.neutralChipBorder),
                     modifier = Modifier
@@ -2359,7 +2356,7 @@ private fun OnboardingTitlePickerCard(
                         .testTag("onboarding_title_watched_${media.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -2367,12 +2364,12 @@ private fun OnboardingTitlePickerCard(
                             imageVector = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
                             contentDescription = "Mark ${media.title} as watched",
                             tint = if (isWatched) colors.onGreenSolid else colors.greenAccent,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Watched",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = stringResource(R.string.ui_watched_2),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isWatched) colors.onGreenSolid else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             softWrap = false
@@ -2382,7 +2379,7 @@ private fun OnboardingTitlePickerCard(
 
                 Surface(
                     onClick = onMarkWatchlist,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = if (isWatchlist) colors.cyanSolidBg else colors.neutralChipContainer,
                     border = BorderStroke(1.dp, if (isWatchlist) colors.cyanChipBorder else colors.neutralChipBorder),
                     modifier = Modifier
@@ -2391,7 +2388,7 @@ private fun OnboardingTitlePickerCard(
                         .testTag("onboarding_title_watchlist_${media.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -2399,12 +2396,12 @@ private fun OnboardingTitlePickerCard(
                             imageVector = if (isWatchlist) Icons.Filled.Bookmark else Icons.Outlined.BookmarkAdd,
                             contentDescription = "Add ${media.title} to watchlist",
                             tint = if (isWatchlist) colors.onCyanSolid else colors.cyanAccent,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Save",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = stringResource(R.string.ui_save),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isWatchlist) colors.onCyanSolid else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             softWrap = false
@@ -2459,26 +2456,25 @@ private fun OnboardingBottomActionBar(
 
                 Button(
                     onClick = onNext,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = WpShapes.medium,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.goldSolidBg,
                         contentColor = colors.onGoldSolid
                     ),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                         .testTag(nextTag)
                 ) {
                     Text(
                         text = nextLabel,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -2497,28 +2493,28 @@ private fun OnboardingRegionBadge(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = WpShapes.medium,
             color = colors.cyanChipContainer,
             border = BorderStroke(1.dp, colors.cyanChipBorder)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = region.flag,
-                    fontSize = 12.sp
+                    style = MaterialTheme.typography.bodySmall
                 )
                 Text(
                     text = stringResource(R.string.onboarding_region_popular, region.code),
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = colors.cyanAccent,
                     maxLines = 1,
                     softWrap = false

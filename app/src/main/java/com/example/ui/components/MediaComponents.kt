@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -75,10 +78,10 @@ fun MediaPosterCard(
 ) {
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("media_card_${media.id}"),
-        shape = RoundedCornerShape(12.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -144,36 +147,35 @@ fun MediaPosterCard(
 
                 // Media type badge top-left
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.65f),
                     modifier = Modifier
-                        .padding(6.dp)
+                        .padding(8.dp)
                         .align(Alignment.TopStart)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = if (media.getMediaTypeEnum() == MediaType.MOVIE) Icons.Default.Movie else Icons.Default.Tv,
                             contentDescription = null,
                             tint = if (media.getMediaTypeEnum() == MediaType.MOVIE) CinemaGold else CinemaCyan,
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
-                            style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = media.getOriginFlag(),
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -184,29 +186,28 @@ fun MediaPosterCard(
                 val isUserRated = media.userRating > 0f
                 val displayRating = if (isUserRated) media.getUserRatingInStars() else media.communityRating
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.65f),
                     modifier = Modifier
-                        .padding(6.dp)
+                        .padding(8.dp)
                         .align(Alignment.TopEnd)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = "Rating",
                             tint = if (isUserRated) Color.Black else CinemaGold,
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (isUserRated) "${displayRating}★" else formatRating(displayRating),
-                            style = MaterialTheme.typography.labelSmall,
                             color = if (isUserRated) Color.Black else Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -254,7 +255,7 @@ fun MediaPosterCard(
                     val cardColors = WatchPilotColors.current
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                         Text(
-                            text = "${media.watchedEpisodes}/${media.totalEpisodes} eps",
+                            text = stringResource(R.string.ui_eps, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = cardColors.cyanAccent,
                             fontWeight = FontWeight.Medium,
@@ -274,7 +275,7 @@ fun MediaPosterCard(
 
                 // Progress bar for TV shows in progress
                 if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0 && media.watchedEpisodes > 0) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(
                         progress = { media.progressFraction },
                         drawStopIndicator = {},
@@ -304,10 +305,10 @@ fun CompactMediaPosterCard(
 
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(WpShapes.small)
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${media.id}"),
-        shape = RoundedCornerShape(10.dp),
+        shape = WpShapes.small,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -328,7 +329,7 @@ fun CompactMediaPosterCard(
                         imageVector = if (isMovie) Icons.Default.Movie else Icons.Default.Tv,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 val posterSource = media.posterUrl.ifBlank { media.backdropUrl }
@@ -372,29 +373,29 @@ fun CompactMediaPosterCard(
 
                 // Compact media type pill top-start
                 Surface(
-                    shape = RoundedCornerShape(5.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.68f),
                     modifier = Modifier
-                        .padding(5.dp)
+                        .padding(4.dp)
                         .align(Alignment.TopStart)
                 ) {
                     Text(
                         text = if (isMovie) "Film" else "TV",
                         color = if (isMovie) CinemaGold else CinemaCyan,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     )
                 }
 
                 // Compact rating pill top-end
                 Surface(
-                    shape = RoundedCornerShape(5.dp),
+                    shape = WpShapes.small,
                     color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.68f),
                     modifier = Modifier
-                        .padding(5.dp)
+                        .padding(4.dp)
                         .align(Alignment.TopEnd)
                 ) {
                     Row(
@@ -405,14 +406,14 @@ fun CompactMediaPosterCard(
                             imageVector = Icons.Default.Star,
                             contentDescription = "Rating",
                             tint = if (isUserRated) Color.Black else CinemaGold,
-                            modifier = Modifier.size(10.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = if (isUserRated) "${displayRating}" else formatRating(displayRating),
                             color = if (isUserRated) Color.Black else Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -424,7 +425,7 @@ fun CompactMediaPosterCard(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(5.dp)
+                            .padding(4.dp)
                     ) {
                         WatchStatusPill(status = media.getWatchStatusEnum())
                     }
@@ -434,7 +435,7 @@ fun CompactMediaPosterCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
                 Text(
                     text = media.title,
@@ -451,15 +452,14 @@ fun CompactMediaPosterCard(
                 ) {
                     Text(
                         text = if (media.releaseYear > 0) "${media.releaseYear}" else "TBA",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false
                     )
                     Text(
                         text = media.getOriginFlag(),
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -482,10 +482,10 @@ fun CompactPersonCircleCard(
 
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(WpShapes.large)
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${person.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
         ),
@@ -494,7 +494,7 @@ fun CompactPersonCircleCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
@@ -546,8 +546,7 @@ fun CompactPersonCircleCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = deptLabel,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = personColors.goldAccent,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -568,18 +567,18 @@ fun ContinueWatchingCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("continue_card_${media.id}"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = WpShapes.medium
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Mini poster thumbnail
@@ -587,7 +586,7 @@ fun ContinueWatchingCard(
                 modifier = Modifier
                     .width(64.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 Box(
@@ -637,16 +636,16 @@ fun ContinueWatchingCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = episodeBtnColors.cyanChipContainer,
                         border = BorderStroke(1.dp, episodeBtnColors.cyanChipBorder),
-                        modifier = Modifier.padding(end = 6.dp)
+                        modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "TV SERIES",
+                            text = stringResource(R.string.ui_tv_series),
                             color = episodeBtnColors.cyanAccent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -659,7 +658,7 @@ fun ContinueWatchingCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = media.title,
@@ -678,7 +677,7 @@ fun ContinueWatchingCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 val animatedProgress by animateFloatAsState(
                     targetValue = media.progressFraction,
@@ -696,20 +695,19 @@ fun ContinueWatchingCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             // Quick +1 Episode Button
             FilledTonalButton(
                 onClick = onIncrementEpisode,
-                modifier = Modifier
-                    .height(44.dp)
+                modifier = Modifier.heightIn(min = 48.dp)
                     .testTag("increment_ep_${media.id}"),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = episodeBtnColors.goldChipContainer,
                     contentColor = episodeBtnColors.goldAccent
                 ),
                 border = BorderStroke(1.dp, episodeBtnColors.goldChipBorder),
-                shape = RoundedCornerShape(10.dp)
+                shape = WpShapes.medium
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically
@@ -721,9 +719,9 @@ fun ContinueWatchingCard(
                     )
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
-                        text = "1 Ep",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        text = stringResource(R.string.ui_1_ep),
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -753,7 +751,7 @@ fun WatchStatusPill(
     }
 
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = WpShapes.small,
         color = bgColor,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
@@ -761,12 +759,11 @@ fun WatchStatusPill(
         Text(
             text = status.label,
             color = textColor,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
 }
@@ -784,7 +781,7 @@ fun GoogleSignInIcon(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(3.dp)
+                .padding(4.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_google_logo),

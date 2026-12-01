@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.ui.theme.WpShapes
 import android.util.Log
 import android.view.View
 import androidx.compose.foundation.BorderStroke
@@ -62,7 +64,7 @@ fun SponsoredBannerCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("sponsored_banner_$tagSuffix"),
-        shape = RoundedCornerShape(16.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
         ),
@@ -71,7 +73,7 @@ fun SponsoredBannerCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -81,14 +83,14 @@ fun SponsoredBannerCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(WpShapes.small)
                         .background(bannerColors.neutralChipContainer)
-                        .border(1.dp, bannerColors.neutralChipBorder, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .border(1.dp, bannerColors.neutralChipBorder, WpShapes.small)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "SPONSORED",
-                        fontSize = 11.sp,
+                        text = stringResource(R.string.ui_sponsored),
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.8.sp,
                         maxLines = 1,
@@ -101,15 +103,15 @@ fun SponsoredBannerCard(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .padding(start = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(WpShapes.small)
                         .clickable(onClick = onRemoveAdsClick)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                         .testTag("remove_ads_cta_$tagSuffix")
                 ) {
                     Text(
-                        text = "Remove Ads • WatchPilot Pro",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = stringResource(R.string.ui_remove_ads_watchpilot_pro),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = bannerColors.goldAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

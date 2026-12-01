@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ScreenTitle
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -199,7 +201,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -209,19 +211,12 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 10.dp)
+                                .padding(end = 12.dp)
                         ) {
+                            ScreenTitle(text = "WatchPilot")
                             Text(
-                                text = "WatchPilot",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            Text(
-                                text = "Track • Decide • Stream",
-                                fontSize = 11.sp,
+                                text = stringResource(R.string.ui_track_decide_stream),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -229,29 +224,29 @@ fun HomeScreen(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = WpShapes.large,
                             color = if (monetizationState.isPro) themeColors.goldSolidBg else themeColors.goldChipContainer,
                             border = BorderStroke(1.dp, themeColors.goldChipBorder),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(WpShapes.large)
                                 .clickable { viewModel.openPaywall() }
                                 .testTag("home_pro_badge_button")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.WorkspacePremium,
                                     contentDescription = "WatchPilot Pro",
                                     tint = if (monetizationState.isPro) themeColors.onGoldSolid else themeColors.goldAccent,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (monetizationState.isPro) "PRO ACTIVE" else "GO PRO",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    text = if (monetizationState.isPro) "Pro" else "Get Pro",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = if (monetizationState.isPro) themeColors.onGoldSolid else themeColors.goldAccent,
                                     maxLines = 1,
                                     softWrap = false
@@ -325,7 +320,7 @@ fun HomeScreen(
                             )
                             HomeQuickFeatureChip(
                                 icon = Icons.Filled.Savings,
-                                title = "OTT Saver",
+                                title = "Money saver",
                                 subtitle = "Audit Spend",
                                 accent = themeColors.goldAccent,
                                 borderColor = themeColors.goldChipBorder,
@@ -352,7 +347,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Continue Watching",
+                                text = stringResource(R.string.ui_continue_watching),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -362,7 +357,7 @@ fun HomeScreen(
                                     .padding(end = 8.dp)
                             )
                             Text(
-                                text = "${continueWatchingList.size} active",
+                                text = stringResource(R.string.ui_active, (continueWatchingList.size).toString()),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = themeColors.cyanAccent,
                                 maxLines = 1,
@@ -373,7 +368,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         if (adaptive.isTabletOrWide) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 continueWatchingList.chunked(2).forEach { pair ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -416,12 +411,12 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp, bottom = 6.dp)
+                            .padding(top = 12.dp, bottom = 8.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -435,11 +430,11 @@ fun HomeScreen(
                                     imageVector = Icons.Filled.AutoAwesome,
                                     contentDescription = null,
                                     tint = themeColors.cyanAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Top Picks For You",
+                                    text = stringResource(R.string.ui_top_picks_for_you),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground,
@@ -450,13 +445,13 @@ fun HomeScreen(
 
                             Surface(
                                 onClick = { viewModel.reopenTastePersonalization() },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = themeColors.cyanChipContainer,
                                 border = BorderStroke(1.dp, themeColors.cyanChipBorder),
                                 modifier = Modifier.testTag("home_tune_top_picks_button")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
@@ -464,13 +459,13 @@ fun HomeScreen(
                                         imageVector = Icons.Filled.Tune,
                                         contentDescription = "Tune Top Picks",
                                         tint = themeColors.cyanAccent,
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "TUNE",
+                                        text = stringResource(R.string.ui_tune),
                                         color = themeColors.cyanAccent,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -490,7 +485,7 @@ fun HomeScreen(
                             ) {
                                 items(4) {
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = WpShapes.medium,
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                         modifier = Modifier
                                             .width(136.dp)
@@ -550,12 +545,12 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp, bottom = 6.dp)
+                            .padding(top = 12.dp, bottom = 8.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -569,11 +564,11 @@ fun HomeScreen(
                                     imageVector = Icons.AutoMirrored.Filled.TrendingUp,
                                     contentDescription = null,
                                     tint = themeColors.goldAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "${regionOption.flag} Trending in ${regionOption.name}",
+                                    text = stringResource(R.string.ui_trending_in, (regionOption.flag).toString(), (regionOption.name).toString()),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground,
@@ -588,7 +583,7 @@ fun HomeScreen(
 
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("home_top_spotlight_carousel")
@@ -622,7 +617,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedType == null,
                             onClick = { viewModel.selectedTypeFilter.value = null },
-                            label = { Text("All Media", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_all_media), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = chipColors.neutralChipContainer,
                                 labelColor = MaterialTheme.colorScheme.onSurface,
@@ -639,7 +634,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedType == MediaType.MOVIE,
                             onClick = { viewModel.selectedTypeFilter.value = MediaType.MOVIE },
-                            label = { Text("Movies", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_movies), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Movie,
@@ -665,7 +660,7 @@ fun HomeScreen(
                         FilterChip(
                             selected = selectedType == MediaType.TV_SHOW,
                             onClick = { viewModel.selectedTypeFilter.value = MediaType.TV_SHOW },
-                            label = { Text("TV Shows", maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
+                            label = { Text(stringResource(R.string.ui_tv_shows), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Tv,
@@ -690,19 +685,19 @@ fun HomeScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Genre Scrollable Pills
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
                             selected = selectedGenre == null,
                             onClick = { viewModel.selectedGenreFilter.value = null },
-                            label = { Text("All Genres", fontSize = 12.sp, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(stringResource(R.string.ui_all_genres), style = MaterialTheme.typography.bodySmall, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = chipColors.neutralChipContainer,
                                 labelColor = MaterialTheme.colorScheme.onSurface,
@@ -728,7 +723,7 @@ fun HomeScreen(
                                 label = {
                                     Text(
                                         genre,
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -766,7 +761,7 @@ fun HomeScreen(
                             },
                             modifier = Modifier
                                 .widthIn(max = 728.dp)
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             tagSuffix = "home"
                         )
                     }
@@ -890,7 +885,7 @@ private fun HomeHorizontalPeopleSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 8.dp)
+            .padding(top = 12.dp, bottom = 8.dp)
     ) {
         Row(
             modifier = Modifier
@@ -908,9 +903,9 @@ private fun HomeHorizontalPeopleSection(
                     imageVector = Icons.Filled.Groups,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = sectionTitle,
                     style = MaterialTheme.typography.titleMedium,
@@ -936,7 +931,7 @@ private fun HomeHorizontalPeopleSection(
 
             if (totalCount > 0) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = accentColor.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
                     modifier = Modifier.padding(end = 8.dp)
@@ -944,11 +939,11 @@ private fun HomeHorizontalPeopleSection(
                     Text(
                         text = "$totalCount+",
                         color = accentColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -958,19 +953,19 @@ private fun HomeHorizontalPeopleSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (isRefreshing) {
                             CircularProgressIndicator(
@@ -979,7 +974,7 @@ private fun HomeHorizontalPeopleSection(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Loading...",
+                                text = stringResource(R.string.ui_loading),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -988,16 +983,16 @@ private fun HomeHorizontalPeopleSection(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "No matching people",
+                                text = stringResource(R.string.ui_no_matching_people),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1006,7 +1001,7 @@ private fun HomeHorizontalPeopleSection(
         } else {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("home_section_row_popular_people")
@@ -1026,7 +1021,7 @@ private fun HomeHorizontalPeopleSection(
                 if (people.size >= 4) {
                     item(key = "popular_people_see_all") {
                         Card(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = WpShapes.large,
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
                             ),
@@ -1034,7 +1029,7 @@ private fun HomeHorizontalPeopleSection(
                             modifier = Modifier
                                 .width(92.dp)
                                 .height(if (isCompactCardTablet) 168.dp else 148.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(WpShapes.large)
                                 .clickable(onClick = onOpenSection)
                                 .testTag("home_section_see_all_popular_people")
                         ) {
@@ -1055,15 +1050,15 @@ private fun HomeHorizontalPeopleSection(
                                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                             contentDescription = "See all $sectionTitle",
                                             tint = accentColor,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "View All",
+                                    text = stringResource(R.string.ui_view_all),
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = accentColor,
                                     maxLines = 1
                                 )
@@ -1096,7 +1091,7 @@ private fun HomeHorizontalCatalogSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 4.dp)
+            .padding(top = 12.dp, bottom = 4.dp)
     ) {
         Row(
             modifier = Modifier
@@ -1114,9 +1109,9 @@ private fun HomeHorizontalCatalogSection(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = sectionTitle,
                     style = MaterialTheme.typography.titleMedium,
@@ -1142,7 +1137,7 @@ private fun HomeHorizontalCatalogSection(
 
             if (totalCount > 0) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = accentColor.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
                     modifier = Modifier.padding(end = 8.dp)
@@ -1150,11 +1145,11 @@ private fun HomeHorizontalCatalogSection(
                     Text(
                         text = "$totalCount+",
                         color = accentColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -1164,19 +1159,19 @@ private fun HomeHorizontalCatalogSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (isRefreshing) {
                             CircularProgressIndicator(
@@ -1185,7 +1180,7 @@ private fun HomeHorizontalCatalogSection(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Loading...",
+                                text = stringResource(R.string.ui_loading),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1194,16 +1189,16 @@ private fun HomeHorizontalCatalogSection(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "No matching titles",
+                                text = stringResource(R.string.ui_no_matching_titles),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = onOpenSection) {
-                                Text("Explore", color = accentColor, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1212,7 +1207,7 @@ private fun HomeHorizontalCatalogSection(
         } else {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("home_section_row_${section.name.lowercase()}")
@@ -1233,7 +1228,7 @@ private fun HomeHorizontalCatalogSection(
                 if (items.size >= 4) {
                     item(key = "${section.name}_see_all") {
                         Card(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
                             ),
@@ -1241,7 +1236,7 @@ private fun HomeHorizontalCatalogSection(
                             modifier = Modifier
                                 .width(92.dp)
                                 .aspectRatio(2f / 3f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(WpShapes.small)
                                 .clickable(onClick = onOpenSection)
                                 .testTag("home_section_see_all_${section.name.lowercase()}")
                         ) {
@@ -1262,15 +1257,15 @@ private fun HomeHorizontalCatalogSection(
                                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                             contentDescription = "See all ${section.displayPrefix}",
                                             tint = accentColor,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "View All",
+                                    text = stringResource(R.string.ui_view_all),
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = accentColor,
                                     maxLines = 1
                                 )
@@ -1293,7 +1288,7 @@ fun SpotlightBannerCard(
     val adaptive = LocalAdaptiveLayoutInfo.current
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         modifier = modifier
@@ -1345,54 +1340,54 @@ fun SpotlightBannerCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(10.dp),
+                    .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = Color.Black.copy(alpha = 0.65f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "#$rank",
                             color = CinemaGold,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "• ${if (isMovie) "MOVIE" else "SERIES"}",
                             color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = Color.Black.copy(alpha = 0.65f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = CinemaGold,
-                            modifier = Modifier.size(12.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (media.userRating > 0f) media.getFormattedUserRating() else formatRating(media.communityRating),
                             color = CinemaGold,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -1412,7 +1407,7 @@ fun SpotlightBannerCard(
                 Text(
                     text = media.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1441,36 +1436,36 @@ private fun HomeQuickFeatureChip(
     testTag: String
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = WatchPilotColors.current.neutralChipContainer),
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = title,
                 tint = accent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
             Text(
                 text = title,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 color = accent
             )
@@ -1490,7 +1485,7 @@ private fun PickedForYouCard(
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val isStarReason = reasonLabel.startsWith("★")
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = modifier
@@ -1554,43 +1549,43 @@ private fun PickedForYouCard(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.7f),
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp)
+                        .padding(8.dp)
                 ) {
                     Text(
                         text = if (isMovie) "Film" else "TV",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (isMovie) CinemaGold else CinemaCyan,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.7f),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                        .padding(8.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = CinemaGold,
-                            modifier = Modifier.size(11.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = formatRating(media.communityRating),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         )
                     }
@@ -1601,12 +1596,12 @@ private fun PickedForYouCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = media.title,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1619,18 +1614,18 @@ private fun PickedForYouCard(
                 )
                 val cardColors = WatchPilotColors.current
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = if (isStarReason) cardColors.goldChipContainer else cardColors.cyanChipContainer,
                     border = BorderStroke(1.dp, if (isStarReason) cardColors.goldChipBorder else cardColors.cyanChipBorder)
                 ) {
                     Text(
                         text = reasonLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (isStarReason) cardColors.goldAccent else cardColors.cyanAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -1660,7 +1655,7 @@ private fun GuestSaveLibraryBanner(
     )
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         color = MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = 2.dp,
         border = BorderStroke(1.25.dp, borderBrush),
@@ -1685,15 +1680,15 @@ private fun GuestSaveLibraryBanner(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(R.string.guest_save_banner_dismiss_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -1702,7 +1697,7 @@ private fun GuestSaveLibraryBanner(
                     verticalAlignment = Alignment.Top
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = themeColors.goldChipContainer,
                         border = BorderStroke(1.dp, themeColors.goldChipBorder),
                         modifier = Modifier.size(40.dp)
@@ -1712,7 +1707,7 @@ private fun GuestSaveLibraryBanner(
                                 imageVector = Icons.Filled.CloudSync,
                                 contentDescription = null,
                                 tint = themeColors.goldAccent,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -1720,13 +1715,13 @@ private fun GuestSaveLibraryBanner(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
                             text = stringResource(R.string.guest_save_banner_title),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -1744,14 +1739,14 @@ private fun GuestSaveLibraryBanner(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = WpShapes.small,
                         color = themeColors.cyanChipContainer,
                         border = BorderStroke(1.dp, themeColors.cyanChipBorder)
                     ) {
                         Text(
                             text = stringResource(R.string.guest_save_dialog_badge),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = themeColors.cyanAccent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1761,15 +1756,14 @@ private fun GuestSaveLibraryBanner(
 
                     Button(
                         onClick = onSaveClick,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = themeColors.goldSolidBg,
                             contentColor = themeColors.onGoldSolid
                         ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .minimumInteractiveComponentSize()
-                            .heightIn(min = 38.dp)
                             .testTag("home_btn_save_library_banner")
                     ) {
                         Icon(
@@ -1777,11 +1771,11 @@ private fun GuestSaveLibraryBanner(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.guest_save_banner_cta),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -1803,7 +1797,7 @@ private fun GoogleSignInBenefitsDialog(
 
     Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = WpShapes.large,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
             border = BorderStroke(1.dp, themeColors.goldChipBorder),
@@ -1816,8 +1810,8 @@ private fun GoogleSignInBenefitsDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1825,16 +1819,16 @@ private fun GoogleSignInBenefitsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.small,
                         color = themeColors.cyanChipContainer,
                         border = BorderStroke(1.dp, themeColors.cyanChipBorder)
                     ) {
                         Text(
                             text = stringResource(R.string.guest_save_dialog_badge),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = themeColors.cyanAccent,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
 
@@ -1857,7 +1851,7 @@ private fun GoogleSignInBenefitsDialog(
                     Text(
                         text = stringResource(R.string.guest_save_dialog_title),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -1868,7 +1862,7 @@ private fun GoogleSignInBenefitsDialog(
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     GoogleSignInBenefitRow(
                         icon = Icons.Filled.CloudSync,
                         accent = themeColors.cyanAccent,
@@ -1905,7 +1899,7 @@ private fun GoogleSignInBenefitsDialog(
 
                 if (!errorMessage.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.small,
                         color = themeColors.redChipContainer,
                         border = BorderStroke(1.dp, themeColors.redChipBorder),
                         modifier = Modifier.fillMaxWidth()
@@ -1920,20 +1914,19 @@ private fun GoogleSignInBenefitsDialog(
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Button(
                         onClick = onContinueWithGoogle,
                         enabled = !isLoading,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = themeColors.goldSolidBg,
                             contentColor = themeColors.onGoldSolid
                         ),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("dialog_btn_google_signin")
                     ) {
                         if (isLoading) {
@@ -1945,14 +1938,14 @@ private fun GoogleSignInBenefitsDialog(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.guest_save_dialog_signing_in),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         } else {
                             GoogleSignInIcon(modifier = Modifier.testTag("dialog_icon_google_signin"))
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = stringResource(R.string.guest_save_dialog_cta_google),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -1991,7 +1984,7 @@ private fun GoogleSignInBenefitRow(
         verticalAlignment = Alignment.Top
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = WpShapes.small,
             color = containerColor,
             border = BorderStroke(1.dp, borderColor),
             modifier = Modifier.size(34.dp)
@@ -2001,11 +1994,11 @@ private fun GoogleSignInBenefitRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -2013,7 +2006,7 @@ private fun GoogleSignInBenefitRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(

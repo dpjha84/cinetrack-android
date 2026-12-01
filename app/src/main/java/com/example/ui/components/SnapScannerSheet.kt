@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
+import com.example.ui.theme.WpShapes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -101,9 +104,9 @@ fun SnapScannerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -112,13 +115,13 @@ fun SnapScannerSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Snap-to-Watchlist Vision",
+                        text = stringResource(R.string.ui_snap_to_watchlist_vision),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Pick any Reel, TikTok, streaming row, or Top-10 list screenshot",
-                        fontSize = 12.sp,
+                        text = stringResource(R.string.ui_pick_any_reel_tiktok_streaming_row),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -145,19 +148,19 @@ fun SnapScannerSheet(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(WpShapes.small)
                         .background(if (monetizationState.isPro) snapColors.goldChipContainer else snapColors.cyanChipContainer)
                         .border(
                             width = 1.dp,
                             color = if (monetizationState.isPro) snapColors.goldChipBorder else snapColors.cyanChipBorder,
-                            shape = RoundedCornerShape(8.dp)
+                            shape = WpShapes.small
                         )
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = badgeText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (monetizationState.isPro) snapColors.goldAccent else snapColors.cyanAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -166,18 +169,18 @@ fun SnapScannerSheet(
 
                 if (!monetizationState.isPro) {
                     Text(
-                        text = "Go Unlimited →",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = stringResource(R.string.ui_go_unlimited),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = snapColors.goldAccent,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(WpShapes.small)
                             .background(snapColors.goldChipContainer)
-                            .border(1.dp, snapColors.goldChipBorder, RoundedCornerShape(8.dp))
+                            .border(1.dp, snapColors.goldChipBorder, WpShapes.small)
                             .clickable(onClick = onUpgradePro)
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -201,11 +204,10 @@ fun SnapScannerSheet(
                     }
                 },
                 enabled = scanState !is SnapScanUiState.Scanning,
-                modifier = Modifier
+                modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .height(50.dp)
                     .testTag("pick_screenshot_button"),
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = snapColors.goldSolidBg,
                     contentColor = snapColors.onGoldSolid
@@ -215,11 +217,11 @@ fun SnapScannerSheet(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = when {
-                        !monetizationState.canUseSnapScan -> "Unlock Unlimited with Pro"
+                        !monetizationState.canUseSnapScan -> "Get Pro"
                         scanState is SnapScanUiState.Idle -> "Choose Screenshot"
                         else -> "Scan Another Screenshot"
                     },
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -229,14 +231,13 @@ fun SnapScannerSheet(
                 is SnapScanUiState.Idle -> {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = WpShapes.medium
                     ) {
                         Text(
-                            text = "How it works: Zero storage permissions required. Select a screenshot from Instagram Reels, YouTube Shorts, Reddit, or Netflix Top 10 — WatchPilot AI extracts every title and matches live TMDB posters & regional streaming apps.",
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
+                            text = stringResource(R.string.ui_how_it_works_zero_storage_permissions),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(14.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -245,14 +246,14 @@ fun SnapScannerSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 28.dp),
+                            .padding(vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         CircularProgressIndicator(color = snapColors.goldAccent)
                         Text(
-                            text = "Analyzing screenshot with WatchPilot Vision AI & matching TMDB catalog...",
-                            fontSize = 13.sp,
+                            text = stringResource(R.string.ui_analyzing_screenshot_with_watchpilot_vision_ai),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -262,13 +263,13 @@ fun SnapScannerSheet(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = snapColors.redChipContainer),
                         border = BorderStroke(1.dp, snapColors.redChipBorder),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = WpShapes.medium
                     ) {
                         Text(
                             text = scanState.message,
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(14.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -280,9 +281,9 @@ fun SnapScannerSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Detected ${scanState.items.size} Title(s)",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            text = stringResource(R.string.ui_detected_title_s, (scanState.items.size).toString()),
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -294,13 +295,13 @@ fun SnapScannerSheet(
                                 addedAllClicked = true
                                 onAddAllToWatchlist()
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = snapColors.greenChipContainer,
                                 contentColor = snapColors.greenAccent
                             ),
                             border = BorderStroke(1.dp, snapColors.greenChipBorder),
-                            modifier = Modifier.testTag("add_all_scanned_button")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("add_all_scanned_button")
                         ) {
                             Icon(
                                 imageVector = if (addedAllClicked) Icons.Filled.Check else Icons.Filled.Add,
@@ -312,8 +313,8 @@ fun SnapScannerSheet(
                             Text(
                                 text = if (addedAllClicked) "Added All!" else "Add All to Watchlist",
                                 color = snapColors.greenAccent,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -324,7 +325,7 @@ fun SnapScannerSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 380.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(
                             items = scanState.items,
@@ -341,12 +342,12 @@ fun SnapScannerSheet(
                                         if (entity != null) onOpenMedia(entity)
                                     },
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = WpShapes.medium
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(10.dp),
+                                        .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     AsyncImage(
@@ -355,15 +356,15 @@ fun SnapScannerSheet(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(width = 52.dp, height = 76.dp)
-                                            .clip(RoundedCornerShape(8.dp))
+                                            .clip(WpShapes.small)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = entity?.title ?: cand.rawTitle,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -376,20 +377,20 @@ fun SnapScannerSheet(
                                                     append(" • ★ ${String.format(java.util.Locale.US, "%.1f", entity.communityRating)}")
                                                 }
                                             },
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         if (providers.isNotEmpty()) {
                                             Text(
                                                 text = "On: ${providers.joinToString(", ")}",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = snapColors.cyanAccent,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         } else if (cand.note.isNotBlank()) {
                                             Text(
                                                 text = cand.note,
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant

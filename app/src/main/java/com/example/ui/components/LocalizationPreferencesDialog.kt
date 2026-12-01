@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,7 +71,7 @@ fun LocalizationPreferencesDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = WpShapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier
                 .fillMaxWidth()
@@ -76,7 +80,7 @@ fun LocalizationPreferencesDialog(
         ) {
             Column(
                 modifier = Modifier
-                    .padding(20.dp)
+                    .padding(16.dp)
                     .verticalScroll(rememberScrollState())
             ) {
                 // Header
@@ -99,7 +103,7 @@ fun LocalizationPreferencesDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Region & Language",
+                            text = stringResource(R.string.ui_region_language),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -110,14 +114,14 @@ fun LocalizationPreferencesDialog(
                 }
 
                 Text(
-                    text = "Set catalog language & region.",
+                    text = stringResource(R.string.ui_set_catalog_language_region),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Section 1: Region / Country
                 Row(
@@ -127,12 +131,12 @@ fun LocalizationPreferencesDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Auto-Detect Region",
+                            text = stringResource(R.string.ui_auto_detect_region),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Detected: ${detected.flag} ${detected.name}",
+                            text = stringResource(R.string.ui_detected, (detected.flag).toString(), (detected.name).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = WatchPilotColors.current.cyanAccent
                         )
@@ -153,13 +157,13 @@ fun LocalizationPreferencesDialog(
                 }
 
                 if (!autoDetect) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Select Country / Region:",
+                        text = stringResource(R.string.ui_select_country_region),
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Column(
                         modifier = Modifier
@@ -180,7 +184,7 @@ fun LocalizationPreferencesDialog(
                                     onClick = { selectedRegion = region.code },
                                     colors = RadioButtonDefaults.colors(selectedColor = locColors.goldAccent)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "${region.flag}  ${region.name}",
                                     style = MaterialTheme.typography.bodyMedium
@@ -190,18 +194,18 @@ fun LocalizationPreferencesDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Section 2: Media Language
                 Text(
-                    text = "Media Language",
+                    text = stringResource(R.string.ui_media_language),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Boost or filter by original language",
+                    text = stringResource(R.string.ui_boost_or_filter_by_original_language),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -212,7 +216,7 @@ fun LocalizationPreferencesDialog(
                     RegionalDefaults.supportedLanguages.chunked(2).forEach { rowLangs ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             rowLangs.forEach { lang ->
                                 val isLangSelected = selectedLanguage.equals(lang.code, ignoreCase = true)
@@ -222,7 +226,7 @@ fun LocalizationPreferencesDialog(
                                     label = {
                                         Text(
                                             text = "${lang.flag} ${lang.nativeName}",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             fontWeight = if (isLangSelected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -250,7 +254,7 @@ fun LocalizationPreferencesDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Filter strict toggle
                 Row(
@@ -264,7 +268,7 @@ fun LocalizationPreferencesDialog(
                             .padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "Strict Language Filter",
+                            text = stringResource(R.string.ui_strict_language_filter),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -293,7 +297,7 @@ fun LocalizationPreferencesDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -305,9 +309,10 @@ fun LocalizationPreferencesDialog(
                             containerColor = WatchPilotColors.current.goldSolidBg,
                             contentColor = WatchPilotColors.current.onGoldSolid
                         ),
-                        modifier = Modifier.testTag("btn_save_localization")
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_localization"),
+                        shape = WpShapes.medium
                     ) {
-                        Text("Apply", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_apply), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

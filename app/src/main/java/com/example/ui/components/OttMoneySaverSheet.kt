@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -89,9 +91,9 @@ fun OttMoneySaverSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -100,25 +102,25 @@ fun OttMoneySaverSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "OTT Money-Saver Radar",
+                        text = stringResource(R.string.ui_money_saver),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Audit your streaming subscriptions against your $effectiveRegionCode Watchlist",
-                        fontSize = 12.sp,
+                        text = stringResource(R.string.ui_audit_your_streaming_subscriptions_against_your, effectiveRegionCode.toString()),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close OTT Money-Saver")
+                    Icon(Icons.Filled.Close, contentDescription = "Close money saver")
                 }
             }
 
             Text(
-                text = "Select the OTT apps you currently pay for:",
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
+                text = stringResource(R.string.ui_select_the_streaming_apps_you_currently),
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium
             )
 
             FlowRow(
@@ -138,7 +140,7 @@ fun OttMoneySaverSheet(
                         label = {
                             Text(
                                 text = chipLabel,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -164,10 +166,10 @@ fun OttMoneySaverSheet(
                 .filter { it.canonicalName in monetizationState.subscribedProviders }
             if (selectedServices.isNotEmpty()) {
                 Column {
-                    Text(text = "What you pay per month", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(text = stringResource(R.string.ui_what_you_pay_per_month), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        text = "~ is an estimate. Edit it to match your plan (for yearly plans, divide by 12).",
-                        fontSize = 11.sp,
+                        text = stringResource(R.string.ui_is_an_estimate_edit_it_to),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     selectedServices.forEach { svc ->
@@ -181,14 +183,14 @@ fun OttMoneySaverSheet(
                                     effectiveRegionCode,
                                     monetizationState.customMonthlyPrices
                                 ),
-                                fontSize = 13.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(
                                 onClick = { editingProvider = svc.canonicalName },
                                 modifier = Modifier.testTag("btn_edit_price_${svc.canonicalName}")
                             ) {
-                                Text("Edit", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_edit), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -198,28 +200,28 @@ fun OttMoneySaverSheet(
             // "On My Apps" Filter Toggle
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(14.dp)
+                shape = WpShapes.medium
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Filter Library to 'On My Apps'",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            text = stringResource(R.string.ui_filter_library_to_my_apps),
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
                             text = if (monetizationState.isPro) {
                                 "Only show Watchlist & Library items included on your selected apps."
                             } else {
-                                "WatchPilot Pro • Hide rentals & unowned OTT services in Library."
+                                "WatchPilot Pro • Hide rentals & services you don't pay for in Library."
                             },
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -237,14 +239,13 @@ fun OttMoneySaverSheet(
             if (summary.subscribedCount == 0) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = WpShapes.medium
                 ) {
                     Text(
-                        text = "Tap the streaming apps you subscribe to above — WatchPilot calculates how many of your ${summary.totalAuditedWatchlistCount} active Watchlist/Watching titles stream on each service and highlights unused subscriptions you can pause!",
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        text = stringResource(R.string.ui_tap_the_streaming_apps_you_subscribe, (summary.totalAuditedWatchlistCount).toString()),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp)
+                        modifier = Modifier.padding(12.dp)
                     )
                 }
             } else {
@@ -252,12 +253,12 @@ fun OttMoneySaverSheet(
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     border = BorderStroke(1.dp, ottColors.goldChipBorder),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = WpShapes.medium
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(
@@ -265,35 +266,35 @@ fun OttMoneySaverSheet(
                                 .weight(1f)
                                 .padding(end = 8.dp)
                         ) {
-                            Text("Est. Monthly Spend", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.ui_est_monthly_spend), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                text = "${summary.estimatedMonthlySpendLabel}/mo",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 20.sp,
+                                text = stringResource(R.string.ui_mo, (summary.estimatedMonthlySpendLabel).toString()),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
                                 softWrap = false
                             )
                             Text(
-                                text = "${summary.coveredWatchlistCount}/${summary.totalAuditedWatchlistCount} watchlist titles covered",
-                                fontSize = 11.sp,
+                                text = stringResource(R.string.ui_watchlist_titles_covered, (summary.coveredWatchlistCount).toString(), (summary.totalAuditedWatchlistCount).toString()),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = ottColors.cyanAccent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("Potential Savings", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.ui_potential_savings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                text = "${summary.potentialMonthlySavingsLabel}/mo",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 20.sp,
+                                text = stringResource(R.string.ui_mo, (summary.potentialMonthlySavingsLabel).toString()),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge,
                                 color = if (summary.potentialMonthlySavingsUsd > 0f) ottColors.greenAccent else ottColors.goldAccent,
                                 maxLines = 1,
                                 softWrap = false
                             )
                             Text(
-                                text = "Pause 0-match apps",
-                                fontSize = 11.sp,
+                                text = stringResource(R.string.ui_pause_0_match_apps),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = ottColors.greenAccent,
                                 maxLines = 1,
                                 softWrap = false
@@ -306,24 +307,24 @@ fun OttMoneySaverSheet(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = ottColors.goldChipContainer),
                         border = BorderStroke(1.dp, ottColors.goldChipBorder),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = WpShapes.medium
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.Savings, contentDescription = null, tint = ottColors.goldAccent)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Unlock Full Per-Service Breakdown",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 14.sp
+                                    text = stringResource(R.string.ui_see_the_savings_app_by_app),
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                             Text(
-                                text = "We detected ${summary.potentialMonthlySavingsLabel}/mo in potential savings across your ${summary.subscribedCount} apps. Upgrade to WatchPilot Pro (${monetizationState.annualPriceLabel}) to see exact 'Pause & Save' recommendations!",
-                                fontSize = 12.sp,
+                                text = stringResource(R.string.ui_we_detected_mo_in_potential_savings, (summary.potentialMonthlySavingsLabel).toString(), (summary.subscribedCount).toString(), (monetizationState.annualPriceLabel).toString()),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Button(
@@ -332,12 +333,12 @@ fun OttMoneySaverSheet(
                                     containerColor = ottColors.goldSolidBg,
                                     contentColor = ottColors.onGoldSolid
                                 ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
                             ) {
                                 Icon(Icons.Filled.WorkspacePremium, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Unlock with Pro", fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.ui_get_pro), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -351,7 +352,7 @@ fun OttMoneySaverSheet(
                             }
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = WpShapes.medium
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -373,8 +374,8 @@ fun OttMoneySaverSheet(
                                             } else {
                                                 audit.displayName
                                             },
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier
@@ -383,15 +384,15 @@ fun OttMoneySaverSheet(
                                         )
                                         Box(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
+                                                .clip(WpShapes.small)
                                                 .background(badgeContainer)
-                                                .border(1.dp, badgeBorder, RoundedCornerShape(6.dp))
-                                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                .border(1.dp, badgeBorder, WpShapes.small)
+                                                .padding(horizontal = 8.dp, vertical = 4.dp)
                                         ) {
                                             Text(
                                                 text = audit.recommendation.badgeText,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
                                                 color = badgeText,
                                                 maxLines = 1,
                                                 softWrap = false
@@ -404,7 +405,7 @@ fun OttMoneySaverSheet(
                                         } else {
                                             "${audit.matchingTitlesCount} match(es): ${audit.matchingTitlesPreview.joinToString(", ")}"
                                         },
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -433,7 +434,7 @@ fun OttMoneySaverSheet(
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
-                    label = { Text("Monthly price ($symbol)") },
+                    label = { Text(stringResource(R.string.ui_monthly_price, symbol.toString())) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
@@ -445,7 +446,7 @@ fun OttMoneySaverSheet(
                         onSetPrice(provider, parsed)
                         editingProvider = null
                     }
-                ) { Text("Save", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(stringResource(R.string.ui_save), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
             dismissButton = {
                 TextButton(
@@ -453,7 +454,7 @@ fun OttMoneySaverSheet(
                         onSetPrice(provider, null)
                         editingProvider = null
                     }
-                ) { Text("Use estimate", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(stringResource(R.string.ui_use_estimate), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         )
     }
@@ -472,47 +473,44 @@ fun LegalComplianceDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
-            Text("Privacy, Terms & Data Attribution", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.ui_privacy_terms_data_attribution), fontWeight = FontWeight.SemiBold)
         },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "TMDB & JustWatch Attribution",
-                    fontWeight = FontWeight.Bold,
+                    text = stringResource(R.string.ui_tmdb_justwatch_attribution),
+                    fontWeight = FontWeight.SemiBold,
                     color = legalColors.goldAccent,
-                    fontSize = 13.sp
+                    style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
                     text = stringResource(R.string.tmdb_attribution),
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Privacy & Data Ownership",
-                    fontWeight = FontWeight.Bold,
+                    text = stringResource(R.string.ui_privacy_data_ownership),
+                    fontWeight = FontWeight.SemiBold,
                     color = legalColors.goldAccent,
-                    fontSize = 13.sp
+                    style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "Your watchlist, episode progress, ratings, and custom collections are stored locally on your device and optionally synced to your private Google Cloud account when signed in with Google. You can export your data or permanently delete your account and cloud data anytime from Profile.",
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    text = stringResource(R.string.ui_your_watchlist_episode_progress_ratings_and),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Subscriptions & Advertising",
-                    fontWeight = FontWeight.Bold,
+                    text = stringResource(R.string.ui_subscriptions_advertising),
+                    fontWeight = FontWeight.SemiBold,
                     color = legalColors.goldAccent,
-                    fontSize = 13.sp
+                    style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "WatchPilot Free displays clearly labeled inline sponsored banners, periodic time-capped trailer interstitials, and optional rewarded video passes via Google AdMob so core tracking remains free. WatchPilot Pro removes all ads and is billed through Google Play.",
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    text = stringResource(R.string.ui_watchpilot_free_displays_clearly_labeled_inline),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 listOf(
@@ -524,14 +522,14 @@ fun LegalComplianceDialog(
                         onClick = { runCatching { uriHandler.openUri(url) } },
                         modifier = Modifier.testTag(tag)
                     ) {
-                        Text(label, color = legalColors.goldAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(label, color = legalColors.goldAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = legalColors.goldAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.ui_close), color = legalColors.goldAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     )

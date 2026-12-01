@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -133,7 +136,7 @@ fun SeasonDetailScreen(
                 .fillMaxSize()
                 .testTag("season_detail_screen"),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 60.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(span = { GridItemSpan(gridColumns) }) {
@@ -170,7 +173,7 @@ fun SeasonDetailScreen(
                                 .padding(vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Season Synopsis",
+                                text = stringResource(R.string.ui_season_synopsis),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -197,7 +200,7 @@ fun SeasonDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Episodes (${episodes.size})",
+                            text = stringResource(R.string.ui_episodes_3, (episodes.size).toString()),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -286,7 +289,7 @@ fun SeasonDetailScreen(
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
-                            text = "Season Synopsis",
+                            text = stringResource(R.string.ui_season_synopsis),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -311,7 +314,7 @@ fun SeasonDetailScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Episodes (${episodes.size})",
+                        text = stringResource(R.string.ui_episodes_3, (episodes.size).toString()),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -362,7 +365,7 @@ fun SeasonDetailScreen(
                             episodeNumber = episode.episodeNumber
                         )
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
         }
@@ -412,7 +415,7 @@ private fun SeasonHeroHeaderBox(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (isTablet) 320.dp else 280.dp)
-            .clip(if (isTablet) RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp) else RoundedCornerShape(0.dp))
+            .clip(if (isTablet) RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp) else RoundedCornerShape(0.dp))
     ) {
                 Image(
                     painter = painterResource(id = R.drawable.banner_cinema),
@@ -476,11 +479,11 @@ private fun SeasonHeroHeaderBox(
 
                     // Season Pill
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = Color.Black.copy(alpha = 0.65f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -488,13 +491,13 @@ private fun SeasonHeroHeaderBox(
                                 imageVector = Icons.Default.LiveTv,
                                 contentDescription = null,
                                 tint = CinemaGold,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "SEASON ${season.seasonNumber}",
+                                text = stringResource(R.string.ui_season, (season.seasonNumber).toString()),
                                 color = CinemaGold,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.sp
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -506,7 +509,7 @@ private fun SeasonHeroHeaderBox(
                         .align(if (isTablet) Alignment.BottomCenter else Alignment.BottomStart)
                         .fillMaxWidth()
                         .then(if (isTablet) Modifier.widthIn(max = 1040.dp) else Modifier)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     // Season Poster
@@ -514,7 +517,7 @@ private fun SeasonHeroHeaderBox(
                         modifier = Modifier
                             .width(if (isTablet) 114.dp else 90.dp)
                             .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center
                     ) {
@@ -536,14 +539,14 @@ private fun SeasonHeroHeaderBox(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
                     val headerColors = WatchPilotColors.current
                     Column {
                         Text(
                             text = media.title,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = headerColors.cyanAccent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -561,7 +564,7 @@ private fun SeasonHeroHeaderBox(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "${season.releaseYear} • ${season.episodeCount} Episodes",
+                                text = stringResource(R.string.ui_episodes_2, (season.releaseYear).toString(), (season.episodeCount).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -572,13 +575,13 @@ private fun SeasonHeroHeaderBox(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = null,
                                         tint = headerColors.goldAccent,
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(2.dp))
                                     Text(
                                         text = formatRating(season.rating),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = headerColors.goldAccent
                                     )
                                 }
@@ -600,7 +603,7 @@ private fun SeasonWatchStatusCard(
 ) {
     val context = LocalContext.current
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = modifier
                     .testTag("season_status_card")
@@ -617,7 +620,7 @@ private fun SeasonWatchStatusCard(
                                 .padding(end = 8.dp)
                         ) {
                             Text(
-                                text = "Season Status",
+                                text = stringResource(R.string.ui_season_status),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -636,7 +639,7 @@ private fun SeasonWatchStatusCard(
                         // Status Badge
                         val seasonColors = WatchPilotColors.current
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = WpShapes.small,
                             color = when (season.watchStatus) {
                                 TvWatchStatus.WATCHED -> seasonColors.greenChipContainer
                                 TvWatchStatus.WATCHING -> seasonColors.cyanChipContainer
@@ -655,8 +658,8 @@ private fun SeasonWatchStatusCard(
                         ) {
                             Text(
                                 text = season.watchStatus.chipLabel.uppercase(),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 softWrap = false,
                                 color = when (season.watchStatus) {
@@ -705,7 +708,7 @@ private fun SeasonWatchStatusCard(
                                 label = {
                                     Text(
                                         text = status.chipLabel,
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         softWrap = false
@@ -715,7 +718,7 @@ private fun SeasonWatchStatusCard(
                                     Icon(
                                         imageVector = icon,
                                         contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
@@ -751,7 +754,7 @@ private fun SeasonWatchStatusCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Season Progress",
+                            text = stringResource(R.string.ui_season_progress),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -761,16 +764,16 @@ private fun SeasonWatchStatusCard(
                                 .padding(end = 8.dp)
                         )
                         Text(
-                            text = "${season.watchedEpisodesCount} of ${season.episodeCount} episodes (${(season.progressFraction * 100).toInt()}%)",
+                            text = stringResource(R.string.ui_of_episodes, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString(), ((season.progressFraction * 100).toInt()).toString()),
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = chipColors.cyanAccent,
                             maxLines = 1,
                             softWrap = false
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     LinearProgressIndicator(
                         progress = { season.progressFraction },
@@ -783,7 +786,7 @@ private fun SeasonWatchStatusCard(
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // Quick Actions
                     Row(
@@ -795,21 +798,21 @@ private fun SeasonWatchStatusCard(
                             onClick = {
                                 viewModel.setSeasonWatchStatus(media, season.seasonNumber, TvWatchStatus.WATCHED)
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.medium,
                             border = BorderStroke(1.dp, chipColors.neutralChipBorder),
-                            modifier = Modifier
+                            modifier = Modifier.heightIn(min = 48.dp)
                                 .weight(1f)
                                 .testTag("btn_mark_all_season_watched")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Mark All Watched",
-                                fontSize = 11.sp,
+                                text = stringResource(R.string.ui_mark_all_watched),
+                                style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -837,8 +840,8 @@ private fun SeasonWatchStatusCard(
                                     containerColor = WatchPilotColors.current.goldSolidBg,
                                     contentColor = WatchPilotColors.current.onGoldSolid
                                 ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .weight(1.1f)
                                     .testTag("btn_play_s1_direct")
                             ) {
@@ -849,9 +852,9 @@ private fun SeasonWatchStatusCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Play S${season.seasonNumber}:E1",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    text = stringResource(R.string.ui_play_s_e1, (season.seasonNumber).toString()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -875,7 +878,7 @@ fun EpisodeCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (episode.watchStatus == TvWatchStatus.WATCHED) {
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
@@ -921,36 +924,36 @@ fun EpisodeCard(
 
                 // Episode Number Badge
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.75f),
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp)
                 ) {
                     Text(
-                        text = "EPISODE ${episode.episodeNumber}",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 11.sp,
+                        text = stringResource(R.string.ui_episode, (episode.episodeNumber).toString()),
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall,
                         color = CinemaGold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
 
                 // Runtime Badge
                 if (episode.runtimeMinutes > 0) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.75f),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
                     ) {
                         Text(
-                            text = "${episode.runtimeMinutes} min",
+                            text = stringResource(R.string.ui_min, (episode.runtimeMinutes).toString()),
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -971,7 +974,7 @@ fun EpisodeCard(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = "Play or Stream Episode",
                                 tint = Color.Black,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
@@ -981,7 +984,7 @@ fun EpisodeCard(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(10.dp)
+                        .padding(12.dp)
                 ) {
                     Text(
                         text = episode.title,
@@ -1012,7 +1015,7 @@ fun EpisodeCard(
                         overflow = TextOverflow.Ellipsis,
                         lineHeight = 18.sp
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
                 // Interactive Watch Status Buttons
@@ -1049,7 +1052,7 @@ fun EpisodeCard(
                             else -> epCardColors.neutralChipBorder
                         }
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = WpShapes.small,
                             color = if (isSelected) selectedBg else epCardColors.neutralChipContainer,
                             border = BorderStroke(1.dp, if (isSelected) selectedBorder else epCardColors.neutralChipBorder),
                             modifier = Modifier
@@ -1060,7 +1063,7 @@ fun EpisodeCard(
                                 .testTag("btn_ep_${episode.episodeNumber}_${status.name.lowercase()}")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -1073,11 +1076,11 @@ fun EpisodeCard(
                                     },
                                     contentDescription = null,
                                     tint = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = label,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -1115,7 +1118,7 @@ fun EpisodeDetailDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(WpShapes.medium)
                         .background(Color.Black)
                 ) {
                     AsyncImage(
@@ -1126,18 +1129,18 @@ fun EpisodeDetailDialog(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.75f),
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(8.dp)
                     ) {
                         Text(
-                            text = "S${episode.seasonNumber}:E${episode.episodeNumber}",
+                            text = stringResource(R.string.ui_s_e_2, (episode.seasonNumber).toString(), (episode.episodeNumber).toString()),
                             color = CinemaGold,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -1158,7 +1161,7 @@ fun EpisodeDetailDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${episode.runtimeMinutes} min",
+                        text = stringResource(R.string.ui_min, (episode.runtimeMinutes).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1172,12 +1175,12 @@ fun EpisodeDetailDialog(
                         val ratingColors = WatchPilotColors.current
                         Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, null, tint = ratingColors.goldAccent, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.Star, null, tint = ratingColors.goldAccent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = formatRating(episode.rating),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = ratingColors.goldAccent
                             )
                         }
@@ -1187,7 +1190,7 @@ fun EpisodeDetailDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Episode Synopsis",
+                    text = stringResource(R.string.ui_episode_synopsis),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1202,21 +1205,21 @@ fun EpisodeDetailDialog(
                 if (episode.director.isNotBlank() || episode.writer.isNotBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Credits",
+                        text = stringResource(R.string.ui_credits),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     if (episode.director.isNotBlank()) {
                         Text(
-                            text = "Director: ${episode.director}",
+                            text = stringResource(R.string.ui_director, (episode.director).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     if (episode.writer.isNotBlank()) {
                         Text(
-                            text = "Writer: ${episode.writer}",
+                            text = stringResource(R.string.ui_writer, (episode.writer).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1226,7 +1229,7 @@ fun EpisodeDetailDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Watch Status",
+                    text = stringResource(R.string.ui_watch_status),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1264,7 +1267,7 @@ fun EpisodeDetailDialog(
                             label = {
                                 Text(
                                     text = label,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
@@ -1295,7 +1298,7 @@ fun EpisodeDetailDialog(
                 if (streamProviders.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Stream This Episode",
+                        text = stringResource(R.string.ui_stream_this_episode),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -1309,16 +1312,17 @@ fun EpisodeDetailDialog(
                         streamProviders.forEach { provider ->
                             FilledTonalButton(
                                 onClick = { onPlayClick(provider) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.medium,
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = epChipColors.neutralChipContainer,
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 ),
-                                border = BorderStroke(1.dp, epChipColors.neutralChipBorder)
+                                border = BorderStroke(1.dp, epChipColors.neutralChipBorder),
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(provider.name, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(provider.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1329,9 +1333,11 @@ fun EpisodeDetailDialog(
             val doneColors = WatchPilotColors.current
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = doneColors.goldSolidBg, contentColor = doneColors.onGoldSolid)
+                colors = ButtonDefaults.buttonColors(containerColor = doneColors.goldSolidBg, contentColor = doneColors.onGoldSolid),
+                shape = WpShapes.medium,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("Done", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.ui_done), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     )

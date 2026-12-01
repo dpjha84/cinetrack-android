@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ScreenTitle
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -167,7 +170,7 @@ fun LibraryScreen(
     }
 
     val headerSubtitle = remember(selectedTab, libraryItems.size, visibleFavoritePeople.size, monetizationState.streamOnMyAppsOnly) {
-        val filterSuffix = if (monetizationState.streamOnMyAppsOnly) " • On My Apps" else ""
+        val filterSuffix = if (monetizationState.streamOnMyAppsOnly) " • My apps" else ""
         if (selectedTab == LibraryTab.FAVORITES && visibleFavoritePeople.isNotEmpty()) {
             val total = libraryItems.size + visibleFavoritePeople.size
             "$total favorites$filterSuffix"
@@ -187,7 +190,7 @@ fun LibraryScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -196,11 +199,7 @@ fun LibraryScreen(
                     .weight(1f)
                     .padding(end = 8.dp)
             ) {
-                Text(
-                    text = "My Library",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                ScreenTitle(text = "My Library")
                 Text(
                     text = headerSubtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -211,14 +210,14 @@ fun LibraryScreen(
             FilledTonalButton(
                 onClick = launchCsvImport,
                 enabled = !isImportingCsv,
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 border = BorderStroke(1.dp, headerColors.goldChipBorder),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = headerColors.goldChipContainer,
                     contentColor = headerColors.goldAccent
                 ),
-                modifier = Modifier.testTag("btn_import_csv_library")
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_import_csv_library")
             ) {
                 if (isImportingCsv) {
                     CircularProgressIndicator(
@@ -233,11 +232,11 @@ fun LibraryScreen(
                         modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (isImportingCsv) "Importing..." else "Import CSV",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -246,7 +245,7 @@ fun LibraryScreen(
 
         if (isImportingCsv || !csvImportMessage.isNullOrBlank()) {
             Card(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = headerColors.cyanChipContainer
                 ),
@@ -292,7 +291,7 @@ fun LibraryScreen(
         if (isOffline) {
             val offlineColors = WatchPilotColors.current
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 color = offlineColors.goldChipContainer,
                 border = BorderStroke(1.dp, offlineColors.goldChipBorder),
                 modifier = Modifier
@@ -357,7 +356,7 @@ fun LibraryScreen(
                     text = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = tabIcon,
@@ -378,7 +377,7 @@ fun LibraryScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         LibraryToolbar(
             isPro = monetizationState.isPro,
@@ -446,10 +445,10 @@ fun LibraryScreen(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (monetizationState.streamOnMyAppsOnly) {
-                                "Turn off 'On My Apps' or add more streaming apps."
+                                "Turn off 'My apps' or add more streaming apps."
                             } else if (pageTab == LibraryTab.FAVORITES) {
                                 "Heart titles or people to save them here."
                             } else {
@@ -465,30 +464,31 @@ fun LibraryScreen(
                                 containerColor = tabColors.goldSolidBg,
                                 contentColor = tabColors.onGoldSolid
                             ),
-                            modifier = Modifier.testTag("btn_explore_from_empty_library")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_explore_from_empty_library"),
+                            shape = WpShapes.medium
                         ) {
                             Icon(imageVector = Icons.Default.Explore, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Explore Titles", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.ui_explore_titles), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         OutlinedButton(
                             onClick = launchCsvImport,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = tabColors.goldChipContainer,
                                 contentColor = tabColors.goldAccent
                             ),
                             border = BorderStroke(1.dp, tabColors.goldChipBorder),
-                            modifier = Modifier.testTag("btn_import_csv_empty_state")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_import_csv_empty_state")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FileUpload,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Import CSV", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.ui_import_csv), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -498,7 +498,7 @@ fun LibraryScreen(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(gridColumns),
                         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 96.dp, top = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -508,7 +508,7 @@ fun LibraryScreen(
                                 span = { GridItemSpan(gridColumns) }
                             ) {
                                 Text(
-                                    text = "People (${pageFavoritePeople.size})",
+                                    text = stringResource(R.string.ui_people, (pageFavoritePeople.size).toString()),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = tabColors.goldAccent,
@@ -530,7 +530,7 @@ fun LibraryScreen(
                                     span = { GridItemSpan(gridColumns) }
                                 ) {
                                     Text(
-                                        text = "Movies & Series (${pageItems.size})",
+                                        text = stringResource(R.string.ui_movies_series, (pageItems.size).toString()),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = tabColors.goldAccent,
@@ -564,7 +564,7 @@ fun LibraryScreen(
                                     tagSuffix = "library",
                                     modifier = Modifier
                                         .widthIn(max = 728.dp)
-                                        .padding(top = 6.dp)
+                                        .padding(top = 8.dp)
                                 )
                             }
                         }
@@ -572,13 +572,13 @@ fun LibraryScreen(
                 } else {
                     LazyColumn(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp, top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         if (pageFavoritePeople.isNotEmpty()) {
                             item(key = "fav_people_header") {
                                 Text(
-                                    text = "People (${pageFavoritePeople.size})",
+                                    text = stringResource(R.string.ui_people, (pageFavoritePeople.size).toString()),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = tabColors.goldAccent,
@@ -597,7 +597,7 @@ fun LibraryScreen(
                             if (pageItems.isNotEmpty()) {
                                 item(key = "fav_media_header") {
                                     Text(
-                                        text = "Movies & Series (${pageItems.size})",
+                                        text = stringResource(R.string.ui_movies_series, (pageItems.size).toString()),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = tabColors.goldAccent,
@@ -622,7 +622,7 @@ fun LibraryScreen(
                                     viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.")
                                 },
                                 tagSuffix = "library",
-                                modifier = Modifier.padding(top = 6.dp)
+                                modifier = Modifier.padding(top = 8.dp)
                             )
                         }
                     }
@@ -643,18 +643,18 @@ fun FavoritePersonLibraryCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("library_person_card_${person.id}"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = WpShapes.medium
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -685,16 +685,16 @@ fun FavoritePersonLibraryCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = cardColors.cyanChipContainer,
                     border = BorderStroke(1.dp, cardColors.cyanChipBorder)
                 ) {
                     Text(
                         text = person.department.ifBlank { "Acting" }.uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = cardColors.cyanAccent,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
 
@@ -727,7 +727,7 @@ fun FavoritePersonLibraryCard(
                     )
                 } else {
                     Text(
-                        text = "Profile & filmography",
+                        text = stringResource(R.string.ui_profile_filmography),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -763,18 +763,18 @@ fun LibraryItemCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("library_card_${media.id}"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = WpShapes.medium
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Poster
@@ -782,7 +782,7 @@ fun LibraryItemCard(
                 modifier = Modifier
                     .width(70.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
@@ -790,7 +790,7 @@ fun LibraryItemCard(
                     imageVector = if (media.getMediaTypeEnum() == MediaType.MOVIE) Icons.Default.Movie else Icons.Default.Tv,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(24.dp)
                 )
                 val posterSource = media.posterUrl.ifBlank { media.backdropUrl }
                 if (posterSource.isNotBlank()) {
@@ -850,7 +850,7 @@ fun LibraryItemCard(
                     )
 
                     if (media.customWatchlist != null) {
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "• ${media.customWatchlist}",
                             style = MaterialTheme.typography.labelSmall,
@@ -875,19 +875,19 @@ fun LibraryItemCard(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 6.dp)
+                                .padding(end = 8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = null,
                                 tint = itemColors.goldAccent,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = media.getFormattedUserRating(),
                                 style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = itemColors.goldAccent,
                                 maxLines = 1,
                                 softWrap = false
@@ -902,13 +902,13 @@ fun LibraryItemCard(
                             softWrap = false,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(end = 6.dp)
+                                .padding(end = 8.dp)
                         )
                     }
 
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                         Text(
-                            text = "${media.watchedEpisodes} / ${media.totalEpisodes} eps",
+                            text = stringResource(R.string.ui_eps_2, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = itemColors.cyanAccent,
@@ -920,14 +920,14 @@ fun LibraryItemCard(
 
                 // Progress Bar for TV Shows
                 if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(
                         progress = { media.progressFraction },
                         drawStopIndicator = {},
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
+                            .clip(WpShapes.small),
                         color = itemColors.goldSolidBg,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
@@ -955,20 +955,21 @@ fun LibraryItemCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
                     onClick = onIncrementEpisode,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.medium,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     border = BorderStroke(1.dp, itemColors.goldChipBorder),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = itemColors.goldChipContainer,
                         contentColor = itemColors.goldAccent
-                    )
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Log Episode",
                         modifier = Modifier.size(16.dp)
                     )
-                    Text("+1", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("+1", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             }
         }

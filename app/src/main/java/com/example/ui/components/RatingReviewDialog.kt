@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -67,16 +71,16 @@ fun RatingReviewDialog(
     var review by remember { mutableStateOf(currentReview) }
 
     val ratingLabel = when {
-        rating >= 4.8f -> "🏆 Masterpiece"
-        rating >= 4.0f -> "🌟 Great"
-        rating >= 3.0f -> "👍 Good"
-        rating >= 2.0f -> "😐 Fair"
-        else -> "👎 Poor"
+        rating >= 4.8f -> "Masterpiece"
+        rating >= 4.0f -> "Great"
+        rating >= 3.0f -> "Good"
+        rating >= 2.0f -> "Fair"
+        else -> "Poor"
     }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = WpShapes.large,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
@@ -86,7 +90,7 @@ fun RatingReviewDialog(
                 .testTag("rating_review_dialog")
         ) {
             Column(
-                modifier = Modifier.padding(20.dp)
+                modifier = Modifier.padding(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -99,12 +103,12 @@ fun RatingReviewDialog(
                             .padding(end = 8.dp)
                     ) {
                         Text(
-                            text = "Rate (1–5 Stars)",
+                            text = stringResource(R.string.ui_rate_1_5_stars),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Save your personal score in local Room database",
+                            text = stringResource(R.string.ui_save_your_personal_score_in_local),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -159,22 +163,22 @@ fun RatingReviewDialog(
                     Text(
                         text = String.format("%.1f / 5.0", rating),
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = ratingColors.goldAccent,
                         maxLines = 1,
                         softWrap = false
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = WpShapes.small,
                         color = ratingColors.goldChipContainer,
                         border = BorderStroke(1.dp, ratingColors.goldChipBorder)
                     ) {
                         Text(
                             text = ratingLabel,
                             color = ratingColors.goldAccent,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -200,7 +204,7 @@ fun RatingReviewDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(1f, 2f, 3f, 4f, 5f).forEach { star ->
                         val isStarSelected = rating == star
@@ -236,8 +240,8 @@ fun RatingReviewDialog(
                 OutlinedTextField(
                     value = review,
                     onValueChange = { review = it },
-                    label = { Text("Personal Review & Notes (Optional)") },
-                    placeholder = { Text("What did you think of the cast, story, or cinematography?") },
+                    label = { Text(stringResource(R.string.ui_personal_review_notes_optional)) },
+                    placeholder = { Text(stringResource(R.string.ui_what_did_you_think_of_the)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(110.dp)
@@ -245,14 +249,14 @@ fun RatingReviewDialog(
                     maxLines = 4
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -261,9 +265,10 @@ fun RatingReviewDialog(
                             containerColor = ratingColors.goldSolidBg,
                             contentColor = ratingColors.onGoldSolid
                         ),
-                        modifier = Modifier.testTag("btn_save_rating")
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_rating"),
+                        shape = WpShapes.medium
                     ) {
-                        Text("Save Rating", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_save_rating), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

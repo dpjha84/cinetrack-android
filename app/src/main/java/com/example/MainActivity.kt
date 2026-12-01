@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -284,22 +286,22 @@ private fun WatchPilotLaunchSplash() {
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "WatchPilot",
+                text = stringResource(R.string.ui_watchpilot),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = Color.White,
                 letterSpacing = 0.5.sp
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "STREAM SMARTER • DECIDE FASTER",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                text = stringResource(R.string.ui_stream_smarter_decide_faster),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
                 color = CinemaGold,
                 letterSpacing = 1.8.sp
             )
@@ -463,7 +465,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                     Text(
                                         text = destination.title,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -703,7 +705,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onToggleStreamOnMyAppsOnly = { enabled -> viewModel.setStreamOnMyAppsOnly(enabled) },
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()
-                    viewModel.openPaywall("Unlock the full OTT Money-Saver Radar & 'On My Apps' Library filter with WatchPilot Pro.")
+                    viewModel.openPaywall("Unlock the full Money saver & 'My apps' Library filter with WatchPilot Pro.")
                 }
             )
         }
@@ -785,7 +787,7 @@ internal fun AdaptiveTabletNavigationRail(
             verticalArrangement = if (isShortLandscapeHeight) {
                 Arrangement.spacedBy(0.dp, Alignment.Top)
             } else {
-                Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
             }
         ) {
             MainNavDestination.entries.forEach { destination ->
@@ -805,7 +807,7 @@ internal fun AdaptiveTabletNavigationRail(
                         Text(
                             text = destination.title,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis

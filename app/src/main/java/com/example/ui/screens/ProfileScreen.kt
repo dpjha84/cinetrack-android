@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ScreenTitle
+import com.example.ui.theme.WpShapes
 import com.example.data.model.ViewingStats
 import com.example.data.model.PlanType
 import com.example.data.model.MonetizationState
@@ -150,21 +152,21 @@ private fun ProfileProRow(
         Button(
             onClick = onUpgrade,
             colors = ButtonDefaults.buttonColors(containerColor = colors.goldSolidBg, contentColor = colors.onGoldSolid),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
+            shape = WpShapes.medium,
+            modifier = Modifier.heightIn(min = 48.dp)
                 .fillMaxWidth()
                 .testTag("btn_upgrade_pro_profile")
         ) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Upgrade to WatchPilot Pro", fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.ui_get_pro), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         return
     }
     Text(
-        text = "${state.planType.displayLabel} • Active",
+        text = stringResource(R.string.ui_active_2, (state.planType.displayLabel).toString()),
         style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = colors.goldAccent
     )
     val sku = when (state.planType) {
@@ -174,7 +176,7 @@ private fun ProfileProRow(
     }
     if (sku != null) {
         TextButton(onClick = { onManage(sku) }, modifier = Modifier.testTag("btn_manage_subscription_profile")) {
-            Text("Manage subscription", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.ui_manage_subscription), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -183,26 +185,26 @@ private fun ProfileProRow(
 private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("card_profile_stats")
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${stats.cinephileBadge} Your stats",
+                    text = stringResource(R.string.ui_your_stats, (stats.cinephileBadge).toString()),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                Text("See all", style = MaterialTheme.typography.labelMedium, color = WatchPilotColors.current.goldAccent)
+                Text(stringResource(R.string.ui_see_all), style = MaterialTheme.typography.labelMedium, color = WatchPilotColors.current.goldAccent)
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "${stats.formattedDuration} watched • ${stats.completedMoviesCount} movies • ${stats.totalEpisodesLogged} episodes",
+                text = stringResource(R.string.ui_watched_movies_episodes, (stats.formattedDuration).toString(), (stats.completedMoviesCount).toString(), (stats.totalEpisodesLogged).toString()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -214,25 +216,25 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
 private fun ProfileSettingsEntry(onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("btn_profile_settings")
     ) {
-        Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Settings", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.ui_settings), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
-                    "Theme, region, backup, privacy and account",
+                    stringResource(R.string.ui_theme_region_backup_privacy_and_account),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(13.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -318,7 +320,7 @@ fun ProfileScreen(
                                 )
                             )
                         )
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -332,12 +334,7 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Profile",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
+                                ScreenTitle(text = "Profile")
                             }
 
                             Surface(
@@ -351,7 +348,7 @@ fun ProfileScreen(
                                     contentDescription = null,
                                     tint = if (currentUser != null) profileColors.greenAccent else profileColors.goldAccent,
                                     modifier = Modifier
-                                        .padding(10.dp)
+                                        .padding(12.dp)
                                         .fillMaxSize()
                                 )
                             }
@@ -363,15 +360,15 @@ fun ProfileScreen(
             // Account Status Card
             item {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(sectionWidthMod)
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                         .testTag("card_account_status")
                 ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         if (currentUser != null) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -388,13 +385,13 @@ fun ProfileScreen(
                                                 ?: currentUser?.email?.firstOrNull()?.uppercase()
                                                 ?: "U",
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 22.sp,
+                                            style = MaterialTheme.typography.headlineSmall,
                                             color = profileColors.onGoldSolid
                                         )
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.width(14.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -413,13 +410,13 @@ fun ProfileScreen(
                                             imageVector = Icons.Default.CheckCircle,
                                             contentDescription = null,
                                             tint = profileColors.greenAccent,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = "Cloud Sync Active",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            text = stringResource(R.string.ui_cloud_sync_active),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = profileColors.greenAccent
                                         )
                                     }
@@ -430,7 +427,7 @@ fun ProfileScreen(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Button(
                                     onClick = { viewModel.syncWithCloud() },
@@ -439,20 +436,20 @@ fun ProfileScreen(
                                         containerColor = profileColors.goldSolidBg,
                                         contentColor = profileColors.onGoldSolid
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                    modifier = Modifier
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                         .weight(1f)
                                         .testTag("btn_sync_now")
                                 ) {
                                     if (isSyncing) {
                                         CircularProgressIndicator(modifier = Modifier.size(15.dp), color = profileColors.onGoldSolid, strokeWidth = 2.dp)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Syncing...", maxLines = 1, softWrap = false, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(stringResource(R.string.ui_syncing), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     } else {
                                         Icon(imageVector = Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Sync Cloud", maxLines = 1, softWrap = false, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(stringResource(R.string.ui_sync_cloud), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
@@ -472,21 +469,21 @@ fun ProfileScreen(
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier
-                                            .padding(14.dp)
+                                            .padding(12.dp)
                                             .fillMaxSize()
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.width(14.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Guest Mode",
+                                        text = stringResource(R.string.ui_guest_mode),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Saved on device",
+                                        text = stringResource(R.string.ui_saved_on_device),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = profileColors.cyanAccent,
                                         fontWeight = FontWeight.Medium
@@ -497,12 +494,12 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             Text(
-                                text = "Sign in for cloud backup & live rooms.",
+                                text = stringResource(R.string.ui_sign_in_for_cloud_backup_live),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
                             Button(
                                 onClick = {
@@ -522,14 +519,14 @@ fun ProfileScreen(
                                     containerColor = profileColors.goldSolidBg,
                                     contentColor = profileColors.onGoldSolid
                                 ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_google_signin")
                             ) {
                                 GoogleSignInIcon(modifier = Modifier.testTag("icon_google_signin"))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Sign in with Google", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_sign_in_with_google), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -540,7 +537,7 @@ fun ProfileScreen(
                         )
 
                         if (!syncMessage.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = syncMessage!!,
                                 style = MaterialTheme.typography.labelSmall,
@@ -565,23 +562,23 @@ fun ProfileScreen(
                             .fillMaxWidth()
                             .then(sectionWidthMod)
                     ) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "My streaming apps",
+                        text = stringResource(R.string.ui_my_streaming_apps),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
 
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = WpShapes.large,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                         .testTag("card_ott_money_saver")
                 ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -594,7 +591,7 @@ fun ProfileScreen(
                                     .padding(end = 8.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     color = profileColors.greenChipContainer,
                                     modifier = Modifier.size(40.dp)
                                 ) {
@@ -602,13 +599,13 @@ fun ProfileScreen(
                                         imageVector = Icons.Default.Savings,
                                         contentDescription = null,
                                         tint = profileColors.greenAccent,
-                                        modifier = Modifier.padding(9.dp)
+                                        modifier = Modifier.padding(8.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = "OTT Money-Saver Radar",
+                                        text = stringResource(R.string.ui_money_saver),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -626,15 +623,15 @@ fun ProfileScreen(
 
                             if (ottSummary.potentialMonthlySavingsUsd > 0f) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = WpShapes.small,
                                     color = profileColors.greenChipContainer,
                                     border = BorderStroke(1.dp, profileColors.greenChipBorder)
                                 ) {
                                     Text(
-                                        text = "Save ${ottSummary.potentialMonthlySavingsShortLabel}/mo",
+                                        text = stringResource(R.string.ui_save_mo, (ottSummary.potentialMonthlySavingsShortLabel).toString()),
                                         color = profileColors.greenAccent,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -647,19 +644,19 @@ fun ProfileScreen(
 
                         FilledTonalButton(
                             onClick = { viewModel.openOttMoneySaver() },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = profileColors.greenChipContainer,
                                 contentColor = profileColors.greenAccent
                             ),
                             border = BorderStroke(1.dp, profileColors.greenChipBorder),
-                            modifier = Modifier
+                            modifier = Modifier.heightIn(min = 48.dp)
                                 .fillMaxWidth()
                                 .testTag("btn_open_ott_audit")
                         ) {
                             Text(
                                 text = if (ottSummary.subscribedCount > 0) "View savings" else "Choose my apps",
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -671,14 +668,14 @@ fun ProfileScreen(
 
                         // Streaming & New-Season Alerts (Pro)
                         Card(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = WpShapes.large,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 4.dp)
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
                                 .testTag("card_pro_alerts")
                         ) {
-                            Column(modifier = Modifier.padding(18.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -691,7 +688,7 @@ fun ProfileScreen(
                                             .padding(end = 8.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = WpShapes.medium,
                                             color = profileColors.cyanChipContainer,
                                             modifier = Modifier.size(40.dp)
                                         ) {
@@ -699,14 +696,14 @@ fun ProfileScreen(
                                                 imageVector = Icons.Default.NotificationsActive,
                                                 contentDescription = null,
                                                 tint = profileColors.cyanAccent,
-                                                modifier = Modifier.padding(9.dp)
+                                                modifier = Modifier.padding(8.dp)
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Text(
-                                                    text = "Streaming & Season Alerts",
+                                                    text = stringResource(R.string.ui_streaming_season_alerts),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
@@ -715,25 +712,25 @@ fun ProfileScreen(
                                                 )
                                                 if (!monetizationState.isPro) {
                                                     val proPillColors = WatchPilotColors.current
-                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Spacer(modifier = Modifier.width(8.dp))
                                                     Surface(
-                                                        shape = RoundedCornerShape(6.dp),
+                                                        shape = WpShapes.small,
                                                         color = proPillColors.goldChipContainer,
                                                         border = BorderStroke(1.dp, proPillColors.goldChipBorder)
                                                     ) {
                                                         Text(
-                                                            text = "PRO",
-                                                            fontSize = 11.sp,
-                                                            fontWeight = FontWeight.ExtraBold,
+                                                            text = stringResource(R.string.ui_pro),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            fontWeight = FontWeight.SemiBold,
                                                             color = proPillColors.goldAccent,
-                                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                                                         )
                                                     }
                                                 }
                                             }
                                             Text(
                                                 text = if (monetizationState.proAlertsEnabled) {
-                                                    "Watching for new episodes, seasons & titles landing on your OTT apps"
+                                                    "Watching for new episodes, seasons & titles landing on your apps"
                                                 } else {
                                                     "Get alerted when Watchlist items hit your subscribed apps"
                                                 },
@@ -767,7 +764,7 @@ fun ProfileScreen(
                                 }
 
                                 if (monetizationState.isPro && monetizationState.proAlertsEnabled) {
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -779,7 +776,7 @@ fun ProfileScreen(
                                             } else {
                                                 "${watchAlerts.size} active watchlist update(s)"
                                             },
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = profileColors.cyanAccent,
                                             modifier = Modifier.weight(1f)
                                         )
@@ -794,38 +791,38 @@ fun ProfileScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Check Now", fontSize = 12.sp, color = profileColors.cyanAccent, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(stringResource(R.string.ui_check_now), style = MaterialTheme.typography.bodySmall, color = profileColors.cyanAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
 
                                     watchAlerts.take(4).forEach { alert ->
-                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Spacer(modifier = Modifier.height(8.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = WpShapes.medium,
                                             color = MaterialTheme.colorScheme.surface,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(WpShapes.medium)
                                                 .clickable { viewModel.selectMedia(alert.mediaId) }
                                         ) {
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                    .padding(horizontal = 12.dp, vertical = 12.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                                     Text(
                                                         text = alert.title,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        style = MaterialTheme.typography.bodyMedium,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                     Text(
                                                         text = "${alert.alertType.badgeLabel} • ${alert.detailMessage}",
-                                                        fontSize = 11.sp,
+                                                        style = MaterialTheme.typography.bodySmall,
                                                         color = profileColors.greenAccent,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -869,7 +866,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .clickable { viewModel.rateWatchPilotApp(context) }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_rate_app"),
@@ -886,9 +883,9 @@ fun ProfileScreen(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = stringResource(R.string.rate_app_title),
                                 tint = profileColors.goldAccent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
                                     text = stringResource(R.string.rate_app_title),
@@ -909,7 +906,7 @@ fun ProfileScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                             contentDescription = null,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -918,7 +915,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .clickable { viewModel.reportProblem(context) }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_report_problem"),
@@ -935,9 +932,9 @@ fun ProfileScreen(
                                 imageVector = Icons.Default.Email,
                                 contentDescription = stringResource(R.string.report_problem_title),
                                 tint = profileColors.cyanAccent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
                                     text = stringResource(R.string.report_problem_title),
@@ -958,7 +955,7 @@ fun ProfileScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                             contentDescription = null,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -967,7 +964,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .clickable { viewModel.shareWatchPilotApp(context) }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_share_app"),
@@ -984,9 +981,9 @@ fun ProfileScreen(
                                 imageVector = Icons.Default.Share,
                                 contentDescription = stringResource(R.string.share_app_title),
                                 tint = profileColors.cyanAccent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
                                     text = stringResource(R.string.share_app_title),
@@ -1007,7 +1004,7 @@ fun ProfileScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                             contentDescription = null,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1026,26 +1023,26 @@ fun ProfileScreen(
                         .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Cinema DNA & Wrapped",
+                    text = stringResource(R.string.ui_cinema_dna_wrapped),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
 
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                         .testTag("card_cinephile_rank")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val badgeColors = WatchPilotColors.current
@@ -1055,11 +1052,11 @@ fun ProfileScreen(
                             modifier = Modifier.size(52.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(text = stats.cinephileBadge, fontSize = 26.sp)
+                                Text(text = stats.cinephileBadge, style = MaterialTheme.typography.headlineSmall)
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(14.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
                         Column(
                             modifier = Modifier
@@ -1080,25 +1077,25 @@ fun ProfileScreen(
                                     context.startActivity(Intent.createChooser(intent, "Share WatchPilot Wrapped"))
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            shape = WpShapes.medium,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = badgeColors.goldChipContainer,
                                 contentColor = badgeColors.goldAccent
                             ),
                             border = BorderStroke(1.dp, badgeColors.goldChipBorder),
-                            modifier = Modifier.testTag("btn_share_wrapped")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_share_wrapped")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
                                 contentDescription = "Share WatchPilot Wrapped",
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${com.example.util.YearWrapped.wrappedYear()} Wrapped",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                text = stringResource(R.string.ui_wrapped, (com.example.util.YearWrapped.wrappedYear()).toString()),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1118,8 +1115,8 @@ fun ProfileScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ProfileMetricCard(
                         title = "Watch Time",
@@ -1143,8 +1140,8 @@ fun ProfileScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ProfileMetricCard(
                         title = "Movies Logged",
@@ -1171,16 +1168,16 @@ fun ProfileScreen(
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     border = if (!monetizationState.isPro) BorderStroke(1.dp, profileColors.goldChipBorder) else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(sectionWidthMod)
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                         .testTag("card_cinema_dna")
                 ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1194,11 +1191,11 @@ fun ProfileScreen(
                                     imageVector = Icons.Default.Timeline,
                                     contentDescription = null,
                                     tint = profileColors.cyanAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Cinema DNA Insights",
+                                    text = stringResource(R.string.ui_cinema_dna_insights),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1208,25 +1205,25 @@ fun ProfileScreen(
                             if (!monetizationState.isPro) {
                                 val dnaLockColors = WatchPilotColors.current
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = WpShapes.small,
                                     color = dnaLockColors.goldChipContainer,
                                     border = BorderStroke(1.dp, dnaLockColors.goldChipBorder)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Lock,
                                             contentDescription = null,
                                             tint = dnaLockColors.goldAccent,
-                                            modifier = Modifier.size(11.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = "PRO",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            text = stringResource(R.string.ui_pro),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = dnaLockColors.goldAccent
                                         )
                                     }
@@ -1239,23 +1236,23 @@ fun ProfileScreen(
                         val dnaColors = WatchPilotColors.current
                         if (monetizationState.isPro) {
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = WpShapes.small,
                                 color = dnaColors.cyanChipContainer,
                                 border = BorderStroke(1.dp, dnaColors.cyanChipBorder)
                             ) {
                                 Text(
-                                    text = "${stats.completionRatePercent}% Completion • ${stats.topOriginLanguage}",
+                                    text = stringResource(R.string.ui_completion, (stats.completionRatePercent).toString(), (stats.topOriginLanguage).toString()),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = dnaColors.cyanAccent,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                 )
                             }
 
                             if (stats.decadeBreakdown.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 stats.decadeBreakdown.take(4).forEach { decadeStat ->
                                     val countText = if (decadeStat.count == 1) "1 title" else "${decadeStat.count} titles"
                                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
@@ -1282,7 +1279,7 @@ fun ProfileScreen(
                                                 softWrap = false
                                             )
                                         }
-                                        Spacer(modifier = Modifier.height(3.dp))
+                                        Spacer(modifier = Modifier.height(4.dp))
                                         LinearProgressIndicator(
                                             progress = { decadeStat.percentage },
                                             drawStopIndicator = {},
@@ -1296,20 +1293,20 @@ fun ProfileScreen(
                                     }
                                 }
                             } else {
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Log titles to unlock your stats.",
+                                    text = stringResource(R.string.ui_log_titles_to_unlock_your_stats),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         } else {
                             Text(
-                                text = "Unlock your Completion Rate %, Top Origin Language, and Favorite Decade & Era Breakdown with WatchPilot Pro.",
+                                text = stringResource(R.string.ui_unlock_your_completion_rate_top_origin),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             FilledTonalButton(
                                 onClick = {
                                     viewModel.openPaywall("Unlock deep Cinema DNA Insights (Completion Rate, Era Breakdown & Language DNA) with WatchPilot Pro.")
@@ -1319,8 +1316,8 @@ fun ProfileScreen(
                                     contentColor = dnaColors.goldAccent
                                 ),
                                 border = BorderStroke(1.dp, dnaColors.goldChipBorder),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_unlock_cinema_dna_pro")
                             ) {
@@ -1329,8 +1326,8 @@ fun ProfileScreen(
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Unlock with Pro", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.ui_get_pro), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1342,20 +1339,20 @@ fun ProfileScreen(
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = WpShapes.large,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(sectionWidthMod)
-                            .padding(horizontal = 20.dp, vertical = 4.dp)
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Top Genres",
+                                text = stringResource(R.string.ui_top_genres),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
                             stats.topGenres.take(4).forEach { genreStat ->
                                 val countText = if (genreStat.count == 1) "1 title" else "${genreStat.count} titles"
@@ -1383,7 +1380,7 @@ fun ProfileScreen(
                                             softWrap = false
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     LinearProgressIndicator(
                                         progress = { genreStat.percentage },
                                         drawStopIndicator = {},
@@ -1413,29 +1410,29 @@ fun ProfileScreen(
                         .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Preferences",
+                    text = stringResource(R.string.ui_preferences),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
 
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(WpShapes.medium)
                                 .clickable { viewModel.setDarkTheme(!isDarkTheme) }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1454,8 +1451,8 @@ fun ProfileScreen(
                                 Column {
                                     Text(
                                         text = stringResource(R.string.pref_theme_title),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodyMedium
                                     )
                                     Text(
                                         text = stringResource(
@@ -1490,7 +1487,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { showRegionDialog = true }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1503,7 +1500,7 @@ fun ProfileScreen(
                                 Icon(imageVector = Icons.Default.Public, contentDescription = null, tint = profileColors.goldAccent)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text("Streaming Region", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(stringResource(R.string.ui_streaming_region), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                     Text(
                                         text = if (userPrefs.autoDetect) "Auto (${RegionalDefaults.getRegionLabel(effectiveRegion)})" else RegionalDefaults.getRegionLabel(userPrefs.regionCode),
                                         style = MaterialTheme.typography.bodySmall,
@@ -1511,14 +1508,14 @@ fun ProfileScreen(
                                     )
                                 }
                             }
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { showRegionDialog = true }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1533,46 +1530,45 @@ fun ProfileScreen(
                                 Column {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = "Catalog Language",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
+                                            text = stringResource(R.string.ui_catalog_language),
+                                            fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = WpShapes.small,
                                             color = profileColors.cyanChipContainer,
                                             border = BorderStroke(1.dp, profileColors.cyanChipBorder)
                                         ) {
                                             Text(
                                                 text = RegionalDefaults.getLanguageLabel(userPrefs.languageCode),
                                                 color = profileColors.cyanAccent,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                             )
                                         }
                                     }
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "Titles, overviews & search language",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        text = stringResource(R.string.ui_titles_overviews_search_language),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 11.sp
+                                        style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                             }
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1588,8 +1584,8 @@ fun ProfileScreen(
                                     .weight(1f)
                                     .padding(end = 8.dp)
                             ) {
-                                Text("Where to Watch Links", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("Show streaming apps on title pages", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.ui_where_to_watch_links), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.ui_show_streaming_apps_on_title_pages), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = userPrefs.showStreamingProviders,
@@ -1609,7 +1605,7 @@ fun ProfileScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1625,8 +1621,8 @@ fun ProfileScreen(
                                     .weight(1f)
                                     .padding(end = 8.dp)
                             ) {
-                                Text("Usage Analytics", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("Anonymous insights to improve app features", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.ui_usage_analytics), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.ui_anonymous_insights_to_improve_app_features), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = analyticsEnabled,
@@ -1648,7 +1644,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { viewModel.reopenTastePersonalization() }
-                                .padding(vertical = 10.dp)
+                                .padding(vertical = 12.dp)
                                 .testTag("btn_profile_retune_taste"),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -1662,9 +1658,9 @@ fun ProfileScreen(
                                 Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = null, tint = profileColors.goldAccent)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text("Personalize Taste", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(stringResource(R.string.ui_personalize_taste), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                     Text(
-                                        text = "Update genres, stars & watched titles",
+                                        text = stringResource(R.string.ui_update_genres_stars_watched_titles),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1673,7 +1669,7 @@ fun ProfileScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                                 contentDescription = null,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -1690,22 +1686,22 @@ fun ProfileScreen(
                 ) {
                         // Import & Export Library Card
                         Card(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = WpShapes.large,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 4.dp)
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
                                 .testTag("card_library_portability")
                         ) {
-                            Column(modifier = Modifier.padding(18.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "Import & Backup",
+                                    text = stringResource(R.string.ui_import_backup),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Free CSV import • CSV/JSON export with Pro.",
+                                    text = stringResource(R.string.ui_free_csv_import_csv_json_export),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1728,20 +1724,20 @@ fun ProfileScreen(
                                         containerColor = profileColors.goldSolidBg,
                                         contentColor = profileColors.onGoldSolid
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
+                                    shape = WpShapes.medium,
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                         .fillMaxWidth()
                                         .testTag("btn_profile_import_csv")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.FileUpload,
                                         contentDescription = null,
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = if (isImportingCsv) "Importing CSV..." else "Import Watchlist CSV (Free)",
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -1759,22 +1755,22 @@ fun ProfileScreen(
                                         context.startActivity(Intent.createChooser(intent, "Export WatchPilot CSV"))
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.medium,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                modifier = Modifier
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .weight(1f)
                                     .testTag("btn_export_csv")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.FileDownload,
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Export CSV",
-                                    fontSize = 12.sp,
+                                    text = stringResource(R.string.ui_export_csv),
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -1787,22 +1783,22 @@ fun ProfileScreen(
                                         context.startActivity(Intent.createChooser(intent, "Export WatchPilot JSON"))
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.medium,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                modifier = Modifier
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .weight(1f)
                                     .testTag("btn_export_json")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.FileDownload,
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Export JSON",
-                                    fontSize = 12.sp,
+                                    text = stringResource(R.string.ui_export_json),
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -1830,23 +1826,23 @@ fun ProfileScreen(
                         .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "About & Legal",
+                    text = stringResource(R.string.ui_about_legal),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
 
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                         .testTag("card_about_legal")
                 ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1866,7 +1862,7 @@ fun ProfileScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "WatchPilot",
+                                    text = stringResource(R.string.ui_watchpilot),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1874,7 +1870,7 @@ fun ProfileScreen(
                                 )
                             }
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = WpShapes.small,
                                 color = profileColors.neutralChipContainer,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder)
                             ) {
@@ -1885,19 +1881,17 @@ fun ProfileScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "This product uses the TMDB API but is not endorsed or certified by TMDB. Regional streaming availability data is powered by JustWatch via TMDB.",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = stringResource(R.string.ui_this_product_uses_the_tmdb_api),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp
+                            style = MaterialTheme.typography.bodySmall
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -1914,7 +1908,7 @@ fun ProfileScreen(
                                 },
                                 modifier = Modifier.testTag("btn_profile_ad_privacy")
                             ) {
-                                Text("Ad privacy choices", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.ui_ad_privacy_choices), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -1922,7 +1916,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(WpShapes.small)
                                 .clickable { viewModel.openLegalCompliance() }
                                 .padding(vertical = 8.dp)
                                 .testTag("btn_open_legal_compliance"),
@@ -1939,11 +1933,11 @@ fun ProfileScreen(
                                     imageVector = Icons.Default.Gavel,
                                     contentDescription = null,
                                     tint = profileColors.cyanAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "Privacy, Terms & Attribution",
+                                    text = stringResource(R.string.ui_privacy_terms_attribution),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -1953,34 +1947,34 @@ fun ProfileScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                                 contentDescription = null,
-                                modifier = Modifier.size(13.dp),
+                                modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         if (currentUser != null) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(
                                 onClick = { viewModel.signOut(context) },
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_sign_out")
                             ) {
                                 Icon(imageVector = Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Sign Out", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.ui_sign_out), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(
                                 onClick = { showDeleteAccountConfirm = true },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.medium,
                                 border = BorderStroke(1.dp, profileColors.redChipBorder),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = profileColors.redChipContainer,
                                     contentColor = profileColors.redAccent
                                 ),
-                                modifier = Modifier
+                                modifier = Modifier.heightIn(min = 48.dp)
                                     .fillMaxWidth()
                                     .testTag("btn_delete_account")
                             ) {
@@ -1989,8 +1983,8 @@ fun ProfileScreen(
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Delete Account", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.ui_delete_account_2), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -2003,9 +1997,9 @@ fun ProfileScreen(
     if (showDeleteAccountConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteAccountConfirm = false },
-            title = { Text("Delete Account?", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.ui_delete_account), fontWeight = FontWeight.SemiBold) },
             text = {
-                Text("Permanently deletes your WatchPilot account, library, and ratings.")
+                Text(stringResource(R.string.ui_permanently_deletes_your_watchpilot_account_library))
             },
             confirmButton = {
                 Button(
@@ -2016,14 +2010,15 @@ fun ProfileScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = profileColors.redAccent, contentColor = Color.White),
-                    modifier = Modifier.testTag("btn_confirm_delete_account")
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_confirm_delete_account"),
+                    shape = WpShapes.medium
                 ) {
-                    Text("Delete Permanently", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text(stringResource(R.string.ui_delete_permanently), fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAccountConfirm = false }) {
-                    Text("Cancel", maxLines = 1, softWrap = false)
+                    Text(stringResource(R.string.ui_cancel), maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -2056,13 +2051,13 @@ private fun ProfileMetricCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = WpShapes.small,
                 color = tint.copy(alpha = 0.15f),
                 modifier = Modifier.size(34.dp)
             ) {
@@ -2071,15 +2066,15 @@ private fun ProfileMetricCard(
                     contentDescription = null,
                     tint = tint,
                     modifier = Modifier
-                        .padding(7.dp)
+                        .padding(8.dp)
                         .fillMaxSize()
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -2094,7 +2089,7 @@ private fun ProfileMetricCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = tint,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

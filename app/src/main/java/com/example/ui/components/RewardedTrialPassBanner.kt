@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,7 +73,7 @@ fun RewardedTrialPassBanner(
         modifier = modifier
             .fillMaxWidth()
             .testTag("rewarded_trial_banner_$sourceTag"),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = colors.cyanChipContainer
         ),
@@ -100,16 +101,15 @@ fun RewardedTrialPassBanner(
                         } else {
                             "Watch 1 Short Ad • Try Pro Once"
                         },
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (monetizationState.rewardedTrialCredits > 0) colors.greenAccent else colors.cyanAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = monetizationState.rewardedCapStatusText,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -134,14 +134,13 @@ fun RewardedTrialPassBanner(
                             )
                         },
                         enabled = !isLoading,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.medium,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = colors.cyanSolidBg,
                             contentColor = colors.onCyanSolid
                         ),
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .testTag("btn_watch_ad_trial_$sourceTag")
                     ) {
                         Icon(
@@ -149,15 +148,15 @@ fun RewardedTrialPassBanner(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = when {
                                 isLoading -> "Loading..."
                                 isAdReady -> "Watch Ad"
                                 else -> "Load Ad"
                             },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -168,7 +167,7 @@ fun RewardedTrialPassBanner(
             if (!feedbackMessage.isNullOrBlank()) {
                 Text(
                     text = feedbackMessage.orEmpty(),
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.cyanAccent
                 )
             }

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -375,14 +377,14 @@ fun MediaDetailScreen(
                     modifier = Modifier
                         .align(if (adaptive.isTabletOrWide) Alignment.BottomCenter else Alignment.BottomStart)
                         .then(if (adaptive.isTabletOrWide) Modifier.fillMaxWidth().widthIn(max = tabletMaxWidth) else Modifier)
-                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 20.dp, vertical = 12.dp),
+                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Box(
                         modifier = Modifier
                             .width(if (adaptive.isTabletOrWide) 134.dp else 105.dp)
                             .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(WpShapes.medium)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         Box(
@@ -417,15 +419,15 @@ fun MediaDetailScreen(
                     Column {
                         val heroColors = WatchPilotColors.current
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = WpShapes.small,
                             color = if (isMovie) heroColors.goldSolidBg else heroColors.cyanSolidBg
                         ) {
                             Text(
                                 text = if (isMovie) "MOVIE" else "TV SERIES",
                                 color = if (isMovie) heroColors.onGoldSolid else heroColors.onCyanSolid,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
 
@@ -453,7 +455,7 @@ fun MediaDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = tabletMaxWidth)
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.Top
                 ) {
@@ -477,7 +479,7 @@ fun MediaDetailScreen(
                             onChangeClick = { showWatchlistDialog = true }
                         )
                         if (FeatureFlags.ENABLE_AI_FEATURES) {
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
                             MediaAiCompanionCard(
                                 isMovie = isMovie,
                                 monetizationState = monetizationState,
@@ -544,7 +546,7 @@ fun MediaDetailScreen(
                         }
 
                         if (media.getMediaTypeEnum() == MediaType.TV_SHOW) {
-                            Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
                             MediaSeasonsSection(
                                 media = media,
                                 seasons = seasons,
@@ -565,11 +567,11 @@ fun MediaDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(if (adaptive.isTabletOrWide) Modifier.widthIn(max = tabletMaxWidth) else Modifier)
-                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 20.dp, vertical = 12.dp)
+                        .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 12.dp)
                 ) {
                     MediaGenresAndOriginStrip(media = media, isTablet = adaptive.isTabletOrWide)
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     if (showStreamingProviders) {
                         MediaWhereToWatchCard(
@@ -628,7 +630,7 @@ fun MediaDetailScreen(
                     }
 
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW) {
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         MediaSeasonsSection(
                             media = media,
                             seasons = seasons,
@@ -681,18 +683,18 @@ fun MediaDetailScreen(
     if (confirmMarkAllWatched) {
         AlertDialog(
             onDismissRequest = { confirmMarkAllWatched = false },
-            title = { Text("Mark all episodes watched?") },
+            title = { Text(stringResource(R.string.ui_mark_all_episodes_watched)) },
             text = {
-                Text("You have watched ${media.watchedEpisodes} of ${media.totalEpisodes}. This marks the rest as watched too.")
+                Text(stringResource(R.string.ui_you_have_watched_of_this_marks, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()))
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmMarkAllWatched = false
                     viewModel.updateStatus(media.id, WatchStatus.COMPLETED)
-                }) { Text("Mark all", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }) { Text(stringResource(R.string.ui_mark_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmMarkAllWatched = false }) { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                TextButton(onClick = { confirmMarkAllWatched = false }) { Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         )
     }
@@ -737,7 +739,7 @@ private fun MediaGenresAndOriginStrip(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 color = stripColors.cyanChipContainer,
                 border = BorderStroke(1.dp, stripColors.cyanChipBorder)
             ) {
@@ -745,14 +747,14 @@ private fun MediaGenresAndOriginStrip(
                     text = "${media.getOriginFlag()} ${media.originCountry} • ${media.getLanguageFlagAndName()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = stripColors.cyanAccent,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
 
             media.getGenreList().forEach { genre ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     color = stripColors.neutralChipContainer,
                     border = BorderStroke(1.dp, stripColors.neutralChipBorder)
                 ) {
@@ -760,7 +762,7 @@ private fun MediaGenresAndOriginStrip(
                         text = genre,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -770,11 +772,11 @@ private fun MediaGenresAndOriginStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Origin and Language Badges
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 color = stripColors.cyanChipContainer,
                 border = BorderStroke(1.dp, stripColors.cyanChipBorder)
             ) {
@@ -782,14 +784,14 @@ private fun MediaGenresAndOriginStrip(
                     text = "${media.getOriginFlag()} ${media.originCountry} • ${media.getLanguageFlagAndName()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = stripColors.cyanAccent,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
 
             media.getGenreList().forEach { genre ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     color = stripColors.neutralChipContainer,
                     border = BorderStroke(1.dp, stripColors.neutralChipBorder)
                 ) {
@@ -797,7 +799,7 @@ private fun MediaGenresAndOriginStrip(
                         text = genre,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -823,7 +825,7 @@ private fun MediaWhereToWatchCard(
     val context = LocalContext.current
     val whereColors = WatchPilotColors.current
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier
             .fillMaxWidth()
@@ -849,7 +851,7 @@ private fun MediaWhereToWatchCard(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Where to Watch",
+                                    text = stringResource(R.string.ui_where_to_watch),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -859,15 +861,15 @@ private fun MediaWhereToWatchCard(
 
                             // Region badge
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = whereColors.goldChipContainer,
                                 border = BorderStroke(1.dp, whereColors.goldChipBorder)
                             ) {
                                 Text(
                                     text = "${RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegionCode, ignoreCase = true) }?.flag ?: "🌐"} ${RegionalDefaults.getRegionLabel(effectiveRegionCode)}",
                                     color = whereColors.goldAccent,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -878,7 +880,7 @@ private fun MediaWhereToWatchCard(
                         // TV Series Season & Episode Selector for direct playback deep linking
                         if (!isMovie) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
                                 border = BorderStroke(1.dp, whereColors.cyanChipBorder),
                                 modifier = Modifier
@@ -894,40 +896,39 @@ private fun MediaWhereToWatchCard(
                                     ) {
                                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                              Text(
-                                                 text = "Target Episode",
+                                                 text = stringResource(R.string.ui_target_episode),
                                                  style = MaterialTheme.typography.labelLarge,
-                                                 fontWeight = FontWeight.Bold,
+                                                 fontWeight = FontWeight.SemiBold,
                                                  color = MaterialTheme.colorScheme.onSurface
                                              )
                                              Text(
-                                                 text = "Opens in selected streaming app",
-                                                 style = MaterialTheme.typography.labelSmall,
-                                                 fontSize = 11.sp,
+                                                 text = stringResource(R.string.ui_opens_in_selected_streaming_app),
+                                                 style = MaterialTheme.typography.bodySmall,
                                                  color = MaterialTheme.colorScheme.onSurfaceVariant
                                              )
                                         }
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = WpShapes.small,
                                             color = whereColors.cyanChipContainer,
                                             border = BorderStroke(1.dp, whereColors.cyanChipBorder)
                                         ) {
                                             Text(
-                                                text = "S$selectedSeason · E$selectedEpisode",
+                                                text = stringResource(R.string.ui_s_e, selectedSeason.toString(), selectedEpisode.toString()),
                                                 color = whereColors.cyanAccent,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                             )
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         CompactStepperControl(
@@ -978,7 +979,7 @@ private fun MediaWhereToWatchCard(
                         }
 
                         if (isLoadingWatchProviders) {
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -989,7 +990,7 @@ private fun MediaWhereToWatchCard(
                                     strokeWidth = 2.dp
                                 )
                                 Text(
-                                    text = "Checking availability...",
+                                    text = stringResource(R.string.ui_checking_availability),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1007,8 +1008,8 @@ private fun MediaWhereToWatchCard(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = if (isMovie) "STREAM NOW" else "WATCH S$selectedSeason:E$selectedEpisode NOW",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = whereColors.greenAccent
                                 )
                             }
@@ -1017,11 +1018,11 @@ private fun MediaWhereToWatchCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 streamAndFree.forEach { provider ->
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = WpShapes.medium,
                                         color = whereColors.neutralChipContainer,
                                         border = BorderStroke(1.dp, whereColors.neutralChipBorder),
                                         shadowElevation = 1.dp,
@@ -1052,7 +1053,7 @@ private fun MediaWhereToWatchCard(
                                                     contentDescription = provider.name,
                                                     modifier = Modifier
                                                         .size(24.dp)
-                                                        .clip(RoundedCornerShape(6.dp)),
+                                                        .clip(WpShapes.small),
                                                     contentScale = ContentScale.Crop
                                                 )
                                             } else {
@@ -1060,20 +1061,20 @@ private fun MediaWhereToWatchCard(
                                                     imageVector = Icons.Default.PlayArrow,
                                                     contentDescription = null,
                                                     tint = whereColors.goldAccent,
-                                                    modifier = Modifier.size(18.dp)
+                                                    modifier = Modifier.size(20.dp)
                                                 )
                                             }
                                             Text(
                                                 text = provider.name,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Icon(
                                                 imageVector = Icons.Default.OpenInNew,
                                                 contentDescription = "Where to watch",
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                                modifier = Modifier.size(13.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
@@ -1089,17 +1090,17 @@ private fun MediaWhereToWatchCard(
                                     imageVector = Icons.Default.ShoppingCart,
                                     contentDescription = null,
                                     tint = whereColors.cyanAccent,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "RENT OR BUY",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    text = stringResource(R.string.ui_rent_or_buy),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = whereColors.cyanAccent
                                 )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1108,7 +1109,7 @@ private fun MediaWhereToWatchCard(
                             ) {
                                 rentOrBuy.forEach { provider ->
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = WpShapes.small,
                                         color = whereColors.neutralChipContainer,
                                         border = BorderStroke(1.dp, whereColors.neutralChipBorder),
                                         modifier = Modifier
@@ -1128,9 +1129,9 @@ private fun MediaWhereToWatchCard(
                                             .testTag("btn_buy_${provider.name.lowercase().replace(" ", "_")}")
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             if (provider.logoUrl != null) {
                                                 AsyncImage(
@@ -1138,13 +1139,13 @@ private fun MediaWhereToWatchCard(
                                                     contentDescription = provider.name,
                                                     modifier = Modifier
                                                         .size(18.dp)
-                                                        .clip(RoundedCornerShape(4.dp)),
+                                                        .clip(WpShapes.small),
                                                     contentScale = ContentScale.Crop
                                                 )
                                             }
                                             Text(
                                                 text = provider.name,
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -1157,11 +1158,11 @@ private fun MediaWhereToWatchCard(
                         if (streamAndFree.isEmpty() && rentOrBuy.isEmpty() && !isLoadingWatchProviders) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Not on subscription in ${RegionalDefaults.getRegionLabel(effectiveRegionCode)}.",
+                                text = stringResource(R.string.ui_not_on_subscription_in, (RegionalDefaults.getRegionLabel(effectiveRegionCode)).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             FilledTonalButton(
                                 onClick = {
                                     WatchProviderLauncher.launchProvider(
@@ -1178,22 +1179,22 @@ private fun MediaWhereToWatchCard(
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 ),
                                 border = BorderStroke(1.dp, whereColors.neutralChipBorder),
-                                modifier = Modifier.testTag("btn_search_digital_stores")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_search_digital_stores"),
+                                shape = WpShapes.medium
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.OpenInNew,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Check Digital Stores", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.ui_check_digital_stores), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Availability by JustWatch • Data by TMDB",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
+                            text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
                     }
@@ -1208,12 +1209,12 @@ private fun MediaWatchStatusSelectorSection(
     onUpdateStatus: (WatchStatus) -> Unit
 ) {
                 Text(
-                    text = "Watch Status",
+                    text = stringResource(R.string.ui_watch_status),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 val statuses = remember {
                     listOf(
@@ -1230,7 +1231,7 @@ private fun MediaWatchStatusSelectorSection(
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         statuses.forEach { st ->
                             val isSelected = media.getWatchStatusEnum() == st
@@ -1319,7 +1320,7 @@ private fun MediaEpisodeProgressCard(
     val progressPercent = (media.progressFraction * 100).toInt().coerceIn(0, 100)
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1330,7 +1331,7 @@ private fun MediaEpisodeProgressCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Episode Progress",
+                                    text = stringResource(R.string.ui_episode_progress),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1341,10 +1342,10 @@ private fun MediaEpisodeProgressCard(
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "${media.watchedEpisodes} / ${media.totalEpisodes} watched",
+                                        text = stringResource(R.string.ui_watched, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (hasStartedWatching) FontWeight.Bold else FontWeight.Medium,
                                         color = if (hasStartedWatching) {
@@ -1357,7 +1358,7 @@ private fun MediaEpisodeProgressCard(
                                     )
                                     if (hasStartedWatching) {
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = WpShapes.small,
                                             color = if (isSeriesCompleted) progressColors.greenChipContainer else progressColors.goldChipContainer,
                                             border = BorderStroke(
                                                 1.dp,
@@ -1366,12 +1367,12 @@ private fun MediaEpisodeProgressCard(
                                         ) {
                                             Text(
                                                 text = "$progressPercent%",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
                                                 color = if (isSeriesCompleted) progressColors.greenAccent else progressColors.goldAccent,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                             )
                                         }
                                     }
@@ -1417,7 +1418,7 @@ private fun MediaEpisodeProgressCard(
                                     modifier = Modifier.padding(end = 8.dp)
                                 )
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = WpShapes.small,
                                     color = when {
                                         isSeriesCompleted -> progressColors.greenChipContainer
                                         hasStartedWatching -> progressColors.cyanChipContainer
@@ -1439,7 +1440,7 @@ private fun MediaEpisodeProgressCard(
                                             else -> "Episode $nextUpEpisode"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = when {
                                             isSeriesCompleted -> progressColors.greenAccent
                                             hasStartedWatching -> progressColors.cyanAccent
@@ -1447,12 +1448,12 @@ private fun MediaEpisodeProgressCard(
                                         },
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
                             // Dedicated full-width Progress Actions row so buttons never clamp or wrap
                             Row(
@@ -1462,31 +1463,31 @@ private fun MediaEpisodeProgressCard(
                             ) {
                                 if (hasStartedWatching) {
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = WpShapes.small,
                                         color = progressColors.neutralChipContainer,
                                         border = BorderStroke(1.dp, progressColors.neutralChipBorder),
                                         modifier = Modifier
                                             .heightIn(min = 40.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(WpShapes.small)
                                             .clickable {
                                                 onSetWatchedEpisodes(media.watchedEpisodes - 1)
                                             }
                                             .testTag("btn_undo_episode")
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.Undo,
                                                 contentDescription = "Undo last watched episode",
                                                 tint = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.size(15.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                             Text(
-                                                text = "Undo",
-                                                fontSize = 12.sp,
+                                                text = stringResource(R.string.ui_undo),
+                                                style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,
@@ -1497,7 +1498,7 @@ private fun MediaEpisodeProgressCard(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = WpShapes.small,
                                     color = if (isSeriesCompleted) {
                                         progressColors.greenChipContainer
                                     } else {
@@ -1514,14 +1515,14 @@ private fun MediaEpisodeProgressCard(
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(WpShapes.small)
                                         .clickable(enabled = !isSeriesCompleted) {
                                             onIncrementEpisode()
                                         }
                                         .testTag("btn_mark_next_episode")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
                                     ) {
@@ -1537,17 +1538,17 @@ private fun MediaEpisodeProgressCard(
                                                 "Mark episode $nextUpEpisode watched"
                                             },
                                             tint = if (isSeriesCompleted) progressColors.greenAccent else progressColors.cyanAccent,
-                                            modifier = Modifier.size(15.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = when {
                                                 isSeriesCompleted -> "All Watched"
                                                 maxSeasons > 1 -> "Mark S$nextUpSeason·E$nextUpEpisode Watched"
                                                 else -> "Mark E$nextUpEpisode Watched"
                                             },
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = if (isSeriesCompleted) progressColors.greenAccent else progressColors.cyanAccent,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1558,14 +1559,14 @@ private fun MediaEpisodeProgressCard(
 
                             if (showStreamingProviders && streamAndFree.isNotEmpty()) {
                                 val topProvider = streamAndFree.first()
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = WpShapes.small,
                                     color = progressColors.greenChipContainer,
                                     border = BorderStroke(1.dp, progressColors.greenChipBorder),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(WpShapes.small)
                                         .clickable {
                                             WatchProviderLauncher.launchProvider(
                                                 context = context,
@@ -1582,7 +1583,7 @@ private fun MediaEpisodeProgressCard(
                                         .testTag("btn_watch_episode_progress_direct")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
                                     ) {
@@ -1592,10 +1593,10 @@ private fun MediaEpisodeProgressCard(
                                             tint = progressColors.greenAccent,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "Watch S$selectedSeason · E$selectedEpisode on ${topProvider.name}",
-                                            fontSize = 12.sp,
+                                            text = stringResource(R.string.ui_watch_s_e_on, selectedSeason.toString(), selectedEpisode.toString(), (topProvider.name).toString()),
+                                            style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = progressColors.greenAccent,
                                             maxLines = 1,
@@ -1606,7 +1607,7 @@ private fun MediaEpisodeProgressCard(
                                             imageVector = Icons.Default.OpenInNew,
                                             contentDescription = null,
                                             tint = progressColors.greenAccent.copy(alpha = 0.8f),
-                                            modifier = Modifier.size(13.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                 }
@@ -1644,13 +1645,13 @@ private fun MediaSeasonsSection(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Seasons & Episodes",
+                                    text = stringResource(R.string.ui_seasons_episodes),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
-                                text = "Tap a season for episodes & details",
+                                text = stringResource(R.string.ui_tap_a_season_for_episodes_details),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1665,9 +1666,9 @@ private fun MediaSeasonsSection(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         seasons.forEach { seasonItem ->
                             SeasonOverviewCard(
                                 season = seasonItem,
@@ -1691,7 +1692,7 @@ private fun MediaRatingAndReviewCard(
 ) {
                 val ratingColors = WatchPilotColors.current
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1702,7 +1703,7 @@ private fun MediaRatingAndReviewCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Your Rating & Review",
+                                text = stringResource(R.string.ui_your_rating_review),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -1731,7 +1732,7 @@ private fun MediaRatingAndReviewCard(
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "${media.getFormattedUserRating()} Stars",
+                                    text = stringResource(R.string.ui_stars, (media.getFormattedUserRating()).toString()),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = ratingColors.goldAccent
@@ -1748,7 +1749,7 @@ private fun MediaRatingAndReviewCard(
                             }
                         } else {
                             Text(
-                                text = "Not rated yet",
+                                text = stringResource(R.string.ui_not_rated_yet),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1759,11 +1760,13 @@ private fun MediaRatingAndReviewCard(
                                     containerColor = ratingColors.goldChipContainer,
                                     contentColor = ratingColors.goldAccent
                                 ),
-                                border = BorderStroke(1.dp, ratingColors.goldChipBorder)
+                                border = BorderStroke(1.dp, ratingColors.goldChipBorder),
+                                shape = WpShapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Rate Title", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.ui_rate_title), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -1777,7 +1780,7 @@ private fun MediaCustomCollectionCard(
 ) {
                 val collectionColors = WatchPilotColors.current
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1794,7 +1797,7 @@ private fun MediaCustomCollectionCard(
                                 .padding(end = 12.dp)
                         ) {
                             Text(
-                                text = "Collection / List",
+                                text = stringResource(R.string.ui_collection_list),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1810,19 +1813,19 @@ private fun MediaCustomCollectionCard(
 
                         FilledTonalButton(
                             onClick = onChangeClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = collectionColors.neutralChipContainer,
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             ),
                             border = BorderStroke(1.dp, collectionColors.neutralChipBorder),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.widthIn(min = 104.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 104.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Change",
+                                text = stringResource(R.string.ui_change),
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1842,11 +1845,11 @@ private fun MediaSynopsisAndCastSection(
 
                 // Overview / Synopsis
                 Text(
-                    text = "Synopsis",
+                    text = stringResource(R.string.ui_synopsis),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = media.overview.ifBlank { "No overview available." },
                     style = MaterialTheme.typography.bodyMedium,
@@ -1874,11 +1877,11 @@ private fun MediaSynopsisAndCastSection(
                 // Starring Cast with Circular Images & Name Below
                 if (displayCast.isNotEmpty()) {
                     Text(
-                        text = "Starring Cast",
+                        text = stringResource(R.string.ui_starring_cast),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1900,7 +1903,7 @@ private fun MediaSynopsisAndCastSection(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .width(80.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(WpShapes.medium)
                                     .clickable { onCastClick(member) }
                                     .padding(vertical = 4.dp, horizontal = 2.dp)
                                     .testTag("cast_chip_${member.name}")
@@ -1936,13 +1939,11 @@ private fun MediaSynopsisAndCastSection(
                                         }
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = member.name,
-                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp,
-                                    lineHeight = 14.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     textAlign = TextAlign.Center,
                                     maxLines = 2,
@@ -1952,9 +1953,7 @@ private fun MediaSynopsisAndCastSection(
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = member.character,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 11.sp,
-                                        lineHeight = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1,
@@ -1978,7 +1977,7 @@ fun SeasonOverviewCard(
 ) {
     val cardColors = WatchPilotColors.current
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
@@ -1986,7 +1985,7 @@ fun SeasonOverviewCard(
             .clickable { onClick() }
             .testTag("season_card_${season.seasonNumber}")
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -1996,7 +1995,7 @@ fun SeasonOverviewCard(
                     modifier = Modifier
                         .width(60.dp)
                         .aspectRatio(2f / 3f)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(WpShapes.small)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2004,7 +2003,7 @@ fun SeasonOverviewCard(
                         imageVector = Icons.Default.Tv,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     val posterSource = season.posterUrl.ifBlank { media.posterUrl }
                     if (posterSource.isNotBlank()) {
@@ -2041,12 +2040,12 @@ fun SeasonOverviewCard(
                         // Rating badge
                         if (season.rating > 0f) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Star, null, tint = cardColors.goldAccent, modifier = Modifier.size(13.dp))
+                                Icon(Icons.Default.Star, null, tint = cardColors.goldAccent, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Text(
                                     text = formatRating(season.rating),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = cardColors.goldAccent,
                                     maxLines = 1,
                                     softWrap = false
@@ -2058,12 +2057,12 @@ fun SeasonOverviewCard(
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = "${season.releaseYear} • ${season.episodeCount} Episodes",
+                        text = stringResource(R.string.ui_episodes_2, (season.releaseYear).toString(), (season.episodeCount).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Progress bar
                     LinearProgressIndicator(
@@ -2085,8 +2084,8 @@ fun SeasonOverviewCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${season.watchedEpisodesCount}/${season.episodeCount} eps watched",
-                            fontSize = 11.sp,
+                            text = stringResource(R.string.ui_eps_watched, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString()),
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = cardColors.cyanAccent,
                             maxLines = 1,
@@ -2101,9 +2100,9 @@ fun SeasonOverviewCard(
                             modifier = Modifier.clickable { onClick() }
                         ) {
                             Text(
-                                text = "Episodes",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
+                                text = stringResource(R.string.ui_episodes),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = cardColors.goldAccent,
                                 maxLines = 1,
                                 softWrap = false
@@ -2113,21 +2112,21 @@ fun SeasonOverviewCard(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = "View episodes",
                                 tint = cardColors.goldAccent,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Season Watch Status Selection Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
                     TvWatchStatus.WATCHED to "Watched",
@@ -2155,7 +2154,7 @@ fun SeasonOverviewCard(
                         TvWatchStatus.UNWATCHED -> cardColors.neutralChipBorder
                     }
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = WpShapes.small,
                         color = if (isSelected) selectedBg else cardColors.neutralChipContainer,
                         border = BorderStroke(1.dp, if (isSelected) selectedBorder else cardColors.neutralChipBorder),
                         modifier = Modifier
@@ -2163,7 +2162,7 @@ fun SeasonOverviewCard(
                             .testTag("chip_s_${season.seasonNumber}_${status.name.lowercase()}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -2176,11 +2175,11 @@ fun SeasonOverviewCard(
                                 },
                                 contentDescription = null,
                                 tint = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = label,
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) selectedFg else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -2217,8 +2216,7 @@ private fun CompactStepperControl(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -2227,8 +2225,7 @@ private fun CompactStepperControl(
             if (!limitHint.isNullOrBlank()) {
                 Text(
                     text = limitHint,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     maxLines = 1,
                     softWrap = false
@@ -2236,10 +2233,10 @@ private fun CompactStepperControl(
             }
         }
 
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Surface(
-            shape = RoundedCornerShape(9.dp),
+            shape = WpShapes.small,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             modifier = Modifier
@@ -2266,7 +2263,7 @@ private fun CompactStepperControl(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                         },
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
 
@@ -2283,8 +2280,8 @@ private fun CompactStepperControl(
                 ) {
                     Text(
                         text = "$value",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -2310,7 +2307,7 @@ private fun CompactStepperControl(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                         },
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -2353,7 +2350,7 @@ private fun MediaAiCompanionCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("media_ai_companion_card"),
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         ),
@@ -2385,13 +2382,13 @@ private fun MediaAiCompanionCard(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = "AI Companion",
                                 tint = aiColors.cyanAccent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                     Column {
                         Text(
-                            text = "AI Companion • Recap & Fit",
+                            text = stringResource(R.string.ui_ai_companion_recap_fit),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -2411,14 +2408,14 @@ private fun MediaAiCompanionCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     color = pillBg,
                     border = BorderStroke(1.dp, pillBorder)
                 ) {
                     Text(
                         text = pillText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
                         color = pillFg,
                         maxLines = 1,
                         softWrap = false,
@@ -2441,14 +2438,13 @@ private fun MediaAiCompanionCard(
                         onClick = {
                             if (monetizationState.canUseAiRecap) onGenerate() else onOpenPaywall()
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (monetizationState.canUseAiRecap) aiColors.cyanSolidBg else aiColors.goldSolidBg,
                             contentColor = if (monetizationState.canUseAiRecap) aiColors.onCyanSolid else aiColors.onGoldSolid
                         ),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("btn_generate_ai_brief")
                     ) {
                         Icon(
@@ -2458,16 +2454,16 @@ private fun MediaAiCompanionCard(
                                 Icons.Filled.Lock
                             },
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (monetizationState.canUseAiRecap) {
                                 if (isMovie) "Get Watch-Fit & Mood Hook" else "Get Spoiler-Free Recap & Fit"
                             } else {
-                                "Unlock Unlimited AI Recaps with Pro"
+                                "Get Pro"
                             },
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -2488,7 +2484,7 @@ private fun MediaAiCompanionCard(
                             color = aiColors.cyanAccent
                         )
                         Text(
-                            text = "Generating spoiler-free AI brief...",
+                            text = stringResource(R.string.ui_generating_spoiler_free_ai_brief),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2503,50 +2499,50 @@ private fun MediaAiCompanionCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             color = aiColors.greenChipContainer,
                             border = BorderStroke(1.dp, aiColors.greenChipBorder)
                         ) {
                             Text(
-                                text = "${brief.personalMatchScore}% Match",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                text = stringResource(R.string.ui_match_2, (brief.personalMatchScore).toString()),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = aiColors.greenAccent,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
                         if (brief.watchPriorityTag.isNotBlank()) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 color = aiColors.goldChipContainer,
                                 border = BorderStroke(1.dp, aiColors.goldChipBorder)
                             ) {
                                 Text(
                                     text = brief.watchPriorityTag,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = aiColors.goldAccent,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                 )
                             }
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "WHY IT FITS YOU",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                text = stringResource(R.string.ui_why_it_fits_you),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = aiColors.cyanAccent,
                                 letterSpacing = 0.7.sp
                             )
@@ -2559,18 +2555,18 @@ private fun MediaAiCompanionCard(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = if (isMovie) "SPOILER-FREE HOOK" else "SPOILER-FREE RECAP",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
                                 color = aiColors.goldAccent,
                                 letterSpacing = 0.7.sp
                             )
@@ -2594,11 +2590,10 @@ private fun MediaAiCompanionCard(
                         onClick = {
                             if (monetizationState.canUseAiRecap) onGenerate() else onOpenPaywall()
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         border = BorderStroke(1.dp, aiColors.neutralChipBorder),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("btn_refresh_ai_brief")
                     ) {
                         Icon(
@@ -2610,12 +2605,12 @@ private fun MediaAiCompanionCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (monetizationState.canUseAiRecap) {
                                 "Refresh Brief"
                             } else {
-                                "Upgrade to Pro for Unlimited Briefs"
+                                "Get Pro"
                             },
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -2626,7 +2621,7 @@ private fun MediaAiCompanionCard(
 
                 is TitleAiBriefUiState.Error -> {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = aiColors.redChipContainer,
                         border = BorderStroke(1.dp, aiColors.redChipBorder),
                         modifier = Modifier.fillMaxWidth()
@@ -2642,15 +2637,14 @@ private fun MediaAiCompanionCard(
                         onClick = {
                             if (monetizationState.canUseAiRecap) onGenerate() else onOpenPaywall()
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = aiColors.neutralChipContainer,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         border = BorderStroke(1.dp, aiColors.neutralChipBorder),
-                        modifier = Modifier
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("btn_retry_ai_brief")
                     ) {
                         Icon(
@@ -2658,8 +2652,8 @@ private fun MediaAiCompanionCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Try Again", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.ui_try_again), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

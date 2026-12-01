@@ -2796,7 +2796,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             !existingList.any { it.equals(clean, ignoreCase = true) } &&
             userCreatedCount >= MonetizationState.FREE_CUSTOM_COLLECTIONS_LIMIT
         ) {
-            openPaywall("Free tier includes ${MonetizationState.FREE_CUSTOM_COLLECTIONS_LIMIT} custom collections. Upgrade to WatchPilot Pro for unlimited collections & CSV/JSON backup!")
+            openPaywall("Free tier includes ${MonetizationState.FREE_CUSTOM_COLLECTIONS_LIMIT} custom collections. Get WatchPilot Pro for unlimited collections & CSV/JSON backup!")
             return
         }
         viewModelScope.launch {
@@ -3158,7 +3158,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val mon = monetizationState.value
         if (!mon.canUseAiRecap) {
             openPaywall(
-                "You've used this month's free Spoiler-Free AI Recap. Upgrade to WatchPilot Pro or watch 1 short ad (when available) to try Pro once!"
+                "You've used this month's free Spoiler-Free AI Recap. Get WatchPilot Pro or watch 1 short ad (when available) to try Pro once!"
             )
             return
         }
@@ -3200,7 +3200,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setStreamOnMyAppsOnly(enabled: Boolean) {
         if (enabled && !monetizationState.value.isPro) {
-            openPaywall("Filter your entire Library to 'On My Apps' with WatchPilot Pro.")
+            openPaywall("Filter your entire Library to 'My apps' with WatchPilot Pro.")
             return
         }
         if (enabled && monetizationState.value.subscribedProviders.isEmpty()) {
@@ -3226,7 +3226,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         monetizationManager.refreshQuotasIfRolledOver()
         if (!monetizationState.value.canUseSnapScan) {
             showSnapScannerSheet.value = false
-            openPaywall("You've used all ${MonetizationState.FREE_SNAP_SCANS_LIMIT} free AI Vision Scans this month! Upgrade to WatchPilot Pro or watch a short ad for 1 trial pass.")
+            openPaywall("You've used all ${MonetizationState.FREE_SNAP_SCANS_LIMIT} free AI Vision Scans this month! Get WatchPilot Pro or watch a short ad for 1 trial pass.")
             return
         }
 
@@ -3376,7 +3376,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         monetizationManager.refreshQuotasIfRolledOver()
         if (!monetizationState.value.canUseConcierge) {
             showAiConciergeSheet.value = false
-            openPaywall("You've used all ${MonetizationState.FREE_CONCIERGE_LIMIT} free AI Concierge sessions this month! Upgrade to WatchPilot Pro or watch a short ad for 1 trial pass.")
+            openPaywall("You've used all ${MonetizationState.FREE_CONCIERGE_LIMIT} free AI Concierge sessions this month! Get WatchPilot Pro or watch a short ad for 1 trial pass.")
             return
         }
 
@@ -3467,7 +3467,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (!monetizationState.value.canHostMatchRoom) {
             showSwipeMatchSheet.value = false
-            openPaywall("Free tier includes ${MonetizationState.FREE_MATCH_ROOMS_LIMIT} hosted room this month (joining a friend's code is always free!). Upgrade to Pro or watch 1 short ad for a trial pass.")
+            openPaywall("Free tier includes ${MonetizationState.FREE_MATCH_ROOMS_LIMIT} hosted room this month (joining a friend's code is always free!). Get Pro or watch 1 short ad for a trial pass.")
             return
         }
 

@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +60,7 @@ fun WatchlistSelectDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = WpShapes.large,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
@@ -66,7 +70,7 @@ fun WatchlistSelectDialog(
                 .testTag("watchlist_select_dialog")
         ) {
             Column(
-                modifier = Modifier.padding(20.dp)
+                modifier = Modifier.padding(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -74,7 +78,7 @@ fun WatchlistSelectDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Add to Collection",
+                        text = stringResource(R.string.ui_add_to_collection),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
@@ -86,7 +90,7 @@ fun WatchlistSelectDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 val selectColors = WatchPilotColors.current
 
@@ -95,7 +99,7 @@ fun WatchlistSelectDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { selected = null }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
@@ -104,7 +108,7 @@ fun WatchlistSelectDialog(
                         colors = RadioButtonDefaults.colors(selectedColor = selectColors.goldAccent)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("None (Default Watchlist)")
+                    Text(stringResource(R.string.ui_none_default_watchlist))
                 }
 
                 allOptions.forEach { collection ->
@@ -112,7 +116,7 @@ fun WatchlistSelectDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { selected = collection }
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -125,19 +129,19 @@ fun WatchlistSelectDialog(
                             imageVector = Icons.Default.Bookmark,
                             contentDescription = null,
                             tint = selectColors.goldAccent,
-                            modifier = Modifier.padding(end = 6.dp)
+                            modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(collection, fontWeight = FontWeight.Medium)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 if (isAddingNew) {
                     OutlinedTextField(
                         value = newCollectionName,
                         onValueChange = { newCollectionName = it },
-                        label = { Text("New Collection Name") },
+                        label = { Text(stringResource(R.string.ui_new_collection_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -148,7 +152,7 @@ fun WatchlistSelectDialog(
                     ) {
                         Icon(imageVector = Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Create New Collection", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_create_new_collection), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -159,7 +163,7 @@ fun WatchlistSelectDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -173,9 +177,11 @@ fun WatchlistSelectDialog(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = WatchPilotColors.current.goldSolidBg,
                             contentColor = WatchPilotColors.current.onGoldSolid
-                        )
+                        ),
+                        shape = WpShapes.medium,
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text("Save", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_save), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

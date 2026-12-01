@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import com.example.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.heightIn
+import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -93,14 +97,14 @@ fun AddCustomMediaDialog(
                 .fillMaxWidth()
                 .padding(vertical = 16.dp)
                 .testTag("add_custom_media_dialog"),
-            shape = RoundedCornerShape(20.dp),
+            shape = WpShapes.large,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Column(
                 modifier = Modifier
-                    .padding(20.dp)
+                    .padding(16.dp)
                     .verticalScroll(rememberScrollState())
             ) {
                 Row(
@@ -109,7 +113,7 @@ fun AddCustomMediaDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Add Custom Title",
+                        text = stringResource(R.string.ui_add_custom_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -165,23 +169,23 @@ fun AddCustomMediaDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title *") },
+                    label = { Text(stringResource(R.string.ui_title)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("input_title")
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedTextField(
                         value = releaseYear,
                         onValueChange = { releaseYear = it },
-                        label = { Text("Year") },
+                        label = { Text(stringResource(R.string.ui_year)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -191,7 +195,7 @@ fun AddCustomMediaDialog(
                         OutlinedTextField(
                             value = runtimeMinutes,
                             onValueChange = { runtimeMinutes = it },
-                            label = { Text("Runtime (min)") },
+                            label = { Text(stringResource(R.string.ui_runtime_min)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -200,7 +204,7 @@ fun AddCustomMediaDialog(
                         OutlinedTextField(
                             value = totalEpisodes,
                             onValueChange = { totalEpisodes = it },
-                            label = { Text("Episodes") },
+                            label = { Text(stringResource(R.string.ui_episodes)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -209,28 +213,28 @@ fun AddCustomMediaDialog(
                 }
 
                 if (mediaType == MediaType.TV_SHOW) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = totalSeasons,
                         onValueChange = { totalSeasons = it },
-                        label = { Text("Seasons") },
+                        label = { Text(stringResource(R.string.ui_seasons)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = genres,
                     onValueChange = { genres = it },
-                    label = { Text("Genres (comma separated)") },
+                    label = { Text(stringResource(R.string.ui_genres_comma_separated)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = director,
@@ -240,73 +244,73 @@ fun AddCustomMediaDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = cast,
                     onValueChange = { cast = it },
-                    label = { Text("Cast (comma separated)") },
+                    label = { Text(stringResource(R.string.ui_cast_comma_separated)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = posterUrl,
                     onValueChange = { posterUrl = it },
-                    label = { Text("Poster Image URL (optional)") },
+                    label = { Text(stringResource(R.string.ui_poster_image_url_optional)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedTextField(
                         value = language,
                         onValueChange = { language = it },
-                        label = { Text("Language Code (e.g. en, ja)") },
+                        label = { Text(stringResource(R.string.ui_language_code_e_g_en_ja)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = originCountry,
                         onValueChange = { originCountry = it },
-                        label = { Text("Country Code (e.g. US, JP)") },
+                        label = { Text(stringResource(R.string.ui_country_code_e_g_us_jp)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = overview,
                     onValueChange = { overview = it },
-                    label = { Text("Overview / Synopsis") },
+                    label = { Text(stringResource(R.string.ui_overview_synopsis)) },
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Initial Watch Status",
+                    text = stringResource(R.string.ui_initial_watch_status),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 val statusChipColors = WatchPilotColors.current
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(WatchStatus.PLAN_TO_WATCH, WatchStatus.WATCHING, WatchStatus.COMPLETED).forEach { st ->
                         val isSelected = status == st
@@ -316,7 +320,7 @@ fun AddCustomMediaDialog(
                             label = {
                                 Text(
                                     st.label,
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
@@ -346,7 +350,7 @@ fun AddCustomMediaDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Score / Rating",
+                        text = stringResource(R.string.ui_score_rating),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -354,7 +358,7 @@ fun AddCustomMediaDialog(
                         text = String.format("%.1f / 10", initialRating),
                         style = MaterialTheme.typography.labelLarge,
                         color = statusChipColors.goldAccent,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -370,7 +374,7 @@ fun AddCustomMediaDialog(
                 )
 
                 if (errorMessage.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = errorMessage,
                         color = MaterialTheme.colorScheme.error,
@@ -385,7 +389,7 @@ fun AddCustomMediaDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -421,9 +425,10 @@ fun AddCustomMediaDialog(
                             containerColor = WatchPilotColors.current.goldSolidBg,
                             contentColor = WatchPilotColors.current.onGoldSolid
                         ),
-                        modifier = Modifier.testTag("btn_save_custom_media")
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_custom_media"),
+                        shape = WpShapes.medium
                     ) {
-                        Text("Save Title", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.ui_save_title), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
