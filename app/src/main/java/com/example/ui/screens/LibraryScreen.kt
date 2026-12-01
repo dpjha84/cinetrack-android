@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -211,7 +212,7 @@ fun LibraryScreen(
             FilledTonalButton(
                 onClick = launchCsvImport,
                 enabled = !isImportingCsv,
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 border = BorderStroke(1.dp, headerColors.goldChipBorder),
                 colors = ButtonDefaults.filledTonalButtonColors(
@@ -246,7 +247,7 @@ fun LibraryScreen(
 
         if (isImportingCsv || !csvImportMessage.isNullOrBlank()) {
             Card(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = headerColors.cyanChipContainer
                 ),
@@ -292,7 +293,7 @@ fun LibraryScreen(
         if (isOffline) {
             val offlineColors = WatchPilotColors.current
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 color = offlineColors.goldChipContainer,
                 border = BorderStroke(1.dp, offlineColors.goldChipBorder),
                 modifier = Modifier
@@ -474,7 +475,7 @@ fun LibraryScreen(
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
                             onClick = launchCsvImport,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = tabColors.goldChipContainer,
                                 contentColor = tabColors.goldAccent
@@ -643,13 +644,13 @@ fun FavoritePersonLibraryCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("library_person_card_${person.id}"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = WpShapes.medium
     ) {
         Row(
             modifier = Modifier
@@ -685,7 +686,7 @@ fun FavoritePersonLibraryCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = cardColors.cyanChipContainer,
                     border = BorderStroke(1.dp, cardColors.cyanChipBorder)
                 ) {
@@ -763,13 +764,13 @@ fun LibraryItemCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("library_card_${media.id}"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = WpShapes.medium
     ) {
         Row(
             modifier = Modifier
@@ -782,7 +783,7 @@ fun LibraryItemCard(
                 modifier = Modifier
                     .width(70.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
@@ -927,7 +928,7 @@ fun LibraryItemCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
+                            .clip(WpShapes.small),
                         color = itemColors.goldSolidBg,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
@@ -955,7 +956,7 @@ fun LibraryItemCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
                     onClick = onIncrementEpisode,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     border = BorderStroke(1.dp, itemColors.goldChipBorder),
                     colors = ButtonDefaults.filledTonalButtonColors(

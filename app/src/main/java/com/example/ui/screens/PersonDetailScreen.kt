@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
@@ -327,7 +328,7 @@ private fun PersonHeroBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(if (isTablet) RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp) else RoundedCornerShape(0.dp))
+            .clip(if (isTablet) RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp) else RoundedCornerShape(0.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
     ) {
                 // Atmospheric ambient backdrop
@@ -475,7 +476,7 @@ private fun PersonHeroBanner(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = WpShapes.small,
                                 color = heroColors.goldChipContainer,
                                 border = BorderStroke(1.dp, heroColors.goldChipBorder)
                             ) {
@@ -718,7 +719,7 @@ private fun PersonCreditCard(
             .fillMaxWidth()
             .clickable(onClick = onCardClick)
             .testTag("person_filmography_${media.id}"),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         )
@@ -732,7 +733,7 @@ private fun PersonCreditCard(
             Box(
                 modifier = Modifier
                     .size(width = 66.dp, height = 98.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -773,7 +774,7 @@ private fun PersonCreditCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = if (isMovie) creditColors.goldChipContainer else creditColors.cyanChipContainer,
                         border = BorderStroke(
                             1.dp,

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -135,7 +136,7 @@ fun SwipeToMatchSheet(
             if (currentUser == null) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = WpShapes.medium
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -167,7 +168,7 @@ fun SwipeToMatchSheet(
                                 containerColor = matchColors.goldSolidBg,
                                 contentColor = matchColors.onGoldSolid
                             ),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             modifier = Modifier.testTag("match_room_google_signin_button")
                         ) {
                             com.example.ui.components.GoogleSignInIcon(modifier = Modifier.testTag("icon_google_match_signin"))
@@ -179,7 +180,7 @@ fun SwipeToMatchSheet(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(containerColor = matchColors.redChipContainer),
                                 border = BorderStroke(1.dp, matchColors.redChipBorder),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = WpShapes.medium
                             ) {
                                 Text(
                                     text = matchRoomState.message,
@@ -200,7 +201,7 @@ fun SwipeToMatchSheet(
                         Card(
                             colors = CardDefaults.cardColors(containerColor = matchColors.redChipContainer),
                             border = BorderStroke(1.dp, matchColors.redChipBorder),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = WpShapes.medium
                         ) {
                             Text(
                                 text = matchRoomState.message,
@@ -213,7 +214,7 @@ fun SwipeToMatchSheet(
                     // Host Card
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = WpShapes.medium
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -302,7 +303,7 @@ fun SwipeToMatchSheet(
                                     .fillMaxWidth()
                                     .height(48.dp)
                                     .testTag("create_match_room_button"),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = matchColors.goldSolidBg,
                                     contentColor = matchColors.onGoldSolid
@@ -321,7 +322,7 @@ fun SwipeToMatchSheet(
                     // Join Card (100% Free for Guests!)
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = WpShapes.medium
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -371,7 +372,7 @@ fun SwipeToMatchSheet(
                                     modifier = Modifier
                                         .height(54.dp)
                                         .testTag("join_match_room_button"),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = matchColors.cyanSolidBg,
                                         contentColor = matchColors.onCyanSolid
@@ -404,7 +405,7 @@ fun SwipeToMatchSheet(
                     val roomBannerColors = WatchPilotColors.current
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = WpShapes.medium,
                         border = BorderStroke(1.dp, roomBannerColors.goldChipBorder)
                     ) {
                         Row(
@@ -463,7 +464,7 @@ fun SwipeToMatchSheet(
                         Card(
                             colors = CardDefaults.cardColors(containerColor = matchColors.greenChipContainer),
                             border = BorderStroke(2.dp, matchColors.greenChipBorder),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = WpShapes.large,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -491,7 +492,7 @@ fun SwipeToMatchSheet(
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .size(width = 130.dp, height = 195.dp)
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(WpShapes.medium)
                                 )
                                 Text(
                                     text = room.matchedTitle ?: "Tonight's Winner",
@@ -512,7 +513,7 @@ fun SwipeToMatchSheet(
                                         containerColor = matchColors.goldSolidBg,
                                         contentColor = matchColors.onGoldSolid
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text("View Details", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -527,7 +528,7 @@ fun SwipeToMatchSheet(
                         if (nextCandidate == null) {
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = WpShapes.medium
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -558,7 +559,7 @@ fun SwipeToMatchSheet(
                             // Interactive Deck Card
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                shape = RoundedCornerShape(18.dp)
+                                shape = WpShapes.large
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -573,7 +574,7 @@ fun SwipeToMatchSheet(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(width = 165.dp, height = 245.dp)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(WpShapes.medium)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     )
                                     Text(
@@ -656,7 +657,7 @@ fun SwipeToMatchSheet(
                     OutlinedButton(
                         onClick = onLeaveOrCloseRoom,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = WpShapes.medium
                     ) {
                         Text("Leave Room ${room.roomCode}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

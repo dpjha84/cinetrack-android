@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -482,7 +483,7 @@ internal fun OnboardingProgressBar(
                     modifier = Modifier
                         .weight(1f)
                         .height(5.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(WpShapes.small)
                         .background(barColor)
                 )
             }
@@ -1076,7 +1077,7 @@ private fun WelcomeShowcasePosterCard(
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val colors = WatchPilotColors.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = when {
             isFocused && colors.isDark -> BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
@@ -1086,7 +1087,7 @@ private fun WelcomeShowcasePosterCard(
         },
         shadowElevation = if (isFocused) 20.dp else 4.dp,
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(WpShapes.large)
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -1199,7 +1200,7 @@ private fun WelcomeAuthActionsSection(
     ) {
         if (!errorMessage.isNullOrBlank()) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (colors.isDark) 0.35f else 0.85f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1214,7 +1215,7 @@ private fun WelcomeAuthActionsSection(
 
         if (currentUser != null) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 color = colors.greenChipContainer,
                 border = BorderStroke(1.dp, colors.greenChipBorder),
                 modifier = Modifier.fillMaxWidth()
@@ -1249,7 +1250,7 @@ private fun WelcomeAuthActionsSection(
 
             Button(
                 onClick = onContinueSignedIn,
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.goldSolidBg,
                     contentColor = colors.onGoldSolid
@@ -1276,7 +1277,7 @@ private fun WelcomeAuthActionsSection(
             Button(
                 onClick = onGoogleSignIn,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.goldSolidBg,
                     contentColor = colors.onGoldSolid
@@ -1318,7 +1319,7 @@ private fun WelcomeAuthActionsSection(
             OutlinedButton(
                 onClick = onContinueAsGuest,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = if (colors.isDark) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -1357,7 +1358,7 @@ private fun WelcomeFeaturePill(
     borderColor: Color = accent.copy(alpha = 0.35f)
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor)
     ) {
@@ -1396,7 +1397,7 @@ private fun OnboardingBenefitRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = WpShapes.small,
             color = accent.copy(alpha = 0.16f),
             modifier = Modifier.size(36.dp)
         ) {
@@ -1434,7 +1435,7 @@ private fun OnboardingSyncBanner(
     AnimatedVisibility(visible = !message.isNullOrBlank()) {
         if (!message.isNullOrBlank()) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = WpShapes.medium,
                 color = colors.greenChipContainer,
                 border = BorderStroke(1.dp, colors.greenChipBorder),
                 modifier = Modifier.fillMaxWidth()
@@ -1665,7 +1666,7 @@ internal fun OnboardingFavoritePeopleStep(
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.goldAccent,
                     unfocusedBorderColor = if (colors.isDark) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant,
@@ -1793,7 +1794,7 @@ private fun OnboardingPersonCard(
         modifier = Modifier
             .fillMaxWidth()
             .scale(cardScale)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .background(
                 when {
                     isSelected -> colors.goldChipContainer
@@ -1808,7 +1809,7 @@ private fun OnboardingPersonCard(
                     colors.isDark -> Color.White.copy(alpha = 0.08f)
                     else -> MaterialTheme.colorScheme.outlineVariant
                 },
-                shape = RoundedCornerShape(14.dp)
+                shape = WpShapes.medium
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 10.dp)
@@ -2003,7 +2004,7 @@ internal fun OnboardingWatchedTitlesStep(
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = WpShapes.medium,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = colors.goldAccent,
                         unfocusedBorderColor = if (colors.isDark) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant,
@@ -2167,7 +2168,7 @@ private fun OnboardingTitlePickerCard(
 
     val colors = WatchPilotColors.current
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (colors.isDark) Color(0x99131A26) else MaterialTheme.colorScheme.surface
         ),
@@ -2247,7 +2248,7 @@ private fun OnboardingTitlePickerCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.72f)
                     ) {
                         Text(
@@ -2259,7 +2260,7 @@ private fun OnboardingTitlePickerCard(
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.72f)
                     ) {
                         Row(
@@ -2349,7 +2350,7 @@ private fun OnboardingTitlePickerCard(
             ) {
                 Surface(
                     onClick = onMarkWatched,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = if (isWatched) colors.greenSolidBg else colors.neutralChipContainer,
                     border = BorderStroke(1.dp, if (isWatched) colors.greenChipBorder else colors.neutralChipBorder),
                     modifier = Modifier
@@ -2381,7 +2382,7 @@ private fun OnboardingTitlePickerCard(
 
                 Surface(
                     onClick = onMarkWatchlist,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = if (isWatchlist) colors.cyanSolidBg else colors.neutralChipContainer,
                     border = BorderStroke(1.dp, if (isWatchlist) colors.cyanChipBorder else colors.neutralChipBorder),
                     modifier = Modifier
@@ -2458,7 +2459,7 @@ private fun OnboardingBottomActionBar(
 
                 Button(
                     onClick = onNext,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = WpShapes.medium,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.goldSolidBg,
                         contentColor = colors.onGoldSolid
@@ -2496,12 +2497,12 @@ private fun OnboardingRegionBadge(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = WpShapes.medium,
             color = colors.cyanChipContainer,
             border = BorderStroke(1.dp, colors.cyanChipBorder)
         ) {

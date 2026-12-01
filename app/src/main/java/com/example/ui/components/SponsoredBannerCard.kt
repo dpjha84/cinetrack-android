@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import android.util.Log
 import android.view.View
 import androidx.compose.foundation.BorderStroke
@@ -62,7 +63,7 @@ fun SponsoredBannerCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("sponsored_banner_$tagSuffix"),
-        shape = RoundedCornerShape(16.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
         ),
@@ -81,9 +82,9 @@ fun SponsoredBannerCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(WpShapes.small)
                         .background(bannerColors.neutralChipContainer)
-                        .border(1.dp, bannerColors.neutralChipBorder, RoundedCornerShape(6.dp))
+                        .border(1.dp, bannerColors.neutralChipBorder, WpShapes.small)
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -101,7 +102,7 @@ fun SponsoredBannerCard(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .padding(start = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(WpShapes.small)
                         .clickable(onClick = onRemoveAdsClick)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                         .testTag("remove_ads_cta_$tagSuffix")

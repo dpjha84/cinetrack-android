@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -412,7 +413,7 @@ private fun SeasonHeroHeaderBox(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (isTablet) 320.dp else 280.dp)
-            .clip(if (isTablet) RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp) else RoundedCornerShape(0.dp))
+            .clip(if (isTablet) RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp) else RoundedCornerShape(0.dp))
     ) {
                 Image(
                     painter = painterResource(id = R.drawable.banner_cinema),
@@ -476,7 +477,7 @@ private fun SeasonHeroHeaderBox(
 
                     // Season Pill
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = Color.Black.copy(alpha = 0.65f)
                     ) {
                         Row(
@@ -514,7 +515,7 @@ private fun SeasonHeroHeaderBox(
                         modifier = Modifier
                             .width(if (isTablet) 114.dp else 90.dp)
                             .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center
                     ) {
@@ -600,7 +601,7 @@ private fun SeasonWatchStatusCard(
 ) {
     val context = LocalContext.current
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = modifier
                     .testTag("season_status_card")
@@ -636,7 +637,7 @@ private fun SeasonWatchStatusCard(
                         // Status Badge
                         val seasonColors = WatchPilotColors.current
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = WpShapes.small,
                             color = when (season.watchStatus) {
                                 TvWatchStatus.WATCHED -> seasonColors.greenChipContainer
                                 TvWatchStatus.WATCHING -> seasonColors.cyanChipContainer
@@ -795,7 +796,7 @@ private fun SeasonWatchStatusCard(
                             onClick = {
                                 viewModel.setSeasonWatchStatus(media, season.seasonNumber, TvWatchStatus.WATCHED)
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             border = BorderStroke(1.dp, chipColors.neutralChipBorder),
                             modifier = Modifier
                                 .weight(1f)
@@ -837,7 +838,7 @@ private fun SeasonWatchStatusCard(
                                     containerColor = WatchPilotColors.current.goldSolidBg,
                                     contentColor = WatchPilotColors.current.onGoldSolid
                                 ),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 modifier = Modifier
                                     .weight(1.1f)
                                     .testTag("btn_play_s1_direct")
@@ -875,7 +876,7 @@ fun EpisodeCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (episode.watchStatus == TvWatchStatus.WATCHED) {
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
@@ -921,7 +922,7 @@ fun EpisodeCard(
 
                 // Episode Number Badge
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.75f),
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -939,7 +940,7 @@ fun EpisodeCard(
                 // Runtime Badge
                 if (episode.runtimeMinutes > 0) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.75f),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -1049,7 +1050,7 @@ fun EpisodeCard(
                             else -> epCardColors.neutralChipBorder
                         }
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = WpShapes.small,
                             color = if (isSelected) selectedBg else epCardColors.neutralChipContainer,
                             border = BorderStroke(1.dp, if (isSelected) selectedBorder else epCardColors.neutralChipBorder),
                             modifier = Modifier
@@ -1115,7 +1116,7 @@ fun EpisodeDetailDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(WpShapes.medium)
                         .background(Color.Black)
                 ) {
                     AsyncImage(
@@ -1126,7 +1127,7 @@ fun EpisodeDetailDialog(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = WpShapes.small,
                         color = Color.Black.copy(alpha = 0.75f),
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -1309,7 +1310,7 @@ fun EpisodeDetailDialog(
                         streamProviders.forEach { provider ->
                             FilledTonalButton(
                                 onClick = { onPlayClick(provider) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = epChipColors.neutralChipContainer,
                                     contentColor = MaterialTheme.colorScheme.onSurface

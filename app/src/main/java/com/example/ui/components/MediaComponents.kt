@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -75,10 +76,10 @@ fun MediaPosterCard(
 ) {
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("media_card_${media.id}"),
-        shape = RoundedCornerShape(12.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -144,7 +145,7 @@ fun MediaPosterCard(
 
                 // Media type badge top-left
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.65f),
                     modifier = Modifier
                         .padding(6.dp)
@@ -183,7 +184,7 @@ fun MediaPosterCard(
                 val isUserRated = media.userRating > 0f
                 val displayRating = if (isUserRated) media.getUserRatingInStars() else media.communityRating
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.65f),
                     modifier = Modifier
                         .padding(6.dp)
@@ -302,10 +303,10 @@ fun CompactMediaPosterCard(
 
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(WpShapes.small)
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${media.id}"),
-        shape = RoundedCornerShape(10.dp),
+        shape = WpShapes.small,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -370,7 +371,7 @@ fun CompactMediaPosterCard(
 
                 // Compact media type pill top-start
                 Surface(
-                    shape = RoundedCornerShape(5.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.68f),
                     modifier = Modifier
                         .padding(5.dp)
@@ -389,7 +390,7 @@ fun CompactMediaPosterCard(
 
                 // Compact rating pill top-end
                 Surface(
-                    shape = RoundedCornerShape(5.dp),
+                    shape = WpShapes.small,
                     color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.68f),
                     modifier = Modifier
                         .padding(5.dp)
@@ -479,10 +480,10 @@ fun CompactPersonCircleCard(
 
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(WpShapes.large)
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${person.id}"),
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
         ),
@@ -564,13 +565,13 @@ fun ContinueWatchingCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("continue_card_${media.id}"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = WpShapes.medium
     ) {
         Row(
             modifier = Modifier
@@ -583,7 +584,7 @@ fun ContinueWatchingCard(
                 modifier = Modifier
                     .width(64.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 Box(
@@ -633,7 +634,7 @@ fun ContinueWatchingCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = episodeBtnColors.cyanChipContainer,
                         border = BorderStroke(1.dp, episodeBtnColors.cyanChipBorder),
                         modifier = Modifier.padding(end = 6.dp)
@@ -705,7 +706,7 @@ fun ContinueWatchingCard(
                     contentColor = episodeBtnColors.goldAccent
                 ),
                 border = BorderStroke(1.dp, episodeBtnColors.goldChipBorder),
-                shape = RoundedCornerShape(10.dp)
+                shape = WpShapes.small
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically
@@ -749,7 +750,7 @@ fun WatchStatusPill(
     }
 
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = WpShapes.small,
         color = bgColor,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier

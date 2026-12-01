@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -336,7 +337,7 @@ fun MediaDetailScreen(
                         modifier = Modifier
                             .width(if (adaptive.isTabletOrWide) 134.dp else 105.dp)
                             .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(WpShapes.medium)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         Box(
@@ -371,7 +372,7 @@ fun MediaDetailScreen(
                     Column {
                         val heroColors = WatchPilotColors.current
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = WpShapes.small,
                             color = if (isMovie) heroColors.goldSolidBg else heroColors.cyanSolidBg
                         ) {
                             Text(
@@ -691,7 +692,7 @@ private fun MediaGenresAndOriginStrip(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 color = stripColors.cyanChipContainer,
                 border = BorderStroke(1.dp, stripColors.cyanChipBorder)
             ) {
@@ -706,7 +707,7 @@ private fun MediaGenresAndOriginStrip(
 
             media.getGenreList().forEach { genre ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     color = stripColors.neutralChipContainer,
                     border = BorderStroke(1.dp, stripColors.neutralChipBorder)
                 ) {
@@ -728,7 +729,7 @@ private fun MediaGenresAndOriginStrip(
         ) {
             // Origin and Language Badges
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 color = stripColors.cyanChipContainer,
                 border = BorderStroke(1.dp, stripColors.cyanChipBorder)
             ) {
@@ -743,7 +744,7 @@ private fun MediaGenresAndOriginStrip(
 
             media.getGenreList().forEach { genre ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     color = stripColors.neutralChipContainer,
                     border = BorderStroke(1.dp, stripColors.neutralChipBorder)
                 ) {
@@ -777,7 +778,7 @@ private fun MediaWhereToWatchCard(
     val context = LocalContext.current
     val whereColors = WatchPilotColors.current
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier
             .fillMaxWidth()
@@ -813,7 +814,7 @@ private fun MediaWhereToWatchCard(
 
                             // Region badge
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = whereColors.goldChipContainer,
                                 border = BorderStroke(1.dp, whereColors.goldChipBorder)
                             ) {
@@ -832,7 +833,7 @@ private fun MediaWhereToWatchCard(
                         // TV Series Season & Episode Selector for direct playback deep linking
                         if (!isMovie) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
                                 border = BorderStroke(1.dp, whereColors.cyanChipBorder),
                                 modifier = Modifier
@@ -860,7 +861,7 @@ private fun MediaWhereToWatchCard(
                                              )
                                         }
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = WpShapes.small,
                                             color = whereColors.cyanChipContainer,
                                             border = BorderStroke(1.dp, whereColors.cyanChipBorder)
                                         ) {
@@ -974,7 +975,7 @@ private fun MediaWhereToWatchCard(
                             ) {
                                 streamAndFree.forEach { provider ->
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = WpShapes.medium,
                                         color = whereColors.neutralChipContainer,
                                         border = BorderStroke(1.dp, whereColors.neutralChipBorder),
                                         shadowElevation = 1.dp,
@@ -1005,7 +1006,7 @@ private fun MediaWhereToWatchCard(
                                                     contentDescription = provider.name,
                                                     modifier = Modifier
                                                         .size(24.dp)
-                                                        .clip(RoundedCornerShape(6.dp)),
+                                                        .clip(WpShapes.small),
                                                     contentScale = ContentScale.Crop
                                                 )
                                             } else {
@@ -1061,7 +1062,7 @@ private fun MediaWhereToWatchCard(
                             ) {
                                 rentOrBuy.forEach { provider ->
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = WpShapes.small,
                                         color = whereColors.neutralChipContainer,
                                         border = BorderStroke(1.dp, whereColors.neutralChipBorder),
                                         modifier = Modifier
@@ -1091,7 +1092,7 @@ private fun MediaWhereToWatchCard(
                                                     contentDescription = provider.name,
                                                     modifier = Modifier
                                                         .size(18.dp)
-                                                        .clip(RoundedCornerShape(4.dp)),
+                                                        .clip(WpShapes.small),
                                                     contentScale = ContentScale.Crop
                                                 )
                                             }
@@ -1271,7 +1272,7 @@ private fun MediaEpisodeProgressCard(
     val progressPercent = (media.progressFraction * 100).toInt().coerceIn(0, 100)
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1309,7 +1310,7 @@ private fun MediaEpisodeProgressCard(
                                     )
                                     if (hasStartedWatching) {
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = WpShapes.small,
                                             color = if (isSeriesCompleted) progressColors.greenChipContainer else progressColors.goldChipContainer,
                                             border = BorderStroke(
                                                 1.dp,
@@ -1369,7 +1370,7 @@ private fun MediaEpisodeProgressCard(
                                     modifier = Modifier.padding(end = 8.dp)
                                 )
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = WpShapes.small,
                                     color = when {
                                         isSeriesCompleted -> progressColors.greenChipContainer
                                         hasStartedWatching -> progressColors.cyanChipContainer
@@ -1414,12 +1415,12 @@ private fun MediaEpisodeProgressCard(
                             ) {
                                 if (hasStartedWatching) {
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = WpShapes.small,
                                         color = progressColors.neutralChipContainer,
                                         border = BorderStroke(1.dp, progressColors.neutralChipBorder),
                                         modifier = Modifier
                                             .heightIn(min = 40.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(WpShapes.small)
                                             .clickable {
                                                 onSetWatchedEpisodes(media.watchedEpisodes - 1)
                                             }
@@ -1449,7 +1450,7 @@ private fun MediaEpisodeProgressCard(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = WpShapes.small,
                                     color = if (isSeriesCompleted) {
                                         progressColors.greenChipContainer
                                     } else {
@@ -1466,7 +1467,7 @@ private fun MediaEpisodeProgressCard(
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(WpShapes.small)
                                         .clickable(enabled = !isSeriesCompleted) {
                                             onIncrementEpisode()
                                         }
@@ -1512,12 +1513,12 @@ private fun MediaEpisodeProgressCard(
                                 val topProvider = streamAndFree.first()
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = WpShapes.small,
                                     color = progressColors.greenChipContainer,
                                     border = BorderStroke(1.dp, progressColors.greenChipBorder),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(WpShapes.small)
                                         .clickable {
                                             WatchProviderLauncher.launchProvider(
                                                 context = context,
@@ -1643,7 +1644,7 @@ private fun MediaRatingAndReviewCard(
 ) {
                 val ratingColors = WatchPilotColors.current
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1729,7 +1730,7 @@ private fun MediaCustomCollectionCard(
 ) {
                 val collectionColors = WatchPilotColors.current
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1762,7 +1763,7 @@ private fun MediaCustomCollectionCard(
 
                         FilledTonalButton(
                             onClick = onChangeClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = collectionColors.neutralChipContainer,
                                 contentColor = MaterialTheme.colorScheme.onSurface
@@ -1852,7 +1853,7 @@ private fun MediaSynopsisAndCastSection(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .width(80.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(WpShapes.medium)
                                     .clickable { onCastClick(member) }
                                     .padding(vertical = 4.dp, horizontal = 2.dp)
                                     .testTag("cast_chip_${member.name}")
@@ -1926,7 +1927,7 @@ fun SeasonOverviewCard(
 ) {
     val cardColors = WatchPilotColors.current
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
@@ -1944,7 +1945,7 @@ fun SeasonOverviewCard(
                     modifier = Modifier
                         .width(60.dp)
                         .aspectRatio(2f / 3f)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(WpShapes.small)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center
                 ) {
@@ -2103,7 +2104,7 @@ fun SeasonOverviewCard(
                         TvWatchStatus.UNWATCHED -> cardColors.neutralChipBorder
                     }
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = WpShapes.small,
                         color = if (isSelected) selectedBg else cardColors.neutralChipContainer,
                         border = BorderStroke(1.dp, if (isSelected) selectedBorder else cardColors.neutralChipBorder),
                         modifier = Modifier
@@ -2185,7 +2186,7 @@ private fun CompactStepperControl(
         Spacer(modifier = Modifier.height(3.dp))
 
         Surface(
-            shape = RoundedCornerShape(9.dp),
+            shape = WpShapes.small,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             modifier = Modifier
@@ -2299,7 +2300,7 @@ private fun MediaAiCompanionCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("media_ai_companion_card"),
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
         ),
@@ -2357,7 +2358,7 @@ private fun MediaAiCompanionCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     color = pillBg,
                     border = BorderStroke(1.dp, pillBorder)
                 ) {
@@ -2387,7 +2388,7 @@ private fun MediaAiCompanionCard(
                         onClick = {
                             if (monetizationState.canUseAiRecap) onGenerate() else onOpenPaywall()
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (monetizationState.canUseAiRecap) aiColors.cyanSolidBg else aiColors.goldSolidBg,
                             contentColor = if (monetizationState.canUseAiRecap) aiColors.onCyanSolid else aiColors.onGoldSolid
@@ -2449,7 +2450,7 @@ private fun MediaAiCompanionCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             color = aiColors.greenChipContainer,
                             border = BorderStroke(1.dp, aiColors.greenChipBorder)
                         ) {
@@ -2463,7 +2464,7 @@ private fun MediaAiCompanionCard(
                         }
                         if (brief.watchPriorityTag.isNotBlank()) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 color = aiColors.goldChipContainer,
                                 border = BorderStroke(1.dp, aiColors.goldChipBorder)
                             ) {
@@ -2481,7 +2482,7 @@ private fun MediaAiCompanionCard(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -2505,7 +2506,7 @@ private fun MediaAiCompanionCard(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -2540,7 +2541,7 @@ private fun MediaAiCompanionCard(
                         onClick = {
                             if (monetizationState.canUseAiRecap) onGenerate() else onOpenPaywall()
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         border = BorderStroke(1.dp, aiColors.neutralChipBorder),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2572,7 +2573,7 @@ private fun MediaAiCompanionCard(
 
                 is TitleAiBriefUiState.Error -> {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = aiColors.redChipContainer,
                         border = BorderStroke(1.dp, aiColors.redChipBorder),
                         modifier = Modifier.fillMaxWidth()
@@ -2588,7 +2589,7 @@ private fun MediaAiCompanionCard(
                         onClick = {
                             if (monetizationState.canUseAiRecap) onGenerate() else onOpenPaywall()
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = aiColors.neutralChipContainer,
                             contentColor = MaterialTheme.colorScheme.onSurface

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -145,12 +146,12 @@ fun SnapScannerSheet(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(WpShapes.small)
                         .background(if (monetizationState.isPro) snapColors.goldChipContainer else snapColors.cyanChipContainer)
                         .border(
                             width = 1.dp,
                             color = if (monetizationState.isPro) snapColors.goldChipBorder else snapColors.cyanChipBorder,
-                            shape = RoundedCornerShape(8.dp)
+                            shape = WpShapes.small
                         )
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
@@ -173,9 +174,9 @@ fun SnapScannerSheet(
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(WpShapes.small)
                             .background(snapColors.goldChipContainer)
-                            .border(1.dp, snapColors.goldChipBorder, RoundedCornerShape(8.dp))
+                            .border(1.dp, snapColors.goldChipBorder, WpShapes.small)
                             .clickable(onClick = onUpgradePro)
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     )
@@ -205,7 +206,7 @@ fun SnapScannerSheet(
                     .fillMaxWidth()
                     .height(50.dp)
                     .testTag("pick_screenshot_button"),
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = snapColors.goldSolidBg,
                     contentColor = snapColors.onGoldSolid
@@ -229,7 +230,7 @@ fun SnapScannerSheet(
                 is SnapScanUiState.Idle -> {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = WpShapes.medium
                     ) {
                         Text(
                             text = "How it works: Zero storage permissions required. Select a screenshot from Instagram Reels, YouTube Shorts, Reddit, or Netflix Top 10 — WatchPilot AI extracts every title and matches live TMDB posters & regional streaming apps.",
@@ -261,7 +262,7 @@ fun SnapScannerSheet(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = snapColors.redChipContainer),
                         border = BorderStroke(1.dp, snapColors.redChipBorder),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = WpShapes.medium
                     ) {
                         Text(
                             text = scanState.message,
@@ -293,7 +294,7 @@ fun SnapScannerSheet(
                                 addedAllClicked = true
                                 onAddAllToWatchlist()
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = snapColors.greenChipContainer,
                                 contentColor = snapColors.greenAccent
@@ -340,7 +341,7 @@ fun SnapScannerSheet(
                                         if (entity != null) onOpenMedia(entity)
                                     },
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = WpShapes.medium
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -354,7 +355,7 @@ fun SnapScannerSheet(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(width = 52.dp, height = 76.dp)
-                                            .clip(RoundedCornerShape(8.dp))
+                                            .clip(WpShapes.small)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))

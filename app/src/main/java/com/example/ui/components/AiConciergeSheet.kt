@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -137,9 +138,9 @@ fun AiConciergeSheet(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(WpShapes.small)
                         .background(conciergeColors.goldChipContainer)
-                        .border(1.dp, conciergeColors.goldChipBorder, RoundedCornerShape(8.dp))
+                        .border(1.dp, conciergeColors.goldChipBorder, WpShapes.small)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
@@ -288,7 +289,7 @@ fun AiConciergeSheet(
                     .fillMaxWidth()
                     .height(50.dp)
                     .testTag("generate_tonights_picks_button"),
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = conciergeColors.goldSolidBg,
                     contentColor = conciergeColors.onGoldSolid
@@ -327,7 +328,7 @@ fun AiConciergeSheet(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = conciergeColors.redChipContainer),
                         border = BorderStroke(1.dp, conciergeColors.redChipBorder),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = WpShapes.medium
                     ) {
                         Text(
                             text = conciergeState.message,
@@ -354,7 +355,7 @@ fun AiConciergeSheet(
                                         if (entity != null) onOpenMedia(entity)
                                     },
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = WpShapes.medium,
                                 border = BorderStroke(1.dp, conciergeColors.goldChipBorder)
                             ) {
                                 Row(
@@ -367,7 +368,7 @@ fun AiConciergeSheet(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(width = 64.dp, height = 96.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(WpShapes.small)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
@@ -379,9 +380,9 @@ fun AiConciergeSheet(
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .clip(WpShapes.small)
                                                     .background(conciergeColors.greenChipContainer)
-                                                    .border(1.dp, conciergeColors.greenChipBorder, RoundedCornerShape(6.dp))
+                                                    .border(1.dp, conciergeColors.greenChipBorder, WpShapes.small)
                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                             ) {
                                                 Text(

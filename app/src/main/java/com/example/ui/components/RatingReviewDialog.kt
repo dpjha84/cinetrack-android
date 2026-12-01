@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -76,7 +77,7 @@ fun RatingReviewDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = WpShapes.large,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
@@ -166,7 +167,7 @@ fun RatingReviewDialog(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = WpShapes.small,
                         color = ratingColors.goldChipContainer,
                         border = BorderStroke(1.dp, ratingColors.goldChipBorder)
                     ) {

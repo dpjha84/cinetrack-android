@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -198,7 +199,7 @@ fun OttMoneySaverSheet(
             // "On My Apps" Filter Toggle
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(14.dp)
+                shape = WpShapes.medium
             ) {
                 Row(
                     modifier = Modifier
@@ -237,7 +238,7 @@ fun OttMoneySaverSheet(
             if (summary.subscribedCount == 0) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = WpShapes.medium
                 ) {
                     Text(
                         text = "Tap the streaming apps you subscribe to above — WatchPilot calculates how many of your ${summary.totalAuditedWatchlistCount} active Watchlist/Watching titles stream on each service and highlights unused subscriptions you can pause!",
@@ -251,7 +252,7 @@ fun OttMoneySaverSheet(
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     border = BorderStroke(1.dp, ottColors.goldChipBorder),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = WpShapes.medium
                 ) {
                     Row(
                         modifier = Modifier
@@ -305,7 +306,7 @@ fun OttMoneySaverSheet(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = ottColors.goldChipContainer),
                         border = BorderStroke(1.dp, ottColors.goldChipBorder),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = WpShapes.medium
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -331,7 +332,7 @@ fun OttMoneySaverSheet(
                                     containerColor = ottColors.goldSolidBg,
                                     contentColor = ottColors.onGoldSolid
                                 ),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Filled.WorkspacePremium, contentDescription = null)
@@ -350,7 +351,7 @@ fun OttMoneySaverSheet(
                             }
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = WpShapes.medium
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -382,9 +383,9 @@ fun OttMoneySaverSheet(
                                         )
                                         Box(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
+                                                .clip(WpShapes.small)
                                                 .background(badgeContainer)
-                                                .border(1.dp, badgeBorder, RoundedCornerShape(6.dp))
+                                                .border(1.dp, badgeBorder, WpShapes.small)
                                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                                         ) {
                                             Text(

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,7 +73,7 @@ fun RewardedTrialPassBanner(
         modifier = modifier
             .fillMaxWidth()
             .testTag("rewarded_trial_banner_$sourceTag"),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = colors.cyanChipContainer
         ),
@@ -133,7 +134,7 @@ fun RewardedTrialPassBanner(
                             )
                         },
                         enabled = !isLoading,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.small,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = colors.cyanSolidBg,

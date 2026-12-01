@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -229,11 +230,11 @@ fun HomeScreen(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = WpShapes.large,
                             color = if (monetizationState.isPro) themeColors.goldSolidBg else themeColors.goldChipContainer,
                             border = BorderStroke(1.dp, themeColors.goldChipBorder),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(WpShapes.large)
                                 .clickable { viewModel.openPaywall() }
                                 .testTag("home_pro_badge_button")
                         ) {
@@ -450,7 +451,7 @@ fun HomeScreen(
 
                             Surface(
                                 onClick = { viewModel.reopenTastePersonalization() },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = themeColors.cyanChipContainer,
                                 border = BorderStroke(1.dp, themeColors.cyanChipBorder),
                                 modifier = Modifier.testTag("home_tune_top_picks_button")
@@ -490,7 +491,7 @@ fun HomeScreen(
                             ) {
                                 items(4) {
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = WpShapes.medium,
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                         modifier = Modifier
                                             .width(136.dp)
@@ -936,7 +937,7 @@ private fun HomeHorizontalPeopleSection(
 
             if (totalCount > 0) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = accentColor.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
                     modifier = Modifier.padding(end = 8.dp)
@@ -961,7 +962,7 @@ private fun HomeHorizontalPeopleSection(
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = WpShapes.medium,
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1026,7 +1027,7 @@ private fun HomeHorizontalPeopleSection(
                 if (people.size >= 4) {
                     item(key = "popular_people_see_all") {
                         Card(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = WpShapes.large,
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
                             ),
@@ -1034,7 +1035,7 @@ private fun HomeHorizontalPeopleSection(
                             modifier = Modifier
                                 .width(92.dp)
                                 .height(if (isCompactCardTablet) 168.dp else 148.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(WpShapes.large)
                                 .clickable(onClick = onOpenSection)
                                 .testTag("home_section_see_all_popular_people")
                         ) {
@@ -1142,7 +1143,7 @@ private fun HomeHorizontalCatalogSection(
 
             if (totalCount > 0) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = accentColor.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
                     modifier = Modifier.padding(end = 8.dp)
@@ -1167,7 +1168,7 @@ private fun HomeHorizontalCatalogSection(
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1233,7 +1234,7 @@ private fun HomeHorizontalCatalogSection(
                 if (items.size >= 4) {
                     item(key = "${section.name}_see_all") {
                         Card(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
                             ),
@@ -1241,7 +1242,7 @@ private fun HomeHorizontalCatalogSection(
                             modifier = Modifier
                                 .width(92.dp)
                                 .aspectRatio(2f / 3f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(WpShapes.small)
                                 .clickable(onClick = onOpenSection)
                                 .testTag("home_section_see_all_${section.name.lowercase()}")
                         ) {
@@ -1293,7 +1294,7 @@ fun SpotlightBannerCard(
     val adaptive = LocalAdaptiveLayoutInfo.current
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         modifier = modifier
@@ -1350,7 +1351,7 @@ fun SpotlightBannerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = Color.Black.copy(alpha = 0.65f)
                 ) {
                     Row(
@@ -1374,7 +1375,7 @@ fun SpotlightBannerCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = Color.Black.copy(alpha = 0.65f)
                 ) {
                     Row(
@@ -1441,11 +1442,11 @@ private fun HomeQuickFeatureChip(
     testTag: String
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = WatchPilotColors.current.neutralChipContainer),
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
@@ -1490,7 +1491,7 @@ private fun PickedForYouCard(
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val isStarReason = reasonLabel.startsWith("★")
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = modifier
@@ -1554,7 +1555,7 @@ private fun PickedForYouCard(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.7f),
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -1570,7 +1571,7 @@ private fun PickedForYouCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.7f),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -1619,7 +1620,7 @@ private fun PickedForYouCard(
                 )
                 val cardColors = WatchPilotColors.current
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = WpShapes.small,
                     color = if (isStarReason) cardColors.goldChipContainer else cardColors.cyanChipContainer,
                     border = BorderStroke(1.dp, if (isStarReason) cardColors.goldChipBorder else cardColors.cyanChipBorder)
                 ) {
@@ -1660,7 +1661,7 @@ private fun GuestSaveLibraryBanner(
     )
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         color = MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = 2.dp,
         border = BorderStroke(1.25.dp, borderBrush),
@@ -1702,7 +1703,7 @@ private fun GuestSaveLibraryBanner(
                     verticalAlignment = Alignment.Top
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = themeColors.goldChipContainer,
                         border = BorderStroke(1.dp, themeColors.goldChipBorder),
                         modifier = Modifier.size(40.dp)
@@ -1744,7 +1745,7 @@ private fun GuestSaveLibraryBanner(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = WpShapes.small,
                         color = themeColors.cyanChipContainer,
                         border = BorderStroke(1.dp, themeColors.cyanChipBorder)
                     ) {
@@ -1761,7 +1762,7 @@ private fun GuestSaveLibraryBanner(
 
                     Button(
                         onClick = onSaveClick,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = themeColors.goldSolidBg,
                             contentColor = themeColors.onGoldSolid
@@ -1803,7 +1804,7 @@ private fun GoogleSignInBenefitsDialog(
 
     Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = WpShapes.large,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
             border = BorderStroke(1.dp, themeColors.goldChipBorder),
@@ -1825,7 +1826,7 @@ private fun GoogleSignInBenefitsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.small,
                         color = themeColors.cyanChipContainer,
                         border = BorderStroke(1.dp, themeColors.cyanChipBorder)
                     ) {
@@ -1905,7 +1906,7 @@ private fun GoogleSignInBenefitsDialog(
 
                 if (!errorMessage.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.small,
                         color = themeColors.redChipContainer,
                         border = BorderStroke(1.dp, themeColors.redChipBorder),
                         modifier = Modifier.fillMaxWidth()
@@ -1926,7 +1927,7 @@ private fun GoogleSignInBenefitsDialog(
                     Button(
                         onClick = onContinueWithGoogle,
                         enabled = !isLoading,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = WpShapes.medium,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = themeColors.goldSolidBg,
                             contentColor = themeColors.onGoldSolid
@@ -1991,7 +1992,7 @@ private fun GoogleSignInBenefitRow(
         verticalAlignment = Alignment.Top
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = WpShapes.small,
             color = containerColor,
             border = BorderStroke(1.dp, borderColor),
             modifier = Modifier.size(34.dp)

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.theme.WpShapes
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -170,7 +171,7 @@ fun WatchPilotProPaywallSheet(
                 Card(
                     colors = CardDefaults.cardColors(containerColor = reasonColors.goldChipContainer),
                     border = BorderStroke(1.dp, reasonColors.goldChipBorder),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = WpShapes.medium
                 ) {
                     Text(
                         text = triggerReason,
@@ -184,7 +185,7 @@ fun WatchPilotProPaywallSheet(
             // Value Pillars
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(16.dp)
+                shape = WpShapes.medium
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -295,7 +296,7 @@ fun WatchPilotProPaywallSheet(
                     .fillMaxWidth()
                     .height(52.dp)
                     .testTag("continue_play_billing_button"),
-                shape = RoundedCornerShape(14.dp),
+                shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = paywallColors.goldSolidBg,
                     contentColor = paywallColors.onGoldSolid
@@ -335,7 +336,7 @@ fun WatchPilotProPaywallSheet(
                 }
                 OutlinedButton(
                     onClick = { AppStoreActions.openPlayStoreSubscriptions(context, activeSku) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     border = BorderStroke(1.dp, paywallColors.goldChipBorder),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -377,7 +378,7 @@ fun WatchPilotProPaywallSheet(
                     if (monetizationState.isPro) {
                         OutlinedButton(
                             onClick = onDeactivateSandboxPro,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             modifier = Modifier.testTag("switch_to_free_sandbox_button")
                         ) {
                             Text(
@@ -398,7 +399,7 @@ fun WatchPilotProPaywallSheet(
                                 contentColor = paywallColors.cyanAccent
                             ),
                             border = BorderStroke(1.dp, paywallColors.cyanChipBorder),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = WpShapes.small,
                             modifier = Modifier.testTag("try_pro_sandbox_button")
                         ) {
                             Text(
@@ -476,10 +477,10 @@ private fun PlanOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = bgColor),
         border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor)
     ) {
@@ -524,7 +525,7 @@ private fun PlanOptionCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(WpShapes.small)
                         .background(planColors.greenChipContainer)
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {

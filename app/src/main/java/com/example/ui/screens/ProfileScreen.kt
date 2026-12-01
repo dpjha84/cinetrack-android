@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.data.model.ViewingStats
 import com.example.data.model.PlanType
 import com.example.data.model.MonetizationState
@@ -150,7 +151,7 @@ private fun ProfileProRow(
         Button(
             onClick = onUpgrade,
             colors = ButtonDefaults.buttonColors(containerColor = colors.goldSolidBg, contentColor = colors.onGoldSolid),
-            shape = RoundedCornerShape(12.dp),
+            shape = WpShapes.medium,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("btn_upgrade_pro_profile")
@@ -183,7 +184,7 @@ private fun ProfileProRow(
 private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier
             .fillMaxWidth()
@@ -214,7 +215,7 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
 private fun ProfileSettingsEntry(onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier
             .fillMaxWidth()
@@ -363,7 +364,7 @@ fun ProfileScreen(
             // Account Status Card
             item {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -439,7 +440,7 @@ fun ProfileScreen(
                                         containerColor = profileColors.goldSolidBg,
                                         contentColor = profileColors.onGoldSolid
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .weight(1f)
@@ -522,7 +523,7 @@ fun ProfileScreen(
                                     containerColor = profileColors.goldSolidBg,
                                     contentColor = profileColors.onGoldSolid
                                 ),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("btn_google_signin")
@@ -574,7 +575,7 @@ fun ProfileScreen(
                     )
 
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = WpShapes.large,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -594,7 +595,7 @@ fun ProfileScreen(
                                     .padding(end = 8.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     color = profileColors.greenChipContainer,
                                     modifier = Modifier.size(40.dp)
                                 ) {
@@ -626,7 +627,7 @@ fun ProfileScreen(
 
                             if (ottSummary.potentialMonthlySavingsUsd > 0f) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = WpShapes.small,
                                     color = profileColors.greenChipContainer,
                                     border = BorderStroke(1.dp, profileColors.greenChipBorder)
                                 ) {
@@ -647,7 +648,7 @@ fun ProfileScreen(
 
                         FilledTonalButton(
                             onClick = { viewModel.openOttMoneySaver() },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = profileColors.greenChipContainer,
                                 contentColor = profileColors.greenAccent
@@ -671,7 +672,7 @@ fun ProfileScreen(
 
                         // Streaming & New-Season Alerts (Pro)
                         Card(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = WpShapes.large,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -691,7 +692,7 @@ fun ProfileScreen(
                                             .padding(end = 8.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = WpShapes.medium,
                                             color = profileColors.cyanChipContainer,
                                             modifier = Modifier.size(40.dp)
                                         ) {
@@ -717,7 +718,7 @@ fun ProfileScreen(
                                                     val proPillColors = WatchPilotColors.current
                                                     Spacer(modifier = Modifier.width(6.dp))
                                                     Surface(
-                                                        shape = RoundedCornerShape(6.dp),
+                                                        shape = WpShapes.small,
                                                         color = proPillColors.goldChipContainer,
                                                         border = BorderStroke(1.dp, proPillColors.goldChipBorder)
                                                     ) {
@@ -801,11 +802,11 @@ fun ProfileScreen(
                                     watchAlerts.take(4).forEach { alert ->
                                         Spacer(modifier = Modifier.height(6.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = WpShapes.medium,
                                             color = MaterialTheme.colorScheme.surface,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
+                                                .clip(WpShapes.medium)
                                                 .clickable { viewModel.selectMedia(alert.mediaId) }
                                         ) {
                                             Row(
@@ -869,7 +870,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .clickable { viewModel.rateWatchPilotApp(context) }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_rate_app"),
@@ -918,7 +919,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .clickable { viewModel.reportProblem(context) }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_report_problem"),
@@ -967,7 +968,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(WpShapes.small)
                             .clickable { viewModel.shareWatchPilotApp(context) }
                             .padding(vertical = 8.dp)
                             .testTag("btn_profile_share_app"),
@@ -1035,7 +1036,7 @@ fun ProfileScreen(
                 )
 
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1080,7 +1081,7 @@ fun ProfileScreen(
                                     context.startActivity(Intent.createChooser(intent, "Share WatchPilot Wrapped"))
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = badgeColors.goldChipContainer,
@@ -1171,7 +1172,7 @@ fun ProfileScreen(
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     border = if (!monetizationState.isPro) BorderStroke(1.dp, profileColors.goldChipBorder) else null,
                     modifier = Modifier
@@ -1208,7 +1209,7 @@ fun ProfileScreen(
                             if (!monetizationState.isPro) {
                                 val dnaLockColors = WatchPilotColors.current
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = WpShapes.small,
                                     color = dnaLockColors.goldChipContainer,
                                     border = BorderStroke(1.dp, dnaLockColors.goldChipBorder)
                                 ) {
@@ -1239,7 +1240,7 @@ fun ProfileScreen(
                         val dnaColors = WatchPilotColors.current
                         if (monetizationState.isPro) {
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = WpShapes.small,
                                 color = dnaColors.cyanChipContainer,
                                 border = BorderStroke(1.dp, dnaColors.cyanChipBorder)
                             ) {
@@ -1319,7 +1320,7 @@ fun ProfileScreen(
                                     contentColor = dnaColors.goldAccent
                                 ),
                                 border = BorderStroke(1.dp, dnaColors.goldChipBorder),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("btn_unlock_cinema_dna_pro")
@@ -1342,7 +1343,7 @@ fun ProfileScreen(
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = WpShapes.large,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1422,7 +1423,7 @@ fun ProfileScreen(
                 )
 
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1433,7 +1434,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(WpShapes.medium)
                                 .clickable { viewModel.setDarkTheme(!isDarkTheme) }
                                 .padding(vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1542,7 +1543,7 @@ fun ProfileScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = WpShapes.small,
                                             color = profileColors.cyanChipContainer,
                                             border = BorderStroke(1.dp, profileColors.cyanChipBorder)
                                         ) {
@@ -1689,7 +1690,7 @@ fun ProfileScreen(
                 ) {
                         // Import & Export Library Card
                         Card(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = WpShapes.large,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1727,7 +1728,7 @@ fun ProfileScreen(
                                         containerColor = profileColors.goldSolidBg,
                                         contentColor = profileColors.onGoldSolid
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("btn_profile_import_csv")
@@ -1758,7 +1759,7 @@ fun ProfileScreen(
                                         context.startActivity(Intent.createChooser(intent, "Export WatchPilot CSV"))
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier
@@ -1786,7 +1787,7 @@ fun ProfileScreen(
                                         context.startActivity(Intent.createChooser(intent, "Export WatchPilot JSON"))
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier
@@ -1838,7 +1839,7 @@ fun ProfileScreen(
                 )
 
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = WpShapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1873,7 +1874,7 @@ fun ProfileScreen(
                                 )
                             }
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = WpShapes.small,
                                 color = profileColors.neutralChipContainer,
                                 border = BorderStroke(1.dp, profileColors.neutralChipBorder)
                             ) {
@@ -1919,7 +1920,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(WpShapes.small)
                                 .clickable { viewModel.openLegalCompliance() }
                                 .padding(vertical = 8.dp)
                                 .testTag("btn_open_legal_compliance"),
@@ -1959,7 +1960,7 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
                                 onClick = { viewModel.signOut(context) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("btn_sign_out")
@@ -1971,7 +1972,7 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
                                 onClick = { showDeleteAccountConfirm = true },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 border = BorderStroke(1.dp, profileColors.redChipBorder),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = profileColors.redChipContainer,
@@ -2053,13 +2054,13 @@ private fun ProfileMetricCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = WpShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = WpShapes.small,
                 color = tint.copy(alpha = 0.15f),
                 modifier = Modifier.size(34.dp)
             ) {

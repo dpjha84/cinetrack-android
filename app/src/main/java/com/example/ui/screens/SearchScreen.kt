@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -221,7 +222,7 @@ fun SearchScreen(
                         }
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
+                shape = WpShapes.medium,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -336,7 +337,7 @@ fun SearchScreen(
             AnimatedVisibility(visible = selectedSearchGenre != null) {
                 selectedSearchGenre?.let { activeGenre ->
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = WpShapes.medium,
                         color = searchColors.cyanChipContainer,
                         border = BorderStroke(1.dp, searchColors.cyanChipBorder),
                         modifier = Modifier
@@ -374,7 +375,7 @@ fun SearchScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = WpShapes.small,
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, searchColors.neutralChipBorder),
                                 modifier = Modifier
@@ -406,7 +407,7 @@ fun SearchScreen(
             }
             AnimatedVisibility(visible = isOffline) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = WpShapes.medium,
                     color = searchColors.goldChipContainer,
                     border = BorderStroke(1.dp, searchColors.goldChipBorder),
                     modifier = Modifier
@@ -723,7 +724,7 @@ fun SearchResultMediaCard(
             .clickable(onClick = onCardClick)
             .testTag("search_card_${media.id}"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -736,7 +737,7 @@ fun SearchResultMediaCard(
                 modifier = Modifier
                     .width(76.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
@@ -773,7 +774,7 @@ fun SearchResultMediaCard(
                 ) {
                     // Type Badge
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = if (isMovie) resultColors.goldChipContainer else resultColors.cyanChipContainer,
                         border = BorderStroke(1.dp, if (isMovie) resultColors.goldChipBorder else resultColors.cyanChipBorder)
                     ) {
@@ -853,7 +854,7 @@ fun SearchResultMediaCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = if (isInWatchlist) resultColors.greenChipContainer else resultColors.goldChipContainer,
                         border = BorderStroke(1.dp, if (isInWatchlist) resultColors.greenChipBorder else resultColors.goldChipBorder),
                         modifier = Modifier
@@ -899,7 +900,7 @@ fun SearchResultPersonCard(
             .clickable(onClick = onPersonClick)
             .testTag("person_card_${person.id}"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -940,7 +941,7 @@ fun SearchResultPersonCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(4.dp),
+                            shape = WpShapes.small,
                             color = personColors.goldChipContainer,
                             border = BorderStroke(1.dp, personColors.goldChipBorder)
                         ) {
@@ -994,7 +995,7 @@ fun SearchResultPersonCard(
                 ) {
                     items(person.knownFor, key = { it.id }) { media ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = WpShapes.small,
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, personColors.neutralChipBorder),
                             modifier = Modifier
@@ -1011,7 +1012,7 @@ fun SearchResultPersonCard(
                                         contentDescription = media.title,
                                         modifier = Modifier
                                             .size(20.dp, 30.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
+                                            .clip(WpShapes.small),
                                         contentScale = ContentScale.Crop
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -1147,7 +1148,7 @@ fun EmptyQueryView(
             recentHistory.forEach { item ->
                 val cachedCount = historyCountMap[item] ?: 0
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = WpShapes.small,
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1188,7 +1189,7 @@ fun EmptyQueryView(
                         ) {
                             if (cachedCount > 0) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = WpShapes.medium,
                                     color = historyColors.cyanChipContainer,
                                     border = BorderStroke(1.dp, historyColors.cyanChipBorder),
                                     modifier = Modifier.testTag("recent_search_cached_count_$item")
@@ -1205,7 +1206,7 @@ fun EmptyQueryView(
                                 }
                             }
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = WpShapes.medium,
                                 color = historyColors.goldChipContainer,
                                 border = BorderStroke(1.dp, historyColors.goldChipBorder),
                                 modifier = Modifier.clickable { onSuggestionClick(item) }
@@ -1319,7 +1320,7 @@ fun EmptyQueryView(
             ) {
                 popularGenres.forEach { genre ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = emptyColors.neutralChipContainer,
                         border = BorderStroke(1.dp, emptyColors.neutralChipBorder),
                         modifier = Modifier
@@ -1345,7 +1346,7 @@ fun EmptyQueryView(
             ) {
                 popularGenres.forEach { genre ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = emptyColors.neutralChipContainer,
                         border = BorderStroke(1.dp, emptyColors.neutralChipBorder),
                         modifier = Modifier
@@ -1524,7 +1525,7 @@ private fun TopRatedEntryCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = modifier
             .fillMaxWidth()
@@ -1539,7 +1540,7 @@ private fun TopRatedEntryCard(
         ) {
             val topRatedCardColors = WatchPilotColors.current
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = WpShapes.small,
                 color = if (rankIndex < 3) topRatedCardColors.goldSolidBg else topRatedCardColors.neutralChipContainer,
                 border = BorderStroke(1.dp, if (rankIndex < 3) topRatedCardColors.goldChipBorder else topRatedCardColors.neutralChipBorder),
                 modifier = Modifier.size(32.dp)
@@ -1563,7 +1564,7 @@ private fun TopRatedEntryCard(
                 modifier = Modifier
                     .width(58.dp)
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(WpShapes.small)
                     .background(MaterialTheme.colorScheme.surface)
             )
 
@@ -1583,7 +1584,7 @@ private fun TopRatedEntryCard(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = WpShapes.small,
                         color = topRatedCardColors.goldChipContainer,
                         border = BorderStroke(1.dp, topRatedCardColors.goldChipBorder),
                         modifier = Modifier.padding(end = 8.dp)
@@ -1645,7 +1646,7 @@ private fun TopRatedEntryCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = WpShapes.medium,
                         color = if (isInWatchlist) topRatedCardColors.greenChipContainer else topRatedCardColors.goldChipContainer,
                         border = BorderStroke(1.dp, if (isInWatchlist) topRatedCardColors.greenChipBorder else topRatedCardColors.goldChipBorder),
                         modifier = Modifier
@@ -1685,7 +1686,7 @@ fun SuggestionChip(
 ) {
     val chipColors = WatchPilotColors.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = WpShapes.large,
         color = chipColors.neutralChipContainer,
         border = BorderStroke(1.dp, chipColors.neutralChipBorder),
         modifier = modifier

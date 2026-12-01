@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -157,7 +158,7 @@ fun TrailersScreen(
                     ) {
                         val trailerColors = WatchPilotColors.current
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = WpShapes.medium,
                             color = trailerColors.goldChipContainer,
                             modifier = Modifier.size(40.dp)
                         ) {
@@ -182,7 +183,7 @@ fun TrailersScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = WpShapes.small,
                                     color = trailerColors.goldChipContainer,
                                     border = BorderStroke(1.dp, trailerColors.goldChipBorder)
                                 ) {
@@ -500,7 +501,7 @@ fun TrailerCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
@@ -549,7 +550,7 @@ fun TrailerCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = WpShapes.small,
                         color = if (trailer.isUpcoming) CinemaGold else CinemaGreen
                     ) {
                         Text(
@@ -563,7 +564,7 @@ fun TrailerCard(
 
                     if (trailer.videoType.equals("Teaser", ignoreCase = true)) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = WpShapes.small,
                             color = Color.Black.copy(alpha = 0.72f)
                         ) {
                             Text(
@@ -579,7 +580,7 @@ fun TrailerCard(
 
                 // Top-Right: Compact Type + Rating Pill
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = WpShapes.small,
                     color = Color.Black.copy(alpha = 0.75f),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -674,7 +675,7 @@ fun TrailerCard(
                 ) {
                     OutlinedButton(
                         onClick = onToggleWatchlist,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.small,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = if (isInWatchlist) trailerCardColors.greenChipContainer else trailerCardColors.goldChipContainer,
@@ -706,7 +707,7 @@ fun TrailerCard(
 
                     OutlinedButton(
                         onClick = onCardClick,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = WpShapes.small,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurface
