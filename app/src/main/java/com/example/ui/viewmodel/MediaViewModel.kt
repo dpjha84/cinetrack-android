@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import com.example.util.LibraryNotice
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -401,25 +402,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     val selectedLibraryTab = MutableStateFlow(LibraryTab.WATCHING)
 
-    private val _statusMarked = MutableSharedFlow<WatchStatus>(
+    private val _libraryNotices = MutableSharedFlow<LibraryNotice>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
-    /** A status the user just gave a title, to confirm on screen with a way to the Library. */
-    val statusMarked: SharedFlow<WatchStatus> = _statusMarked.asSharedFlow()
+    val libraryNotices: SharedFlow<LibraryNotice> = _libraryNotices.asSharedFlow()
 
     private fun announceStatus(status: WatchStatus) {
-        if (status != WatchStatus.NONE) _statusMarked.tryEmit(status)
+        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it)) }
     }
 
-    /** Leaves any open title or person and selects the Library tab that lists [status]. */
-    fun showInLibrary(status: WatchStatus) {
-        val tab = libraryTabFor(status) ?: return
+    /** Leaves any open title or person and selects the given Library tab. */
+    fun showInLibrary(tab: LibraryTab) {
         selectPersonForDetail(null)
         selectMedia(null)
         closeHomeCatalogSection()
-        selectedCollectionFilter.value = null // a collection filter could hide the title
+        selectedCollectionFilter.value = null // a collection filter could hide what was added
         selectedLibraryTab.value = tab
     }
     val librarySortOption = MutableStateFlow(SortOption.RECENT)
@@ -2751,6 +2750,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
             repository.toggleFavorite(id, current)
             if (!current) {
+                _libraryNotices.tryEmit(LibraryNotice.FavoriteTitle)
                 triggerOfflineHydrationIfOnline(id)
             }
         }
@@ -2768,7 +2768,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val storageId = FavoritePersonEntity.buildStorageId(resolvedId, resolvedName)
 
         viewModelScope.launch {
-            repository.toggleFavoritePerson(
+            val added = repository.toggleFavoritePerson(
                 FavoritePersonEntity(
                     id = storageId,
                     personId = resolvedId,
@@ -2779,6 +2779,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     placeOfBirth = detailDto?.placeOfBirth.orEmpty()
                 )
             )
+            if (added) _libraryNotices.tryEmit(LibraryNotice.FavoritePerson(resolvedName))
         }
     }
 

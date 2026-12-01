@@ -344,4 +344,6 @@
     <string name="status_added_to_watchlist">Added to Watchlist</string>
     <string name="status_marked_as">Marked as %1$s</string>
     <string name="status_view_in_library">View</string>
+    <string name="favorite_title_added">Added to Favorites</string>
+    <string name="favorite_person_added">Added %1$s to Favorites</string>
 </resources>

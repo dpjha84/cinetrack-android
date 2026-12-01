@@ -12,3 +12,18 @@ fun libraryTabFor(status: WatchStatus): LibraryTab? = when (status) {
     WatchStatus.ON_HOLD, WatchStatus.DROPPED -> LibraryTab.ALL_TRACKED
     WatchStatus.NONE -> null
 }
+
+/** Something the user just added, to confirm on screen with a link to the [tab] that lists it. */
+sealed interface LibraryNotice {
+    val tab: LibraryTab
+
+    data class Status(val status: WatchStatus, override val tab: LibraryTab) : LibraryNotice
+
+    data object FavoriteTitle : LibraryNotice {
+        override val tab = LibraryTab.FAVORITES
+    }
+
+    data class FavoritePerson(val name: String) : LibraryNotice {
+        override val tab = LibraryTab.FAVORITES
+    }
+}
