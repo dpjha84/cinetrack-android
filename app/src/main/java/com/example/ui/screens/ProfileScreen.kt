@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ScreenTitle
 import com.example.ui.theme.WpShapes
 import com.example.data.model.ViewingStats
 import com.example.data.model.PlanType
@@ -158,7 +159,7 @@ private fun ProfileProRow(
         ) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Upgrade to WatchPilot Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Get Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         return
     }
@@ -333,12 +334,7 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Profile",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
+                                ScreenTitle(text = "Profile")
                             }
 
                             Surface(
@@ -609,7 +605,7 @@ fun ProfileScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = "OTT Money-Saver Radar",
+                                        text = "Money saver",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -734,7 +730,7 @@ fun ProfileScreen(
                                             }
                                             Text(
                                                 text = if (monetizationState.proAlertsEnabled) {
-                                                    "Watching for new seasons & titles landing on your OTT apps"
+                                                    "Watching for new seasons & titles landing on your apps"
                                                 } else {
                                                     "Get alerted when Watchlist items hit your subscribed apps"
                                                 },
@@ -1331,7 +1327,7 @@ fun ProfileScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Unlock with Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Get Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

@@ -2414,7 +2414,7 @@ private fun MediaAiCompanionCard(
                             text = if (monetizationState.canUseAiRecap) {
                                 if (isMovie) "Get Watch-Fit & Mood Hook" else "Get Spoiler-Free Recap & Fit"
                             } else {
-                                "Unlock Unlimited AI Recaps with Pro"
+                                "Get Pro"
                             },
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -2563,7 +2563,7 @@ private fun MediaAiCompanionCard(
                             text = if (monetizationState.canUseAiRecap) {
                                 "Refresh Brief"
                             } else {
-                                "Upgrade to Pro for Unlimited Briefs"
+                                "Get Pro"
                             },
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,

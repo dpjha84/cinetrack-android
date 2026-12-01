@@ -310,7 +310,7 @@ fun SwipeToMatchSheet(
                                 )
                             ) {
                                 Text(
-                                    text = if (monetizationState.canHostMatchRoom) "Create Room" else "Unlock Unlimited Rooms (Pro)",
+                                    text = if (monetizationState.canHostMatchRoom) "Create Room" else "Get Pro",
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -373,8 +373,8 @@ fun SwipeToMatchSheet(
                                         .testTag("join_match_room_button"),
                                     shape = WpShapes.medium,
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = matchColors.cyanSolidBg,
-                                        contentColor = matchColors.onCyanSolid
+                                        containerColor = matchColors.goldSolidBg,
+                                        contentColor = matchColors.onGoldSolid
                                     )
                                 ) {
                                     Text("Join", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

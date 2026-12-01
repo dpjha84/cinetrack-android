@@ -102,7 +102,7 @@ fun OttMoneySaverSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "OTT Money-Saver Radar",
+                        text = "Money saver",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -113,12 +113,12 @@ fun OttMoneySaverSheet(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close OTT Money-Saver")
+                    Icon(Icons.Filled.Close, contentDescription = "Close money saver")
                 }
             }
 
             Text(
-                text = "Select the OTT apps you currently pay for:",
+                text = "Select the streaming apps you currently pay for:",
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -211,7 +211,7 @@ fun OttMoneySaverSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Filter Library to 'On My Apps'",
+                            text = "Filter Library to 'My apps'",
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -219,7 +219,7 @@ fun OttMoneySaverSheet(
                             text = if (monetizationState.isPro) {
                                 "Only show Watchlist & Library items included on your selected apps."
                             } else {
-                                "WatchPilot Pro • Hide rentals & unowned OTT services in Library."
+                                "WatchPilot Pro • Hide rentals & services you don't pay for in Library."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -317,13 +317,13 @@ fun OttMoneySaverSheet(
                                 Icon(Icons.Filled.Savings, contentDescription = null, tint = ottColors.goldAccent)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Unlock Full Per-Service Breakdown",
+                                    text = "See the savings app by app",
                                     fontWeight = FontWeight.SemiBold,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                             Text(
-                                text = "We detected ${summary.potentialMonthlySavingsLabel}/mo in potential savings across your ${summary.subscribedCount} apps. Upgrade to WatchPilot Pro (${monetizationState.annualPriceLabel}) to see exact 'Pause & Save' recommendations!",
+                                text = "We detected ${summary.potentialMonthlySavingsLabel}/mo in potential savings across your ${summary.subscribedCount} apps. Get WatchPilot Pro (${monetizationState.annualPriceLabel}) to see exact 'Pause & Save' recommendations!",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -338,7 +338,7 @@ fun OttMoneySaverSheet(
                             ) {
                                 Icon(Icons.Filled.WorkspacePremium, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Unlock with Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Get Pro", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

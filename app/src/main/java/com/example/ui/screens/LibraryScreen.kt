@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ScreenTitle
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
@@ -169,7 +170,7 @@ fun LibraryScreen(
     }
 
     val headerSubtitle = remember(selectedTab, libraryItems.size, visibleFavoritePeople.size, monetizationState.streamOnMyAppsOnly) {
-        val filterSuffix = if (monetizationState.streamOnMyAppsOnly) " • On My Apps" else ""
+        val filterSuffix = if (monetizationState.streamOnMyAppsOnly) " • My apps" else ""
         if (selectedTab == LibraryTab.FAVORITES && visibleFavoritePeople.isNotEmpty()) {
             val total = libraryItems.size + visibleFavoritePeople.size
             "$total favorites$filterSuffix"
@@ -198,11 +199,7 @@ fun LibraryScreen(
                     .weight(1f)
                     .padding(end = 8.dp)
             ) {
-                Text(
-                    text = "My Library",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                ScreenTitle(text = "My Library")
                 Text(
                     text = headerSubtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -451,7 +448,7 @@ fun LibraryScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (monetizationState.streamOnMyAppsOnly) {
-                                "Turn off 'On My Apps' or add more streaming apps."
+                                "Turn off 'My apps' or add more streaming apps."
                             } else if (pageTab == LibraryTab.FAVORITES) {
                                 "Heart titles or people to save them here."
                             } else {

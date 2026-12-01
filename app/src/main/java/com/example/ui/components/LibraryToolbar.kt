@@ -57,7 +57,7 @@ fun LibraryToolbar(
     var sortOpen by remember { mutableStateOf(false) }
     var managing by remember { mutableStateOf(false) }
 
-    val filterLabel = listOfNotNull(selectedCollection, "On My Apps".takeIf { onMyAppsOnly })
+    val filterLabel = listOfNotNull(selectedCollection, "My apps".takeIf { onMyAppsOnly })
         .joinToString(" • ")
         .ifBlank { "Filter" }
 
@@ -77,7 +77,7 @@ fun LibraryToolbar(
             )
             DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text(if (isPro) "On My Apps" else "On My Apps • PRO") },
+                    text = { Text(if (isPro) "My apps" else "My apps • PRO") },
                     trailingIcon = { if (onMyAppsOnly) Icon(Icons.Filled.Check, contentDescription = "Selected") },
                     onClick = {
                         filterOpen = false

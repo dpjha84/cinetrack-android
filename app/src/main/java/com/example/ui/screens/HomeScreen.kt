@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.ScreenTitle
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.compose.animation.AnimatedVisibility
@@ -212,14 +213,7 @@ fun HomeScreen(
                                 .weight(1f)
                                 .padding(end = 12.dp)
                         ) {
-                            Text(
-                                text = "WatchPilot",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            ScreenTitle(text = "WatchPilot")
                             Text(
                                 text = "Track • Decide • Stream",
                                 style = MaterialTheme.typography.bodySmall,
@@ -250,7 +244,7 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (monetizationState.isPro) "PRO ACTIVE" else "GO PRO",
+                                    text = if (monetizationState.isPro) "Pro" else "Get Pro",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (monetizationState.isPro) themeColors.onGoldSolid else themeColors.goldAccent,
@@ -326,7 +320,7 @@ fun HomeScreen(
                             )
                             HomeQuickFeatureChip(
                                 icon = Icons.Filled.Savings,
-                                title = "OTT Saver",
+                                title = "Money saver",
                                 subtitle = "Audit Spend",
                                 accent = themeColors.goldAccent,
                                 borderColor = themeColors.goldChipBorder,

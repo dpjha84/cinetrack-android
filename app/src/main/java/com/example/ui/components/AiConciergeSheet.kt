@@ -155,7 +155,7 @@ fun AiConciergeSheet(
                 }
                 if (monetizationState.subscribedProviders.isNotEmpty()) {
                     Text(
-                        text = "Using ${monetizationState.subscribedProviders.size} OTT app(s)",
+                        text = "Using ${monetizationState.subscribedProviders.size} streaming app(s)",
                         style = MaterialTheme.typography.bodySmall,
                         color = conciergeColors.cyanAccent,
                         maxLines = 1,
@@ -298,7 +298,7 @@ fun AiConciergeSheet(
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (monetizationState.canUseConcierge) "Pick What We Watch Tonight" else "Unlock Unlimited with Pro",
+                    text = if (monetizationState.canUseConcierge) "Pick What We Watch Tonight" else "Get Pro",
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

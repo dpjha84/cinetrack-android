@@ -69,11 +69,11 @@ fun RatingReviewDialog(
     var review by remember { mutableStateOf(currentReview) }
 
     val ratingLabel = when {
-        rating >= 4.8f -> "🏆 Masterpiece"
-        rating >= 4.0f -> "🌟 Great"
-        rating >= 3.0f -> "👍 Good"
-        rating >= 2.0f -> "😐 Fair"
-        else -> "👎 Poor"
+        rating >= 4.8f -> "Masterpiece"
+        rating >= 4.0f -> "Great"
+        rating >= 3.0f -> "Good"
+        rating >= 2.0f -> "Fair"
+        else -> "Poor"
     }
 
     Dialog(onDismissRequest = onDismiss) {

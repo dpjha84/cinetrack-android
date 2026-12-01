@@ -149,7 +149,7 @@ fun WatchPilotProPaywallSheet(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Track Smarter • Decide Faster • Save on OTT",
+                            text = "Track Smarter • Decide Faster • Save on streaming",
                             style = MaterialTheme.typography.bodySmall,
                             color = paywallColors.goldAccent,
                             fontWeight = FontWeight.SemiBold,
@@ -194,8 +194,8 @@ fun WatchPilotProPaywallSheet(
                 ) {
                     ProBenefitRow(
                         icon = Icons.Filled.Savings,
-                        title = "OTT Money-Saver Radar & Streaming Alerts",
-                        subtitle = "Spot idle paid apps with localized pricing, filter Library to 'On My Apps', and get New Season & streaming arrival alerts."
+                        title = "Money saver & streaming alerts",
+                        subtitle = "Spot idle paid apps with localized pricing, filter Library to 'My apps', and get New Season & streaming arrival alerts."
                     )
                     if (FeatureFlags.ENABLE_AI_FEATURES) {
                         ProBenefitRow(
@@ -242,7 +242,7 @@ fun WatchPilotProPaywallSheet(
                     title = "Annual Pro",
                     price = monetizationState.annualPriceLabel,
                     badge = "BEST VALUE • SAVE 50%",
-                    subtitle = "Save 50%+ vs monthly — pays for itself by pausing 1 unused OTT app.",
+                    subtitle = "Save 50%+ vs monthly — pays for itself by pausing 1 unused streaming app.",
                     selected = selectedSku == MonetizationManager.SKU_PRO_ANNUAL,
                     onClick = { selectedSku = MonetizationManager.SKU_PRO_ANNUAL },
                     testTag = "plan_annual_card"

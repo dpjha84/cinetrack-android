@@ -703,7 +703,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onToggleStreamOnMyAppsOnly = { enabled -> viewModel.setStreamOnMyAppsOnly(enabled) },
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()
-                    viewModel.openPaywall("Unlock the full OTT Money-Saver Radar & 'On My Apps' Library filter with WatchPilot Pro.")
+                    viewModel.openPaywall("Unlock the full Money saver & 'My apps' Library filter with WatchPilot Pro.")
                 }
             )
         }

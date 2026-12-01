@@ -215,7 +215,7 @@ fun SnapScannerSheet(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = when {
-                        !monetizationState.canUseSnapScan -> "Unlock Unlimited with Pro"
+                        !monetizationState.canUseSnapScan -> "Get Pro"
                         scanState is SnapScanUiState.Idle -> "Choose Screenshot"
                         else -> "Scan Another Screenshot"
                     },
