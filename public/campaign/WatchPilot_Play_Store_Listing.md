@@ -66,7 +66,7 @@ WatchPilot 5.1.0 brings WatchPilot Pro & localized streaming discovery:
 | Section | Declaration Summary |
 |---|---|
 | **App Access** | Provide a demo/reviewer note explaining Guest Mode works immediately and Google Sign-In enables Cloud Sync & Match Rooms. |
-| **Ads Declaration** | **Yes, my app contains ads** (Google AdMob banners, 3-min capped trailer interstitials, and optional rewarded trial ads; removed for Pro users). |
+| **Ads Declaration** | **Yes, my app contains ads** (Google AdMob banners, trailer interstitials capped at one per 24 hours, and optional rewarded trial ads; removed for Pro users). |
 | **Data Collected** | Name & Email (when Google Sign-In is used), App Activity (watchlist, ratings, searches, in-app analytics if enabled), Device/Other IDs (AdMob Advertising ID, Firebase Installation/App Check ID). |
 | **Data Security** | Encrypted in transit (HTTPS/TLS). Account & cloud data deletion available in-app (**Profile → Delete Account**) and via `/account-deletion.html`. |
 | **Target Audience** | 13+ / Teens & Adults (Not directed at children). |

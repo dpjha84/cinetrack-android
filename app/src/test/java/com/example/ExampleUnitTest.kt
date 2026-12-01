@@ -71,21 +71,21 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun testTrailerInterstitialThreeMinuteCooldown() {
+  fun testTrailerInterstitialDailyCooldown() {
     val startMs = 1_700_000_000_000L
     // First-ever trailer playback is eligible once loaded
     assertTrue(com.example.util.TrailerInterstitialAdManager.shouldShowInterstitialNow(startMs, 0L))
-    // 2 minutes 59 seconds later is still inside the 3-minute cooldown
+    // Just under 24 hours later is still inside the cooldown
     assertFalse(
         com.example.util.TrailerInterstitialAdManager.shouldShowInterstitialNow(
-            nowEpochMs = startMs + 179_999L,
+            nowEpochMs = startMs + 86_399_999L,
             lastShownEpochMs = startMs
         )
     )
-    // Exactly 3 minutes (180,000 ms) later becomes eligible again
+    // Exactly 24 hours (86,400,000 ms) later becomes eligible again
     assertTrue(
         com.example.util.TrailerInterstitialAdManager.shouldShowInterstitialNow(
-            nowEpochMs = startMs + 180_000L,
+            nowEpochMs = startMs + 86_400_000L,
             lastShownEpochMs = startMs
         )
     )

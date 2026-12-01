@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Manages AdMob SDK initialization readiness and interstitial ads on trailer playback
- * with a strict 3-minute (180s) cooldown.
+ * shown at most once every 24 hours.
  * Never blocks startup, Home rendering, or trailer playback if AdMob/WebView is unavailable.
  */
 object TrailerInterstitialAdManager {
@@ -25,7 +25,7 @@ object TrailerInterstitialAdManager {
     private const val PREFS_NAME = "watchpilot_ad_prefs"
     private const val KEY_LAST_SHOWN_MS = "trailer_interstitial_last_shown_ms"
 
-    const val INTERSTITIAL_COOLDOWN_MS: Long = 3L * 60L * 1000L // 3 minutes
+    const val INTERSTITIAL_COOLDOWN_MS: Long = 24L * 60L * 60L * 1000L // 24 hours
 
     @Volatile
     private var loadedInterstitial: InterstitialAd? = null
@@ -137,7 +137,7 @@ object TrailerInterstitialAdManager {
         val lastShownMs = prefs.getLong(KEY_LAST_SHOWN_MS, 0L)
 
         if (!shouldShowInterstitialNow(nowEpochMs = nowEpochMs, lastShownEpochMs = lastShownMs)) {
-            // Still inside 3-minute cooldown window — open trailer immediately
+            // Still inside the 24-hour cooldown window — open trailer immediately
             if (loadedInterstitial == null) {
                 preload(activity.applicationContext, isPro = false)
             }
