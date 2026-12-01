@@ -2855,34 +2855,25 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateRegion(regionCode: String, autoDetect: Boolean) {
-        viewModelScope.launch {
-            val current = userPreferences.value
-            repository.updatePreferences(
-                current.copy(regionCode = regionCode, autoDetect = autoDetect)
-            )
-            syncTrendingFromTmdb()
-        }
-    }
-
-    fun updateLanguage(languageCode: String) {
-        viewModelScope.launch {
-            val current = userPreferences.value
-            repository.updatePreferences(
-                current.copy(languageCode = languageCode)
-            )
-            syncTrendingFromTmdb()
-        }
-    }
-
-    fun toggleFilterByLanguage(enabled: Boolean) {
-        viewModelScope.launch {
-            val current = userPreferences.value
-            repository.updatePreferences(
-                current.copy(filterCatalogByLanguage = enabled)
-            )
-        }
-    }
+    /**
+     * Saves everything from the Region & language dialog in one write. Separate writes each
+     * started from the same old preferences and could overwrite one another.
+     */
+    fun saveLocalization(
+        regionCode: String,
+        autoDetect: Boolean,
+        languageCode: String,
+        filterByLanguage: Boolean,
+        tmdbApiKey: String
+    ) = updatePreferences(
+        userPreferences.value.copy(
+            regionCode = regionCode,
+            autoDetect = autoDetect,
+            languageCode = languageCode,
+            filterCatalogByLanguage = filterByLanguage,
+            customTmdbApiKey = tmdbApiKey.trim()
+        )
+    )
 
     fun toggleStreamingProviders(enabled: Boolean) {
         viewModelScope.launch {
@@ -2906,16 +2897,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun updatePreferences(prefs: UserPreferencesEntity) {
         viewModelScope.launch {
             repository.updatePreferences(prefs)
-            syncTrendingFromTmdb()
-        }
-    }
-
-    fun updateCustomTmdbApiKey(apiKey: String) {
-        viewModelScope.launch {
-            val current = userPreferences.value
-            repository.updatePreferences(
-                current.copy(customTmdbApiKey = apiKey.trim())
-            )
             syncTrendingFromTmdb()
         }
     }

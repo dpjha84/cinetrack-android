@@ -60,7 +60,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -218,8 +217,8 @@ fun SearchScreen(
                             modifier = Modifier.testTag("btn_search_settings")
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = "Catalog & Region Settings",
+                                imageVector = Icons.Default.Public,
+                                contentDescription = "Region & language",
                                 tint = if (isTmdbConfigured) searchColors.greenAccent else searchColors.goldAccent,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -702,10 +701,7 @@ fun SearchScreen(
             activeApiKey = viewModel.getActiveTmdbApiKey(),
             onDismiss = { showLocalizationDialog = false },
             onSave = { regionCode, autoDetect, langCode, filterOnly, tmdbKey ->
-                viewModel.updateRegion(regionCode, autoDetect)
-                viewModel.updateLanguage(langCode)
-                viewModel.toggleFilterByLanguage(filterOnly)
-                viewModel.updateCustomTmdbApiKey(tmdbKey)
+                viewModel.saveLocalization(regionCode, autoDetect, langCode, filterOnly, tmdbKey)
                 showLocalizationDialog = false
             }
         )
