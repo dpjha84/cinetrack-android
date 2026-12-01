@@ -301,7 +301,6 @@
     <string name="ui_no_top_rated_titles_found">No top rated titles found.</string>
     <string name="ui_all_time_top_10">All-time Top 10</string>
     <string name="ui_genres">Genres</string>
-    <string name="ui_trending_searches">Trending Searches</string>
     <string name="ui_re_run">Re-run</string>
     <string name="ui_clear_all">Clear all</string>
     <string name="ui_recent_searches">Recent Searches</string>

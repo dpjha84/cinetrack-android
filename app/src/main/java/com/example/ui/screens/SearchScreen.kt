@@ -1067,21 +1067,6 @@ fun EmptyQueryView(
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
     val emptyColors = WatchPilotColors.current
-    val trendingSuggestions = listOf(
-        "Christopher Nolan",
-        "Dune: Part Two",
-        "Zendaya",
-        "Stranger Things",
-        "Oppenheimer",
-        "Pedro Pascal",
-        "Denis Villeneuve",
-        "The Last of Us",
-        "Florence Pugh",
-        "Cillian Murphy",
-        "Breaking Bad",
-        "Interstellar"
-    )
-
     val popularGenres = listOf(
         "Action", "Sci-Fi", "Thriller", "Comedy", "Drama", "Horror", "Animation", "Crime"
     )
@@ -1243,57 +1228,6 @@ fun EmptyQueryView(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
-
-        // Suggested Searches Section
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                contentDescription = null,
-                tint = emptyColors.goldAccent,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.ui_trending_searches),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (adaptive.isTabletOrWide) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                trendingSuggestions.forEach { tag ->
-                    SuggestionChip(
-                        text = tag,
-                        onClick = { onSuggestionClick(tag) }
-                    )
-                }
-            }
-        } else {
-            // Single scrollable row of trending suggestions
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                trendingSuggestions.forEach { tag ->
-                    SuggestionChip(
-                        text = tag,
-                        onClick = { onSuggestionClick(tag) }
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         // Browse by Genre Section
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1681,40 +1615,3 @@ private fun TopRatedEntryCard(
     }
 }
 
-@Composable
-fun SuggestionChip(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val chipColors = WatchPilotColors.current
-    Surface(
-        shape = WpShapes.large,
-        color = chipColors.neutralChipContainer,
-        border = BorderStroke(1.dp, chipColors.neutralChipBorder),
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .testTag("suggestion_chip_$text")
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = null,
-                tint = chipColors.goldAccent,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
