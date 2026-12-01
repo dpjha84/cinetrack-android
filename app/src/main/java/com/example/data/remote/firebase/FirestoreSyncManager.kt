@@ -33,9 +33,21 @@ class FirestoreSyncManager(
 
     fun setLastSyncedUserId(userId: String?) {
         syncPrefs.edit().apply {
-            if (userId.isNullOrBlank()) remove("last_synced_uid")
-            else putString("last_synced_uid", userId)
+            if (userId.isNullOrBlank()) {
+                remove("last_synced_uid")
+                // Signed out: local data is gone, so the next sign-in must sync straight away.
+                remove("last_pull_uid")
+                remove("last_pull_at")
+            } else putString("last_synced_uid", userId)
         }.commit()
+    }
+
+    fun isAutoSyncDue(userId: String, now: Long = System.currentTimeMillis()): Boolean =
+        syncPrefs.getString("last_pull_uid", null) != userId ||
+            CloudSyncPolicy.isAutoSyncDue(syncPrefs.getLong("last_pull_at", 0L), now)
+
+    fun markSynced(userId: String, now: Long = System.currentTimeMillis()) {
+        syncPrefs.edit().putString("last_pull_uid", userId).putLong("last_pull_at", now).apply()
     }
 
     val firestore: FirebaseFirestore by lazy {

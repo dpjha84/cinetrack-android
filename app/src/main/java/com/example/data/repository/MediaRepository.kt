@@ -32,6 +32,7 @@ import com.example.data.model.WatchProviderItem
 import com.example.data.model.WatchProviderType
 import com.example.data.model.WatchProvidersInfo
 import com.example.data.model.WatchStatus
+import com.example.data.remote.firebase.CloudSyncPolicy
 import com.example.data.remote.firebase.FirestoreSyncManager
 import com.example.data.remote.tmdb.TmdbClient
 import com.example.data.remote.tmdb.TmdbMediaDto
@@ -148,6 +149,9 @@ class MediaRepository(
         }
     }
 
+    fun isAutoCloudSyncDue(userId: String): Boolean =
+        firestoreSyncManager?.isAutoSyncDue(userId) ?: false
+
     suspend fun syncWithCloud(userId: String): FirestoreSyncManager.CloudEntitlement? = withContext(Dispatchers.IO) {
         val sync = firestoreSyncManager ?: return@withContext null
         if (userId.isBlank()) return@withContext null
@@ -196,10 +200,7 @@ class MediaRepository(
             }
             val cloudMediaMap = cloudData?.media?.associateBy { it.id }.orEmpty()
             localTracked.forEach { localItem ->
-                val cloudItem = cloudMediaMap[localItem.id]
-                val localTs = localItem.lastWatchedDate ?: 0L
-                val cloudTs = cloudItem?.lastWatchedDate ?: -1L
-                if (cloudItem == null || localTs > cloudTs) {
+                if (CloudSyncPolicy.needsUpload(localItem, cloudMediaMap[localItem.id])) {
                     sync.uploadTrackedMedia(userId, localItem)
                 }
             }
@@ -220,19 +221,28 @@ class MediaRepository(
             sync.uploadTvProgressList(userId, progressToPush)
 
             val localCollections = collectionDao.getAllCollections().firstOrNull() ?: emptyList()
-            localCollections.forEach { sync.uploadCollection(userId, it) }
+            val cloudCollections = cloudData?.collections?.associateBy { it.name }.orEmpty()
+            localCollections
+                .filter { CloudSyncPolicy.needsUpload(it, cloudCollections[it.name]) }
+                .forEach { sync.uploadCollection(userId, it) }
 
             val localFavoritePeople = try {
                 favoritePersonDao.getAllFavoritePeopleList()
             } catch (_: Exception) {
                 emptyList()
             }
-            localFavoritePeople.forEach { sync.uploadFavoritePerson(userId, it) }
+            val cloudPeople = cloudData?.favoritePeople?.associateBy { it.id }.orEmpty()
+            localFavoritePeople
+                .filter { CloudSyncPolicy.needsUpload(it, cloudPeople[it.id]) }
+                .forEach { sync.uploadFavoritePerson(userId, it) }
 
             val localPrefs = preferencesDao.getPreferencesDirect()
-            if (localPrefs != null) {
+            if (localPrefs != null && CloudSyncPolicy.needsUpload(localPrefs, cloudData?.preferences)) {
                 sync.uploadPreferences(userId, localPrefs)
             }
+
+            // A failed pull is retried at the next app start rather than waiting out the interval.
+            if (cloudData != null) sync.markSynced(userId)
 
             cloudData?.entitlement
         }

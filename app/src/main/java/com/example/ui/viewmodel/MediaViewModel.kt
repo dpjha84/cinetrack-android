@@ -46,6 +46,7 @@ import com.example.data.model.WatchStatus
 import com.example.data.model.SeasonItem
 import com.example.data.model.EpisodeItem
 import com.example.data.model.TvWatchStatus
+import com.example.data.remote.firebase.CloudSyncPolicy
 import com.example.data.remote.firebase.FirebaseAuthHelper
 import com.example.data.remote.firebase.FirestoreSyncManager
 import com.example.data.remote.firebase.MatchRoomRepository
@@ -1957,6 +1958,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 // Ensure any pending sign-out cleanup completes before pulling/pushing for the new user
                 signOutJob?.join()
+                if (!force && !repository.isAutoCloudSyncDue(uid)) return@launch
                 val cloudEntitlement = repository.syncWithCloud(uid)
                 if (cloudEntitlement != null) {
                     monetizationManager.mergeCloudPreferences(
@@ -1964,7 +1966,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
                     )
                 }
-                firestoreSyncManager.uploadMonetizationEntitlement(uid, monetizationState.value)
+                val localState = monetizationState.value
+                if (CloudSyncPolicy.needsEntitlementUpload(
+                        localState.subscribedProviders,
+                        localState.streamOnMyAppsOnly,
+                        cloudEntitlement
+                    )
+                ) {
+                    firestoreSyncManager.uploadMonetizationEntitlement(uid, localState)
+                }
                 syncStatusMessage.value = "Synced with cloud successfully"
                 if (!_hasCompletedOnboarding.value && repository.hasAnyUserTrackedData()) {
                     onboardingSyncNotice.value = "Cloud synced — review or add picks"
