@@ -339,4 +339,6 @@
     <string name="wrapped_card_subtitle">Your year in movies and shows, as a card you can share.</string>
     <string name="wrapped_card_share">Share my Wrapped</string>
     <string name="wrapped_card_dismiss">Hide Wrapped card</string>
+    <string name="opening_provider">Opening %1$s…</string>
+    <string name="opening_provider_generic">Opening…</string>
 </resources>
