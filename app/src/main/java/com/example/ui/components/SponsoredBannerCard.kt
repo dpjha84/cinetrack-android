@@ -1,12 +1,11 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import android.util.Log
 import android.view.View
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,9 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -60,73 +55,45 @@ fun SponsoredBannerCard(
 
     val bannerColors = WatchPilotColors.current
 
-    Card(
+    // No surrounding card: its padding made the slot taller and clipped the 320dp ad.
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("sponsored_banner_$tagSuffix"),
-        shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-        ),
-        border = BorderStroke(1.dp, bannerColors.neutralChipBorder)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
+        Row(
+            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.ui_sponsored),
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.ui_remove_ads),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = bannerColors.goldAccent,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(WpShapes.small)
+                    .clickable(onClick = onRemoveAdsClick)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .testTag("remove_ads_cta_$tagSuffix")
+            )
+        }
+
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .heightIn(min = 50.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(WpShapes.small)
-                        .background(bannerColors.neutralChipContainer)
-                        .border(1.dp, bannerColors.neutralChipBorder, WpShapes.small)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_sponsored),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.8.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .padding(start = 8.dp)
-                        .clip(WpShapes.small)
-                        .clickable(onClick = onRemoveAdsClick)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .testTag("remove_ads_cta_$tagSuffix")
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_remove_ads_watchpilot_pro),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = bannerColors.goldAccent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AdMobBannerHost(onAdInitFailed = { adInitFailed = true })
-            }
+            AdMobBannerHost(onAdInitFailed = { adInitFailed = true })
         }
     }
 }
@@ -157,7 +124,7 @@ private fun AdMobBannerHost(
     }
 
     AndroidView(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.wrapContentWidth(),
         factory = { context ->
             val unitId = runCatching { context.getString(R.string.admob_banner_unit_id) }
                 .getOrDefault("")

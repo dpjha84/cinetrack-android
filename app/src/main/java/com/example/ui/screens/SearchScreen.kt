@@ -1541,34 +1541,35 @@ private fun TopRatedEntryCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val topRatedCardColors = WatchPilotColors.current
-            Surface(
-                shape = WpShapes.small,
-                color = if (rankIndex < 3) topRatedCardColors.goldSolidBg else topRatedCardColors.neutralChipContainer,
-                border = BorderStroke(1.dp, if (rankIndex < 3) topRatedCardColors.goldChipBorder else topRatedCardColors.neutralChipBorder),
-                modifier = Modifier.size(32.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+            Box {
+                AsyncImage(
+                    model = entity.posterUrl.ifBlank { entity.backdropUrl },
+                    contentDescription = entity.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .width(96.dp)
+                        .aspectRatio(2f / 3f)
+                        .clip(WpShapes.small)
+                        .background(MaterialTheme.colorScheme.surface)
+                )
+                // Rank sits on the poster so it takes no width of its own.
+                Surface(
+                    shape = WpShapes.small,
+                    color = if (rankIndex < 3) topRatedCardColors.goldSolidBg else topRatedCardColors.neutralChipContainer,
+                    border = BorderStroke(1.dp, if (rankIndex < 3) topRatedCardColors.goldChipBorder else topRatedCardColors.neutralChipBorder),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(4.dp)
+                ) {
                     Text(
                         text = "#${rankIndex + 1}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (rankIndex < 3) topRatedCardColors.onGoldSolid else MaterialTheme.colorScheme.onSurface
+                        color = if (rankIndex < 3) topRatedCardColors.onGoldSolid else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            AsyncImage(
-                model = entity.posterUrl.ifBlank { entity.backdropUrl },
-                contentDescription = entity.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .width(58.dp)
-                    .aspectRatio(2f / 3f)
-                    .clip(WpShapes.small)
-                    .background(MaterialTheme.colorScheme.surface)
-            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
