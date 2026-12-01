@@ -1,5 +1,7 @@
 package com.example.util
 
+import com.example.ui.components.isBeyondWatchlist
+import com.example.ui.components.quickButtonLabel
 import com.example.ui.viewmodel.LibraryTab
 import com.example.data.model.WatchStatus
 import java.util.Calendar
@@ -40,5 +42,14 @@ class ThemeAndWrappedTest {
         assertEquals(LibraryTab.COMPLETED, libraryTabFor(WatchStatus.COMPLETED))
         assertEquals(LibraryTab.ALL_TRACKED, libraryTabFor(WatchStatus.DROPPED))
         assertEquals(null, libraryTabFor(WatchStatus.NONE))
+    }
+
+    @Test
+    fun quickButtonNamesTheRealStatus() {
+        assertEquals("+ Watchlist", WatchStatus.NONE.quickButtonLabel("+ Watchlist"))
+        assertEquals("In Watchlist", WatchStatus.PLAN_TO_WATCH.quickButtonLabel("+ Watchlist"))
+        assertEquals("Completed", WatchStatus.COMPLETED.quickButtonLabel("+ Watchlist"))
+        assertEquals(false, WatchStatus.PLAN_TO_WATCH.isBeyondWatchlist)
+        assertEquals(true, WatchStatus.COMPLETED.isBeyondWatchlist)
     }
 }

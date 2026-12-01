@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.components.quickButtonLabel
+import com.example.ui.components.isBeyondWatchlist
+import com.example.ui.components.icon
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
@@ -583,12 +586,11 @@ fun SearchScreen(
                                 when (item) {
                                     is TmdbSearchResultItem.Media -> {
                                         val currentEntity = allTrackedMedia.find { it.id == item.entity.id } ?: item.entity
-                                        val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
 
                                         SearchResultMediaCard(
                                             media = currentEntity,
                                             isMovie = item.isMovie,
-                                            isInWatchlist = isInWatchlist,
+                                            status = currentEntity.getWatchStatusEnum(),
                                             onCardClick = {
                                                 if (searchQuery.isNotBlank()) {
                                                     viewModel.recordCompletedSearch(searchQuery)
@@ -644,12 +646,11 @@ fun SearchScreen(
                                 when (item) {
                                     is TmdbSearchResultItem.Media -> {
                                         val currentEntity = allTrackedMedia.find { it.id == item.entity.id } ?: item.entity
-                                        val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
 
                                         SearchResultMediaCard(
                                             media = currentEntity,
                                             isMovie = item.isMovie,
-                                            isInWatchlist = isInWatchlist,
+                                            status = currentEntity.getWatchStatusEnum(),
                                             onCardClick = {
                                                 if (searchQuery.isNotBlank()) {
                                                     viewModel.recordCompletedSearch(searchQuery)
@@ -715,11 +716,14 @@ fun SearchScreen(
 fun SearchResultMediaCard(
     media: MediaEntity,
     isMovie: Boolean,
-    isInWatchlist: Boolean,
+    status: WatchStatus,
     onCardClick: () -> Unit,
     onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isInWatchlist = status != WatchStatus.NONE
+    // Past the watchlist, the button opens the title where the status can be changed.
+    val onQuickAction = if (status.isBeyondWatchlist) onCardClick else onToggleWatchlist
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -860,7 +864,7 @@ fun SearchResultMediaCard(
                         color = if (isInWatchlist) resultColors.greenChipContainer else resultColors.goldChipContainer,
                         border = BorderStroke(1.dp, if (isInWatchlist) resultColors.greenChipBorder else resultColors.goldChipBorder),
                         modifier = Modifier
-                            .clickable(onClick = onToggleWatchlist)
+                            .clickable(onClick = onQuickAction)
                             .testTag("btn_toggle_watchlist_${media.id}")
                     ) {
                         Row(
@@ -868,14 +872,14 @@ fun SearchResultMediaCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
+                                imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
                                 contentDescription = null,
                                 tint = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isInWatchlist) "In Watchlist" else "+ Watchlist",
+                                text = status.quickButtonLabel("+ Watchlist"),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent
@@ -1415,11 +1419,10 @@ fun EmptyQueryView(
                         ) {
                             pair.forEach { (index, item) ->
                                 val currentEntity = allTrackedMedia.find { it.id == item.id } ?: item
-                                val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
                                 TopRatedEntryCard(
                                     rankIndex = index,
                                     entity = currentEntity,
-                                    isInWatchlist = isInWatchlist,
+                                    status = currentEntity.getWatchStatusEnum(),
                                     onMediaClick = { onMediaClick(currentEntity) },
                                     onToggleWatchlist = { onToggleWatchlist(currentEntity) },
                                     modifier = Modifier.weight(1f)
@@ -1435,11 +1438,10 @@ fun EmptyQueryView(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     rankedTopTen.forEachIndexed { index, item ->
                         val currentEntity = allTrackedMedia.find { it.id == item.id } ?: item
-                        val isInWatchlist = currentEntity.getWatchStatusEnum() != WatchStatus.NONE
                         TopRatedEntryCard(
                             rankIndex = index,
                             entity = currentEntity,
-                            isInWatchlist = isInWatchlist,
+                            status = currentEntity.getWatchStatusEnum(),
                             onMediaClick = { onMediaClick(currentEntity) },
                             onToggleWatchlist = { onToggleWatchlist(currentEntity) }
                         )
@@ -1455,11 +1457,14 @@ fun EmptyQueryView(
 private fun TopRatedEntryCard(
     rankIndex: Int,
     entity: MediaEntity,
-    isInWatchlist: Boolean,
+    status: WatchStatus,
     onMediaClick: () -> Unit,
     onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isInWatchlist = status != WatchStatus.NONE
+    // Past the watchlist, the button opens the title where the status can be changed.
+    val onQuickAction = if (status.isBeyondWatchlist) onMediaClick else onToggleWatchlist
     Card(
         shape = WpShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -1587,7 +1592,7 @@ private fun TopRatedEntryCard(
                         color = if (isInWatchlist) topRatedCardColors.greenChipContainer else topRatedCardColors.goldChipContainer,
                         border = BorderStroke(1.dp, if (isInWatchlist) topRatedCardColors.greenChipBorder else topRatedCardColors.goldChipBorder),
                         modifier = Modifier
-                            .clickable(onClick = onToggleWatchlist)
+                            .clickable(onClick = onQuickAction)
                             .testTag("btn_top_rated_watchlist_${entity.id}")
                     ) {
                         Row(
@@ -1595,14 +1600,14 @@ private fun TopRatedEntryCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
-                                contentDescription = if (isInWatchlist) "In Watchlist" else "Add to Watchlist",
+                                imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
+                                contentDescription = status.quickButtonLabel("Add to Watchlist"),
                                 tint = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isInWatchlist) "In Watchlist" else "+ Watchlist",
+                                text = status.quickButtonLabel("+ Watchlist"),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent

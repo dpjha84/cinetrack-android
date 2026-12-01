@@ -20,3 +20,15 @@ val WatchStatus.icon: ImageVector
         WatchStatus.DROPPED -> Icons.Default.Cancel
         WatchStatus.NONE -> Icons.Default.RadioButtonUnchecked
     }
+
+/** Watching, completed, on hold or dropped: a one-tap watchlist button must not remove these. */
+val WatchStatus.isBeyondWatchlist: Boolean
+    get() = this != WatchStatus.NONE && this != WatchStatus.PLAN_TO_WATCH
+
+/** Text of a quick watchlist button: it names the real status once the title is tracked. */
+fun WatchStatus.quickButtonLabel(addLabel: String): String = when (this) {
+    WatchStatus.NONE -> addLabel
+    WatchStatus.PLAN_TO_WATCH -> "In Watchlist"
+    else -> label
+}
+
