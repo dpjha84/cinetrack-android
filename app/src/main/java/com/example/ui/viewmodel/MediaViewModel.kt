@@ -1400,8 +1400,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         sectionLoadMoreJob?.cancel()
         val typeFilter = selectedTypeFilter.value
         val genreFilter = selectedGenreFilter.value
-        isHomeSectionFilterLocked.value = (typeFilter != null)
-        isHomeSectionGenreLocked.value = (genreFilter != null)
+        // Home's Type/Genre carry over as the starting selection, but stay changeable on the See all page
+        isHomeSectionFilterLocked.value = false
+        isHomeSectionGenreLocked.value = false
         activeHomeCatalogSection.value = section
         val stateKey = sectionStateKey(section, typeFilter, genreFilter)
         val existing = sectionPageStateMap.value[stateKey]
