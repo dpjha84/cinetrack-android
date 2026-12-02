@@ -147,8 +147,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val selectedType by viewModel.selectedTypeFilter.collectAsStateWithLifecycle()
-    val selectedGenre by viewModel.selectedGenreFilter.collectAsStateWithLifecycle()
-    val availableGenres by viewModel.availableGenres.collectAsStateWithLifecycle()
     val continueWatchingList by viewModel.continueWatching.collectAsStateWithLifecycle()
     val discoverItems by viewModel.filteredDiscover.collectAsStateWithLifecycle()
     val popularHomeItems by viewModel.popularHomeItems.collectAsStateWithLifecycle()
@@ -801,66 +799,6 @@ fun HomeScreen(
                                 selectedBorderColor = chipColors.cyanChipBorder
                             )
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Genre Scrollable Pills
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = selectedGenre == null,
-                            onClick = { viewModel.selectedGenreFilter.value = null },
-                            label = { Text(stringResource(R.string.ui_all_genres), style = MaterialTheme.typography.bodySmall, fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = chipColors.neutralChipContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                selectedContainerColor = chipColors.goldSolidBg,
-                                selectedLabelColor = chipColors.onGoldSolid
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selectedGenre == null,
-                                borderColor = chipColors.neutralChipBorder,
-                                selectedBorderColor = chipColors.goldChipBorder
-                            )
-                        )
-
-                        availableGenres.forEach { genre ->
-                            val isGenreSelected = selectedGenre == genre
-                            FilterChip(
-                                selected = isGenreSelected,
-                                onClick = {
-                                    viewModel.selectedGenreFilter.value =
-                                        if (isGenreSelected) null else genre
-                                },
-                                label = {
-                                    Text(
-                                        genre,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = chipColors.neutralChipContainer,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    selectedContainerColor = chipColors.goldChipContainer,
-                                    selectedLabelColor = chipColors.goldAccent
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isGenreSelected,
-                                    borderColor = chipColors.neutralChipBorder,
-                                    selectedBorderColor = chipColors.goldChipBorder
-                                )
-                            )
-                        }
                     }
                 }
             }
