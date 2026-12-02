@@ -152,10 +152,8 @@ class HomeSectionGridScreenTest {
         assertEquals(2L, clickedPerson?.id)
         assertEquals("Actor Star 2", clickedPerson?.name)
 
-        composeTestRule.onNodeWithTag("catalog_filter_button").performClick()
-        composeTestRule.onNodeWithTag("filter_type_TV_SHOW").performClick()
-        assertEquals(MediaType.TV_SHOW, selectedType)
-        composeTestRule.onNodeWithTag("catalog_filter_apply").performClick()
+        // People have nothing to filter on, so the page has no Filters button
+        composeTestRule.onNodeWithTag("catalog_filter_button").assertDoesNotExist()
 
         composeTestRule.onNodeWithTag("section_grid_list_popular_people")
             .performScrollToNode(hasTestTag("section_grid_load_more"))

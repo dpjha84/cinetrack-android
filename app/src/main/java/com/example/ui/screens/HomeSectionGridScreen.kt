@@ -206,13 +206,14 @@ fun HomeSectionGridScreen(
                         (if (!isPeopleSection && !isGenreFilterLocked && selectedGenre != null) 1 else 0) +
                         (if (!isPeopleSection && selectedLanguage != null) 1 else 0) +
                         (if (!isPeopleSection && minRating != null) 1 else 0)
-                    CatalogFilterButton(activeCount = activeCount, onClick = { showFilters = true })
+                    // People have no title properties to filter on, so no Filters button there
+                    if (!isPeopleSection) CatalogFilterButton(activeCount = activeCount, onClick = { showFilters = true })
                 }
 
             }
         }
 
-        if (showFilters) {
+        if (showFilters && !isPeopleSection) {
             val typeLabel = stringResource(R.string.filters_type)
             val genreLabel = stringResource(R.string.filters_genre)
             val languageLabel = stringResource(R.string.filters_language)
@@ -289,7 +290,7 @@ fun HomeSectionGridScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    val canResetType = !isFilterLocked && selectedType != null
+                    val canResetType = !isPeopleSection && !isFilterLocked && selectedType != null
                     val canResetGenre = !isGenreFilterLocked && selectedGenre != null
                     val canResetRating = minRating != null
                     val canResetLanguage = selectedLanguage != null || canResetRating
