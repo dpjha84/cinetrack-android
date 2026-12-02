@@ -7,13 +7,13 @@ import com.example.data.model.OttRecommendation
 /** Plain-language advice for the Money saver page (unit tested). */
 object OttAdviceRules {
 
-    /** Chooses one logo per supported service from the providers TMDB lists for a region. */
-    fun pickLogos(providers: List<Pair<String, String>>): Map<String, String> {
-        val result = mutableMapOf<String, String>()
+    /** Chooses one value per supported service from the providers TMDB lists for a region. */
+    fun <T : Any> pickBest(providers: List<Pair<String, T>>): Map<String, T> {
+        val result = mutableMapOf<String, T>()
         OttMoneySaverCalculator.supportedServices.forEach { service ->
             val names = (listOf(service.canonicalName) + service.aliases).map { it.lowercase() }
-            val matches = providers.filter { (name, path) ->
-                path.isNotBlank() && OttMoneySaverCalculator.canonicalizeProvider(name) == service.canonicalName
+            val matches = providers.filter { (name, _) ->
+                OttMoneySaverCalculator.canonicalizeProvider(name) == service.canonicalName
             }
             // Exact name first. Otherwise a name that starts with the service ("Netflix Kids"),
             // never one that merely contains it ("Cinemax" is not "Max").
@@ -24,6 +24,9 @@ object OttAdviceRules {
         }
         return result
     }
+
+    fun pickLogos(providers: List<Pair<String, String>>): Map<String, String> =
+        pickBest(providers.filter { it.second.isNotBlank() })
 
     private fun titles(count: Int) = if (count == 1) "1 title" else "$count titles"
 

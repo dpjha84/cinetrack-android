@@ -508,7 +508,7 @@ private fun ProviderLogo(name: String, logoUrl: String?, size: androidx.compose.
 }
 
 @Composable
-private fun ProviderTile(
+internal fun ProviderTile(
     name: String,
     logoUrl: String?,
     caption: String,

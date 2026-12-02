@@ -108,6 +108,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
@@ -155,6 +156,13 @@ fun HomeScreen(
     val isHomeCatalogRefreshing by viewModel.isHomeCatalogRefreshing.collectAsStateWithLifecycle()
     val trendingList by viewModel.trendingItems.collectAsStateWithLifecycle()
     val pickedForYouItems by viewModel.pickedForYouItems.collectAsStateWithLifecycle()
+    val homeProviderRows by viewModel.homeProviderRows.collectAsStateWithLifecycle()
+    val rowsRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
+    val rowsPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
+    val rowsMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
+    LaunchedEffect(rowsRegion, rowsPrefs.languageCode, rowsPrefs.filterCatalogByLanguage, rowsMonetization.subscribedProviders) {
+        viewModel.loadHomeProviderRows()
+    }
     val isLoadingPickedForYou by viewModel.isLoadingPickedForYou.collectAsStateWithLifecycle()
     val onboardingSelectedGenres by viewModel.onboardingSelectedGenres.collectAsStateWithLifecycle()
     val trackedMediaList by viewModel.trackedMedia.collectAsStateWithLifecycle()
@@ -612,6 +620,47 @@ fun HomeScreen(
             }
 
             if (bannerSlot == HomeBannerSlot.TOP_PICKS) sponsoredBanner()
+
+            // "Streaming now" rows: the user's own apps, or the region's top apps
+            homeProviderRows.forEach { row ->
+                item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (!row.logoUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = row.logoUrl,
+                                    contentDescription = row.displayName,
+                                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp))
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                            }
+                            Text(
+                                text = stringResource(R.string.home_streaming_now_on, row.displayName),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("home_provider_row_${row.canonicalName}")
+                        ) {
+                            items(items = row.items, key = { m -> "prov_${row.canonicalName}_${m.id}" }) { media ->
+                                val resolved = trackedById[media.id] ?: media
+                                CompactMediaPosterCard(
+                                    media = resolved,
+                                    onClick = { viewModel.openMediaFromSearch(resolved) },
+                                    modifier = Modifier.width(108.dp),
+                                    testTagPrefix = "home_provider_card"
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             // Top Horizontal Scrolling Spotlight Carousel (Trending & Featured)
             if (topSpotlightItems.isNotEmpty()) {

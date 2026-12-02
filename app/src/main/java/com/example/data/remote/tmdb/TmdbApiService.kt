@@ -124,7 +124,9 @@ interface TmdbApiService {
         @Query("primary_release_date.gte") primaryReleaseDateGte: String? = null,
         @Query("primary_release_date.lte") primaryReleaseDateLte: String? = null,
         @Query("sort_by") sortBy: String = "popularity.desc",
-        @Query("page") page: Int = 1
+        @Query("page") page: Int = 1,
+        @Query("with_watch_providers") withWatchProviders: String? = null,
+        @Query("with_watch_monetization_types") withMonetizationTypes: String? = null
     ): TmdbSearchResponse
 
     @GET("discover/tv")
@@ -138,7 +140,9 @@ interface TmdbApiService {
         @Query("first_air_date.gte") firstAirDateGte: String? = null,
         @Query("first_air_date.lte") firstAirDateLte: String? = null,
         @Query("sort_by") sortBy: String = "popularity.desc",
-        @Query("page") page: Int = 1
+        @Query("page") page: Int = 1,
+        @Query("with_watch_providers") withWatchProviders: String? = null,
+        @Query("with_watch_monetization_types") withMonetizationTypes: String? = null
     ): TmdbSearchResponse
 
     @GET("movie/{movie_id}")

@@ -58,4 +58,14 @@ class OttAdviceRulesTest {
         assertEquals("/prime.jpg", logos["Prime Video"])
         assertNull(logos["Hulu"])
     }
+
+    @Test
+    fun picksProviderIdsAndIgnoresLookAlikes() {
+        val ids = OttAdviceRules.pickBest(
+            listOf("Cinemax" to 1, "Netflix" to 8, "Amazon Prime Video" to 9, "Netflix Kids" to 175)
+        )
+        assertEquals(8, ids["Netflix"])
+        assertEquals(9, ids["Prime Video"])
+        assertNull(ids["Max"])
+    }
 }

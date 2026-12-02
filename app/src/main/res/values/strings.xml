@@ -237,7 +237,7 @@
     <string name="ui_search_people">Search people</string>
     <string name="ui_shape_your_top_picks">Shape your top picks.</string>
     <string name="ui_genres_stars">Genres &amp; stars</string>
-    <string name="ui_2_quick_steps_next">2 quick steps next</string>
+    <string name="ui_2_quick_steps_next">3 quick steps next</string>
     <string name="ui_continue_as_guest">Continue as guest</string>
     <string name="ui_continue_with_google">Continue with Google</string>
     <string name="ui_signing_in">Signing in...</string>
@@ -372,4 +372,9 @@
     <string name="onboarding_restoring">Restoring your library…</string>
     <string name="ui_region_and_language">Region and language</string>
     <string name="ui_region_and_language_hint">Where to watch, prices, and title language</string>
+    <string name="onboarding_apps_title">Which apps do you pay for?</string>
+    <string name="onboarding_apps_body">We\'ll show what\'s new on your apps and tell you which ones are worth keeping. You can change this anytime.</string>
+    <string name="onboarding_apps_skip">Skip</string>
+    <string name="onboarding_apps_continue">Continue</string>
+    <string name="home_streaming_now_on">Streaming now on %1$s</string>
 </resources>

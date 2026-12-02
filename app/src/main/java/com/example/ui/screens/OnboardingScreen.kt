@@ -21,6 +21,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import com.example.ui.components.ProviderTile
+import com.example.util.OttMoneySaverCalculator
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -300,7 +302,7 @@ fun OnboardingScreen(
         ) {
             OnboardingProgressBar(
                 currentStep = step,
-                totalSteps = 3,
+                totalSteps = 4,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .widthIn(max = containerMaxWidth)
@@ -367,6 +369,29 @@ fun OnboardingScreen(
                         }
                     }
 
+                    2 -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = containerMaxWidth)
+                                .fillMaxSize()
+                        ) {
+                            val appsMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
+                            val appLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
+                            LaunchedEffect(effectiveRegion) { viewModel.loadProviderLogos() }
+                            OnboardingStreamingAppsStep(
+                                regionCode = effectiveRegion,
+                                selected = appsMonetization.subscribedProviders,
+                                logos = appLogos,
+                                onToggle = { viewModel.toggleSubscribedProvider(it) },
+                                onBack = { viewModel.setOnboardingStep(1) },
+                                onNext = { viewModel.setOnboardingStep(3) }
+                            )
+                        }
+                    }
+
                     else -> Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.TopCenter
@@ -391,7 +416,7 @@ fun OnboardingScreen(
                                 onToggleStatus = { media, status ->
                                     viewModel.toggleOnboardingTitleStatus(media, status)
                                 },
-                                onBack = { viewModel.setOnboardingStep(1) },
+                                onBack = { viewModel.setOnboardingStep(2) },
                                 onFinish = { viewModel.completeOnboarding() }
                             )
                         }
@@ -451,6 +476,7 @@ internal fun OnboardingProgressBar(
                 text = when (currentStep) {
                     0 -> "Welcome"
                     1 -> "Genres & Stars"
+                    2 -> "Your apps"
                     else -> "Favorites"
                 },
                 style = MaterialTheme.typography.labelMedium,
@@ -2523,5 +2549,62 @@ private fun OnboardingRegionBadge(
                 )
             }
         }
+    }
+}
+
+/** Optional step: which streaming apps the person pays for. Feeds Home rows and Money saver. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun OnboardingStreamingAppsStep(
+    regionCode: String,
+    selected: Set<String>,
+    logos: Map<String, String>,
+    onToggle: (String) -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    val services = OttMoneySaverCalculator.servicesForRegion(regionCode)
+    Column(modifier = Modifier.fillMaxSize().testTag("onboarding_apps_step")) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.onboarding_apps_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.onboarding_apps_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                services.forEach { svc ->
+                    ProviderTile(
+                        name = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
+                        logoUrl = logos[svc.canonicalName],
+                        caption = "",
+                        selected = svc.canonicalName in selected,
+                        onClick = { onToggle(svc.canonicalName) },
+                        testTag = "onboarding_app_${svc.canonicalName}"
+                    )
+                }
+            }
+        }
+        OnboardingBottomActionBar(
+            backTag = "onboarding_apps_back",
+            nextTag = "onboarding_apps_next",
+            nextLabel = if (selected.isEmpty()) stringResource(R.string.onboarding_apps_skip) else stringResource(R.string.onboarding_apps_continue),
+            onBack = onBack,
+            onNext = onNext
+        )
     }
 }

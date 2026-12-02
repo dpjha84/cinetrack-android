@@ -2180,7 +2180,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setOnboardingStep(step: Int) {
-        onboardingStep.value = step.coerceIn(0, 2)
+        onboardingStep.value = step.coerceIn(0, 3)
     }
 
     fun dismissOnboardingSyncNotice() {
@@ -3087,7 +3087,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** App logos for the Money saver, kept for a week. */
     val providerLogos = MutableStateFlow<Map<String, String>>(emptyMap())
 
-    private fun loadProviderLogos() {
+    fun loadProviderLogos() {
         val prefs = getApplication<Application>().getSharedPreferences("watchpilot_provider_logos", Context.MODE_PRIVATE)
         viewModelScope.launch {
             val region = effectiveRegionCode.value.uppercase()
@@ -3105,6 +3105,56 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     .putLong("at_$region", System.currentTimeMillis())
                     .apply()
             }
+        }
+    }
+
+    /** One Home row: recent titles streaming on a single app. */
+    data class HomeProviderRow(
+        val canonicalName: String,
+        val displayName: String,
+        val logoUrl: String?,
+        val items: List<MediaEntity>
+    )
+
+    val homeProviderRows = MutableStateFlow<List<HomeProviderRow>>(emptyList())
+    private var homeRowsKey = ""
+    private var homeRowsLoadedAt = 0L
+    private var homeRowsJob: Job? = null
+
+    /** Rows for the user's own apps, or the region's first three apps when none are chosen. Cached 12 hours. */
+    fun loadHomeProviderRows() {
+        val region = effectiveRegionCode.value.uppercase()
+        val prefs = userPreferences.value
+        val language = if (prefs.filterCatalogByLanguage && !prefs.languageCode.equals("all", ignoreCase = true)) prefs.languageCode else null
+        val selected = monetizationState.value.subscribedProviders
+        val key = "$region|$language|${selected.sorted().joinToString(",")}"
+        val fresh = System.currentTimeMillis() - homeRowsLoadedAt < 12L * 60 * 60 * 1000
+        if (key == homeRowsKey && fresh && homeProviderRows.value.isNotEmpty()) return
+        homeRowsJob?.cancel()
+        homeRowsJob = viewModelScope.launch {
+            val apiKey = getActiveTmdbApiKey()
+            val catalog = repository.fetchProviderCatalog(region, apiKey)
+            if (catalog.isEmpty()) return@launch
+            if (providerLogos.value.isEmpty()) {
+                providerLogos.value = catalog.mapNotNull { (n, v) -> v.second?.let { n to it } }.toMap()
+            }
+            val services = OttMoneySaverCalculator.servicesForRegion(region)
+            val chosen = services.filter { it.canonicalName in selected && it.canonicalName in catalog }.take(4)
+                .ifEmpty { services.filter { it.canonicalName in catalog }.take(3) }
+            val rows = chosen.map { svc ->
+                async {
+                    val (id, logo) = catalog.getValue(svc.canonicalName)
+                    HomeProviderRow(
+                        canonicalName = svc.canonicalName,
+                        displayName = OttMoneySaverCalculator.displayLabelForRegion(svc, region),
+                        logoUrl = logo,
+                        items = repository.fetchTitlesOnProvider(id, region, apiKey, language)
+                    )
+                }
+            }.awaitAll().filter { it.items.size >= 6 }
+            homeProviderRows.value = rows
+            homeRowsKey = key
+            homeRowsLoadedAt = System.currentTimeMillis()
         }
     }
 

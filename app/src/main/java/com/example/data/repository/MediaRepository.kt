@@ -1952,6 +1952,62 @@ class MediaRepository(
         }
     }
 
+    /** TMDB ids and logos of the streaming apps we know, keyed by canonical name, for one region. */
+    suspend fun fetchProviderCatalog(regionCode: String, apiKey: String): Map<String, Pair<Int, String?>> =
+        withContext(Dispatchers.IO) {
+            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyMap()
+            val region = regionCode.uppercase()
+            val movie = runCatching { TmdbClient.api.getMovieProviderList(region, apiKey).results }.getOrDefault(emptyList())
+            val tv = runCatching { TmdbClient.api.getTvProviderList(region, apiKey).results }.getOrDefault(emptyList())
+            val all = movie + tv
+            val ids = OttAdviceRules.pickBest(all.map { it.providerName to it.providerId })
+            val logos = OttAdviceRules.pickLogos(all.mapNotNull { p -> p.logoPath?.let { p.providerName to it } })
+            ids.mapValues { (canonical, id) ->
+                id to logos[canonical]?.let { "https://image.tmdb.org/t/p/w154$it" }
+            }
+        }
+
+    /** Recent titles streaming on one app in a region, newest and most popular first. */
+    suspend fun fetchTitlesOnProvider(
+        providerId: Int,
+        regionCode: String,
+        apiKey: String,
+        originalLanguage: String?
+    ): List<MediaEntity> = withContext(Dispatchers.IO) {
+        val region = regionCode.uppercase()
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        fun daysAgo(d: Int): String = fmt.format(java.util.Date(System.currentTimeMillis() - d * 86_400_000L))
+        val movieSince = daysAgo(150)
+        val tvSince = daysAgo(400)
+        suspend fun load(language: String?): List<MediaEntity> = coroutineScope {
+            val movies = async {
+                runCatching {
+                    TmdbClient.api.discoverMovies(
+                        apiKey = apiKey, watchRegion = region, withLanguage = language,
+                        primaryReleaseDateGte = movieSince, withWatchProviders = providerId.toString(),
+                        withMonetizationTypes = "flatrate"
+                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                }.getOrDefault(emptyList())
+            }
+            val tv = async {
+                runCatching {
+                    TmdbClient.api.discoverTv(
+                        apiKey = apiKey, region = region, withLanguage = language,
+                        firstAirDateGte = tvSince, withWatchProviders = providerId.toString(),
+                        withMonetizationTypes = "flatrate"
+                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                }.getOrDefault(emptyList())
+            }
+            val m = movies.await(); val t = tv.await()
+            // Interleave so a row is not all movies or all series
+            buildList { for (i in 0 until maxOf(m.size, t.size)) { m.getOrNull(i)?.let(::add); t.getOrNull(i)?.let(::add) } }
+        }
+        var items = load(originalLanguage)
+        // A language filter can leave an app nearly empty; relax it rather than hide the row
+        if (items.size < 8 && originalLanguage != null) items = load(null)
+        items.filter { !it.posterUrl.isNullOrBlank() }.distinctBy { it.id }.take(20)
+    }
+
     /** Logo URLs for the streaming apps the Money saver knows, keyed by canonical name. */
     suspend fun fetchProviderLogos(regionCode: String, apiKey: String): Map<String, String> =
         withContext(Dispatchers.IO) {
