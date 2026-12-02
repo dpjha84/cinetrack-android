@@ -1396,8 +1396,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // Home's own Type/Genre, put back when the See all page closes so changes made there stay local to it
+    private var homeTypeBeforeSeeAll: MediaType? = null
+    private var homeGenreBeforeSeeAll: String? = null
+
     fun openHomeCatalogSection(section: HomeCatalogSection) {
         sectionLoadMoreJob?.cancel()
+        if (activeHomeCatalogSection.value == null) {
+            homeTypeBeforeSeeAll = selectedTypeFilter.value
+            homeGenreBeforeSeeAll = selectedGenreFilter.value
+        }
         val typeFilter = selectedTypeFilter.value
         val genreFilter = selectedGenreFilter.value
         // Home's Type/Genre carry over as the starting selection, but stay changeable on the See all page
@@ -1435,6 +1443,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         isHomeSectionFilterLocked.value = false
         isHomeSectionGenreLocked.value = false
         selectedLanguageFilter.value = null
+        // See all starts from Home's Type/Genre but edits there don't leak back to Home
+        selectedTypeFilter.value = homeTypeBeforeSeeAll
+        selectedGenreFilter.value = homeGenreBeforeSeeAll
         synchronized(sectionOrderedIdsCache) {
             sectionOrderedIdsCache.clear()
         }
