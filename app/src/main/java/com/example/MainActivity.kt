@@ -230,7 +230,11 @@ class MainActivity : ComponentActivity() {
                             if (completed) {
                                 MovieverseApp(viewModel = viewModel)
                             } else {
-                                val restoring by viewModel.isSyncingCloud.collectAsStateWithLifecycle()
+                                val syncing by viewModel.isSyncingCloud.collectAsStateWithLifecycle()
+                                val signingIn by viewModel.onboardingAuthLoading.collectAsStateWithLifecycle()
+                                // Stay up until the sign-in flow itself is done, so the spinner doesn't stop
+                                // while the app is still finishing up before it moves to the next step
+                                val restoring = syncing || signingIn
                                 val signedInUser by viewModel.currentUser.collectAsStateWithLifecycle()
                                 var restoreTimedOut by remember { mutableStateOf(false) }
                                 LaunchedEffect(restoring) {
