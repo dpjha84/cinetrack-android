@@ -801,9 +801,9 @@ fun ProfileScreen(
                                             }
                                             Text(
                                                 text = if (monetizationState.proAlertsEnabled) {
-                                                    "Watching for new episodes, seasons & titles landing on your apps"
+                                                    "Watching for new episodes, seasons and titles on your apps"
                                                 } else {
-                                                    "Get alerted when Watchlist items hit your subscribed apps"
+                                                    "Get alerted when new episodes and seasons land on your apps"
                                                 },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant

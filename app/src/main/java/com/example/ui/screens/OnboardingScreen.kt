@@ -2575,7 +2575,8 @@ internal fun OnboardingStreamingAppsStep(
             Text(
                 text = stringResource(R.string.onboarding_apps_title),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = stringResource(R.string.onboarding_apps_body),

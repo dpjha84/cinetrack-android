@@ -3116,7 +3116,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val items: List<MediaEntity>
     )
 
+    /** Everything on the user's own apps, merged, plus the per-app lists behind the "See all" grid. */
+    data class HomeMyApps(
+        val merged: List<MediaEntity>,
+        val byApp: Map<String, List<MediaEntity>>,
+        val appNames: Map<String, String>,
+        val logos: Map<String, String?>,
+        val badgeById: Map<String, String>
+    )
+
     val homeProviderRows = MutableStateFlow<List<HomeProviderRow>>(emptyList())
+    val homeMyApps = MutableStateFlow<HomeMyApps?>(null)
     private var homeRowsKey = ""
     private var homeRowsLoadedAt = 0L
     private var homeRowsJob: Job? = null
@@ -3129,7 +3139,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val selected = monetizationState.value.subscribedProviders
         val key = "$region|$language|${selected.sorted().joinToString(",")}"
         val fresh = System.currentTimeMillis() - homeRowsLoadedAt < 12L * 60 * 60 * 1000
-        if (key == homeRowsKey && fresh && homeProviderRows.value.isNotEmpty()) return
+        if (key == homeRowsKey && fresh && (homeProviderRows.value.isNotEmpty() || homeMyApps.value != null)) return
         homeRowsJob?.cancel()
         homeRowsJob = viewModelScope.launch {
             val apiKey = getActiveTmdbApiKey()
@@ -3139,9 +3149,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 providerLogos.value = catalog.mapNotNull { (n, v) -> v.second?.let { n to it } }.toMap()
             }
             val services = OttMoneySaverCalculator.servicesForRegion(region)
-            val chosen = services.filter { it.canonicalName in selected && it.canonicalName in catalog }.take(4)
-                .ifEmpty { services.filter { it.canonicalName in catalog }.take(3) }
-            val rows = chosen.map { svc ->
+            val mine = services.filter { it.canonicalName in selected && it.canonicalName in catalog }.take(6)
+            val chosen = mine.ifEmpty { services.filter { it.canonicalName in catalog }.take(3) }
+            val allRows = chosen.map { svc ->
                 async {
                     val (id, logo) = catalog.getValue(svc.canonicalName)
                     HomeProviderRow(
@@ -3151,7 +3161,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         items = repository.fetchTitlesOnProvider(id, region, apiKey, language)
                     )
                 }
-            }.awaitAll().filter { it.items.size >= 6 }
+            }.awaitAll()
+            val rows = allRows.filter { it.items.size >= 6 }.take(3)
+            // Round-robin across the user's apps so one busy app doesn't crowd out the rest
+            val merged = if (mine.isEmpty()) emptyList() else buildList {
+                val seen = HashSet<String>()
+                val longest = allRows.maxOfOrNull { it.items.size } ?: 0
+                for (i in 0 until longest) allRows.forEach { r -> r.items.getOrNull(i)?.let { if (seen.add(it.id)) add(it) } }
+            }
+            val badges = HashMap<String, String>()
+            allRows.forEach { r -> r.items.forEach { badges.putIfAbsent(it.id, r.canonicalName) } }
+            homeMyApps.value = if (merged.size >= 6) HomeMyApps(
+                merged = merged,
+                byApp = allRows.associate { it.canonicalName to it.items },
+                appNames = allRows.associate { it.canonicalName to it.displayName },
+                logos = allRows.associate { it.canonicalName to it.logoUrl },
+                badgeById = badges
+            ) else null
             homeProviderRows.value = rows
             homeRowsKey = key
             homeRowsLoadedAt = System.currentTimeMillis()

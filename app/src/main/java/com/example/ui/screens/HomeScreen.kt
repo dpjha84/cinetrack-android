@@ -109,6 +109,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.LaunchedEffect
+import com.example.ui.components.HomeMyAppsRow
+import com.example.ui.components.MyAppsTitlesSheet
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
@@ -157,6 +159,8 @@ fun HomeScreen(
     val trendingList by viewModel.trendingItems.collectAsStateWithLifecycle()
     val pickedForYouItems by viewModel.pickedForYouItems.collectAsStateWithLifecycle()
     val homeProviderRows by viewModel.homeProviderRows.collectAsStateWithLifecycle()
+    val homeMyApps by viewModel.homeMyApps.collectAsStateWithLifecycle()
+    var showMyAppsGrid by remember { mutableStateOf(false) }
     val rowsRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val rowsPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val rowsMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
@@ -229,6 +233,19 @@ fun HomeScreen(
     }
 
     var firstThreeDismissed by remember { mutableStateOf(FirstTitlesCardPrefs.isDismissed(context)) }
+
+    if (showMyAppsGrid) {
+        homeMyApps?.let { myApps ->
+            MyAppsTitlesSheet(
+                data = myApps,
+                onDismiss = { showMyAppsGrid = false },
+                onOpen = { media ->
+                    showMyAppsGrid = false
+                    viewModel.openMediaFromSearch(trackedById[media.id] ?: media)
+                }
+            )
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -620,6 +637,17 @@ fun HomeScreen(
             }
 
             if (bannerSlot == HomeBannerSlot.TOP_PICKS) sponsoredBanner()
+
+            // Everything on the user's own apps, merged
+            homeMyApps?.let { myApps ->
+                item(key = "home_my_apps", span = { GridItemSpan(gridColumns) }) {
+                    HomeMyAppsRow(
+                        data = myApps,
+                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
+                        onSeeAll = { showMyAppsGrid = true }
+                    )
+                }
+            }
 
             // "Streaming now" rows: the user's own apps, or the region's top apps
             homeProviderRows.forEach { row ->

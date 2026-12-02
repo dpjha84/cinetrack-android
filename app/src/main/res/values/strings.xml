@@ -284,7 +284,7 @@
     <string name="ui_cinema_dna_insights">Cinema DNA Insights</string>
     <string name="ui_cinema_dna">Cinema DNA</string>
     <string name="ui_check_now">Check now</string>
-    <string name="ui_streaming_season_alerts">Streaming &amp; season alerts</string>
+    <string name="ui_streaming_season_alerts">Episode alerts</string>
     <string name="ui_save_mo">Save %1$s/mo</string>
     <string name="ui_my_streaming_apps">My streaming apps</string>
     <string name="ui_sign_in_for_cloud_backup_live">Sign in for cloud backup &amp; live rooms.</string>
@@ -377,4 +377,7 @@
     <string name="onboarding_apps_skip">Skip</string>
     <string name="onboarding_apps_continue">Continue</string>
     <string name="home_streaming_now_on">Streaming now on %1$s</string>
+    <string name="home_from_my_apps">From my apps</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_all_apps">All</string>
 </resources>
