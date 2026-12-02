@@ -248,11 +248,23 @@ class MainActivity : ComponentActivity() {
                                         restoreTimedOut = false
                                     }
                                 }
+                                // After the sync ends the next step still has to be drawn, which can take a few seconds
+                                // on a busy phone. Keep the overlay until two frames have actually been drawn.
+                                var holdOverlay by remember { mutableStateOf(false) }
+                                LaunchedEffect(restoring) {
+                                    if (restoring) {
+                                        holdOverlay = true
+                                    } else if (holdOverlay) {
+                                        androidx.compose.runtime.withFrameNanos { }
+                                        androidx.compose.runtime.withFrameNanos { }
+                                        holdOverlay = false
+                                    }
+                                }
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     OnboardingScreen(viewModel = viewModel)
                                     // Blocks taps while the account's data is restored, so picks made now
                                     // can't be overwritten or mixed with the incoming library.
-                                    if (restoring && signedInUser != null && !restoreTimedOut) {
+                                    if ((restoring && !restoreTimedOut) || (holdOverlay && !restoring && signedInUser != null)) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
