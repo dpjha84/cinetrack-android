@@ -930,8 +930,7 @@ private fun HomeHorizontalPeopleSection(
             arrowTag = "home_section_arrow_popular_people",
             arrowTint = accentColor,
             onClick = onOpenSection,
-            badgeText = if (totalCount > 0) "$totalCount+" else null,
-            leading = {
+                        leading = {
                 Icon(
                     imageVector = Icons.Filled.Groups,
                     contentDescription = null,
@@ -1092,8 +1091,7 @@ private fun HomeHorizontalCatalogSection(
             arrowTag = "home_section_arrow_${section.name.lowercase()}",
             arrowTint = accentColor,
             onClick = onOpenSection,
-            badgeText = if (totalCount > 0) "$totalCount+" else null,
-            leading = {
+                        leading = {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,

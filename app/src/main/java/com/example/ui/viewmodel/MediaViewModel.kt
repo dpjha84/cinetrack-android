@@ -1363,6 +1363,37 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Home rows are filtered by language/region after loading, so page 1 alone can leave a row nearly empty
+     * (e.g. 2 upcoming titles). Keep fetching further pages, up to page 6, until each row has at least 12 titles.
+     */
+    private suspend fun topUpHomeSections(key: String, lang: String, reg: String) = coroutineScope {
+        val type = selectedTypeFilter.value
+        fun count(section: HomeCatalogSection) = when (section) {
+            HomeCatalogSection.POPULAR -> popularHomeItems.value.size
+            HomeCatalogSection.NOW_PLAYING -> nowPlayingHomeItems.value.size
+            HomeCatalogSection.UPCOMING -> upcomingHomeItems.value.size
+            HomeCatalogSection.POPULAR_PEOPLE -> Int.MAX_VALUE
+        }
+        listOf(HomeCatalogSection.POPULAR, HomeCatalogSection.NOW_PLAYING, HomeCatalogSection.UPCOMING).forEach { section ->
+            launch {
+                delay(400) // let the first page settle into the database and the row lists
+                var page = 2
+                while (page <= 6 && count(section) < 12) {
+                    try {
+                        repository.fetchHomeCatalogPage(section, key, type, lang, reg, page = page)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        break
+                    }
+                    delay(300)
+                    page++
+                }
+            }
+        }
+    }
+
     fun fetchPopularMedia() {
         viewModelScope.launch {
             isHomeCatalogRefreshing.value = true
@@ -1378,6 +1409,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                                 language = lang,
                                 region = reg
                             )
+                            topUpHomeSections(key, lang, reg)
                         }
                     }
                     launch {
