@@ -15,6 +15,8 @@ import java.util.TimeZone
  * episodes by the date each one was logged.
  */
 object YearWrapped {
+    /** More episodes than this logged in the same instant count as a bulk mark. */
+    const val BULK_MARK_EPISODES = 30
 
     /** In January the year people want to share is the one that just ended. */
     fun wrappedYear(now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): Int {
@@ -45,8 +47,14 @@ object YearWrapped {
             return calendar.get(Calendar.YEAR) == year
         }
 
-        val episodesByShow = progress
-            .filter { it.episodeNumber > 0 && it.status == "WATCHED" && inYear(it.updatedAt) }
+        // Marking a whole show watched, such as when setting up the library, stamps every
+        // episode in the same instant. That is catching up on the past, not a year of viewing.
+        val thisYear = progress.filter { it.episodeNumber > 0 && it.status == "WATCHED" && inYear(it.updatedAt) }
+        val bulkMarked = thisYear
+            .groupingBy { it.mediaId to it.updatedAt }.eachCount()
+            .filterValues { it > BULK_MARK_EPISODES }.keys
+        val episodesByShow = thisYear
+            .filterNot { (it.mediaId to it.updatedAt) in bulkMarked }
             .groupingBy { it.mediaId }
             .eachCount()
 

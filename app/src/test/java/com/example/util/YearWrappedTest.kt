@@ -44,4 +44,14 @@ class YearWrappedTest {
         assertEquals(2026, YearWrapped.wrappedYear(time(2027, 0), utc))
         assertEquals(2026, YearWrapped.wrappedYear(time(2026, 11), utc))
     }
+
+    @Test
+    fun markingAWholeShowWatchedIsNotAYearOfViewing() {
+        val items = listOf(item("long", "TV_SHOW", "COMPLETED", time(2026)), item("week", "TV_SHOW", "WATCHING", time(2026)))
+        val bulk = (1..62).map { TvProgressEntity("long", 1, it, "WATCHED", time(2026)) }
+        // Ticked one by one over a week: each has its own time.
+        val single = (1..5).map { TvProgressEntity("week", 1, it, "WATCHED", time(2026) + it * 1000L) }
+        val stats = YearWrapped.statsFor(2026, items, bulk + single, utc)
+        assertEquals(5, stats.totalEpisodesLogged)
+    }
 }
