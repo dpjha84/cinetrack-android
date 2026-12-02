@@ -369,4 +369,5 @@
     <string name="money_saver_edit_price">Edit price for %1$s</string>
     <string name="money_saver_locked">Keep, rotate or pause? Unlock with Pro</string>
     <string name="money_saver_footnote">Prices are estimates. Tap the pencil to enter what you really pay, and divide yearly plans by 12. Availability and logos: JustWatch, via TMDB.</string>
+    <string name="onboarding_restoring">Restoring your library…</string>
 </resources>

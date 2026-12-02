@@ -41,6 +41,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -228,7 +229,33 @@ class MainActivity : ComponentActivity() {
                             if (completed) {
                                 MovieverseApp(viewModel = viewModel)
                             } else {
-                                OnboardingScreen(viewModel = viewModel)
+                                val restoring by viewModel.isSyncingCloud.collectAsStateWithLifecycle()
+                                val signedInUser by viewModel.currentUser.collectAsStateWithLifecycle()
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    OnboardingScreen(viewModel = viewModel)
+                                    // Blocks taps while the account's data is restored, so picks made now
+                                    // can't be overwritten or mixed with the incoming library.
+                                    if (restoring && signedInUser != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+                                                .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } }
+                                                .testTag("onboarding_restore_overlay"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                androidx.compose.material3.CircularProgressIndicator()
+                                                Spacer(modifier = Modifier.height(16.dp))
+                                                Text(
+                                                    text = stringResource(R.string.onboarding_restoring),
+                                                    color = androidx.compose.ui.graphics.Color.White,
+                                                    style = MaterialTheme.typography.bodyLarge
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         AnimatedVisibility(
