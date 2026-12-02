@@ -2586,20 +2586,25 @@ internal fun OnboardingStreamingAppsStep(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                services.forEach { svc ->
-                    ProviderTile(
-                        name = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
-                        logoUrl = logos[svc.canonicalName],
-                        caption = "",
-                        selected = svc.canonicalName in selected,
-                        onClick = { onToggle(svc.canonicalName) },
-                        testTag = "onboarding_app_${svc.canonicalName}"
-                    )
+            // 3 per row so long names like "Disney+ Hotstar" stay on two lines
+            val perRow = 3
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+                services.chunked(perRow).forEach { rowServices ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        rowServices.forEach { svc ->
+                            ProviderTile(
+                                name = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
+                                logoUrl = logos[svc.canonicalName],
+                                caption = "",
+                                selected = svc.canonicalName in selected,
+                                onClick = { onToggle(svc.canonicalName) },
+                                testTag = "onboarding_app_${svc.canonicalName}",
+                                modifier = Modifier.weight(1f),
+                                logoSize = 72.dp
+                            )
+                        }
+                        repeat(perRow - rowServices.size) { Spacer(modifier = Modifier.weight(1f)) }
+                    }
                 }
             }
         }

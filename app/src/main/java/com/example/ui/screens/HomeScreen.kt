@@ -110,6 +110,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.LaunchedEffect
 import com.example.ui.components.HomePosterRow
+import com.example.ui.components.HomeRowHeader
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
@@ -623,37 +624,6 @@ fun HomeScreen(
 
             if (bannerSlot == HomeBannerSlot.TOP_PICKS) sponsoredBanner()
 
-            // Everything on the user's own apps, merged
-            homeMyApps?.let { myApps ->
-                item(key = "home_my_apps", span = { GridItemSpan(gridColumns) }) {
-                    val rowTitle = stringResource(R.string.home_from_my_apps)
-                    HomePosterRow(
-                        title = rowTitle,
-                        items = myApps.merged,
-                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
-                        onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
-                        rowTag = "home_my_apps_row",
-                        headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
-                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } }
-                    )
-                }
-            }
-
-            // "Streaming now" rows: the user's own apps, or the region's top apps
-            homeProviderRows.forEach { row ->
-                item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
-                    val rowTitle = stringResource(R.string.home_streaming_now_on, row.displayName)
-                    HomePosterRow(
-                        title = rowTitle,
-                        items = row.items,
-                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
-                        onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
-                        rowTag = "home_provider_row_${row.canonicalName}",
-                        headerLogoUrl = row.logoUrl
-                    )
-                }
-            }
-
             // Top Horizontal Scrolling Spotlight Carousel (Trending & Featured)
             if (topSpotlightItems.isNotEmpty()) {
                 item(span = { GridItemSpan(gridColumns) }) {
@@ -720,6 +690,37 @@ fun HomeScreen(
             }
 
             if (bannerSlot == HomeBannerSlot.SPOTLIGHT) sponsoredBanner()
+
+            // Everything on the user's own apps, merged
+            homeMyApps?.let { myApps ->
+                item(key = "home_my_apps", span = { GridItemSpan(gridColumns) }) {
+                    val rowTitle = stringResource(R.string.home_from_my_apps)
+                    HomePosterRow(
+                        title = rowTitle,
+                        items = myApps.merged,
+                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
+                        onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
+                        rowTag = "home_my_apps_row",
+                        headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
+                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } }
+                    )
+                }
+            }
+
+            // "Streaming now" rows: the user's own apps, or the region's top apps
+            homeProviderRows.forEach { row ->
+                item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
+                    val rowTitle = stringResource(R.string.home_streaming_now_on, row.displayName)
+                    HomePosterRow(
+                        title = rowTitle,
+                        items = row.items,
+                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
+                        onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
+                        rowTag = "home_provider_row_${row.canonicalName}",
+                        headerLogoUrl = row.logoUrl
+                    )
+                }
+            }
 
             // Category & Genre Filter Section (Consolidated & Streamlined)
             item(span = { GridItemSpan(gridColumns) }) {
@@ -983,18 +984,14 @@ private fun HomeHorizontalPeopleSection(
             .fillMaxWidth()
             .padding(top = 12.dp, bottom = 8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpenSection)
-                .padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        HomeRowHeader(
+            title = sectionTitle,
+            arrowDescription = "View all $sectionTitle",
+            arrowTag = "home_section_arrow_popular_people",
+            arrowTint = accentColor,
+            onClick = onOpenSection,
+            badgeText = if (totalCount > 0) "$totalCount+" else null,
+            leading = {
                 Icon(
                     imageVector = Icons.Filled.Groups,
                     contentDescription = null,
@@ -1002,48 +999,8 @@ private fun HomeHorizontalPeopleSection(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = sectionTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                IconButton(
-                    onClick = onOpenSection,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("home_section_arrow_popular_people")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "View all $sectionTitle",
-                        tint = accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
-
-            if (totalCount > 0) {
-                Surface(
-                    shape = WpShapes.small,
-                    color = accentColor.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-                    modifier = Modifier.padding(end = 8.dp)
-                ) {
-                    Text(
-                        text = "$totalCount+",
-                        color = accentColor,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
+        )
 
         if (people.isEmpty()) {
             Box(
@@ -1187,20 +1144,16 @@ private fun HomeHorizontalCatalogSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 4.dp)
+            .padding(top = 12.dp, bottom = 8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onOpenSection)
-                .padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        HomeRowHeader(
+            title = sectionTitle,
+            arrowDescription = "View all $sectionTitle",
+            arrowTag = "home_section_arrow_${section.name.lowercase()}",
+            arrowTint = accentColor,
+            onClick = onOpenSection,
+            badgeText = if (totalCount > 0) "$totalCount+" else null,
+            leading = {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
@@ -1208,48 +1161,8 @@ private fun HomeHorizontalCatalogSection(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = sectionTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                IconButton(
-                    onClick = onOpenSection,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("home_section_arrow_${section.name.lowercase()}")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "View all $sectionTitle",
-                        tint = accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
-
-            if (totalCount > 0) {
-                Surface(
-                    shape = WpShapes.small,
-                    color = accentColor.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-                    modifier = Modifier.padding(end = 8.dp)
-                ) {
-                    Text(
-                        text = "$totalCount+",
-                        color = accentColor,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
+        )
 
         if (items.isEmpty()) {
             Box(

@@ -514,13 +514,14 @@ internal fun ProviderTile(
     caption: String,
     selected: Boolean,
     onClick: () -> Unit,
-    testTag: String
+    testTag: String,
+    modifier: Modifier = Modifier.width(72.dp),
+    logoSize: androidx.compose.ui.unit.Dp = 56.dp
 ) {
     val ottColors = WatchPilotColors.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(72.dp)
+        modifier = modifier
             .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag(testTag)
@@ -530,7 +531,7 @@ internal fun ProviderTile(
             ProviderLogo(
                 name = name,
                 logoUrl = logoUrl,
-                size = 56.dp,
+                size = logoSize,
                 modifier = Modifier.border(
                     width = if (selected) 3.dp else 1.dp,
                     color = if (selected) ottColors.goldSolidBg else ottColors.neutralChipBorder,
