@@ -896,7 +896,7 @@ fun LibraryItemCard(
                         }
                     } else {
                         Text(
-                            text = "⭐ ${formatRating(media.communityRating)}",
+                            text = if (media.communityRating > 0f) "⭐ ${formatRating(media.communityRating)}" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

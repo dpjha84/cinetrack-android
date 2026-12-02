@@ -13,6 +13,9 @@ import androidx.compose.ui.res.painterResource
 import coil.request.ImageRequest
 import com.example.R
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -269,7 +272,10 @@ fun MediaDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (adaptive.isTabletOrWide) 340.dp else 280.dp)
+                    .height(
+                        (if (adaptive.isTabletOrWide) 340.dp else 280.dp) +
+                            WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    )
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Image(

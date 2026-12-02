@@ -599,18 +599,20 @@ fun TrailerCard(
                             fontWeight = FontWeight.SemiBold,
                             color = if (isMovie) CinemaGold else CinemaCyan
                         )
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = CinemaGold,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = formatRating(trailer.communityRating),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
+                        if (trailer.communityRating > 0f) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = CinemaGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = formatRating(trailer.communityRating),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
 

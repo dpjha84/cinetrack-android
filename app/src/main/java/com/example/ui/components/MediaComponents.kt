@@ -183,32 +183,34 @@ fun MediaPosterCard(
                 // Rating badge top-right
                 val isUserRated = media.userRating > 0f
                 val displayRating = if (isUserRated) media.getUserRatingInStars() else media.communityRating
-                Surface(
-                    shape = WpShapes.small,
-                    color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.65f),
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .align(Alignment.TopEnd)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (isUserRated || media.communityRating > 0f) {
+                    Surface(
+                        shape = WpShapes.small,
+                        color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.65f),
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .align(Alignment.TopEnd)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = "Rating",
-                            tint = if (isUserRated) Color.Black else CinemaGold,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isUserRated) "${displayRating}★" else formatRating(displayRating),
-                            color = if (isUserRated) Color.Black else Color.White,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "Rating",
+                                tint = if (isUserRated) Color.Black else CinemaGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (isUserRated) "${displayRating}★" else formatRating(displayRating),
+                                color = if (isUserRated) Color.Black else Color.White,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
 
@@ -389,32 +391,34 @@ fun CompactMediaPosterCard(
                 }
 
                 // Compact rating pill top-end
-                Surface(
-                    shape = WpShapes.small,
-                    color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.68f),
-                    modifier = Modifier
-                        .padding(4.dp)
-                        .align(Alignment.TopEnd)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (isUserRated || media.communityRating > 0f) {
+                    Surface(
+                        shape = WpShapes.small,
+                        color = if (isUserRated) CinemaGold else Color.Black.copy(alpha = 0.68f),
+                        modifier = Modifier
+                            .padding(4.dp)
+                            .align(Alignment.TopEnd)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = "Rating",
-                            tint = if (isUserRated) Color.Black else CinemaGold,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = if (isUserRated) "${displayRating}" else formatRating(displayRating),
-                            color = if (isUserRated) Color.Black else Color.White,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "Rating",
+                                tint = if (isUserRated) Color.Black else CinemaGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = if (isUserRated) "${displayRating}" else formatRating(displayRating),
+                                color = if (isUserRated) Color.Black else Color.White,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
 

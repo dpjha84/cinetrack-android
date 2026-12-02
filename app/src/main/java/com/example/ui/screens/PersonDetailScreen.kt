@@ -800,22 +800,24 @@ private fun PersonCreditCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = creditColors.goldAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = formatRating(media.communityRating),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = creditColors.goldAccent
-                        )
+                    if (media.communityRating > 0f) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = creditColors.goldAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = formatRating(media.communityRating),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = creditColors.goldAccent
+                            )
+                        }
                     }
                 }
 

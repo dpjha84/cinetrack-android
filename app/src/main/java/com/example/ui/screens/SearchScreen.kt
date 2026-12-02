@@ -785,20 +785,22 @@ fun SearchResultMediaCard(
                     Spacer(modifier = Modifier.weight(1f))
 
                     // Rating
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = resultColors.goldAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = formatRating(media.communityRating),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = resultColors.goldAccent
-                        )
+                    if (media.communityRating > 0f) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = resultColors.goldAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = formatRating(media.communityRating),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = resultColors.goldAccent
+                            )
+                        }
                     }
                 }
 
@@ -1015,7 +1017,7 @@ fun SearchResultPersonCard(
                                         maxLines = 1
                                     )
                                     Text(
-                                        text = "${media.releaseYear} • ★ ${formatRating(media.communityRating)}",
+                                        text = if (media.communityRating > 0f) "${media.releaseYear} • ★ ${formatRating(media.communityRating)}" else "${media.releaseYear}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = personColors.goldAccent
                                     )

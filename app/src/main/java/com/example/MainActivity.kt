@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.ui.platform.LocalLayoutDirection
 import com.example.util.EpisodeAlerts
 import android.content.Intent
 import androidx.core.content.ContextCompat
@@ -626,7 +627,17 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 },
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "screenTransition",
-                modifier = Modifier.padding(innerPadding)
+                modifier = if (selectedMedia != null && selectedPerson == null && selectedSeasonForDetail == null) {
+                    // Title details run edge to edge, so the backdrop reaches under the status bar.
+                    val direction = LocalLayoutDirection.current
+                    Modifier.padding(
+                        start = innerPadding.calculateStartPadding(direction),
+                        end = innerPadding.calculateEndPadding(direction),
+                        bottom = innerPadding.calculateBottomPadding()
+                    )
+                } else {
+                    Modifier.padding(innerPadding)
+                }
             ) { (detailTriple, activeSection) ->
             val (activePerson, activeMedia, activeSeason) = detailTriple
             if (activePerson != null) {
