@@ -2288,8 +2288,9 @@ class MediaRepository(
         }
     }
 
-    suspend fun incrementEpisode(id: String, apiKey: String = "") = withContext(Dispatchers.IO) {
-        val existing = mediaDao.getMediaByIdDirect(id) ?: return@withContext
+    /** Returns false when the next episode has not aired yet, and nothing was changed. */
+    suspend fun incrementEpisode(id: String, apiKey: String = ""): Boolean = withContext(Dispatchers.IO) {
+        val existing = mediaDao.getMediaByIdDirect(id) ?: return@withContext true
         if (existing.getMediaTypeEnum() == MediaType.TV_SHOW) {
             val now = System.currentTimeMillis()
             val baseSeasons = fetchBaseSeasons(existing, apiKey).sortedBy { it.seasonNumber }
@@ -2311,6 +2312,10 @@ class MediaRepository(
             }
 
             if (nextTarget != null) {
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+                val nextAirDate = getEpisodesForSeason(existing, nextTarget.first, apiKey)
+                    .firstOrNull { it.episodeNumber == nextTarget.second }?.airDate.orEmpty()
+                if (!SeasonProgressRules.hasAired(nextAirDate, today)) return@withContext false
                 watchedSet.add(nextTarget)
             }
 
@@ -2348,6 +2353,7 @@ class MediaRepository(
                 }
             }
         }
+        true
     }
 
     suspend fun updateWatchedEpisodes(id: String, episodes: Int, apiKey: String = "") = withContext(Dispatchers.IO) {

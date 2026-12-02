@@ -2724,7 +2724,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val prevMedia = findKnownMedia(id)
             ensureMediaInDb(id)
-            repository.incrementEpisode(id, getActiveTmdbApiKey())
+            if (!repository.incrementEpisode(id, getActiveTmdbApiKey())) {
+                Toast.makeText(getApplication(), R.string.next_episode_not_aired, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
             refreshActiveTvSeasonsIfSelected(id)
             val canAdvance = prevMedia == null ||
                 prevMedia.totalEpisodes <= 0 ||
