@@ -541,12 +541,31 @@ fun LibraryScreen(
                             }
                         }
 
-                        items(pageItems, key = { it.id }) { item ->
+                        items(pageItems.take(LIBRARY_AD_AFTER), key = { it.id }) { item ->
                             LibraryItemCard(
                                 media = item,
                                 onClick = { onMediaClick(item.id) },
                                 onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
                             )
+                        }
+                        if (pageItems.size > LIBRARY_AD_AFTER && !monetizationState.isPro) {
+                            item(key = "library_mid_ad_${pageTab.name}", span = { GridItemSpan(gridColumns) }) {
+                                SponsoredBannerCard(
+                                    isPro = monetizationState.isPro,
+                                    onRemoveAdsClick = {
+                                        viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.")
+                                    },
+                                    tagSuffix = "library_mid",
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                )
+                            }
+                            items(pageItems.drop(LIBRARY_AD_AFTER), key = { it.id }) { item ->
+                                LibraryItemCard(
+                                    media = item,
+                                    onClick = { onMediaClick(item.id) },
+                                    onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
+                                )
+                            }
                         }
 
                         item(
@@ -608,12 +627,31 @@ fun LibraryScreen(
                             }
                         }
 
-                        items(pageItems, key = { it.id }) { item ->
+                        items(pageItems.take(LIBRARY_AD_AFTER), key = { it.id }) { item ->
                             LibraryItemCard(
                                 media = item,
                                 onClick = { onMediaClick(item.id) },
                                 onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
                             )
+                        }
+                        if (pageItems.size > LIBRARY_AD_AFTER && !monetizationState.isPro) {
+                            item(key = "library_mid_ad_${pageTab.name}") {
+                                SponsoredBannerCard(
+                                    isPro = monetizationState.isPro,
+                                    onRemoveAdsClick = {
+                                        viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.")
+                                    },
+                                    tagSuffix = "library_mid",
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                )
+                            }
+                            items(pageItems.drop(LIBRARY_AD_AFTER), key = { it.id }) { item ->
+                                LibraryItemCard(
+                                    media = item,
+                                    onClick = { onMediaClick(item.id) },
+                                    onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
+                                )
+                            }
                         }
 
                         item(key = "library_sponsored_${pageTab.name}") {
@@ -632,6 +670,8 @@ fun LibraryScreen(
         }
     }
 }
+
+private const val LIBRARY_AD_AFTER = 8
 
 @Composable
 fun FavoritePersonLibraryCard(

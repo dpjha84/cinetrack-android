@@ -25,7 +25,7 @@ object TrailerInterstitialAdManager {
     private const val PREFS_NAME = "watchpilot_ad_prefs"
     private const val KEY_LAST_SHOWN_MS = "trailer_interstitial_last_shown_ms"
 
-    const val INTERSTITIAL_COOLDOWN_MS: Long = 24L * 60L * 60L * 1000L // 24 hours
+    const val INTERSTITIAL_COOLDOWN_MS: Long = 6L * 60L * 60L * 1000L // 6 hours
 
     @Volatile
     private var loadedInterstitial: InterstitialAd? = null
@@ -137,7 +137,7 @@ object TrailerInterstitialAdManager {
         val lastShownMs = prefs.getLong(KEY_LAST_SHOWN_MS, 0L)
 
         if (!shouldShowInterstitialNow(nowEpochMs = nowEpochMs, lastShownEpochMs = lastShownMs)) {
-            // Still inside the 24-hour cooldown window — open trailer immediately
+            // Still inside the cooldown window — open trailer immediately
             if (loadedInterstitial == null) {
                 preload(activity.applicationContext, isPro = false)
             }

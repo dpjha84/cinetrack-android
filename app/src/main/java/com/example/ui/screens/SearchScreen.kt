@@ -31,8 +31,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import com.example.ui.components.SponsoredBannerCard
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -133,6 +135,7 @@ fun SearchScreen(
     val isTmdbConfigured by viewModel.isTmdbConfigured.collectAsStateWithLifecycle()
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
+    val searchMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
     val allTrackedMedia by viewModel.allMedia.collectAsStateWithLifecycle()
     val selectedTopRatedTab by viewModel.selectedTopRatedTab.collectAsStateWithLifecycle()
     val topRatedList by viewModel.currentTopRatedList.collectAsStateWithLifecycle()
@@ -613,6 +616,17 @@ fun SearchScreen(
                                     }
                                 }
                             }
+                        
+                            if (!searchMonetization.isPro && searchResults.size >= 4) {
+                                item(key = "search_sponsored", span = { GridItemSpan(maxLineSpan) }) {
+                                    SponsoredBannerCard(
+                                        isPro = searchMonetization.isPro,
+                                        onRemoveAdsClick = { viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.") },
+                                        tagSuffix = "search",
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                            }
                         }
                     } else {
                         // Results List
@@ -671,6 +685,17 @@ fun SearchScreen(
                                             }
                                         )
                                     }
+                                }
+                            }
+                        
+                            if (!searchMonetization.isPro && searchResults.size >= 4) {
+                                item(key = "search_sponsored") {
+                                    SponsoredBannerCard(
+                                        isPro = searchMonetization.isPro,
+                                        onRemoveAdsClick = { viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.") },
+                                        tagSuffix = "search",
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
                                 }
                             }
                         }

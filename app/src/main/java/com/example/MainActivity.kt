@@ -667,8 +667,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 },
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "screenTransition",
-                modifier = if (selectedMedia != null && selectedPerson == null && selectedSeasonForDetail == null) {
-                    // Title details run edge to edge, so the backdrop reaches under the status bar.
+                modifier = if ((selectedMedia != null && selectedPerson == null && selectedSeasonForDetail == null) || selectedPerson != null) {
+                    // Title and person details run edge to edge, so the backdrop reaches under the status bar.
                     val direction = LocalLayoutDirection.current
                     Modifier.padding(
                         start = innerPadding.calculateStartPadding(direction),
