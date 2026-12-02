@@ -1964,7 +1964,7 @@ class MediaRepository(
                     (item.id.startsWith("tmdb_m_") || item.id.startsWith("tmdb_tv_")) &&
                     item.getProvidersForRegion(upperReg).isEmpty()
             }
-            .take(24)
+            .take(60)
 
         if (tracked.isEmpty()) return@withContext
         val sem = Semaphore(6)
