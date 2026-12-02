@@ -231,11 +231,21 @@ class MainActivity : ComponentActivity() {
                             } else {
                                 val restoring by viewModel.isSyncingCloud.collectAsStateWithLifecycle()
                                 val signedInUser by viewModel.currentUser.collectAsStateWithLifecycle()
+                                var restoreTimedOut by remember { mutableStateOf(false) }
+                                LaunchedEffect(restoring) {
+                                    if (restoring) {
+                                        restoreTimedOut = false
+                                        delay(15_000)
+                                        restoreTimedOut = true
+                                    } else {
+                                        restoreTimedOut = false
+                                    }
+                                }
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     OnboardingScreen(viewModel = viewModel)
                                     // Blocks taps while the account's data is restored, so picks made now
                                     // can't be overwritten or mixed with the incoming library.
-                                    if (restoring && signedInUser != null) {
+                                    if (restoring && signedInUser != null && !restoreTimedOut) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
