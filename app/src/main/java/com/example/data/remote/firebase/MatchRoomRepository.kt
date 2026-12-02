@@ -128,7 +128,7 @@ class MatchRoomRepository(
             val roomCode = rawRoomCode.uppercase().trim()
             val docRef = firestore.collection(COLLECTION_ROOMS).document(roomCode)
             // A transaction, so two people swiping at the same moment cannot both miss the match.
-            firestore.runTransaction { tx ->
+            firestore.runTransaction<Unit> { tx ->
                 val room = parseRoomSnapshot(tx.get(docRef))
                     ?: throw IllegalStateException("Room $roomCode no longer exists.")
 
@@ -151,7 +151,7 @@ class MatchRoomRepository(
                     updates["matchedPosterUrl"] = candidate.posterUrl
                 }
                 tx.update(docRef, updates)
-                null
+                Unit
             }.await()
             val updatedSnap = docRef.get().await()
             Result.success(
