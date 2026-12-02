@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.util.EpisodeAlerts
+import android.content.Intent
 import androidx.core.content.ContextCompat
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SnackbarVisuals
@@ -157,10 +159,24 @@ enum class MainNavDestination(
 class MainActivity : ComponentActivity() {
     private val viewModel: MediaViewModel by viewModels()
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openShowFromNotification(intent)
+    }
+
+    /** A tapped new episode alert opens that show. */
+    private fun openShowFromNotification(intent: Intent?) {
+        val id = intent?.getStringExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID)?.takeIf { it.isNotBlank() } ?: return
+        intent.removeExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID)
+        viewModel.selectMedia(id)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // CRITICAL: Configure Firebase App Check with launch intent BEFORE ViewModels, Firebase calls, or setContent
         configureAppCheck(this, intent)
+        if (savedInstanceState == null) openShowFromNotification(intent)
 
         // Pro users see no ads, so they are not asked for ad consent.
         if (!viewModel.monetizationState.value.isPro) {

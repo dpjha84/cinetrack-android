@@ -28,7 +28,10 @@ object EpisodeAlerts {
     private const val MAX_SHOWS_PER_CHECK = 100
     private const val SHOW_ID_PREFIX = "tmdb_tv_"
 
-    private data class NewEpisode(val show: String, val detail: String)
+    private data class NewEpisode(val showId: String, val show: String, val detail: String)
+
+    /** Intent extra holding the show to open when an alert is tapped. */
+    const val EXTRA_OPEN_MEDIA_ID = "open_media_id"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -61,7 +64,7 @@ object EpisodeAlerts {
                 val previous = store.getLong(KEY_LAST_PREFIX + showId, -1L).takeIf { it >= 0 }
                 if (EpisodeAlertRules.isNewEpisode(previous, key)) {
                     val name = latest.name?.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
-                    found += NewEpisode(details.name, "S${latest.seasonNumber} E${latest.episodeNumber}$name")
+                    found += NewEpisode(showId, details.name, "S${latest.seasonNumber} E${latest.episodeNumber}$name")
                 }
                 if (previous == null || key > previous) {
                     store.edit().putLong(KEY_LAST_PREFIX + showId, key).apply()
@@ -96,7 +99,10 @@ object EpisodeAlerts {
             context,
             NOTIFICATION_ID,
             Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                // One show: open it. Several: open the app.
+                if (episodes.size == 1) putExtra(EXTRA_OPEN_MEDIA_ID, first.showId)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
