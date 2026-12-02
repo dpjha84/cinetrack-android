@@ -974,7 +974,7 @@ private fun HomeHorizontalPeopleSection(
     onOpenSection: () -> Unit,
     onPersonClick: (TmdbSearchResultItem.Person) -> Unit
 ) {
-    val cardWidth = if (isCompactCardTablet) 124.dp else 104.dp
+    val cardWidth = if (isCompactCardTablet) 128.dp else 108.dp
     val accentColor = WatchPilotColors.current.goldAccent
     val sectionTitle = HomeCatalogSection.POPULAR_PEOPLE.formattedTitle(regionName, selectedType)
     Column(

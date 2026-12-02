@@ -376,7 +376,8 @@
     <string name="onboarding_apps_body">We\'ll show what\'s new on your apps and tell you which ones are worth keeping. You can change this anytime.</string>
     <string name="onboarding_apps_skip">Skip</string>
     <string name="onboarding_apps_continue">Continue</string>
-    <string name="home_streaming_now_on">Streaming now on %1$s</string>
+    <string name="home_streaming_now_on">On %1$s</string>
+    <string name="home_view_all">View all %1$s</string>
     <string name="home_from_my_apps">On your apps</string>
     <string name="home_see_all">See all</string>
     <string name="home_all_apps">All</string>

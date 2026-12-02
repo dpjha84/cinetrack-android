@@ -54,6 +54,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccessTime
@@ -210,7 +211,12 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                Text(stringResource(R.string.ui_see_all), style = MaterialTheme.typography.labelMedium, color = WatchPilotColors.current.goldAccent)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = stringResource(R.string.ui_see_all),
+                    tint = WatchPilotColors.current.goldAccent,
+                    modifier = Modifier.size(20.dp)
+                )
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
