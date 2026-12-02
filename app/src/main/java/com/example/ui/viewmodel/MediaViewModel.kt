@@ -3156,7 +3156,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val items: List<MediaEntity>,
         val appOptions: List<HomeCollectionApp> = emptyList(),
         val appsByItem: Map<String, Set<String>> = emptyMap(),
-        val badgeLogoById: Map<String, String> = emptyMap()
+        val badgeLogoById: Map<String, String> = emptyMap(),
+        val hiddenAppCount: Int = 0
     )
 
     val activeHomeCollection = MutableStateFlow<HomeCollection?>(null)
@@ -3166,8 +3167,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val data = homeMyApps.value ?: return
         val appsByItem = HashMap<String, MutableSet<String>>()
         data.byApp.forEach { (app, list) -> list.forEach { appsByItem.getOrPut(it.id) { mutableSetOf() }.add(app) } }
+        val picked = monetizationState.value.subscribedProviders
+        val inRegion = OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode.value.uppercase())
+            .count { it.canonicalName in picked }
         activeHomeCollection.value = HomeCollection(
             id = "my_apps",
+            hiddenAppCount = (inRegion - data.byApp.size).coerceAtLeast(0),
             title = title,
             logoUrl = null,
             items = data.merged,

@@ -70,12 +70,13 @@ fun HomeCollectionGridScreen(
     var genre by remember(collection.id) { mutableStateOf<String?>(null) }
     var language by remember(collection.id) { mutableStateOf<String?>(null) }
     var appId by remember(collection.id) { mutableStateOf<String?>(null) }
+    var minRating by remember(collection.id) { mutableStateOf<Int?>(null) }
     var showFilters by remember(collection.id) { mutableStateOf(false) }
 
-    val shown = remember(collection, type, genre, language, appId) {
-        CatalogFilterRules.apply(collection.items, type, genre, language, appId, collection.appsByItem)
+    val shown = remember(collection, type, genre, language, appId, minRating) {
+        CatalogFilterRules.apply(collection.items, type, genre, language, appId, collection.appsByItem, minRating?.toFloat())
     }
-    val activeCount = listOfNotNull(type, genre, language, appId).size
+    val activeCount = listOfNotNull(type, genre, language, appId, minRating).size
 
     Column(modifier = modifier.fillMaxSize().testTag("home_collection_grid_${collection.id}")) {
         Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
@@ -122,7 +123,11 @@ fun HomeCollectionGridScreen(
             val showsLabel = stringResource(R.string.ui_tv_shows)
             val facets = buildList {
                 if (collection.appOptions.size > 1) add(
-                    FilterFacet("app", appLabel, collection.appOptions.map { FilterOption(it.id, it.label, it.iconUrl) }, appId) { appId = it }
+                    FilterFacet(
+                        "app", appLabel, collection.appOptions.map { FilterOption(it.id, it.label, it.iconUrl) }, appId,
+                        onSelect = { appId = it },
+                        hint = if (collection.hiddenAppCount > 0) stringResource(R.string.filters_apps_capped, collection.appOptions.size) else null
+                    )
                 )
                 add(
                     FilterFacet(
@@ -140,6 +145,13 @@ fun HomeCollectionGridScreen(
                 )
                 add(
                     FilterFacet(
+                        "rating", stringResource(R.string.filters_rating),
+                        CatalogFilterRules.RATING_STEPS.map { FilterOption(it.toString(), stringResource(R.string.filters_rating_option, it.toString())) },
+                        minRating?.toString()
+                    ) { minRating = it?.toIntOrNull() }
+                )
+                add(
+                    FilterFacet(
                         "language", languageLabel,
                         CatalogFilterRules.languagesIn(collection.items).map { FilterOption(it, RegionalDefaults.getLanguageLabel(it)) },
                         language
@@ -149,7 +161,7 @@ fun HomeCollectionGridScreen(
             CatalogFilterSheet(
                 facets = facets,
                 resultCount = shown.size,
-                onReset = { type = null; genre = null; language = null; appId = null },
+                onReset = { type = null; genre = null; language = null; appId = null; minRating = null },
                 onDismiss = { showFilters = false }
             )
         }

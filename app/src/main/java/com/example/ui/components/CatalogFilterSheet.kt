@@ -45,7 +45,8 @@ data class FilterFacet(
     val title: String,
     val options: List<FilterOption>,
     val selectedId: String?,
-    val onSelect: (String?) -> Unit
+    val onSelect: (String?) -> Unit,
+    val hint: String? = null
 )
 
 /** Filter button for a page header, with a count of active filters. */
@@ -103,6 +104,13 @@ fun CatalogFilterSheet(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (!facet.hint.isNullOrBlank()) {
+                            Text(
+                                text = facet.hint,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)

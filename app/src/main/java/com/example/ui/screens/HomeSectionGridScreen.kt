@@ -97,6 +97,12 @@ fun HomeSectionGridScreen(
 ) {
     BackHandler(onBack = onBack)
     var showFilters by remember { mutableStateOf(false) }
+    var minRating by remember(section) { mutableStateOf<Int?>(null) }
+    // Rating is applied here on the titles already loaded; the other filters are applied by the caller
+    @Suppress("NAME_SHADOWING")
+    val items = remember(items, minRating) {
+        minRating?.let { r -> items.filter { it.communityRating >= r } } ?: items
+    }
 
     val isPeopleSection = section == HomeCatalogSection.POPULAR_PEOPLE
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -198,7 +204,8 @@ fun HomeSectionGridScreen(
                     }
                     val activeCount = (if (!isFilterLocked && selectedType != null) 1 else 0) +
                         (if (!isPeopleSection && !isGenreFilterLocked && selectedGenre != null) 1 else 0) +
-                        (if (!isPeopleSection && selectedLanguage != null) 1 else 0)
+                        (if (!isPeopleSection && selectedLanguage != null) 1 else 0) +
+                        (if (!isPeopleSection && minRating != null) 1 else 0)
                     CatalogFilterButton(activeCount = activeCount, onClick = { showFilters = true })
                 }
 
@@ -230,6 +237,16 @@ fun HomeSectionGridScreen(
                 )
                 if (!isPeopleSection) add(
                     FilterFacet(
+                        id = "rating", title = stringResource(R.string.filters_rating),
+                        options = com.example.util.CatalogFilterRules.RATING_STEPS.map {
+                            FilterOption(it.toString(), stringResource(R.string.filters_rating_option, it.toString()))
+                        },
+                        selectedId = minRating?.toString(),
+                        onSelect = { minRating = it?.toIntOrNull() }
+                    )
+                )
+                if (!isPeopleSection) add(
+                    FilterFacet(
                         id = "language", title = languageLabel,
                         options = availableLanguages.map { FilterOption(it, com.example.data.model.RegionalDefaults.getLanguageLabel(it)) },
                         selectedId = selectedLanguage,
@@ -244,6 +261,7 @@ fun HomeSectionGridScreen(
                     if (!isFilterLocked) onSelectType(null)
                     if (!isGenreFilterLocked) onSelectGenre(null)
                     onSelectLanguage(null)
+                    minRating = null
                 },
                 onDismiss = { showFilters = false }
             )
@@ -273,7 +291,8 @@ fun HomeSectionGridScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     val canResetType = !isFilterLocked && selectedType != null
                     val canResetGenre = !isGenreFilterLocked && selectedGenre != null
-                    val canResetLanguage = selectedLanguage != null
+                    val canResetRating = minRating != null
+                    val canResetLanguage = selectedLanguage != null || canResetRating
                     Text(
                         text = if (!canResetType && !canResetGenre && !canResetLanguage && (isFilterLocked || isGenreFilterLocked)) {
                             "Load more titles from catalog."
@@ -290,7 +309,8 @@ fun HomeSectionGridScreen(
                                 onClick = {
                                     if (canResetType) onSelectType(null)
                                     if (canResetGenre) onSelectGenre(null)
-                                    if (canResetLanguage) onSelectLanguage(null)
+                                    if (selectedLanguage != null) onSelectLanguage(null)
+                                    minRating = null
                                 },
                                 shape = WpShapes.medium,
                                 modifier = Modifier.heightIn(min = 48.dp)

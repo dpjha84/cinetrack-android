@@ -389,5 +389,8 @@
     <string name="filters_genre">Genre</string>
     <string name="filters_language">Language</string>
     <string name="filters_app">App</string>
+    <string name="filters_rating">Rating</string>
+    <string name="filters_rating_option">★ %1$s+</string>
+    <string name="filters_apps_capped">Home shows your first %1$s apps</string>
     <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
 </resources>

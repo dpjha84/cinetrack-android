@@ -32,6 +32,18 @@ class CatalogFilterRulesTest {
     }
 
     @Test
+    fun filtersByMinimumRating() {
+        val rated = listOf(
+            items[0].copy(communityRating = 6.4f),
+            items[1].copy(communityRating = 7.0f),
+            items[2].copy(communityRating = 8.2f)
+        )
+        assertEquals(listOf("b", "c"), CatalogFilterRules.apply(rated, minRating = 7f).map { it.id })
+        assertEquals(listOf("c"), CatalogFilterRules.apply(rated, minRating = 8f).map { it.id })
+        assertEquals(3, CatalogFilterRules.apply(rated, minRating = null).size)
+    }
+
+    @Test
     fun listsFacetsMostCommonFirst() {
         assertEquals(listOf("hi", "en"), CatalogFilterRules.languagesIn(items))
         assertEquals("Drama", CatalogFilterRules.genresIn(items).first())

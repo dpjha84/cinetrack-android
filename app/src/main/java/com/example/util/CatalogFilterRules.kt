@@ -12,13 +12,18 @@ object CatalogFilterRules {
         genre: String? = null,
         language: String? = null,
         appId: String? = null,
-        appsByItem: Map<String, Set<String>> = emptyMap()
+        appsByItem: Map<String, Set<String>> = emptyMap(),
+        minRating: Float? = null
     ): List<MediaEntity> = items.filter { m ->
         (type == null || m.getMediaTypeEnum() == type) &&
             (genre == null || m.getGenreList().any { it.equals(genre, ignoreCase = true) }) &&
+            (minRating == null || m.communityRating >= minRating) &&
             (language == null || m.originalLanguage.equals(language, ignoreCase = true)) &&
             (appId == null || appsByItem[m.id]?.contains(appId) == true)
     }
+
+    /** Minimum community ratings offered in the Rating filter (TMDB scale, out of 10). */
+    val RATING_STEPS = listOf(6, 7, 8)
 
     /** Language codes present in the list, most common first. */
     fun languagesIn(items: List<MediaEntity>): List<String> =
