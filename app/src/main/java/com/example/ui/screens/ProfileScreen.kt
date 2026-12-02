@@ -1484,7 +1484,8 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { showRegionDialog = true }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 12.dp)
+                                .testTag("region_language_row"),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1497,65 +1498,17 @@ fun ProfileScreen(
                                 Icon(imageVector = Icons.Default.Public, contentDescription = null, tint = profileColors.goldAccent)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text(stringResource(R.string.ui_streaming_region), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.ui_region_and_language), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                    val regionText = if (userPrefs.autoDetect) "Auto (${RegionalDefaults.getRegionLabel(effectiveRegion)})" else RegionalDefaults.getRegionLabel(userPrefs.regionCode)
                                     Text(
-                                        text = if (userPrefs.autoDetect) "Auto (${RegionalDefaults.getRegionLabel(effectiveRegion)})" else RegionalDefaults.getRegionLabel(userPrefs.regionCode),
+                                        text = regionText + " · " + RegionalDefaults.getLanguageLabel(userPrefs.languageCode),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                }
-                            }
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showRegionDialog = true }
-                                .padding(vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp)
-                            ) {
-                                Icon(imageVector = Icons.Default.Language, contentDescription = null, tint = profileColors.cyanAccent)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = stringResource(R.string.ui_catalog_language),
-                                            fontWeight = FontWeight.SemiBold,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Surface(
-                                            shape = WpShapes.small,
-                                            color = profileColors.cyanChipContainer,
-                                            border = BorderStroke(1.dp, profileColors.cyanChipBorder)
-                                        ) {
-                                            Text(
-                                                text = RegionalDefaults.getLanguageLabel(userPrefs.languageCode),
-                                                color = profileColors.cyanAccent,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = stringResource(R.string.ui_titles_overviews_search_language),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodySmall
+                                        text = stringResource(R.string.ui_region_and_language_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
