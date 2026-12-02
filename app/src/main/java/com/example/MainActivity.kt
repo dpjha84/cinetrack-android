@@ -234,8 +234,10 @@ class MainActivity : ComponentActivity() {
                                 val signingIn by viewModel.onboardingAuthLoading.collectAsStateWithLifecycle()
                                 // Stay up until the sign-in flow itself is done, so the spinner doesn't stop
                                 // while the app is still finishing up before it moves to the next step
-                                val restoring = syncing || signingIn
                                 val signedInUser by viewModel.currentUser.collectAsStateWithLifecycle()
+                                // Only counts once the account is actually signed in: "signingIn" is already true
+                                // while the Google account picker is open, which must not use up the timeout
+                                val restoring = (syncing || signingIn) && signedInUser != null
                                 var restoreTimedOut by remember { mutableStateOf(false) }
                                 LaunchedEffect(restoring) {
                                     if (restoring) {
