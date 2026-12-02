@@ -1877,9 +1877,9 @@ class MediaRepository(
                 return@withContext null
             }
 
+            // Only the person's own region. Showing another country's apps as if they were
+            // available here sends people to services they cannot use.
             val regionData = response.results?.get(regionCode.uppercase())
-                ?: response.results?.get("US")
-                ?: response.results?.values?.firstOrNull()
                 ?: return@withContext null
 
             val regionLabel = RegionalDefaults.getRegionLabel(regionCode)
