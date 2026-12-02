@@ -64,7 +64,7 @@ class OnboardingConciseUiTest {
         }
 
         composeTestRule.onNodeWithText("Genres & stars").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Shape your Top Picks.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Shape your top picks.").assertIsDisplayed()
         composeTestRule.onNodeWithText("Search people").assertIsDisplayed()
         composeTestRule.onNodeWithTag("onboarding_people_search").assertIsDisplayed()
 
