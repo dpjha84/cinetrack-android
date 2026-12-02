@@ -1439,13 +1439,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun closeHomeCatalogSection() {
         sectionLoadMoreJob?.cancel()
         sectionLoadMoreJob = null
+        val wasOpen = activeHomeCatalogSection.value != null
         activeHomeCatalogSection.value = null
         isHomeSectionFilterLocked.value = false
         isHomeSectionGenreLocked.value = false
         selectedLanguageFilter.value = null
         // See all starts from Home's Type/Genre but edits there don't leak back to Home
-        selectedTypeFilter.value = homeTypeBeforeSeeAll
-        selectedGenreFilter.value = homeGenreBeforeSeeAll
+        if (wasOpen) {
+            selectedTypeFilter.value = homeTypeBeforeSeeAll
+            selectedGenreFilter.value = homeGenreBeforeSeeAll
+        }
         synchronized(sectionOrderedIdsCache) {
             sectionOrderedIdsCache.clear()
         }
