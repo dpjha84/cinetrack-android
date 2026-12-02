@@ -3084,9 +3084,34 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         _matchRoomState.value = MatchRoomUiState.Error(message)
     }
 
+    /** App logos for the Money saver, kept for a week. */
+    val providerLogos = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    private fun loadProviderLogos() {
+        val prefs = getApplication<Application>().getSharedPreferences("watchpilot_provider_logos", Context.MODE_PRIVATE)
+        viewModelScope.launch {
+            val region = effectiveRegionCode.value.uppercase()
+            val saved = prefs.getString("logos_$region", "").orEmpty()
+                .split(";").mapNotNull { e -> e.split("=", limit = 2).takeIf { it.size == 2 && it[1].isNotBlank() }?.let { it[0] to it[1] } }
+                .toMap()
+            if (saved.isNotEmpty()) providerLogos.value = saved
+            val fresh = System.currentTimeMillis() - prefs.getLong("at_$region", 0L) < 7L * 24 * 60 * 60 * 1000
+            if (fresh && saved.isNotEmpty()) return@launch
+            val fetched = repository.fetchProviderLogos(region, getActiveTmdbApiKey())
+            if (fetched.isNotEmpty()) {
+                providerLogos.value = fetched
+                prefs.edit()
+                    .putString("logos_$region", fetched.entries.joinToString(";") { "${it.key}=${it.value}" })
+                    .putLong("at_$region", System.currentTimeMillis())
+                    .apply()
+            }
+        }
+    }
+
     fun openOttMoneySaver() {
         showOttMoneySaverSheet.value = true
         refreshOttAuditProviders()
+        loadProviderLogos()
     }
 
     fun closeOttMoneySaver() {

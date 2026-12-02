@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import com.example.util.OttAdviceRules
 import java.text.SimpleDateFormat
 import java.util.Locale
 import com.example.data.local.CachedPersonDao
@@ -1950,6 +1951,17 @@ class MediaRepository(
             null
         }
     }
+
+    /** Logo URLs for the streaming apps the Money saver knows, keyed by canonical name. */
+    suspend fun fetchProviderLogos(regionCode: String, apiKey: String): Map<String, String> =
+        withContext(Dispatchers.IO) {
+            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyMap()
+            val region = regionCode.uppercase()
+            val movie = runCatching { TmdbClient.api.getMovieProviderList(region, apiKey).results }.getOrDefault(emptyList())
+            val tv = runCatching { TmdbClient.api.getTvProviderList(region, apiKey).results }.getOrDefault(emptyList())
+            val pairs = (movie + tv).mapNotNull { p -> p.logoPath?.let { p.providerName to it } }
+            OttAdviceRules.pickLogos(pairs).mapValues { "https://image.tmdb.org/t/p/w154${it.value}" }
+        }
 
     suspend fun refreshWatchlistProvidersForAudit(
         regionCode: String,

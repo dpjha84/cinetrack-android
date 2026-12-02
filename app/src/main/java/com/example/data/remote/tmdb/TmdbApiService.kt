@@ -162,6 +162,18 @@ interface TmdbApiService {
         @Query("append_to_response") appendToResponse: String = "combined_credits"
     ): TmdbPersonDetailDto
 
+    @GET("watch/providers/movie")
+    suspend fun getMovieProviderList(
+        @Query("watch_region") region: String,
+        @Query("api_key") apiKey: String
+    ): TmdbProviderListResponse
+
+    @GET("watch/providers/tv")
+    suspend fun getTvProviderList(
+        @Query("watch_region") region: String,
+        @Query("api_key") apiKey: String
+    ): TmdbProviderListResponse
+
     @GET("movie/{movie_id}/watch/providers")
     suspend fun getMovieWatchProviders(
         @Path("movie_id") movieId: Long,

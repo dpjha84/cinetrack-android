@@ -357,4 +357,16 @@
     <string name="profile_photo">Your profile photo</string>
     <string name="next_episode_not_aired">The next episode has not aired yet</string>
     <string name="swipe_not_saved">Your swipe was not saved. Check your connection and swipe again.</string>
+    <string name="money_saver_subtitle">Find out which streaming apps are worth paying for</string>
+    <string name="money_saver_our_advice">Our advice</string>
+    <string name="money_saver_teaser">You could save about %1$s a month. Unlock Pro to see which apps to pause.</string>
+    <string name="money_saver_teaser_none">Pro shows you, app by app, whether to keep, rotate or pause.</string>
+    <string name="money_saver_unlock">Unlock your advice (%1$s a year)</string>
+    <string name="money_saver_your_apps">Your streaming apps</string>
+    <string name="money_saver_pick_apps">Tap the apps you pay for. Prices marked ~ are estimates.</string>
+    <string name="money_saver_empty">Choose the apps you pay for above. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
+    <string name="money_saver_app_by_app">App by app</string>
+    <string name="money_saver_edit_price">Edit price for %1$s</string>
+    <string name="money_saver_locked">Keep, rotate or pause? Unlock with Pro</string>
+    <string name="money_saver_footnote">Prices are estimates. Tap the pencil to enter what you really pay, and divide yearly plans by 12. Availability and logos: JustWatch, via TMDB.</string>
 </resources>

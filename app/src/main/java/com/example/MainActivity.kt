@@ -394,6 +394,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val showAiConcierge by viewModel.showAiConciergeSheet.collectAsStateWithLifecycle()
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
+    val providerLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
     val showLegalDialog by viewModel.showLegalComplianceDialog.collectAsStateWithLifecycle()
     val reviewRequested by viewModel.reviewRequested.collectAsStateWithLifecycle()
 
@@ -841,6 +842,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             OttMoneySaverSheet(
                 monetizationState = monetizationState,
                 summary = ottMoneySaverSummary,
+                providerLogos = providerLogos,
                 effectiveRegionCode = effectiveRegion,
                 onDismiss = { viewModel.closeOttMoneySaver() },
                 onToggleProvider = { name -> viewModel.toggleSubscribedProvider(name) },

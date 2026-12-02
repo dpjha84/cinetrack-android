@@ -1,0 +1,69 @@
+package com.example.util
+
+import com.example.data.model.OttAuditItem
+import com.example.data.model.OttMoneySaverSummary
+import com.example.data.model.OttRecommendation
+
+/** Plain-language advice for the Money saver page (unit tested). */
+object OttAdviceRules {
+
+    /** Chooses one logo per supported service from the providers TMDB lists for a region. */
+    fun pickLogos(providers: List<Pair<String, String>>): Map<String, String> {
+        val result = mutableMapOf<String, String>()
+        OttMoneySaverCalculator.supportedServices.forEach { service ->
+            val names = (listOf(service.canonicalName) + service.aliases).map { it.lowercase() }
+            val matches = providers.filter { (name, path) ->
+                path.isNotBlank() && OttMoneySaverCalculator.canonicalizeProvider(name) == service.canonicalName
+            }
+            // Exact name first. Otherwise a name that starts with the service ("Netflix Kids"),
+            // never one that merely contains it ("Cinemax" is not "Max").
+            val best = matches.firstOrNull { it.first.lowercase() in names }
+                ?: matches.filter { m -> names.any { m.first.lowercase().startsWith(it) } }
+                    .minByOrNull { it.first.length }
+            if (best != null) result[service.canonicalName] = best.second
+        }
+        return result
+    }
+
+    private fun titles(count: Int) = if (count == 1) "1 title" else "$count titles"
+
+    private fun joinNames(names: List<String>): String = when (names.size) {
+        0 -> ""
+        1 -> names[0]
+        2 -> "${names[0]} and ${names[1]}"
+        else -> "${names[0]}, ${names[1]} and ${names.size - 2} more"
+    }
+
+    /** The one-line suggestion at the top of the page, or null when no app is chosen. */
+    fun headline(summary: OttMoneySaverSummary): String? {
+        if (summary.subscribedCount == 0) return null
+        val pause = summary.items.filter { it.recommendation == OttRecommendation.PAUSE_AND_SAVE }
+        val rotate = summary.items.filter { it.recommendation == OttRecommendation.CONSIDER_ROTATING }
+        return when {
+            pause.isNotEmpty() ->
+                "Pause ${joinNames(pause.map { it.displayName })} and save about ${summary.potentialMonthlySavingsLabel} a month."
+            rotate.isNotEmpty() ->
+                "Nothing to pause yet. ${joinNames(rotate.map { it.displayName })} ${if (rotate.size == 1) "has" else "have"} little left to watch: finish ${if (rotate.size == 1) "it" else "them"}, then pause."
+            summary.totalAuditedWatchlistCount == 0 ->
+                "Add titles to your watchlist and WatchPilot will tell you which apps are worth paying for."
+            else -> "Every app you pay for has something waiting. Nothing to cut right now."
+        }
+    }
+
+    /** Short action word for an app's badge. */
+    fun action(recommendation: OttRecommendation): String = when (recommendation) {
+        OttRecommendation.PAUSE_AND_SAVE -> "Pause"
+        OttRecommendation.CONSIDER_ROTATING -> "Rotate"
+        OttRecommendation.KEEP_ACTIVE -> "Keep"
+    }
+
+    /** One or two sentences explaining the advice for a single app. */
+    fun reason(item: OttAuditItem, priceLabel: String, regionCode: String): String = when (item.recommendation) {
+        OttRecommendation.PAUSE_AND_SAVE ->
+            "Nothing on your watchlist streams here in $regionCode. Pausing saves about $priceLabel a month."
+        OttRecommendation.CONSIDER_ROTATING ->
+            "Only ${titles(item.matchingTitlesCount)} waiting: ${item.matchingTitlesPreview.joinToString(", ")}. Watch ${if (item.matchingTitlesCount == 1) "it" else "them"}, then pause."
+        OttRecommendation.KEEP_ACTIVE ->
+            "${titles(item.matchingTitlesCount).replaceFirstChar { it.uppercase() }} waiting, including ${item.matchingTitlesPreview.joinToString(", ")}. Worth keeping."
+    }
+}

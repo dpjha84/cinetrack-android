@@ -153,6 +153,11 @@ data class TmdbWatchProvidersResponse(
 )
 
 @JsonClass(generateAdapter = true)
+data class TmdbProviderListResponse(
+    val results: List<TmdbProviderDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
 data class TmdbCountryProvidersDto(
     val link: String? = null,
     val flatrate: List<TmdbProviderDto>? = null,
