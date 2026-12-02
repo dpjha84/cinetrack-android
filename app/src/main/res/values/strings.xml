@@ -377,7 +377,16 @@
     <string name="onboarding_apps_skip">Skip</string>
     <string name="onboarding_apps_continue">Continue</string>
     <string name="home_streaming_now_on">Streaming now on %1$s</string>
-    <string name="home_from_my_apps">From my apps</string>
+    <string name="home_from_my_apps">On your apps</string>
     <string name="home_see_all">See all</string>
     <string name="home_all_apps">All</string>
+    <string name="filters_title">Filters</string>
+    <string name="filters_reset">Reset</string>
+    <string name="filters_all">All</string>
+    <string name="filters_show_titles">Show %1$s titles</string>
+    <string name="filters_type">Type</string>
+    <string name="filters_genre">Genre</string>
+    <string name="filters_language">Language</string>
+    <string name="filters_app">App</string>
+    <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
 </resources>

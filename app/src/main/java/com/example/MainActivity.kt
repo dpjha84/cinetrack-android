@@ -123,6 +123,7 @@ import com.example.ui.components.SwipeToMatchSheet
 import com.example.ui.components.WatchPilotProPaywallSheet
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.HomeSectionGridScreen
+import com.example.ui.screens.HomeCollectionGridScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.MediaDetailScreen
 import com.example.ui.screens.OnboardingScreen
@@ -461,9 +462,11 @@ fun MovieverseApp(viewModel: MediaViewModel) {
 
     val adaptive = LocalAdaptiveLayoutInfo.current
     val activeHomeSection = activeSectionGridState.section
+    val activeCollection by viewModel.activeHomeCollection.collectAsStateWithLifecycle()
+    val languageFilter by viewModel.selectedLanguageFilter.collectAsStateWithLifecycle()
     val showTopNav = selectedMedia == null &&
         selectedPerson == null &&
-        !(currentNav == MainNavDestination.HOME && activeHomeSection != null)
+        !(currentNav == MainNavDestination.HOME && (activeHomeSection != null || activeCollection != null))
     val useNavigationRail = adaptive.isTabletOrWide
 
     val activeScreenName = remember(
@@ -723,12 +726,32 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         onBack = { viewModel.selectMedia(null) }
                     )
                 }
+            } else if (activeCollection != null && currentNav == MainNavDestination.HOME) {
+                val trackedMediaById = remember(trackedMedia) { trackedMedia.associateBy { it.id } }
+                HomeCollectionGridScreen(
+                    collection = activeCollection!!,
+                    trackedMediaById = trackedMediaById,
+                    onMediaClick = { media ->
+                        viewModel.closeHomeCollection()
+                        viewModel.openMediaFromSearch(media)
+                    },
+                    onBack = { viewModel.closeHomeCollection() }
+                )
             } else if (activeSection != null && currentNav == MainNavDestination.HOME) {
                 val trackedMediaById = remember(trackedMedia) { trackedMedia.associateBy { it.id } }
+                val sectionLanguages = remember(activeSectionGridState.items) {
+                    com.example.util.CatalogFilterRules.languagesIn(activeSectionGridState.items)
+                }
+                val sectionItems = remember(activeSectionGridState.items, languageFilter) {
+                    com.example.util.CatalogFilterRules.apply(activeSectionGridState.items, language = languageFilter)
+                }
                 HomeSectionGridScreen(
                     section = activeSection,
                     regionName = regionDisplayName,
-                    items = activeSectionGridState.items,
+                    selectedLanguage = languageFilter,
+                    availableLanguages = sectionLanguages,
+                    onSelectLanguage = { viewModel.selectedLanguageFilter.value = it },
+                    items = sectionItems,
                     totalAvailableCount = activeSectionGridState.totalAvailableCount,
                     selectedType = selectedTypeFilter,
                     selectedGenre = selectedGenreFilter,

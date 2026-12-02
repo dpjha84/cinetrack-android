@@ -2005,7 +2005,7 @@ class MediaRepository(
         var items = load(originalLanguage)
         // A language filter can leave an app nearly empty; relax it rather than hide the row
         if (items.size < 8 && originalLanguage != null) items = load(null)
-        items.filter { !it.posterUrl.isNullOrBlank() }.distinctBy { it.id }.take(20)
+        items.filter { !it.posterUrl.isNullOrBlank() }.distinctBy { it.id }.take(40)
     }
 
     /** Logo URLs for the streaming apps the Money saver knows, keyed by canonical name. */

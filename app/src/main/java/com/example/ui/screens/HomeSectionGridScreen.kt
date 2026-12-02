@@ -58,6 +58,11 @@ import com.example.data.local.MediaEntity
 import com.example.data.model.HomeCatalogSection
 import com.example.data.model.MediaType
 import com.example.data.model.TmdbSearchResultItem
+import com.example.ui.components.CatalogFilterButton
+import com.example.ui.components.CatalogFilterSheet
+import com.example.ui.components.FilterFacet
+import com.example.ui.components.FilterOption
+import androidx.compose.runtime.mutableStateOf
 import com.example.ui.components.CompactMediaPosterCard
 import com.example.ui.components.CompactPersonCircleCard
 import com.example.ui.theme.WatchPilotColors
@@ -85,9 +90,13 @@ fun HomeSectionGridScreen(
     onPersonClick: (TmdbSearchResultItem.Person) -> Unit = {},
     isFilterLocked: Boolean = false,
     isGenreFilterLocked: Boolean = false,
-    trackedMediaById: Map<String, MediaEntity> = emptyMap()
+    trackedMediaById: Map<String, MediaEntity> = emptyMap(),
+    selectedLanguage: String? = null,
+    availableLanguages: List<String> = emptyList(),
+    onSelectLanguage: (String?) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
+    var showFilters by remember { mutableStateOf(false) }
 
     val isPeopleSection = section == HomeCatalogSection.POPULAR_PEOPLE
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -187,167 +196,59 @@ fun HomeSectionGridScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
-
-                // Hide Media Type filter bar when Movie/TV Show was already filtered on Home
-                val chipColors = WatchPilotColors.current
-                if (!isFilterLocked) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = selectedType == null,
-                            onClick = { onSelectType(null) },
-                            label = { Text(stringResource(R.string.ui_all_media), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = chipColors.neutralChipContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                selectedContainerColor = chipColors.goldSolidBg,
-                                selectedLabelColor = chipColors.onGoldSolid
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selectedType == null,
-                                borderColor = chipColors.neutralChipBorder,
-                                selectedBorderColor = chipColors.goldChipBorder
-                            ),
-                            modifier = Modifier.testTag("section_filter_all")
-                        )
-                        FilterChip(
-                            selected = selectedType == MediaType.MOVIE,
-                            onClick = { onSelectType(MediaType.MOVIE) },
-                            label = { Text(stringResource(R.string.ui_movies), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Movie,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = chipColors.neutralChipContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selectedContainerColor = chipColors.goldSolidBg,
-                                selectedLabelColor = chipColors.onGoldSolid,
-                                selectedLeadingIconColor = chipColors.onGoldSolid
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selectedType == MediaType.MOVIE,
-                                borderColor = chipColors.neutralChipBorder,
-                                selectedBorderColor = chipColors.goldChipBorder
-                            ),
-                            modifier = Modifier.testTag("section_filter_movies")
-                        )
-                        FilterChip(
-                            selected = selectedType == MediaType.TV_SHOW,
-                            onClick = { onSelectType(MediaType.TV_SHOW) },
-                            label = { Text(stringResource(R.string.ui_tv_shows), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Tv,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = chipColors.neutralChipContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selectedContainerColor = chipColors.cyanSolidBg,
-                                selectedLabelColor = chipColors.onCyanSolid,
-                                selectedLeadingIconColor = chipColors.onCyanSolid
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selectedType == MediaType.TV_SHOW,
-                                borderColor = chipColors.neutralChipBorder,
-                                selectedBorderColor = chipColors.cyanChipBorder
-                            ),
-                            modifier = Modifier.testTag("section_filter_tv")
-                        )
+                    if (!isPeopleSection) {
+                        val activeCount = (if (!isFilterLocked && selectedType != null) 1 else 0) +
+                            (if (!isGenreFilterLocked && selectedGenre != null) 1 else 0) +
+                            (if (selectedLanguage != null) 1 else 0)
+                        CatalogFilterButton(activeCount = activeCount, onClick = { showFilters = true })
                     }
                 }
 
-                // Show Genre filter chips whenever All Genres was active on Home (even if Movies/TV Shows is locked)
-                if (!isPeopleSection && !isGenreFilterLocked) {
-                    if (!isFilterLocked) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = selectedGenre == null,
-                            onClick = { onSelectGenre(null) },
-                            label = {
-                                Text(
-                                    stringResource(R.string.ui_all_genres),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = if (selectedGenre == null) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = chipColors.neutralChipContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                selectedContainerColor = chipColors.goldChipContainer,
-                                selectedLabelColor = chipColors.goldAccent
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selectedGenre == null,
-                                borderColor = chipColors.neutralChipBorder,
-                                selectedBorderColor = chipColors.goldChipBorder
-                            ),
-                            modifier = Modifier.testTag("section_genre_all")
-                        )
-
-                        availableGenres.forEach { genre ->
-                            val isGenreSelected = selectedGenre == genre
-                            FilterChip(
-                                selected = isGenreSelected,
-                                onClick = {
-                                    onSelectGenre(if (isGenreSelected) null else genre)
-                                },
-                                label = {
-                                    Text(
-                                        genre,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isGenreSelected) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = chipColors.neutralChipContainer,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    selectedContainerColor = chipColors.goldChipContainer,
-                                    selectedLabelColor = chipColors.goldAccent
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isGenreSelected,
-                                    borderColor = chipColors.neutralChipBorder,
-                                    selectedBorderColor = chipColors.goldChipBorder
-                                ),
-                                modifier = Modifier.testTag("section_genre_${genre.lowercase().replace(" ", "_")}")
-                            )
-                        }
-                    }
-                }
             }
+        }
+
+        if (showFilters && !isPeopleSection) {
+            val typeLabel = stringResource(R.string.filters_type)
+            val genreLabel = stringResource(R.string.filters_genre)
+            val languageLabel = stringResource(R.string.filters_language)
+            val moviesLabel = stringResource(R.string.ui_movies)
+            val showsLabel = stringResource(R.string.ui_tv_shows)
+            val facets = buildList {
+                if (!isFilterLocked) add(
+                    FilterFacet(
+                        id = "type", title = typeLabel,
+                        options = listOf(FilterOption("MOVIE", moviesLabel), FilterOption("TV_SHOW", showsLabel)),
+                        selectedId = selectedType?.name,
+                        onSelect = { id -> onSelectType(id?.let { MediaType.valueOf(it) }) }
+                    )
+                )
+                if (!isGenreFilterLocked) add(
+                    FilterFacet(
+                        id = "genre", title = genreLabel,
+                        options = availableGenres.map { FilterOption(it, it) },
+                        selectedId = selectedGenre,
+                        onSelect = onSelectGenre
+                    )
+                )
+                add(
+                    FilterFacet(
+                        id = "language", title = languageLabel,
+                        options = availableLanguages.map { FilterOption(it, com.example.data.model.RegionalDefaults.getLanguageLabel(it)) },
+                        selectedId = selectedLanguage,
+                        onSelect = onSelectLanguage
+                    )
+                )
+            }
+            CatalogFilterSheet(
+                facets = facets,
+                resultCount = items.size,
+                onReset = {
+                    if (!isFilterLocked) onSelectType(null)
+                    if (!isGenreFilterLocked) onSelectGenre(null)
+                    onSelectLanguage(null)
+                },
+                onDismiss = { showFilters = false }
+            )
         }
 
         val isEmpty = if (isPeopleSection) people.isEmpty() else items.isEmpty()
@@ -374,8 +275,9 @@ fun HomeSectionGridScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     val canResetType = !isFilterLocked && selectedType != null
                     val canResetGenre = !isGenreFilterLocked && selectedGenre != null
+                    val canResetLanguage = selectedLanguage != null
                     Text(
-                        text = if (!canResetType && !canResetGenre && (isFilterLocked || isGenreFilterLocked)) {
+                        text = if (!canResetType && !canResetGenre && !canResetLanguage && (isFilterLocked || isGenreFilterLocked)) {
                             "Load more titles from catalog."
                         } else {
                             "Try another filter or reset."
@@ -385,11 +287,12 @@ fun HomeSectionGridScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (canResetType || canResetGenre) {
+                        if (canResetType || canResetGenre || canResetLanguage) {
                             OutlinedButton(
                                 onClick = {
                                     if (canResetType) onSelectType(null)
                                     if (canResetGenre) onSelectGenre(null)
+                                    if (canResetLanguage) onSelectLanguage(null)
                                 },
                                 shape = WpShapes.medium,
                                 modifier = Modifier.heightIn(min = 48.dp)

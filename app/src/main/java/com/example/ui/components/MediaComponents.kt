@@ -297,7 +297,8 @@ fun CompactMediaPosterCard(
     media: MediaEntity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    testTagPrefix: String = "compact_media_card"
+    testTagPrefix: String = "compact_media_card",
+    appLogoUrl: String? = null
 ) {
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val isUserRated = media.userRating > 0f
@@ -370,6 +371,19 @@ fun CompactMediaPosterCard(
                             )
                         )
                 )
+
+                // Streaming app badge bottom-start, clear of the Film/TV and rating pills
+                if (!appLogoUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = appLogoUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(4.dp)
+                            .size(22.dp)
+                            .clip(WpShapes.small)
+                    )
+                }
 
                 // Compact media type pill top-start
                 Surface(

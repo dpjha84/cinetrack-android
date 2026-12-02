@@ -1433,6 +1433,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         activeHomeCatalogSection.value = null
         isHomeSectionFilterLocked.value = false
         isHomeSectionGenreLocked.value = false
+        selectedLanguageFilter.value = null
         synchronized(sectionOrderedIdsCache) {
             sectionOrderedIdsCache.clear()
         }
@@ -3144,6 +3145,50 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val logos: Map<String, String?>,
         val badgeById: Map<String, String>
     )
+
+    data class HomeCollectionApp(val id: String, val label: String, val iconUrl: String?)
+
+    /** A Home row opened as a full "See all" page. Titles are already loaded, so it filters locally. */
+    data class HomeCollection(
+        val id: String,
+        val title: String,
+        val logoUrl: String?,
+        val items: List<MediaEntity>,
+        val appOptions: List<HomeCollectionApp> = emptyList(),
+        val appsByItem: Map<String, Set<String>> = emptyMap(),
+        val badgeLogoById: Map<String, String> = emptyMap()
+    )
+
+    val activeHomeCollection = MutableStateFlow<HomeCollection?>(null)
+    val selectedLanguageFilter = MutableStateFlow<String?>(null)
+
+    fun openMyAppsCollection(title: String) {
+        val data = homeMyApps.value ?: return
+        val appsByItem = HashMap<String, MutableSet<String>>()
+        data.byApp.forEach { (app, list) -> list.forEach { appsByItem.getOrPut(it.id) { mutableSetOf() }.add(app) } }
+        activeHomeCollection.value = HomeCollection(
+            id = "my_apps",
+            title = title,
+            logoUrl = null,
+            items = data.merged,
+            appOptions = data.byApp.keys.map { HomeCollectionApp(it, data.appNames[it] ?: it, data.logos[it]) },
+            appsByItem = appsByItem,
+            badgeLogoById = data.badgeById.mapNotNull { (id, app) -> data.logos[app]?.let { id to it } }.toMap()
+        )
+    }
+
+    fun openProviderCollection(row: HomeProviderRow, title: String) {
+        activeHomeCollection.value = HomeCollection(
+            id = "provider_${row.canonicalName}",
+            title = title,
+            logoUrl = row.logoUrl,
+            items = row.items
+        )
+    }
+
+    fun closeHomeCollection() {
+        activeHomeCollection.value = null
+    }
 
     val homeProviderRows = MutableStateFlow<List<HomeProviderRow>>(emptyList())
     val homeMyApps = MutableStateFlow<HomeMyApps?>(null)
