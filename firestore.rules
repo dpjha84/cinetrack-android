@@ -108,6 +108,14 @@ service cloud.firestore {
              data.userId is string && data.userId == userId;
     }
 
+    function isValidTaste(data, userId) {
+      return data.keys().hasAll(['genres', 'userId', 'updatedAt']) &&
+             data.keys().hasOnly(['genres', 'userId', 'updatedAt']) &&
+             data.genres is list && data.genres.size() <= 30 &&
+             data.userId is string && data.userId == userId &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
     function isValidPreferences(data, userId) {
       return data.keys().hasAll([
                'regionCode', 'languageCode', 'autoDetect',
@@ -268,9 +276,10 @@ service cloud.firestore {
       match /preferences/{prefId} {
         allow get: if isOwner(userId) && isValidStrictId(prefId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidStrictId(prefId) && isValidPreferences(incoming(), userId);
+        allow create: if isOwner(userId) && isValidStrictId(prefId) &&
+                         (prefId == 'taste' ? isValidTaste(incoming(), userId) : isValidPreferences(incoming(), userId));
         allow update: if isOwner(userId) && isValidStrictId(prefId) &&
-                         isValidPreferences(incoming(), userId) &&
+                         (prefId == 'taste' ? isValidTaste(incoming(), userId) : isValidPreferences(incoming(), userId)) &&
                          incoming().userId == existing().userId;
         allow delete: if isOwner(userId) && isValidStrictId(prefId);
       }

@@ -2017,6 +2017,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
                     )
                 }
+                // Favourite genres: a new device takes the cloud copy, otherwise the local choice is saved
+                val cloudGenres = firestoreSyncManager.pullGenres(uid)
+                val localGenres = _onboardingSelectedGenres.value
+                if (cloudGenres != null) {
+                    if (localGenres.isEmpty() && cloudGenres.isNotEmpty()) {
+                        _onboardingSelectedGenres.value = cloudGenres
+                        OnboardingPreferences.setSelectedGenres(getApplication(), cloudGenres)
+                    } else if (localGenres.isNotEmpty() && localGenres != cloudGenres) {
+                        firestoreSyncManager.uploadGenres(uid, localGenres)
+                    }
+                }
                 val localState = monetizationState.value
                 if (CloudSyncPolicy.needsEntitlementUpload(
                         localState.subscribedProviders,
@@ -2197,6 +2208,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
         _onboardingSelectedGenres.value = current
         OnboardingPreferences.setSelectedGenres(getApplication(), current)
+        val uid = currentUser.value?.uid
+        if (uid != null) {
+            viewModelScope.launch { firestoreSyncManager.uploadGenres(uid, current) }
+        }
     }
 
     fun updateOnboardingPersonQuery(query: String) {

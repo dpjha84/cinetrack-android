@@ -191,6 +191,37 @@ class FirestoreSyncManager(
         }
     }
 
+    /** Favourite genres picked in setup. Kept in its own document so a rules mismatch can't block region sync. */
+    suspend fun uploadGenres(userId: String, genres: Set<String>) {
+        if (userId.isBlank()) return
+        try {
+            val docRef = firestore.collection("users").document(userId)
+                .collection("preferences").document("taste")
+            val payload = hashMapOf(
+                "genres" to genres.sorted().take(30),
+                "userId" to userId,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload, SetOptions.merge()).await()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to upload genres to Firestore: ${e.message}")
+        }
+    }
+
+    /** Null when the document can't be read, so a failed read is never mistaken for "no genres". */
+    suspend fun pullGenres(userId: String): Set<String>? {
+        if (userId.isBlank()) return null
+        return try {
+            val doc = firestore.collection("users").document(userId)
+                .collection("preferences").document("taste").get().await()
+            if (!doc.exists()) emptySet()
+            else (doc.get("genres") as? List<*>).orEmpty().filterIsInstance<String>().toSet()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to read genres from Firestore: ${e.message}")
+            null
+        }
+    }
+
     suspend fun uploadSearchHistory(userId: String, query: String, resultCount: Int = 0) {
         if (userId.isBlank() || query.isBlank()) return
         try {
