@@ -196,18 +196,16 @@ fun HomeSectionGridScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    if (!isPeopleSection) {
-                        val activeCount = (if (!isFilterLocked && selectedType != null) 1 else 0) +
-                            (if (!isGenreFilterLocked && selectedGenre != null) 1 else 0) +
-                            (if (selectedLanguage != null) 1 else 0)
-                        CatalogFilterButton(activeCount = activeCount, onClick = { showFilters = true })
-                    }
+                    val activeCount = (if (!isFilterLocked && selectedType != null) 1 else 0) +
+                        (if (!isPeopleSection && !isGenreFilterLocked && selectedGenre != null) 1 else 0) +
+                        (if (!isPeopleSection && selectedLanguage != null) 1 else 0)
+                    CatalogFilterButton(activeCount = activeCount, onClick = { showFilters = true })
                 }
 
             }
         }
 
-        if (showFilters && !isPeopleSection) {
+        if (showFilters) {
             val typeLabel = stringResource(R.string.filters_type)
             val genreLabel = stringResource(R.string.filters_genre)
             val languageLabel = stringResource(R.string.filters_language)
@@ -222,7 +220,7 @@ fun HomeSectionGridScreen(
                         onSelect = { id -> onSelectType(id?.let { MediaType.valueOf(it) }) }
                     )
                 )
-                if (!isGenreFilterLocked) add(
+                if (!isPeopleSection && !isGenreFilterLocked) add(
                     FilterFacet(
                         id = "genre", title = genreLabel,
                         options = availableGenres.map { FilterOption(it, it) },
@@ -230,7 +228,7 @@ fun HomeSectionGridScreen(
                         onSelect = onSelectGenre
                     )
                 )
-                add(
+                if (!isPeopleSection) add(
                     FilterFacet(
                         id = "language", title = languageLabel,
                         options = availableLanguages.map { FilterOption(it, com.example.data.model.RegionalDefaults.getLanguageLabel(it)) },
@@ -241,7 +239,7 @@ fun HomeSectionGridScreen(
             }
             CatalogFilterSheet(
                 facets = facets,
-                resultCount = items.size,
+                resultCount = if (isPeopleSection) people.size else items.size,
                 onReset = {
                     if (!isFilterLocked) onSelectType(null)
                     if (!isGenreFilterLocked) onSelectGenre(null)

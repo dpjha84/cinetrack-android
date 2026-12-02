@@ -91,7 +91,8 @@ class HomeSectionGridScreenTest {
         composeTestRule.onNodeWithTag("grid_now_playing_card_item_1").assertIsDisplayed()
         composeTestRule.onNodeWithTag("grid_now_playing_card_item_3").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("section_filter_movies").performClick()
+        composeTestRule.onNodeWithTag("catalog_filter_button").performClick()
+        composeTestRule.onNodeWithTag("filter_type_MOVIE").performClick()
         assertEquals(MediaType.MOVIE, selectedType)
 
         composeTestRule.onNodeWithTag("grid_now_playing_card_item_2").performClick()
@@ -151,8 +152,10 @@ class HomeSectionGridScreenTest {
         assertEquals(2L, clickedPerson?.id)
         assertEquals("Actor Star 2", clickedPerson?.name)
 
-        composeTestRule.onNodeWithTag("section_filter_tv").performClick()
+        composeTestRule.onNodeWithTag("catalog_filter_button").performClick()
+        composeTestRule.onNodeWithTag("filter_type_TV_SHOW").performClick()
         assertEquals(MediaType.TV_SHOW, selectedType)
+        composeTestRule.onNodeWithTag("catalog_filter_apply").performClick()
 
         composeTestRule.onNodeWithTag("section_grid_list_popular_people")
             .performScrollToNode(hasTestTag("section_grid_load_more"))
@@ -248,11 +251,12 @@ class HomeSectionGridScreenTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Now Playing Shows in United States").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("section_filter_all").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("section_filter_tv").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("section_genre_all").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("section_genre_drama").performClick()
+        composeTestRule.onNodeWithTag("catalog_filter_button").performClick()
+        composeTestRule.onNodeWithTag("filter_type_all").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("filter_genre_all").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("filter_genre_Drama").performClick()
         assertEquals("Drama", pickedGenre)
+        composeTestRule.onNodeWithTag("catalog_filter_apply").performClick()
         composeTestRule.onNodeWithTag("grid_now_playing_card_tv1").assertIsDisplayed()
     }
 
