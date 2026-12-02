@@ -3513,6 +3513,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
             val pool = (watchlistMedia.value + trendingItems.value + topRatedMovies.value + allMedia.value)
                 .distinctBy { it.id }
+                // Nobody wants to be offered something the host has finished or dropped.
+                .filter { it.getWatchStatusEnum() != WatchStatus.COMPLETED && it.getWatchStatusEnum() != WatchStatus.DROPPED }
                 .filter { it.posterUrl.isNotBlank() }
 
             val filteredPool = if (canonicalSelected.isNotEmpty()) {
