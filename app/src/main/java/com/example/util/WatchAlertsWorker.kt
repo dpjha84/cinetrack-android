@@ -17,7 +17,7 @@ import com.example.data.repository.MediaRepository
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 
-/** Daily check for new episodes, new seasons and streaming arrivals, with the app closed. */
+/** Twice-daily check for new episodes, new seasons and streaming arrivals, with the app closed. */
 class WatchAlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -75,10 +75,10 @@ class WatchAlertsWorker(context: Context, params: WorkerParameters) : CoroutineW
             runCatching {
                 val workManager = WorkManager.getInstance(context.applicationContext)
                 if (enabled) {
-                    val request = PeriodicWorkRequestBuilder<WatchAlertsWorker>(24, TimeUnit.HOURS)
+                    val request = PeriodicWorkRequestBuilder<WatchAlertsWorker>(12, TimeUnit.HOURS)
                         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                         .build()
-                    workManager.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+                    workManager.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
                 } else {
                     workManager.cancelUniqueWork(WORK_NAME)
                 }
