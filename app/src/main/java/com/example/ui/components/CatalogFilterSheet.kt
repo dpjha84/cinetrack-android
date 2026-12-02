@@ -45,8 +45,8 @@ data class FilterFacet(
     val title: String,
     val options: List<FilterOption>,
     val selectedId: String?,
-    val onSelect: (String?) -> Unit,
-    val hint: String? = null
+    val hint: String? = null,
+    val onSelect: (String?) -> Unit
 )
 
 /** Filter button for a page header, with a count of active filters. */

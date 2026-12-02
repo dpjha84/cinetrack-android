@@ -192,7 +192,7 @@ fun HomeSectionGridScreen(
                             selectedType == MediaType.TV_SHOW -> "shows"
                             else -> "titles"
                         }
-                        val filterSuffix = if (!isFilterLocked && selectedType == null) " • All Media" else ""
+                        val filterSuffix = if (!isPeopleSection && !isFilterLocked && selectedType == null) " • All Media" else ""
                         val genreSuffix = if (!isPeopleSection && selectedGenre != null) " • $selectedGenre" else ""
                         Text(
                             text = "$displayedCount $countUnit$filterSuffix$genreSuffix",
