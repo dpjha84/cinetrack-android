@@ -2046,6 +2046,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         return ""
     }
 
+    // Set only when a cloud sync actually ran (not when it was skipped as "not due")
+    private var lastRealSyncUid: String? = null
+    private var lastRealSyncAtMs = 0L
+
     fun syncWithCloud(force: Boolean = true) {
         val uid = currentUser.value?.uid ?: return
         if (syncJob?.isActive == true && activeSyncUid == uid) return
@@ -2085,6 +2089,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 ) {
                     firestoreSyncManager.uploadMonetizationEntitlement(uid, localState)
                 }
+                lastRealSyncUid = uid
+                lastRealSyncAtMs = System.currentTimeMillis()
                 syncStatusMessage.value = "Synced with cloud successfully"
                 if (!_hasCompletedOnboarding.value && repository.hasAnyUserTrackedData()) {
                     onboardingSyncNotice.value = "Cloud synced — review or add picks"
@@ -2188,14 +2194,22 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 viewModelScope.launch {
                     try {
                         signOutJob?.join()
-                        val cloudEntitlement = repository.syncWithCloud(user.uid)
-                        if (cloudEntitlement != null) {
-                            monetizationManager.mergeCloudPreferences(
-                                cloudProvidersCsv = cloudEntitlement.subscribedProviders,
-                                cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
-                            )
+                        // Signing in also starts the automatic sync. Wait for it instead of pulling and
+                        // pushing the whole library a second time; only sync here if it didn't really run.
+                        kotlinx.coroutines.yield()
+                        syncJob?.takeIf { activeSyncUid == user.uid }?.join()
+                        val justSynced = lastRealSyncUid == user.uid &&
+                            System.currentTimeMillis() - lastRealSyncAtMs < 60_000L
+                        if (!justSynced) {
+                            val cloudEntitlement = repository.syncWithCloud(user.uid)
+                            if (cloudEntitlement != null) {
+                                monetizationManager.mergeCloudPreferences(
+                                    cloudProvidersCsv = cloudEntitlement.subscribedProviders,
+                                    cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
+                                )
+                            }
+                            firestoreSyncManager.uploadMonetizationEntitlement(user.uid, monetizationState.value)
                         }
-                        firestoreSyncManager.uploadMonetizationEntitlement(user.uid, monetizationState.value)
                         val hasExistingData = repository.hasAnyUserTrackedData()
                         onboardingSyncNotice.value = if (hasExistingData) {
                             "Cloud restored — review or add picks"
