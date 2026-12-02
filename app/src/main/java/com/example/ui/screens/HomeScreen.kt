@@ -633,6 +633,7 @@ fun HomeScreen(
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
                         rowTag = "home_my_apps_row",
+                        headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
                         badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } }
                     )
                 }
