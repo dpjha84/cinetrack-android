@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import kotlinx.coroutines.flow.retry
 import com.example.R
 import com.example.util.LibraryNotice
 import kotlinx.coroutines.channels.BufferOverflow
@@ -3594,6 +3595,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         matchRoomObserverJob?.cancel()
         matchRoomObserverJob = viewModelScope.launch {
             matchRoomRepo.observeRoom(roomCode)
+                .retry(3) { e ->
+                    // A dropped connection should not end the room: wait and listen again.
+                    if (e is CancellationException) false else { delay(2_000); true }
+                }
                 .catch { e ->
                     if (e is CancellationException && e.cause == null) throw e
                     _matchRoomState.value = MatchRoomUiState.Error(
@@ -3632,10 +3637,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     _matchRoomState.value = MatchRoomUiState.Active(updatedRoom)
                 },
-                onFailure = { err ->
-                    _matchRoomState.value = MatchRoomUiState.Error(
-                        err.localizedMessage ?: "Could not save your swipe. Check your connection and try again."
-                    )
+                onFailure = {
+                    // Stay in the room. The card was not saved, so it comes back to be swiped again.
+                    skippedMatchCandidateIds.value = skippedMatchCandidateIds.value - candidate.id
+                    Toast.makeText(getApplication(), R.string.swipe_not_saved, Toast.LENGTH_SHORT).show()
                 }
             )
         }

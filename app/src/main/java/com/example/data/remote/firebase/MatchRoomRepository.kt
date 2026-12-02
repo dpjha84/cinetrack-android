@@ -127,38 +127,37 @@ class MatchRoomRepository(
             val uid = requireUid()
             val roomCode = rawRoomCode.uppercase().trim()
             val docRef = firestore.collection(COLLECTION_ROOMS).document(roomCode)
-            val snap = docRef.get().await()
-            val room = parseRoomSnapshot(snap)
-                ?: return Result.failure(IllegalStateException("Room $roomCode no longer exists."))
+            // A transaction, so two people swiping at the same moment cannot both miss the match.
+            firestore.runTransaction { tx ->
+                val room = parseRoomSnapshot(tx.get(docRef))
+                    ?: throw IllegalStateException("Room $roomCode no longer exists.")
 
-            val myExistingLikes = room.swipesByUid[uid].orEmpty()
-            val updatedLikes = (myExistingLikes + candidate.id).filter { it.isNotBlank() }
-            val updatedParticipants = if (uid in room.participantUids) room.participantUids else (room.participantUids + uid)
+                val updatedLikes = (room.swipesByUid[uid].orEmpty() + candidate.id).filter { it.isNotBlank() }
+                val updatedParticipants =
+                    if (uid in room.participantUids) room.participantUids else (room.participantUids + uid)
+                val mergedSwipes = room.swipesByUid.toMutableMap().apply { put(uid, updatedLikes.toSet()) }
+                val isMutualMatch = updatedParticipants.size >= 2 &&
+                    updatedParticipants.all { candidate.id in mergedSwipes[it].orEmpty() }
 
-            // Check if EVERY participant in a 2+ person room has now swiped right on this title!
-            val mergedSwipes = room.swipesByUid.toMutableMap().apply {
-                put(uid, updatedLikes.toSet())
-            }
-            val isMutualMatch = updatedParticipants.size >= 2 &&
-                updatedParticipants.all { participantId ->
-                    candidate.id in mergedSwipes[participantId].orEmpty()
+                val updates = mutableMapOf<String, Any?>(
+                    "participantUids" to FieldValue.arrayUnion(uid),
+                    "swipesByUid.$uid" to updatedLikes.joinToString(","),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (isMutualMatch && room.status == "OPEN") {
+                    updates["status"] = "MATCHED"
+                    updates["matchedMediaId"] = candidate.id
+                    updates["matchedTitle"] = candidate.title
+                    updates["matchedPosterUrl"] = candidate.posterUrl
                 }
-
-            val updates = mutableMapOf<String, Any?>(
-                "participantUids" to updatedParticipants,
-                "swipesByUid.$uid" to updatedLikes.joinToString(","),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            if (isMutualMatch && room.status == "OPEN") {
-                updates["status"] = "MATCHED"
-                updates["matchedMediaId"] = candidate.id
-                updates["matchedTitle"] = candidate.title
-                updates["matchedPosterUrl"] = candidate.posterUrl
-            }
-
-            docRef.update(updates).await()
+                tx.update(docRef, updates)
+                null
+            }.await()
             val updatedSnap = docRef.get().await()
-            Result.success(parseRoomSnapshot(updatedSnap) ?: room)
+            Result.success(
+                parseRoomSnapshot(updatedSnap)
+                    ?: return Result.failure(IllegalStateException("Room $roomCode no longer exists."))
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
