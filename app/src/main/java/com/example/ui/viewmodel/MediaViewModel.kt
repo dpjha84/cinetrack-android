@@ -339,6 +339,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     )
     val hasDismissedGuestSaveBanner: StateFlow<Boolean> = _hasDismissedGuestSaveBanner.asStateFlow()
     val onboardingStep = MutableStateFlow(0)
+
+    /** True when the person reopens setup from Tune or Profile: taste only, apps stay in Money saver. */
+    val onboardingIsRetune = MutableStateFlow(false)
     val onboardingAuthLoading = MutableStateFlow(false)
     val onboardingAuthError = MutableStateFlow<String?>(null)
     val onboardingSyncNotice = MutableStateFlow<String?>(null)
@@ -2284,6 +2287,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun reopenTastePersonalization() {
+        onboardingIsRetune.value = true
         onboardingAuthError.value = null
         onboardingSyncNotice.value = null
         onboardingStep.value = if (currentUser.value != null) 1 else 0
@@ -2295,6 +2299,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun completeOnboarding() {
+        onboardingIsRetune.value = false
         OnboardingPreferences.setCompletedOnboarding(getApplication(), true)
         _hasCompletedOnboarding.value = true
         val currentTracked = trackedMedia.value.ifEmpty {

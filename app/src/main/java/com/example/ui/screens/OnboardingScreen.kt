@@ -253,9 +253,10 @@ fun OnboardingScreen(
             allMedia.any { it.isFavorite || it.getWatchStatusEnum() != WatchStatus.NONE }
     }
 
+    val isRetune by viewModel.onboardingIsRetune.collectAsStateWithLifecycle()
     if (step > 0) {
         BackHandler {
-            viewModel.setOnboardingStep(step - 1)
+            viewModel.setOnboardingStep(if (isRetune && step == 3) 1 else step - 1)
         }
     }
 
@@ -301,8 +302,9 @@ fun OnboardingScreen(
                 .statusBarsPadding()
         ) {
             OnboardingProgressBar(
-                currentStep = step,
-                totalSteps = 4,
+                currentStep = if (isRetune && step == 3) 2 else step,
+                totalSteps = if (isRetune) 3 else 4,
+                isRetune = isRetune,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .widthIn(max = containerMaxWidth)
@@ -364,7 +366,7 @@ fun OnboardingScreen(
                                 onTogglePerson = { person -> viewModel.toggleOnboardingPerson(person) },
                                 onRemoveFavoritePerson = { fav -> viewModel.removeFavoritePerson(fav) },
                                 onBack = { viewModel.setOnboardingStep(0) },
-                                onNext = { viewModel.setOnboardingStep(2) }
+                                onNext = { viewModel.setOnboardingStep(if (isRetune) 3 else 2) }
                             )
                         }
                     }
@@ -416,7 +418,7 @@ fun OnboardingScreen(
                                 onToggleStatus = { media, status ->
                                     viewModel.toggleOnboardingTitleStatus(media, status)
                                 },
-                                onBack = { viewModel.setOnboardingStep(2) },
+                                onBack = { viewModel.setOnboardingStep(if (isRetune) 1 else 2) },
                                 onFinish = { viewModel.completeOnboarding() }
                             )
                         }
@@ -453,7 +455,8 @@ fun OnboardingScreen(
 internal fun OnboardingProgressBar(
     currentStep: Int,
     totalSteps: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isRetune: Boolean = false
 ) {
     val colors = WatchPilotColors.current
     Column(
@@ -476,7 +479,7 @@ internal fun OnboardingProgressBar(
                 text = when (currentStep) {
                     0 -> "Welcome"
                     1 -> "Genres & Stars"
-                    2 -> "Your apps"
+                    2 -> if (isRetune) "Favorites" else "Your apps"
                     else -> "Favorites"
                 },
                 style = MaterialTheme.typography.labelMedium,
