@@ -1960,7 +1960,7 @@ class MediaRepository(
             val movie = runCatching { TmdbClient.api.getMovieProviderList(region, apiKey).results }.getOrDefault(emptyList())
             val tv = runCatching { TmdbClient.api.getTvProviderList(region, apiKey).results }.getOrDefault(emptyList())
             val all = movie + tv
-            val ids = OttAdviceRules.pickBest(all.map { it.providerName to it.providerId })
+            val ids = OttAdviceRules.pickBest(all.mapNotNull { p -> p.providerId?.let { p.providerName to it } })
             val logos = OttAdviceRules.pickLogos(all.mapNotNull { p -> p.logoPath?.let { p.providerName to it } })
             ids.mapValues { (canonical, id) ->
                 id to logos[canonical]?.let { "https://image.tmdb.org/t/p/w154$it" }
