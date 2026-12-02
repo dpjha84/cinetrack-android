@@ -144,7 +144,8 @@ fun HomeScreen(
     onPersonClick: (TmdbSearchResultItem.Person) -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onOpenSection: (HomeCatalogSection) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
 ) {
     val selectedType by viewModel.selectedTypeFilter.collectAsStateWithLifecycle()
     val continueWatchingList by viewModel.continueWatching.collectAsStateWithLifecycle()
@@ -233,6 +234,7 @@ fun HomeScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(gridColumns),
             contentPadding = PaddingValues(
                 start = if (adaptive.isTabletOrWide) 8.dp else 0.dp,
@@ -695,7 +697,7 @@ fun HomeScreen(
                     val rowTitle = stringResource(R.string.home_from_my_apps)
                     HomePosterRow(
                         title = rowTitle,
-                        items = myApps.merged,
+                        items = myApps.merged.map { trackedById[it.id] ?: it },
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
                         rowTag = "home_my_apps_row",
@@ -711,7 +713,7 @@ fun HomeScreen(
                     val rowTitle = stringResource(R.string.home_streaming_now_on, row.displayName)
                     HomePosterRow(
                         title = rowTitle,
-                        items = row.items,
+                        items = row.items.map { trackedById[it.id] ?: it },
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
                         rowTag = "home_provider_row_${row.canonicalName}",

@@ -392,6 +392,8 @@ private fun WatchPilotLaunchSplash() {
 fun MovieverseApp(viewModel: MediaViewModel) {
     val context = LocalContext.current
     var currentNav by rememberSaveable { mutableStateOf(MainNavDestination.HOME) }
+    // Lives here so Home keeps its scroll position while a See all page or title is open on top of it
+    val homeGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
 
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
     val trackedMedia by viewModel.trackedMedia.collectAsStateWithLifecycle()
@@ -782,7 +784,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         onMediaClick = { id -> viewModel.selectMedia(id) },
                         onPersonClick = { person -> viewModel.selectPersonForDetail(person) },
                         onNavigateToSearch = { currentNav = MainNavDestination.SEARCH },
-                        onOpenSection = { section -> viewModel.openHomeCatalogSection(section) }
+                        onOpenSection = { section -> viewModel.openHomeCatalogSection(section) },
+                        gridState = homeGridState
                     )
 
                     MainNavDestination.TRAILERS -> TrailersScreen(
