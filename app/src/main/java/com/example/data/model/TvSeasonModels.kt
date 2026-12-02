@@ -1,8 +1,8 @@
 package com.example.data.model
 
 enum class TvWatchStatus(val label: String, val chipLabel: String) {
-    UNWATCHED("Not Watched", "Unwatched"),
-    PLAN_TO_WATCH("Plan to Watch", "Plan to Watch"),
+    UNWATCHED("Not watched", "Not watched"),
+    PLAN_TO_WATCH("Plan to watch", "Plan to watch"),
     WATCHING("Watching", "Watching"),
     WATCHED("Watched", "Watched")
 }

@@ -6,7 +6,7 @@ enum class MediaType(val label: String) {
 }
 
 enum class WatchStatus(val label: String) {
-    NONE("Not Tracked"),
+    NONE("Not tracked"),
     PLAN_TO_WATCH("Watchlist"),
     WATCHING("Watching"),
     COMPLETED("Completed"),

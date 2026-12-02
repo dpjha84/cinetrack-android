@@ -2139,7 +2139,7 @@ fun SeasonOverviewCard(
                 listOf(
                     TvWatchStatus.WATCHED to "Watched",
                     TvWatchStatus.WATCHING to "Watching",
-                    TvWatchStatus.PLAN_TO_WATCH to "Plan",
+                    TvWatchStatus.PLAN_TO_WATCH to "Plan to watch",
                     TvWatchStatus.UNWATCHED to "Clear"
                 ).forEach { (status, label) ->
                     val isSelected = season.watchStatus == status

@@ -437,7 +437,7 @@ fun ProfileScreen(
                                         currentUser?.photoUrl?.let { photo ->
                                             AsyncImage(
                                                 model = photo,
-                                                contentDescription = null,
+                                                contentDescription = stringResource(R.string.profile_photo),
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
                                                     .fillMaxSize()

@@ -629,7 +629,7 @@ private fun SeasonWatchStatusCard(
                                     TvWatchStatus.WATCHED -> "Watched"
                                     TvWatchStatus.WATCHING -> "Watching"
                                     TvWatchStatus.PLAN_TO_WATCH -> "Plan to watch"
-                                    TvWatchStatus.UNWATCHED -> "Unwatched"
+                                    TvWatchStatus.UNWATCHED -> "Not watched"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1030,7 +1030,7 @@ fun EpisodeCard(
                     listOf(
                         TvWatchStatus.WATCHED to "Watched",
                         TvWatchStatus.WATCHING to "Watching",
-                        TvWatchStatus.PLAN_TO_WATCH to "Plan"
+                        TvWatchStatus.PLAN_TO_WATCH to "Plan to watch"
                     ).forEach { (status, label) ->
                         val isSelected = episode.watchStatus == status
                         val selectedBg = when (status) {
@@ -1243,7 +1243,7 @@ fun EpisodeDetailDialog(
                     listOf(
                         TvWatchStatus.WATCHED to "Watched",
                         TvWatchStatus.WATCHING to "Watching",
-                        TvWatchStatus.PLAN_TO_WATCH to "Plan"
+                        TvWatchStatus.PLAN_TO_WATCH to "Plan to watch"
                     ).forEach { (status, label) ->
                         val isSelected = episode.watchStatus == status
                         val selectedFg = when (status) {
