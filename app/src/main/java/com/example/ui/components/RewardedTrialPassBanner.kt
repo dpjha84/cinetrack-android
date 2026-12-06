@@ -67,6 +67,11 @@ fun RewardedTrialPassBanner(
         RewardedTrialAdManager.preload(context, monetizationState.isPro)
     }
 
+    // No ad can be served (e.g. AdMob account suspended): hide the offer instead of showing a
+    // button that never works. It reappears by itself once a load succeeds again.
+    val adsUnavailable by RewardedTrialAdManager.adsUnavailable.collectAsStateWithLifecycle()
+    if (adsUnavailable && !isAdReady) return
+
     val colors = WatchPilotColors.current
 
     Card(

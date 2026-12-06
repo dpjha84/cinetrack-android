@@ -30,6 +30,17 @@ object RewardedTrialAdManager {
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    /**
+     * True after a load failed for a reason that means ads can't be served right now (for
+     * example a suspended AdMob account). The trial banner hides itself while this is set and
+     * returns once a load succeeds again.
+     */
+    private val _adsUnavailable = MutableStateFlow(false)
+    val adsUnavailable: StateFlow<Boolean> = _adsUnavailable.asStateFlow()
+
+    @Volatile
+    private var lastFailureAtMs: Long = 0L
+
     fun isRewardedAdConfigured(context: Context): Boolean {
         val unitId = runCatching { context.getString(R.string.admob_rewarded_unit_id) }
             .getOrDefault("")
@@ -40,6 +51,7 @@ object RewardedTrialAdManager {
     fun preload(context: Context, isPro: Boolean) {
         if (isPro || rewardedAd != null || _isLoading.value) return
         if (!TrailerInterstitialAdManager.isAdsSdkInitialized.value) return
+        if (!AdLoadBackoff.shouldAttemptLoad(lastFailureAtMs, System.currentTimeMillis())) return
 
         val appContext = context.applicationContext ?: context
         val unitId = runCatching { appContext.getString(R.string.admob_rewarded_unit_id) }
@@ -56,12 +68,16 @@ object RewardedTrialAdManager {
                 object : RewardedAdLoadCallback() {
                     override fun onAdLoaded(ad: RewardedAd) {
                         rewardedAd = ad
+                        lastFailureAtMs = 0L
+                        _adsUnavailable.value = false
                         _isAdReady.value = true
                         _isLoading.value = false
                     }
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         rewardedAd = null
+                        lastFailureAtMs = System.currentTimeMillis()
+                        _adsUnavailable.value = AdLoadBackoff.meansAdsUnavailable(error.code)
                         _isAdReady.value = false
                         _isLoading.value = false
                         Log.w(TAG, "Rewarded ad failed to load (${error.code}): ${error.message}")

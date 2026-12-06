@@ -34,6 +34,9 @@ object TrailerInterstitialAdManager {
     private var isLoading: Boolean = false
 
     @Volatile
+    private var lastFailureAtMs: Long = 0L
+
+    @Volatile
     private var initializationStarted: Boolean = false
 
     private val _isAdsSdkInitialized = MutableStateFlow(false)
@@ -85,6 +88,8 @@ object TrailerInterstitialAdManager {
             return
         }
         if (loadedInterstitial != null || isLoading) return
+        // After a failed load (for example a suspended AdMob account) wait before asking again.
+        if (!AdLoadBackoff.shouldAttemptLoad(lastFailureAtMs, System.currentTimeMillis())) return
         // The SDK only initialises after the consent check.
         if (!_isAdsSdkInitialized.value) return
 
@@ -104,12 +109,14 @@ object TrailerInterstitialAdManager {
                 object : InterstitialAdLoadCallback() {
                     override fun onAdLoaded(ad: InterstitialAd) {
                         isLoading = false
+                        lastFailureAtMs = 0L
                         loadedInterstitial = ad
                         Log.d(TAG, "Trailer interstitial ad loaded.")
                     }
 
                     override fun onAdFailedToLoad(loadAdError: LoadAdError) {
                         isLoading = false
+                        lastFailureAtMs = System.currentTimeMillis()
                         loadedInterstitial = null
                         Log.w(TAG, "Trailer interstitial load skipped (${loadAdError.code}): ${loadAdError.message}")
                     }
