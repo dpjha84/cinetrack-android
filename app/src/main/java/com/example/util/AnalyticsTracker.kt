@@ -43,6 +43,11 @@ object AnalyticsTracker {
         runCatching {
             Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
         }
+        // Lets debug-build testing be filtered out of production reports (register "build_type"
+        // as a custom definition in Google Analytics to use it as a filter).
+        val buildType = if (com.example.BuildConfig.DEBUG) "debug" else "release"
+        runCatching { Firebase.analytics.setUserProperty("build_type", buildType) }
+        runCatching { FirebaseCrashlytics.getInstance().setCustomKey("build_type", buildType) }
         // Crash reports follow the same "Usage analytics" switch.
         runCatching {
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = enabled
@@ -194,14 +199,27 @@ object AnalyticsTracker {
         )
     }
 
-    fun logEpisodeLogged(mediaId: String, seasonNumber: Int, episodeNumber: Int, watched: Boolean) {
+    /**
+     * [source] says which control logged it ("episode_list", "plus_one" or "season"); [count] is
+     * how many episodes it covered (a whole season can log many at once).
+     */
+    fun logEpisodeLogged(
+        mediaId: String,
+        seasonNumber: Int,
+        episodeNumber: Int,
+        watched: Boolean,
+        source: String = "episode_list",
+        count: Int = 1
+    ) {
         logEvent(
             name = "episode_logged",
             params = mapOf(
                 FirebaseAnalytics.Param.ITEM_ID to mediaId,
                 "season" to seasonNumber.toString(),
                 "episode" to episodeNumber.toString(),
-                "watched" to watched.toString()
+                "watched" to watched.toString(),
+                "source" to source,
+                "count" to count.toString()
             )
         )
     }

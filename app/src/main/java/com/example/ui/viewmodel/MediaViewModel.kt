@@ -2702,6 +2702,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val newlyWatched =
                 (seasons.find { it.seasonNumber == seasonNumber }?.watchedEpisodesCount ?: 0) - watchedBefore
             if (status == TvWatchStatus.WATCHED && newlyWatched > 0) {
+                AnalyticsTracker.logEpisodeLogged(
+                    mediaId = media.id,
+                    seasonNumber = seasonNumber,
+                    episodeNumber = 0,
+                    watched = true,
+                    source = "season",
+                    count = newlyWatched
+                )
                 recordWatchedMilestone(newlyWatched)
             }
         }
@@ -2816,6 +2824,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 prevMedia.totalEpisodes <= 0 ||
                 prevMedia.watchedEpisodes < prevMedia.totalEpisodes
             if (canAdvance) {
+                AnalyticsTracker.logEpisodeLogged(
+                    mediaId = id,
+                    seasonNumber = 0,
+                    episodeNumber = (prevMedia?.watchedEpisodes ?: 0) + 1,
+                    watched = true,
+                    source = "plus_one"
+                )
                 recordWatchedMilestone(1)
             }
         }

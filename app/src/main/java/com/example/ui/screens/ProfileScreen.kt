@@ -1591,6 +1591,16 @@ fun ProfileScreen(
                             )
                         }
 
+                        if (com.example.BuildConfig.DEBUG) {
+                            // Debug builds only: confirms Crashlytics receives reports. Restart the app afterwards.
+                            TextButton(
+                                onClick = { throw RuntimeException("Crashlytics test crash (debug build)") },
+                                modifier = Modifier.testTag("btn_test_crash")
+                            ) {
+                                Text("Send test crash (debug only)")
+                            }
+                        }
+
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 4.dp),
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
