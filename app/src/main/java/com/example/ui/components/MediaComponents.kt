@@ -262,7 +262,7 @@ fun MediaPosterCard(
                             maxLines = 1,
                             softWrap = false
                         )
-                    } else {
+                    } else if (media.runtimeMinutes > 0) {
                         Text(
                             text = "${media.runtimeMinutes}m",
                             style = MaterialTheme.typography.bodySmall,

@@ -161,7 +161,7 @@ object TmdbClient {
             directorOrCreator = "TMDB Creator",
             cast = "",
             communityRating = (dto.voteAverage ?: 7.5).toFloat(),
-            runtimeMinutes = if (isMovie) 120 else 50,
+            runtimeMinutes = 0, // unknown until the real runtime is fetched
             totalSeasons = if (isMovie) 0 else 1,
             totalEpisodes = if (isMovie) 1 else 10,
             networkOrStudio = "TMDB",
@@ -198,7 +198,7 @@ object TmdbClient {
             directorOrCreator = "TMDB Creator",
             cast = "",
             communityRating = (dto.voteAverage ?: 7.5).toFloat(),
-            runtimeMinutes = if (isMovie) 120 else 50,
+            runtimeMinutes = 0, // unknown until the real runtime is fetched
             totalSeasons = if (isMovie) 0 else 1,
             totalEpisodes = if (isMovie) 1 else 10,
             networkOrStudio = "TMDB",
@@ -237,7 +237,7 @@ object TmdbClient {
             directorOrCreator = director,
             cast = cast,
             communityRating = (detail.voteAverage ?: 7.5).toFloat(),
-            runtimeMinutes = detail.runtime ?: 120,
+            runtimeMinutes = detail.runtime ?: 0,
             totalSeasons = 0,
             totalEpisodes = 1,
             networkOrStudio = "Universal / Warner Bros.",
@@ -253,7 +253,7 @@ object TmdbClient {
             overview = detail.overview ?: existing?.overview.orEmpty(),
             directorOrCreator = director,
             cast = if (cast.isNotBlank()) cast else existing?.cast.orEmpty(),
-            runtimeMinutes = detail.runtime ?: existing?.runtimeMinutes ?: 120,
+            runtimeMinutes = detail.runtime ?: existing?.runtimeMinutes ?: 0,
             streamingProviders = if (providersString.isNotBlank()) providersString else existing?.streamingProviders.orEmpty()
         )
     }

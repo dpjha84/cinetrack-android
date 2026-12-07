@@ -86,7 +86,7 @@ data class TrailerItem(
             directorOrCreator = "Official Studio",
             cast = "",
             communityRating = communityRating,
-            runtimeMinutes = if (isMovie) 120 else 50,
+            runtimeMinutes = 0, // unknown until the real runtime is fetched
             totalSeasons = if (isMovie) 0 else 1,
             totalEpisodes = if (isMovie) 1 else 10,
             originalLanguage = language,

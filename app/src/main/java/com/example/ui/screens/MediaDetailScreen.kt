@@ -450,7 +450,11 @@ fun MediaDetailScreen(
                         )
 
                         Text(
-                            text = "${media.releaseYear} • ${if (media.getMediaTypeEnum() == MediaType.MOVIE) "${media.runtimeMinutes} min" else "${media.totalSeasons} Seasons, ${media.totalEpisodes} Eps"}",
+                            text = listOfNotNull(
+                                media.releaseYear.takeIf { it > 0 }?.toString(),
+                                if (media.getMediaTypeEnum() == MediaType.MOVIE) media.runtimeMinutes.takeIf { it > 0 }?.let { "$it min" }
+                                else "${media.totalSeasons} Seasons, ${media.totalEpisodes} Eps"
+                            ).joinToString(" • "),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
