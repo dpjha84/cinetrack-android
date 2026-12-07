@@ -199,21 +199,22 @@ fun RatingReviewDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // Quick preset pills (1★, 2★, 3★, 4★, 5★)
+                // Quick preset pills, 1 to 10 (stored on the 0.5 to 5 scale)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(1f, 2f, 3f, 4f, 5f).forEach { star ->
+                    (1..10).forEach { points ->
+                        val star = points / 2f
                         val isStarSelected = rating == star
                         FilterChip(
                             selected = isStarSelected,
                             onClick = { rating = star },
                             label = {
                                 Text(
-                                    "${star.toInt()} ★",
+                                    "$points ★",
                                     fontWeight = if (isStarSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
