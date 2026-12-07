@@ -32,10 +32,6 @@
     <string name="offline_search_banner">Offline mode • Searching saved items &amp; cached history</string>
     <string name="offline_search_cached_count">%1$d cached</string>
     <string name="onboarding_region_popular">Popular in %1$s</string>
-    <string name="guest_save_banner_title">Save your library data</string>
-    <string name="guest_save_banner_desc">Sync your watchlist, ratings, episode progress, and custom lists across all your devices with cloud backup.</string>
-    <string name="guest_save_banner_cta">Save</string>
-    <string name="guest_save_banner_dismiss_cd">Dismiss save your library data banner</string>
     <string name="guest_save_dialog_badge">CLOUD SYNC &amp; BACKUP</string>
     <string name="guest_save_dialog_title">Back up &amp; sync with Google</string>
     <string name="guest_save_dialog_subtitle">Sign in with your Google account to keep your WatchPilot library safe and unlock connected features:</string>
@@ -182,6 +178,17 @@
     <string name="ui_tune">TUNE</string>
     <string name="ui_top_picks_for_you">Top picks for you</string>
     <string name="ui_active">%1$s active</string>
+    <string name="finish_setup_title">Finish setting up</string>
+    <string name="finish_setup_progress">%1$d of %2$d done</string>
+    <string name="finish_setup_apps">Add your streaming apps</string>
+    <string name="finish_setup_apps_why">See what you can watch right now</string>
+    <string name="finish_setup_taste">Pick genres or actors you like</string>
+    <string name="finish_setup_taste_why">Top picks and Tonight get closer to your taste</string>
+    <string name="finish_setup_titles">Add 3 titles you watch</string>
+    <string name="finish_setup_titles_why">%1$d of 3 added</string>
+    <string name="finish_setup_signin">Save your library</string>
+    <string name="finish_setup_signin_why">Back up and sync across your devices</string>
+    <string name="finish_setup_dismiss">Not now</string>
     <string name="ui_continue_watching">Continue watching</string>
     <string name="ui_track_decide_stream">Track • Decide • Stream</string>
     <string name="ui_all_loaded">All %1$s loaded</string>
@@ -349,10 +356,6 @@
     <string name="alert_permission_needed">Allow notifications to get episode alerts</string>
     <string name="weekly_summary_title">Weekly summary</string>
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
-    <string name="first_three_title">Add 3 titles you watch</string>
-    <string name="first_three_body">%1$d of 3 added. Your library and suggestions get better from here.</string>
-    <string name="first_three_action">Find titles</string>
-    <string name="first_three_dismiss">Not now</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
     <string name="next_episode_not_aired">The next episode has not aired yet</string>
@@ -377,6 +380,7 @@
     <string name="onboarding_apps_skip">Skip</string>
     <string name="onboarding_apps_continue">Continue</string>
     <string name="home_streaming_now_on">On %1$s</string>
+    <string name="home_popular_on">Popular on %1$s</string>
     <string name="home_view_all">View all %1$s</string>
     <string name="home_from_my_apps">On your apps</string>
     <string name="home_see_all">See all</string>

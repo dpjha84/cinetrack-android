@@ -1,7 +1,8 @@
 package com.example.ui.screens
 
-import com.example.ui.components.FirstTitlesCardPrefs
-import com.example.ui.components.FirstTitlesCard
+import com.example.ui.components.FinishSetupCardPrefs
+import com.example.ui.components.FinishSetupCard
+import com.example.util.SetupChecklist
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import android.content.Intent
 import com.example.util.YearWrapped
@@ -175,7 +176,6 @@ fun HomeScreen(
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
-    val hasDismissedGuestSaveBanner by viewModel.hasDismissedGuestSaveBanner.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -189,11 +189,6 @@ fun HomeScreen(
     }
     val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } &&
         trackedMediaList.any { it.watchedEpisodes > 0 || it.status == "COMPLETED" }
-
-    val showGuestSaveBanner = OnboardingPreferences.shouldShowGuestSaveBanner(
-        isSignedIn = currentUser != null,
-        isDismissed = hasDismissedGuestSaveBanner
-    )
 
     val adaptive = LocalAdaptiveLayoutInfo.current
     val gridColumns = adaptive.posterGridColumns
@@ -231,7 +226,14 @@ fun HomeScreen(
         }
     }
 
-    var firstThreeDismissed by remember { mutableStateOf(FirstTitlesCardPrefs.isDismissed(context)) }
+    var setupDismissedAt by remember { mutableStateOf(FinishSetupCardPrefs.dismissedAt(context)) }
+    val titlesAdded = trackedMediaList.count { it.status != "NONE" }
+    val setupProgress = SetupChecklist.progress(
+        hasApps = rowsMonetization.subscribedProviders.isNotEmpty(),
+        hasTaste = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
+        titlesAdded = titlesAdded,
+        isSignedIn = currentUser != null
+    )
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -306,22 +308,6 @@ fun HomeScreen(
                         }
                     }
 
-                    AnimatedVisibility(
-                        visible = showGuestSaveBanner,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
-                    ) {
-                        GuestSaveLibraryBanner(
-                            onSaveClick = {
-                                bannerSignInError = null
-                                showGoogleSavePromptDialog = true
-                            },
-                            onDismissClick = {
-                                viewModel.dismissGuestSaveBanner()
-                            }
-                        )
-                    }
-
                     // Signature WatchPilot Action Cards
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -384,14 +370,27 @@ fun HomeScreen(
                 }
             }
 
-            if (libraryLoaded && !firstThreeDismissed && trackedMediaList.count { it.status != "NONE" } < 3) {
-                item(key = "home_first_titles", span = { GridItemSpan(gridColumns) }) {
-                    FirstTitlesCard(
-                        added = trackedMediaList.count { it.status != "NONE" },
-                        onFind = onNavigateToSearch,
+            if (libraryLoaded && setupProgress.missing.isNotEmpty() &&
+                !SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
+            ) {
+                item(key = "home_finish_setup", span = { GridItemSpan(gridColumns) }) {
+                    FinishSetupCard(
+                        progress = setupProgress,
+                        titlesAdded = titlesAdded,
+                        onStep = { step ->
+                            when (step) {
+                                SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
+                                SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
+                                SetupChecklist.Step.TITLES -> onNavigateToSearch()
+                                SetupChecklist.Step.SIGN_IN -> {
+                                    bannerSignInError = null
+                                    showGoogleSavePromptDialog = true
+                                }
+                            }
+                        },
                         onDismiss = {
-                            FirstTitlesCardPrefs.dismiss(context)
-                            firstThreeDismissed = true
+                            FinishSetupCardPrefs.dismiss(context)
+                            setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
                         }
                     )
                 }
@@ -520,7 +519,8 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "Pick a mood and time, get 3 picks from your apps.",
+                                text = if (rowsMonetization.subscribedProviders.isEmpty()) "Pick a mood and time, get 3 picks streaming in ${regionOption.name}."
+                                    else "Pick a mood and time, get 3 picks from your apps.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -556,7 +556,11 @@ fun HomeScreen(
             // "Streaming now" rows: the user's own apps, or the region's top apps
             homeProviderRows.forEach { row ->
                 item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
-                    val rowTitle = stringResource(R.string.home_streaming_now_on, row.displayName)
+                    // With no apps chosen these are the country's top apps, not the user's, so say so.
+                    val rowTitle = stringResource(
+                        if (rowsMonetization.subscribedProviders.isEmpty()) R.string.home_popular_on else R.string.home_streaming_now_on,
+                        row.displayName
+                    )
                     HomePosterRow(
                         title = rowTitle,
                         items = row.items.map { trackedById[it.id] ?: it },
@@ -1651,159 +1655,6 @@ private fun PickedForYouCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GuestSaveLibraryBanner(
-    onSaveClick: () -> Unit,
-    onDismissClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val themeColors = WatchPilotColors.current
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(
-            themeColors.goldAccent.copy(alpha = 0.85f),
-            themeColors.cyanAccent.copy(alpha = 0.80f)
-        )
-    )
-    val backdropBrush = Brush.linearGradient(
-        colors = listOf(
-            themeColors.goldChipContainer.copy(alpha = 0.70f),
-            Color.Transparent,
-            themeColors.cyanChipContainer.copy(alpha = 0.45f)
-        )
-    )
-
-    Surface(
-        shape = WpShapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        tonalElevation = 2.dp,
-        border = BorderStroke(1.25.dp, borderBrush),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("card_guest_save_banner")
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(backdropBrush)
-        ) {
-            IconButton(
-                onClick = onDismissClick,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(2.dp)
-                    .minimumInteractiveComponentSize()
-                    .testTag("home_btn_dismiss_save_banner")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.guest_save_banner_dismiss_cd),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 36.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Surface(
-                        shape = WpShapes.medium,
-                        color = themeColors.goldChipContainer,
-                        border = BorderStroke(1.dp, themeColors.goldChipBorder),
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Filled.CloudSync,
-                                contentDescription = null,
-                                tint = themeColors.goldAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.guest_save_banner_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.guest_save_banner_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 17.sp
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = WpShapes.small,
-                        color = themeColors.cyanChipContainer,
-                        border = BorderStroke(1.dp, themeColors.cyanChipBorder)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.guest_save_dialog_badge),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = themeColors.cyanAccent,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-
-                    Button(
-                        onClick = onSaveClick,
-                        shape = WpShapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = themeColors.goldSolidBg,
-                            contentColor = themeColors.onGoldSolid
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.heightIn(min = 48.dp)
-                            .minimumInteractiveComponentSize()
-                            .testTag("home_btn_save_library_banner")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CloudDone,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.guest_save_banner_cta),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
                 }
             }
         }
