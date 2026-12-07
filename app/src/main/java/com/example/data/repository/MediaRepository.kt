@@ -804,7 +804,7 @@ class MediaRepository(
                 val regionalEntities: List<MediaEntity> = if (safeRegion != null) coroutineScope {
                     val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
                     fun daysAgo(d: Int): String = fmt.format(java.util.Date(System.currentTimeMillis() - d * 86_400_000L))
-                    val movieSince = daysAgo(240)
+                    val movieSince = daysAgo(120)
                     val seriesAiredSince = daysAgo(120)
                     // India also gets a pass for Indian productions, so local series are not buried
                     val origins: List<String?> = if (safeRegion == "IN") listOf(null, "IN") else listOf(null)
@@ -839,8 +839,12 @@ class MediaRepository(
                             ).results.map { TmdbClient.toMediaEntity(it) }
                         }.getOrDefault(emptyList())
                     }
+                    val freshSeries = keepNewSeries(
+                        apiKey,
+                        TrendingRankPolicy.interleave(tvJobs.map { it.await() })
+                    )
                     TrendingRankPolicy.interleave(
-                        (tvJobs + movieJobs).map { it.await() } + listOf(nowPlaying.await())
+                        listOf(freshSeries) + movieJobs.map { it.await() } + listOf(nowPlaying.await())
                     )
                 } else {
                     emptyList()
@@ -889,6 +893,35 @@ class MediaRepository(
             timeWindow = timeWindow
         )
     }
+
+    private val freshSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
+
+    /**
+     * Keeps series that are really new: first aired, or a season premiered, recently. Checks the top
+     * candidates only, and remembers each answer for 12 hours so reloading Trending stays cheap.
+     */
+    private suspend fun keepNewSeries(apiKey: String, series: List<MediaEntity>, limit: Int = 24): List<MediaEntity> =
+        coroutineScope {
+            val now = System.currentTimeMillis()
+            series.filter { it.getMediaTypeEnum() == MediaType.TV }.take(limit).map { item ->
+                async {
+                    val cached = freshSeriesCache[item.id]
+                    if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async item to cached.second
+                    val tvId = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@async item to false
+                    val fresh = runCatching {
+                        val d = TmdbClient.api.getTvDetails(tvId, apiKey, appendToResponse = "")
+                        com.example.util.SeriesFreshness.isFresh(
+                            d.firstAirDate,
+                            d.seasons.orEmpty().map { com.example.util.SeriesFreshness.SeasonStart(it.seasonNumber ?: 0, it.airDate) },
+                            now
+                        )
+                    }.getOrNull()
+                    if (fresh == null) return@async item to false
+                    freshSeriesCache[item.id] = now to fresh
+                    item to fresh
+                }
+            }.map { it.await() }.filter { it.second }.map { it.first }
+        }
 
     /** Public reviews for a title, longest first so the most useful ones lead. */
     suspend fun fetchTitleReviews(mediaId: String, apiKey: String): List<com.example.data.model.TitleReview> =
