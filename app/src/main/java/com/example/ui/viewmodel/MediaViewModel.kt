@@ -330,6 +330,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         tonightPickerWatchlistOnly.value = null
     }
 
+    /** Logo for a streaming app name, as seen in Tonight's live provider checks. */
+    fun logoForProvider(name: String): String? = repository.logoForProvider(name)
+
     /**
      * Picks for tonight. Candidates are shortlisted from local data, then every one is checked live
      * (real runtime, streams in the user's country) before it may be shown. Unverifiable titles are dropped.

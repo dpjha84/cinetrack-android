@@ -1093,8 +1093,16 @@ class MediaRepository(
         }
     }
 
-    private fun streamingNames(c: com.example.data.remote.tmdb.TmdbCountryProvidersDto?): List<String> =
-        (c?.flatrate.orEmpty() + c?.free.orEmpty() + c?.ads.orEmpty()).map { it.providerName }.distinct()
+    /** Logo URL per provider name, kept from live provider lookups (e.g. for Tonight's "Watch on" line). */
+    private val providerLogoByName = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun logoForProvider(name: String): String? = providerLogoByName[name]
+
+    private fun streamingNames(c: com.example.data.remote.tmdb.TmdbCountryProvidersDto?): List<String> {
+        val all = c?.flatrate.orEmpty() + c?.free.orEmpty() + c?.ads.orEmpty()
+        all.forEach { p -> p.logoPath?.let { providerLogoByName[p.providerName] = "https://image.tmdb.org/t/p/w154$it" } }
+        return all.map { it.providerName }.distinct()
+    }
 
     /** Public reviews for a title, longest first so the most useful ones lead. */
     suspend fun fetchTitleReviews(mediaId: String, apiKey: String): List<com.example.data.model.TitleReview> =

@@ -883,7 +883,18 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     viewModel.closeTonightPicker()
                     viewModel.openMediaFromSearch(entity)
                 },
-                onAddToWatchlist = { entity -> viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH) }
+                onAddToWatchlist = { entity -> viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH) },
+                logoFor = { name -> viewModel.logoForProvider(name) },
+                onWatch = { entity, provider ->
+                    com.example.util.WatchProviderLauncher.launchProvider(
+                        context = context,
+                        providerName = provider,
+                        mediaId = entity.id,
+                        title = entity.title,
+                        releaseYear = entity.releaseYear,
+                        regionCode = viewModel.effectiveRegionCode.value
+                    )
+                }
             )
         }
 

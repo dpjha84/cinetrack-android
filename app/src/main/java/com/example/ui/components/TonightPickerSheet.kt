@@ -17,6 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -59,7 +62,11 @@ fun TonightPickerSheet(
     onAddApps: () -> Unit,
     onDismiss: () -> Unit,
     onOpen: (MediaEntity) -> Unit,
-    onAddToWatchlist: (MediaEntity) -> Unit
+    onAddToWatchlist: (MediaEntity) -> Unit,
+    /** Logo URL for a provider name, or null when TMDB has none. */
+    logoFor: (String) -> String? = { null },
+    /** Opens [MediaEntity] in the named streaming app. */
+    onWatch: (MediaEntity, String) -> Unit = { _, _ -> }
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[0]) }
@@ -73,11 +80,9 @@ fun TonightPickerSheet(
         value = null
         value = compute(mood, time, audience)
     }
-    val shown = remember(ranked, page) {
-        val r = ranked.orEmpty()
-        if (r.isEmpty()) emptyList()
-        else List(minOf(3, r.size)) { r[(page * 3 + it) % r.size] }
-    }
+    // Three picks per page, each title on one page only: a short last page shows just what is left.
+    val pageCount = ((ranked?.size ?: 0) + 2) / 3
+    val shown = remember(ranked, page) { ranked.orEmpty().drop(page * 3).take(3) }
 
     @Composable
     fun chips(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
@@ -139,10 +144,18 @@ fun TonightPickerSheet(
                 )
             } else {
                 shown.forEach { pick ->
-                    PickCard(pick, onOpen = { onOpen(pick.media) }, onAdd = { onAddToWatchlist(pick.media) })
+                    PickCard(
+                        pick, logoFor,
+                        onWatch = { provider -> onWatch(pick.media, provider) },
+                        onOpen = { onOpen(pick.media) }, onAdd = { onAddToWatchlist(pick.media) }
+                    )
                 }
-                if ((ranked?.size ?: 0) > 3) {
-                    TextButton(onClick = { page = (page + 1) % (((ranked?.size ?: 0) + 2) / 3) }) { Text("Show me others") }
+                if (pageCount > 1) {
+                    val lastPage = page >= pageCount - 1
+                    // After the last page, offer going back to the best picks rather than looping silently.
+                    TextButton(onClick = { page = if (lastPage) 0 else page + 1 }) {
+                        Text(if (lastPage) "Back to top picks" else "Show me others")
+                    }
                 }
             }
         }
@@ -150,7 +163,13 @@ fun TonightPickerSheet(
 }
 
 @Composable
-private fun PickCard(pick: TonightPick, onOpen: () -> Unit, onAdd: () -> Unit) {
+private fun PickCard(
+    pick: TonightPick,
+    logoFor: (String) -> String?,
+    onWatch: (providerName: String) -> Unit,
+    onOpen: () -> Unit,
+    onAdd: () -> Unit
+) {
     val m = pick.media
     val tracked = m.getWatchStatusEnum() != WatchStatus.NONE
     Surface(
@@ -176,11 +195,39 @@ private fun PickCard(pick: TonightPick, onOpen: () -> Unit, onAdd: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (pick.providers.isNotEmpty()) {
-                    Text(
-                        // A tick marks the services the user has, in place of a separate "which you have" line.
-                        "Watch on " + pick.providers.take(3).joinToString(" · ") { if (it in pick.ownedProviders) "✓ $it" else it },
-                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 2
-                    )
+                    // One tap opens the title in that app (same chip and launcher as the details page).
+                    // The user's own apps come first, as ordered in providers.
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        pick.providers.take(3).forEach { name ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.clickable { onWatch(name) }
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    logoFor(name)?.let { logo ->
+                                        AsyncImage(
+                                            model = logo, contentDescription = null,
+                                            modifier = Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
+                                        )
+                                    }
+                                    Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open in $name",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
                 if (!tracked) {

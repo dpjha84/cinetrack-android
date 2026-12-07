@@ -33,9 +33,17 @@ class TonightPickerTest {
     @Test fun ownedAppBoostsAndExplains() {
         val r = rank(listOf(movie("x", "Comedy", providers = "IN:Netflix"), movie("y", "Comedy", providers = "IN:Hulu")), subs = setOf("Netflix"))
         assertEquals("x", r.first().media.id)
-        // Availability shows as a tick on the "Watch on" line, never as the reason.
+        // Availability shows as the app chip, never as the reason.
         assertEquals(setOf("Netflix"), r.first().ownedProviders)
         assertTrue(!r.first().reason.contains("Netflix"))
+    }
+
+    @Test fun withAppsSetOnlyTheUsersAppsAreShownOnTheCard() {
+        // The Devil Wears Prada case: on Netflix (the user's), Disney Plus and Hulu (not theirs).
+        val m = movie("prada", "Comedy", providers = "IN:Netflix,Disney Plus,Hulu,Netflix Standard with Ads")
+        assertEquals(listOf("Netflix"), rank(listOf(m), subs = setOf("Netflix", "Amazon Prime Video")).first().providers)
+        // With no apps chosen, every app it streams on is shown.
+        assertEquals(listOf("Netflix", "Disney Plus", "Hulu"), rank(listOf(m)).first().providers)
     }
 
     @Test fun completedTitlesNeverReturn() {

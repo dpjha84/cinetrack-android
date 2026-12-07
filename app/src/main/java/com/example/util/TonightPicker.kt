@@ -214,7 +214,13 @@ object TonightPicker {
                     else -> "Matches your “$mood” mood"
                 }
 
-                TonightPick(m, score, reason, displayProviders(providers, subs), owned.toSet())
+                // Once the user has chosen apps, only those are shown: Tonight is about what they can
+                // play now, not every service the title is on.
+                val shown = displayProviders(providers, subs).let { all ->
+                    if (subs.isEmpty()) all
+                    else all.filter { !isAddOnChannel(it) && OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
+                }
+                TonightPick(m, score, reason, shown, owned.toSet())
             }
             .sortedWith(compareByDescending<TonightPick> { it.score }.thenBy { it.media.id })
             .take(limit)
