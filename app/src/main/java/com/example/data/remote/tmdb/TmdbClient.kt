@@ -5,6 +5,7 @@ import com.example.data.local.MediaEntity
 import com.example.data.model.MediaType
 import com.example.data.model.WatchStatus
 import com.squareup.moshi.Moshi
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.logging.HttpLoggingInterceptor
@@ -23,6 +24,21 @@ object TmdbClient {
     private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
+        // Indian-language options filter by original language; text is requested in English.
+        .addInterceptor(Interceptor { chain ->
+            val request = chain.request()
+            val requested = request.url.queryParameter("language")
+            val mapped = TmdbTextLanguage.forRequest(requested)
+            if (requested != null && mapped != null && mapped != requested) {
+                chain.proceed(
+                    request.newBuilder()
+                        .url(request.url.newBuilder().setQueryParameter("language", mapped).build())
+                        .build()
+                )
+            } else {
+                chain.proceed(request)
+            }
+        })
         .addInterceptor(
             HttpLoggingInterceptor().apply {
                 level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
