@@ -1511,7 +1511,7 @@ private fun PickedForYouCard(
                         .padding(8.dp)
                 ) {
                     Text(
-                        text = if (isMovie) "Film" else "TV",
+                        text = if (isMovie) "Movie" else "TV",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isMovie) CinemaGold else CinemaCyan,

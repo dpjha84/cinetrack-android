@@ -912,7 +912,7 @@ class MediaRepository(
                         )
                     }
                     .sortedByDescending { it.text.length.coerceAtMost(1200) }
-                    .take(5)
+                    .take(10)
             }.getOrDefault(emptyList())
         }
 

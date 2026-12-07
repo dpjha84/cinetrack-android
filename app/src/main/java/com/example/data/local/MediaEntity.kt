@@ -132,12 +132,14 @@ data class MediaEntity(
 
     fun getUserRatingInStars(): Float {
         if (userRating <= 0f) return 0f
-        return if (userRating > 5.0f) (userRating / 2f).coerceIn(1f, 5f) else userRating.coerceIn(1f, 5f)
+        return if (userRating > 5.0f) (userRating / 2f).coerceIn(0.5f, 5f) else userRating.coerceIn(0.5f, 5f)
     }
 
     fun getFormattedUserRating(): String {
         val stars = getUserRatingInStars()
-        return if (stars > 0f) String.format("%.1f / 5.0", stars) else "Unrated"
+        if (stars <= 0f) return "Unrated"
+        val outOfTen = stars * 2f
+        return if (outOfTen % 1f == 0f) "${outOfTen.toInt()} / 10" else String.format("%.1f / 10", outOfTen)
     }
 
     fun isInWatchlist(): Boolean {

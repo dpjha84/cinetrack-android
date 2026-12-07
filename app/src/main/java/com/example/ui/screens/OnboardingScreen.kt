@@ -2278,7 +2278,7 @@ private fun OnboardingTitlePickerCard(
                         color = Color.Black.copy(alpha = 0.72f)
                     ) {
                         Text(
-                            text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
+                            text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Movie" else "TV",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (media.getMediaTypeEnum() == MediaType.MOVIE) CinemaGold else CinemaCyan,

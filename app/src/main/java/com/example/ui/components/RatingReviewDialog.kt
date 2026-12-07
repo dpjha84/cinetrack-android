@@ -63,8 +63,8 @@ fun RatingReviewDialog(
 ) {
     // Normalize to 1-5 star scale
     val initialRating = when {
-        currentRating > 5.0f -> (currentRating / 2.0f).coerceIn(1.0f, 5.0f)
-        currentRating > 0f -> currentRating.coerceIn(1.0f, 5.0f)
+        currentRating > 5.0f -> (currentRating / 2.0f).coerceIn(0.5f, 5.0f)
+        currentRating > 0f -> currentRating.coerceIn(0.5f, 5.0f)
         else -> 4.0f
     }
     var rating by remember { mutableFloatStateOf(initialRating) }
@@ -103,7 +103,7 @@ fun RatingReviewDialog(
                             .padding(end = 8.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.ui_rate_1_5_stars),
+                            text = "Rate out of 10",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -137,15 +137,15 @@ fun RatingReviewDialog(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    for (i in 1..5) {
-                        val isFilled = rating >= i.toFloat() - 0.25f
+                    for (i in 1..10) {
+                        val isFilled = rating * 2f >= i.toFloat() - 0.25f
                         Icon(
                             imageVector = if (isFilled) Icons.Default.Star else Icons.Outlined.StarOutline,
-                            contentDescription = "Star $i",
+                            contentDescription = "Rate $i out of 10",
                             tint = if (isFilled) ratingColors.goldAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
                             modifier = Modifier
-                                .size(44.dp)
-                                .clickable { rating = i.toFloat() }
+                                .size(28.dp)
+                                .clickable { rating = i / 2f }
                                 .padding(4.dp)
                                 .testTag("star_$i")
                         )
@@ -161,7 +161,7 @@ fun RatingReviewDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = String.format("%.1f / 5.0", rating),
+                        text = "${(rating * 2f).toInt()} / 10",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = ratingColors.goldAccent,
@@ -190,8 +190,8 @@ fun RatingReviewDialog(
                 Slider(
                     value = rating,
                     onValueChange = { rating = Math.round(it * 2f) / 2f },
-                    valueRange = 1f..5f,
-                    steps = 7, // 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5
+                    valueRange = 0.5f..5f,
+                    steps = 8, // one point per step on the 10-point scale
                     colors = SliderDefaults.colors(
                         thumbColor = ratingColors.goldSolidBg,
                         activeTrackColor = ratingColors.goldSolidBg

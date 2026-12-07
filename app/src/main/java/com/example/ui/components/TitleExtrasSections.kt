@@ -125,7 +125,13 @@ fun TitleExtrasSections(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    reviews.take(3).forEach { review -> ReviewCard(review) }
+                    var showAll by remember(media.id) { mutableStateOf(false) }
+                    (if (showAll) reviews else reviews.take(3)).forEach { review -> ReviewCard(review) }
+                    if (reviews.size > 3) {
+                        TextButton(onClick = { showAll = !showAll }) {
+                            Text(if (showAll) "Show fewer reviews" else "Show all ${reviews.size} reviews")
+                        }
+                    }
                 }
             }
         }

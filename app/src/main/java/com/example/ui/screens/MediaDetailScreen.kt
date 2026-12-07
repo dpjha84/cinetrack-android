@@ -1747,7 +1747,7 @@ private fun MediaRatingAndReviewCard(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.ui_stars, (media.getFormattedUserRating()).toString()),
+                                text = media.getFormattedUserRating(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = ratingColors.goldAccent

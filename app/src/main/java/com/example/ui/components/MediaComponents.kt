@@ -163,7 +163,7 @@ fun MediaPosterCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Film" else "TV",
+                            text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Movie" else "TV",
                             color = Color.White,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
@@ -394,7 +394,7 @@ fun CompactMediaPosterCard(
                         .align(Alignment.TopStart)
                 ) {
                     Text(
-                        text = if (isMovie) "Film" else "TV",
+                        text = if (isMovie) "Movie" else "TV",
                         color = if (isMovie) CinemaGold else CinemaCyan,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
