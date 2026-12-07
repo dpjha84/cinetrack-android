@@ -68,7 +68,7 @@ object TonightPicker {
         val audienceSet = audienceBoost[audience].orEmpty()
         val liked = likedGenres.map { it.lowercase() }.toSet()
         val favs = favoriteNames.map { it.lowercase() }.toSet()
-        val subs = subscribedProviders.map { it.lowercase() }.toSet()
+        val subs = subscribedProviders.map { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() }.filter { it.isNotBlank() }.toSet()
 
         return candidates
             .distinctBy { it.id }
@@ -116,7 +116,7 @@ object TonightPicker {
                 // Where it is available.
                 val providers = providersIn(m, region)
                 if (strict && providers.isEmpty()) return@mapNotNull null
-                val mine = providers.firstOrNull { it.lowercase() in subs }
+                val mine = providers.firstOrNull { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
                 if (strict && myAppsOnly && subs.isNotEmpty() && mine == null) return@mapNotNull null
                 if (mine != null) { score += 3f; reason = "On $mine, which you have" }
                 else if (subs.isNotEmpty()) score -= 1f
@@ -127,7 +127,7 @@ object TonightPicker {
                 score += ((m.communityRating - 6f) * 0.5f).coerceIn(-1.5f, 2f)
                 if (reason == null && m.communityRating >= 7.5f) reason = "Well rated by viewers"
 
-                TonightPick(m, score, reason ?: "A good fit for tonight", providers.sortedBy { it.lowercase() !in subs })
+                TonightPick(m, score, reason ?: "A good fit for tonight", providers.sortedBy { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() !in subs })
             }
             .sortedWith(compareByDescending<TonightPick> { it.score }.thenBy { it.media.id })
             .take(limit)

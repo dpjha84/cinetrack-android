@@ -354,12 +354,19 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val lang = if (watchlistOnly) null else language
 
         val shortlist = com.example.util.TonightPicker.rank(
-            pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 24, strict = false
+            pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 60, strict = false
         ).map { it.media }
-        val verified = repository.verifyForTonight(shortlist, region, getActiveTmdbApiKey(), limit = 24)
-        return com.example.util.TonightPicker.rank(
-            verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, myAppsOnly = myAppsOnly
-        )
+        // Verify in batches of 20 and stop as soon as there are enough confirmed picks.
+        val verified = mutableListOf<MediaEntity>()
+        var picks = emptyList<com.example.util.TonightPick>()
+        for (batch in shortlist.chunked(20)) {
+            verified += repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20)
+            picks = com.example.util.TonightPicker.rank(
+                verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, myAppsOnly = myAppsOnly
+            )
+            if (picks.size >= 6) break
+        }
+        return picks
     }
     val showSwipeMatchSheet = MutableStateFlow(false)
     val showOttMoneySaverSheet = MutableStateFlow(false)
