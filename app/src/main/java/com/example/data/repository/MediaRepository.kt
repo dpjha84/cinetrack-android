@@ -852,9 +852,11 @@ class MediaRepository(
                     TmdbClient.api.getTrendingAllDay(apiKey = apiKey, language = safeLanguage)
                 }
 
+                // TMDB's worldwide trending cannot be narrowed by language, so apply the chosen languages here.
                 val globalTrending = trendingResponse.results
                     .filter { it.mediaType != "person" }
                     .map { TmdbClient.toMediaEntity(it) }
+                    .filter { com.example.util.LanguageSelection.matches(safeLanguage, it.originalLanguage) }
 
                 val ranked = TrendingRankPolicy.blend(
                     regional = regionalEntities.filter(isEligibleLive),
