@@ -225,7 +225,7 @@ fun LocalizationPreferencesDialog(
                                     onClick = { selectedLanguage = lang.code },
                                     label = {
                                         Text(
-                                            text = "${lang.flag} ${lang.nativeName}",
+                                            text = "${lang.flag} ${languageChipLabel(lang)}",
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = if (isLangSelected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
@@ -318,4 +318,16 @@ fun LocalizationPreferencesDialog(
             }
         }
     }
+}
+
+
+/** "Deutsch (German)": the language's own name, plus its name in the phone's language when that differs. */
+private fun languageChipLabel(lang: com.example.data.model.LanguageOption): String {
+    if (lang.code.equals("all", ignoreCase = true)) return lang.nativeName
+    val device = java.util.Locale.getDefault()
+    val inPhoneLanguage = java.util.Locale(lang.code).getDisplayLanguage(device)
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(device) else it.toString() }
+    if (inPhoneLanguage.isBlank() || inPhoneLanguage.equals(lang.code, ignoreCase = true)) return lang.nativeName
+    return if (inPhoneLanguage.equals(lang.nativeName, ignoreCase = true)) lang.nativeName
+    else "${lang.nativeName} ($inPhoneLanguage)"
 }
