@@ -1,0 +1,158 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.data.local.MediaEntity
+import com.example.data.model.WatchStatus
+import com.example.util.TonightOptions
+import com.example.util.TonightPick
+
+/**
+ * "What should we watch tonight?" Three chips (mood, time, who is watching) give three picks,
+ * with a plain reason for each. Free, works offline, and needs no AI call.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TonightPickerSheet(
+    watchlistOnly: Boolean,
+    compute: (mood: String, time: String, audience: String) -> List<TonightPick>,
+    onDismiss: () -> Unit,
+    onOpen: (MediaEntity) -> Unit,
+    onAddToWatchlist: (MediaEntity) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[1]) }
+    var time by rememberSaveable { mutableStateOf(TonightOptions.budgets[1]) }
+    var audience by rememberSaveable { mutableStateOf(TonightOptions.audiences[0]) }
+    var page by remember { mutableIntStateOf(0) }
+
+    val ranked = remember(mood, time, audience) { compute(mood, time, audience) }
+    val shown = remember(ranked, page) {
+        if (ranked.isEmpty()) emptyList()
+        else List(minOf(3, ranked.size)) { ranked[(page * 3 + it) % ranked.size] }
+    }
+
+    @Composable
+    fun chips(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+        Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { o ->
+                FilterChip(
+                    selected = o == selected,
+                    onClick = { onSelect(o); page = 0 },
+                    label = { Text(o, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+                )
+            }
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                if (watchlistOnly) "Pick from my watchlist" else "What to watch tonight",
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
+            )
+            Text(
+                if (watchlistOnly) "Tell us the mood and we'll choose from what you already saved."
+                else "Answer three quick things. Free, instant, and based on your taste and your apps.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            chips("Mood", TonightOptions.moods, mood) { mood = it }
+            chips("Time", TonightOptions.budgets, time) { time = it }
+            chips("Watching with", TonightOptions.audiences, audience) { audience = it }
+
+            Spacer(Modifier.height(4.dp))
+            if (shown.isEmpty()) {
+                Text(
+                    if (watchlistOnly) "Nothing in your watchlist fits this. Try another time or mood, or add more titles."
+                    else "Nothing fits this combination yet. Try another time or mood.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else {
+                shown.forEach { pick ->
+                    PickCard(pick, onOpen = { onOpen(pick.media) }, onAdd = { onAddToWatchlist(pick.media) })
+                }
+                if (ranked.size > 3) {
+                    TextButton(onClick = { page = (page + 1) % ((ranked.size + 2) / 3) }) { Text("Show me others") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickCard(pick: TonightPick, onOpen: () -> Unit, onAdd: () -> Unit) {
+    val m = pick.media
+    val tracked = m.getWatchStatusEnum() != WatchStatus.NONE
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
+    ) {
+        Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AsyncImage(
+                model = m.posterUrl, contentDescription = m.title, contentScale = ContentScale.Crop,
+                modifier = Modifier.width(72.dp).height(108.dp).clip(RoundedCornerShape(8.dp))
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(m.title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(
+                        m.getMediaTypeEnum().label,
+                        m.releaseYear.takeIf { it > 0 }?.toString(),
+                        m.runtimeMinutes.takeIf { it > 0 }?.let { "${it}m" },
+                        m.communityRating.takeIf { it > 0f }?.let { "★ %.1f".format(it) }
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
+                if (!tracked) {
+                    OutlinedButton(onClick = onAdd, modifier = Modifier.height(32.dp)) {
+                        Text("Add to watchlist", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}

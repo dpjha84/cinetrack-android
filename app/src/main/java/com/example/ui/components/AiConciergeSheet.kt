@@ -79,9 +79,9 @@ fun AiConciergeSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val moods = listOf("Mind-Bending", "Feel-Good", "Edge-of-Seat Thriller", "Cozy Comedy", "Epic Sci-Fi", "True Crime / Doc")
-    val budgets = listOf("Quick < 45m Ep", "Under 2h Movie", "Weekend Binge")
-    val audiences = listOf("Solo", "Date Night", "Friends", "Family")
+    val moods = com.example.util.TonightOptions.moods
+    val budgets = com.example.util.TonightOptions.budgets
+    val audiences = com.example.util.TonightOptions.audiences
 
     var selectedMood by remember { mutableStateOf(moods.first()) }
     var selectedBudget by remember { mutableStateOf(budgets[1]) }

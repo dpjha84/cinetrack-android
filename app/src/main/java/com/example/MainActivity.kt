@@ -450,6 +450,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val paywallReason by viewModel.paywallTriggerReason.collectAsStateWithLifecycle()
     val showSnapScanner by viewModel.showSnapScannerSheet.collectAsStateWithLifecycle()
     val showAiConcierge by viewModel.showAiConciergeSheet.collectAsStateWithLifecycle()
+    val tonightWatchlistOnly by viewModel.tonightPickerWatchlistOnly.collectAsStateWithLifecycle()
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
     val providerLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
@@ -865,6 +866,19 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     viewModel.openPaywall("Unlock unlimited Snap-to-Watchlist Vision Scans with WatchPilot Pro.")
                 },
                 onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("snap_scanner") }
+            )
+        }
+
+        tonightWatchlistOnly?.let { watchlistOnly ->
+            com.example.ui.components.TonightPickerSheet(
+                watchlistOnly = watchlistOnly,
+                compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
+                onDismiss = { viewModel.closeTonightPicker() },
+                onOpen = { entity ->
+                    viewModel.closeTonightPicker()
+                    viewModel.openMediaFromSearch(entity)
+                },
+                onAddToWatchlist = { entity -> viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH) }
             )
         }
 

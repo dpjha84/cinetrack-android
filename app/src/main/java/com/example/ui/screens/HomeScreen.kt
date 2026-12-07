@@ -488,6 +488,54 @@ fun HomeScreen(
 
             if (bannerSlot == HomeBannerSlot.CONTINUE_WATCHING) sponsoredBanner()
 
+            // Tonight picker: a free, instant answer to "what should I watch?"
+            item(span = { GridItemSpan(gridColumns) }) {
+                Surface(
+                    onClick = { viewModel.openTonightPicker(watchlistOnly = false) },
+                    shape = WpShapes.medium,
+                    color = themeColors.cyanChipContainer,
+                    border = BorderStroke(1.dp, themeColors.cyanChipBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("home_tonight_picker_card")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = null,
+                            tint = themeColors.cyanAccent,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "What to watch tonight?",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "Pick a mood and time, get 3 picks from your apps.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "Pick for me",
+                            color = themeColors.cyanAccent,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+
             // Personalized "Top Picks For You" Carousel (populated from onboarding & library taste)
             if (pickedForYouItems.isNotEmpty() || isLoadingPickedForYou) {
                 item(span = { GridItemSpan(gridColumns) }) {

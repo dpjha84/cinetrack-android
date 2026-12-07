@@ -1,0 +1,136 @@
+package com.example.util
+
+import com.example.data.local.MediaEntity
+import com.example.data.model.MediaType
+import com.example.data.model.WatchStatus
+
+/** The chips offered by the Tonight picker (also used by the AI concierge). */
+object TonightOptions {
+    val moods = listOf("Mind-Bending", "Feel-Good", "Edge-of-Seat Thriller", "Cozy Comedy", "Epic Sci-Fi", "True Crime / Doc")
+    val budgets = listOf("Quick < 45m Ep", "Under 2h Movie", "Weekend Binge")
+    val audiences = listOf("Solo", "Date Night", "Friends", "Family")
+}
+
+data class TonightPick(val media: MediaEntity, val score: Float, val reason: String)
+
+/**
+ * Picks what to watch tonight without any network or AI call: the same inputs always give the
+ * same ranking. Works for new users too, because it falls back on onboarding genres, the chosen
+ * apps and the quality of the title when there is no watch history yet.
+ */
+object TonightPicker {
+
+    private val moodGenres = mapOf(
+        "Mind-Bending" to setOf("sci-fi", "science fiction", "mystery", "thriller"),
+        "Feel-Good" to setOf("comedy", "family", "romance", "animation", "music"),
+        "Edge-of-Seat Thriller" to setOf("thriller", "crime", "horror", "mystery", "action"),
+        "Cozy Comedy" to setOf("comedy", "family", "romance"),
+        "Epic Sci-Fi" to setOf("sci-fi", "science fiction", "adventure", "fantasy", "action"),
+        "True Crime / Doc" to setOf("crime", "documentary", "mystery")
+    )
+    private val darkGenres = setOf("horror", "thriller", "crime", "war")
+    private val audienceBoost = mapOf(
+        "Family" to setOf("family", "animation", "adventure", "comedy"),
+        "Date Night" to setOf("romance", "comedy", "drama"),
+        "Friends" to setOf("comedy", "action", "horror", "adventure"),
+        "Solo" to emptySet()
+    )
+
+    private fun genresOf(m: MediaEntity): Set<String> =
+        m.genres.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet()
+
+    private fun hasAny(genres: Set<String>, wanted: Set<String>) =
+        genres.any { g -> wanted.any { w -> g.contains(w) } }
+
+    /** Names of the providers streaming [m] in [region], empty when unknown. */
+    private fun providersIn(m: MediaEntity, region: String): List<String> =
+        m.streamingProviders.split("|").firstNotNullOfOrNull { block ->
+            val parts = block.split(":")
+            if (parts.size == 2 && parts[0].equals(region, ignoreCase = true))
+                parts[1].split(",").map { it.trim() }.filter { it.isNotBlank() } else null
+        }.orEmpty()
+
+    fun rank(
+        candidates: List<MediaEntity>,
+        mood: String,
+        timeBudget: String,
+        audience: String,
+        likedGenres: Set<String>,
+        favoriteNames: Set<String>,
+        subscribedProviders: Set<String>,
+        region: String,
+        languageSelection: String? = null,
+        limit: Int = 12
+    ): List<TonightPick> {
+        val moodSet = moodGenres[mood].orEmpty()
+        val audienceSet = audienceBoost[audience].orEmpty()
+        val liked = likedGenres.map { it.lowercase() }.toSet()
+        val favs = favoriteNames.map { it.lowercase() }.toSet()
+        val subs = subscribedProviders.map { it.lowercase() }.toSet()
+
+        return candidates
+            .distinctBy { it.id }
+            .asSequence()
+            .filter { it.getWatchStatusEnum().let { s -> s != WatchStatus.COMPLETED && s != WatchStatus.DROPPED } }
+            .filter { LanguageSelection.matches(languageSelection, it.originalLanguage) }
+            .filter { it.posterUrl.isNotBlank() }
+            .mapNotNull { m ->
+                val isMovie = m.getMediaTypeEnum() == MediaType.MOVIE
+                val genres = genresOf(m)
+                var score = 0f
+                var reason: String? = null
+                fun why(r: String) { if (reason == null) reason = r }
+
+                // Time budget: the right kind of title for the time available.
+                when (timeBudget) {
+                    TonightOptions.budgets[0] -> {
+                        if (isMovie) return@mapNotNull null
+                        score += 2f
+                        if (m.runtimeMinutes in 1..45) { score += 1f; why("Short episodes, easy to fit in tonight") }
+                    }
+                    TonightOptions.budgets[1] -> {
+                        if (!isMovie) return@mapNotNull null
+                        if (m.runtimeMinutes > 120) return@mapNotNull null
+                        score += 2f
+                        if (m.runtimeMinutes in 1..120) why("A movie under 2 hours")
+                    }
+                    TonightOptions.budgets[2] -> {
+                        if (isMovie && m.runtimeMinutes in 1..119) return@mapNotNull null
+                        score += if (isMovie) 1f else 2f
+                        if (!isMovie && m.totalEpisodes >= 6) why("A full series to settle into")
+                    }
+                }
+
+                // Mood.
+                if (hasAny(genres, moodSet)) { score += 3f; why("Fits a ${mood.lowercase()} mood") }
+
+                // Audience.
+                if (audience == "Family" && hasAny(genres, darkGenres)) return@mapNotNull null
+                if (audience == "Date Night" && genres.any { it.contains("horror") }) score -= 3f
+                if (hasAny(genres, audienceSet)) { score += 1.5f; if (audience != "Solo") why("Good for ${audience.lowercase()}") }
+
+                // Taste.
+                val tasteHits = genres.count { g -> liked.any { g.contains(it) || it.contains(g) } }
+                if (tasteHits > 0) { score += 1.5f * minOf(tasteHits, 2); why("Matches genres you like") }
+                if (favs.isNotEmpty() && (m.cast + "," + m.directorOrCreator).split(",")
+                        .any { it.trim().lowercase() in favs }) { score += 2f; why("Has someone you follow") }
+
+                // Where it is available.
+                val providers = providersIn(m, region)
+                val mine = providers.firstOrNull { it.lowercase() in subs }
+                if (mine != null) { score += 3f; why("On $mine, which you have") }
+                else if (providers.isNotEmpty() && subs.isNotEmpty()) score -= 1f
+
+                // Already wanted, and overall quality.
+                if (m.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH) { score += 1.5f; why("In your watchlist") }
+                if (m.getWatchStatusEnum() == WatchStatus.WATCHING) score += 1f
+                score += ((m.communityRating - 6f) * 0.5f).coerceIn(-1.5f, 2f)
+                if (reason == null && m.communityRating >= 7.5f) reason = "Well rated by viewers"
+
+                TonightPick(m, score, reason ?: "A good fit for tonight")
+            }
+            .sortedWith(compareByDescending<TonightPick> { it.score }.thenBy { it.media.id })
+            .take(limit)
+            .toList()
+    }
+}

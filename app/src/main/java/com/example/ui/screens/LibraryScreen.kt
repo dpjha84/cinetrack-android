@@ -395,6 +395,20 @@ fun LibraryScreen(
 
         Spacer(modifier = Modifier.height(4.dp))
 
+        if (selectedTab == LibraryTab.PLAN_TO_WATCH && libraryItems.size >= 2) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = { viewModel.openTonightPicker(watchlistOnly = true) },
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .testTag("library_pick_for_me")
+            ) {
+                Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Pick for me")
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
         // Swipeable Library Tabs Content
         HorizontalPager(
             state = pagerState,

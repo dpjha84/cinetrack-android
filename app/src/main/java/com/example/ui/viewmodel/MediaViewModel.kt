@@ -316,6 +316,47 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val paywallTriggerReason = MutableStateFlow<String?>(null)
     val showSnapScannerSheet = MutableStateFlow(false)
     val showAiConciergeSheet = MutableStateFlow(false)
+
+    /** Null when the Tonight picker is closed; true means pick only from the watchlist. */
+    val tonightPickerWatchlistOnly = MutableStateFlow<Boolean?>(null)
+
+    fun openTonightPicker(watchlistOnly: Boolean) {
+        tonightPickerWatchlistOnly.value = watchlistOnly
+        AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to if (watchlistOnly) "library" else "home"))
+    }
+
+    fun closeTonightPicker() {
+        tonightPickerWatchlistOnly.value = null
+    }
+
+    /** Free, offline picks for tonight: see [com.example.util.TonightPicker]. */
+    fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> {
+        val watchlistOnly = tonightPickerWatchlistOnly.value == true
+        val tracked = trackedMedia.value
+        val pool: List<MediaEntity> = if (watchlistOnly) {
+            tracked.filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
+        } else {
+            tracked.filter {
+                it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH || it.getWatchStatusEnum() == WatchStatus.WATCHING
+            } + pickedForYouItems.value + trendingItems.value + popularHomeItems.value + nowPlayingHomeItems.value
+        }
+        val prefs = userPreferences.value
+        val language = prefs.languageCode.takeIf {
+            prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it)
+        }
+        val liked = PersonalizationEngine.extractTopGenres(tracked, onboardingSelectedGenres.value, limit = 4).toSet()
+        return com.example.util.TonightPicker.rank(
+            candidates = pool,
+            mood = mood,
+            timeBudget = timeBudget,
+            audience = audience,
+            likedGenres = liked,
+            favoriteNames = favoritePeople.value.map { it.name }.toSet(),
+            subscribedProviders = monetizationState.value.subscribedProviders,
+            region = effectiveRegionCode.value,
+            languageSelection = if (watchlistOnly) null else language
+        )
+    }
     val showSwipeMatchSheet = MutableStateFlow(false)
     val showOttMoneySaverSheet = MutableStateFlow(false)
     val showLegalComplianceDialog = MutableStateFlow(false)
