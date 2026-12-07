@@ -118,7 +118,7 @@ object TonightPicker {
                 // Where it is available.
                 val providers = providersIn(m, region)
                 val mine = providers.firstOrNull { it.lowercase() in subs }
-                if (mine != null) { score += 3f; why("On $mine, which you have") }
+                if (mine != null) { score += 3f; reason = "On $mine, which you have" }
                 else if (providers.isNotEmpty() && subs.isNotEmpty()) score -= 1f
 
                 // Already wanted, and overall quality.
