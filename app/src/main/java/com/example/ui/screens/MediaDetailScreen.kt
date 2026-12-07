@@ -510,12 +510,12 @@ fun MediaDetailScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         MediaRatingAndReviewCard(
                             media = media,
-                            onEditRating = { showRatingDialog = true }
+                            onEditRating = { if (viewModel.requireAccount("Sign in to save your ratings and reviews.")) showRatingDialog = true }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         MediaCustomCollectionCard(
                             media = media,
-                            onChangeClick = { showWatchlistDialog = true }
+                            onChangeClick = { if (viewModel.requireAccount("Sign in to save your lists.")) showWatchlistDialog = true }
                         )
                         if (FeatureFlags.ENABLE_AI_FEATURES) {
                             Spacer(modifier = Modifier.height(16.dp))
@@ -689,14 +689,14 @@ fun MediaDetailScreen(
 
                     MediaRatingAndReviewCard(
                         media = media,
-                        onEditRating = { showRatingDialog = true }
+                        onEditRating = { if (viewModel.requireAccount("Sign in to save your ratings and reviews.")) showRatingDialog = true }
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     MediaCustomCollectionCard(
                         media = media,
-                        onChangeClick = { showWatchlistDialog = true }
+                        onChangeClick = { if (viewModel.requireAccount("Sign in to save your lists.")) showWatchlistDialog = true }
                     )
 
                     if (FeatureFlags.ENABLE_AI_FEATURES) {

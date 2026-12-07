@@ -2251,9 +2251,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /**
      * Guests can browse and try Tonight, but anything that saves personal data (library, ratings,
      * favourites, apps, alerts) needs an account so it is backed up. Returns false, and asks the
-     * guest to sign in, when there is no account.
+     * guest to sign in, when there is no account. Screens call it before opening a form that only
+     * leads to a save (e.g. the rating form), so a guest is not stopped after typing.
      */
-    private fun requireAccount(reason: String): Boolean {
+    fun requireAccount(reason: String): Boolean {
         if (currentUser.value != null) return true
         requestSignIn(reason)
         return false

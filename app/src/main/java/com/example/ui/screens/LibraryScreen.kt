@@ -148,7 +148,8 @@ fun LibraryScreen(
         }
     }
 
-    val launchCsvImport = {
+    val launchCsvImport = launch@{
+        if (!viewModel.requireAccount("Sign in to import your library.")) return@launch
         csvPickerLauncher.launch(
             arrayOf(
                 "text/*",

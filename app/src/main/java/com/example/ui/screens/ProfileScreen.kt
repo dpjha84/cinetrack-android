@@ -1676,6 +1676,7 @@ fun ProfileScreen(
 
                                 Button(
                                     onClick = {
+                                        if (!viewModel.requireAccount("Sign in to import your library.")) return@Button
                                         csvPickerLauncher.launch(
                                             arrayOf(
                                                 "text/*",
