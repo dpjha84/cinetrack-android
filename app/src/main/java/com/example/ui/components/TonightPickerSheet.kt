@@ -28,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,7 +54,7 @@ import com.example.util.TonightPick
 @Composable
 fun TonightPickerSheet(
     watchlistOnly: Boolean,
-    compute: (mood: String, time: String, audience: String) -> List<TonightPick>,
+    compute: suspend (mood: String, time: String, audience: String) -> List<TonightPick>,
     onDismiss: () -> Unit,
     onOpen: (MediaEntity) -> Unit,
     onAddToWatchlist: (MediaEntity) -> Unit
@@ -63,10 +65,15 @@ fun TonightPickerSheet(
     var audience by rememberSaveable { mutableStateOf(TonightOptions.audiences[0]) }
     var page by remember { mutableIntStateOf(0) }
 
-    val ranked = remember(mood, time, audience) { compute(mood, time, audience) }
+    // null while the picks are being checked against live data.
+    val ranked by produceState<List<TonightPick>?>(null, mood, time, audience) {
+        value = null
+        value = compute(mood, time, audience)
+    }
     val shown = remember(ranked, page) {
-        if (ranked.isEmpty()) emptyList()
-        else List(minOf(3, ranked.size)) { ranked[(page * 3 + it) % ranked.size] }
+        val r = ranked.orEmpty()
+        if (r.isEmpty()) emptyList()
+        else List(minOf(3, r.size)) { r[(page * 3 + it) % r.size] }
     }
 
     @Composable
@@ -102,18 +109,23 @@ fun TonightPickerSheet(
             chips("Watching with", TonightOptions.audiences, audience) { audience = it }
 
             Spacer(Modifier.height(4.dp))
-            if (shown.isEmpty()) {
+            if (ranked == null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text("Checking what's streaming for you…", style = MaterialTheme.typography.bodyMedium)
+                }
+            } else if (shown.isEmpty()) {
                 Text(
-                    if (watchlistOnly) "Nothing in your watchlist fits this. Try another time or mood, or add more titles."
-                    else "Nothing fits this combination yet. Try another time or mood.",
+                    if (watchlistOnly) "Nothing in your watchlist is confirmed to stream here for this mood and time. Try another combination."
+                    else "Nothing confirmed to stream for you matches this. Try another mood or time, or check your connection.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
                 shown.forEach { pick ->
                     PickCard(pick, onOpen = { onOpen(pick.media) }, onAdd = { onAddToWatchlist(pick.media) })
                 }
-                if (ranked.size > 3) {
-                    TextButton(onClick = { page = (page + 1) % ((ranked.size + 2) / 3) }) { Text("Show me others") }
+                if ((ranked?.size ?: 0) > 3) {
+                    TextButton(onClick = { page = (page + 1) % (((ranked?.size ?: 0) + 2) / 3) }) { Text("Show me others") }
                 }
             }
         }

@@ -15,7 +15,7 @@ data class TonightPick(val media: MediaEntity, val score: Float, val reason: Str
 
 /**
  * Picks what to watch tonight without any network or AI call: the same inputs always give the
- * same ranking. Works for new users too, because it falls back on onboarding genres, the chosen
+ * same ranking. Expects candidates already verified (real runtime, streams in the region). Works for new users too, because it falls back on onboarding genres, the chosen
  * apps and the quality of the title when there is no watch history yet.
  */
 object TonightPicker {
@@ -60,7 +60,8 @@ object TonightPicker {
         subscribedProviders: Set<String>,
         region: String,
         languageSelection: String? = null,
-        limit: Int = 12
+        limit: Int = 12,
+        strict: Boolean = true
     ): List<TonightPick> {
         val moodSet = moodGenres[mood].orEmpty()
         val audienceSet = audienceBoost[audience].orEmpty()
@@ -81,23 +82,19 @@ object TonightPicker {
                 var reason: String? = null
                 fun why(r: String) { if (reason == null) reason = r }
 
-                // Time budget: the right kind of title for the time available.
+                // Time budget, on verified runtimes only: unknown never passes.
                 when (timeBudget) {
                     TonightOptions.budgets[0] -> {
-                        if (isMovie) return@mapNotNull null
-                        score += 2f
-                        if (m.runtimeMinutes in 1..45) { score += 1f; why("Short episodes, easy to fit in tonight") }
+                        if (isMovie || (strict && m.runtimeMinutes !in 1..45)) return@mapNotNull null
+                        score += 3f; if (strict) why("Episodes of about ${m.runtimeMinutes} minutes")
                     }
                     TonightOptions.budgets[1] -> {
-                        if (!isMovie) return@mapNotNull null
-                        if (m.runtimeMinutes > 120) return@mapNotNull null
-                        score += 2f
-                        if (m.runtimeMinutes in 1..120) why("A movie under 2 hours")
+                        if (!isMovie || (strict && m.runtimeMinutes !in 1..120)) return@mapNotNull null
+                        score += 3f; if (strict) why("A movie of ${m.runtimeMinutes / 60}h ${m.runtimeMinutes % 60}m")
                     }
                     TonightOptions.budgets[2] -> {
-                        if (isMovie && m.runtimeMinutes in 1..119) return@mapNotNull null
-                        score += if (isMovie) 1f else 2f
-                        if (!isMovie && m.totalEpisodes >= 6) why("A full series to settle into")
+                        if (isMovie || (strict && m.totalEpisodes < 6)) return@mapNotNull null
+                        score += 3f; if (strict) why("${m.totalEpisodes} episodes to settle into")
                     }
                 }
 
@@ -117,9 +114,10 @@ object TonightPicker {
 
                 // Where it is available.
                 val providers = providersIn(m, region)
+                if (strict && providers.isEmpty()) return@mapNotNull null
                 val mine = providers.firstOrNull { it.lowercase() in subs }
                 if (mine != null) { score += 3f; reason = "On $mine, which you have" }
-                else if (providers.isNotEmpty() && subs.isNotEmpty()) score -= 1f
+                else if (subs.isNotEmpty()) score -= 1f
 
                 // Already wanted, and overall quality.
                 if (m.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH) { score += 1.5f; why("In your watchlist") }

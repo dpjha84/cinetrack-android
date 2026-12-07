@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TonightPickerTest {
-    private fun movie(id: String, genres: String, runtime: Int = 100, rating: Float = 7f, providers: String = "", status: String = WatchStatus.NONE.name) =
+    private fun movie(id: String, genres: String, runtime: Int = 100, rating: Float = 7f, providers: String = "IN:Hulu", status: String = WatchStatus.NONE.name) =
         MediaEntity(id = id, title = id, mediaType = "MOVIE", releaseYear = 2024, genres = genres, posterUrl = "p", backdropUrl = "",
             overview = "", directorOrCreator = "", cast = "", communityRating = rating, runtimeMinutes = runtime,
             streamingProviders = providers, status = status)
@@ -44,5 +44,21 @@ class TonightPickerTest {
     @Test fun sameInputsSameOrder() {
         val c = listOf(movie("a", "Comedy"), movie("b", "Comedy"), movie("c", "Comedy"))
         assertEquals(rank(c).map { it.media.id }, rank(c.reversed()).map { it.media.id })
+    }
+
+    @Test fun unknownRuntimeIsNeverShownForUnderTwoHours() {
+        val r = rank(listOf(movie("unknown", "Comedy", runtime = 0), movie("known", "Comedy", runtime = 100)))
+        assertEquals(listOf("known"), r.map { it.media.id })
+    }
+
+    @Test fun titlesNotStreamingInTheRegionAreDropped() {
+        val r = rank(listOf(movie("away", "Comedy", providers = "US:Netflix"), movie("none", "Comedy", providers = ""), movie("here", "Comedy")))
+        assertEquals(listOf("here"), r.map { it.media.id })
+    }
+
+    @Test fun bingeNeedsEnoughKnownEpisodes() {
+        fun show(id: String, eps: Int) = movie(id, "Comedy").copy(mediaType = "TV_SHOW", totalEpisodes = eps)
+        val r = rank(listOf(show("short", 3), show("long", 24)), time = TonightOptions.budgets[2])
+        assertEquals(listOf("long"), r.map { it.media.id })
     }
 }

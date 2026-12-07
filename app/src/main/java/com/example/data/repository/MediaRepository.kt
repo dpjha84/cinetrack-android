@@ -996,6 +996,60 @@ class MediaRepository(
             }.map { it.await() }.filter { it.second }.map { it.first }
         }
 
+    private val tonightCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, MediaEntity?>>()
+
+    /**
+     * Checks candidates against TMDB before the Tonight picker may show them. A title survives only if
+     * its real runtime is known and it streams (subscription or free) in [region]. The returned copy
+     * carries the verified runtime, episode count and providers; anything that cannot be confirmed
+     * is dropped rather than guessed.
+     */
+    suspend fun verifyForTonight(
+        candidates: List<MediaEntity>,
+        region: String,
+        apiKey: String,
+        limit: Int = 20
+    ): List<MediaEntity> = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
+        val now = System.currentTimeMillis()
+        coroutineScope {
+            candidates.take(limit).map { item ->
+                async {
+                    val key = item.id + "|" + region
+                    val cached = tonightCache[key]
+                    if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async cached.second
+                    val verified: MediaEntity? = runCatching {
+                        if (item.id.startsWith("tmdb_m_")) {
+                            val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
+                            val d = TmdbClient.api.getMovieDetails(id, apiKey, appendToResponse = "watch/providers")
+                            val runtime = d.runtime?.takeIf { it > 0 } ?: return@runCatching null
+                            val names = streamingNames(d.watchProviders?.results?.get(region.uppercase()))
+                            if (names.isEmpty()) null
+                            else item.copy(runtimeMinutes = runtime, streamingProviders = "${region.uppercase()}:${names.joinToString(",")}")
+                        } else if (item.id.startsWith("tmdb_tv_")) {
+                            val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching null
+                            val d = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "watch/providers")
+                            val names = streamingNames(d.watchProviders?.results?.get(region.uppercase()))
+                            if (names.isEmpty()) null
+                            else item.copy(
+                                runtimeMinutes = d.episodeRunTime?.firstOrNull { it > 0 }
+                                    ?: d.lastEpisodeToAir?.runtime?.takeIf { it > 0 } ?: 0,
+                                totalEpisodes = d.numberOfEpisodes ?: 0,
+                                totalSeasons = d.numberOfSeasons ?: 0,
+                                streamingProviders = "${region.uppercase()}:${names.joinToString(",")}"
+                            )
+                        } else null
+                    }.getOrNull()
+                    tonightCache[key] = now to verified
+                    verified
+                }
+            }.awaitAll().filterNotNull()
+        }
+    }
+
+    private fun streamingNames(c: com.example.data.remote.tmdb.TmdbCountryProvidersDto?): List<String> =
+        (c?.flatrate.orEmpty() + c?.free.orEmpty() + c?.ads.orEmpty()).map { it.providerName }.distinct()
+
     /** Public reviews for a title, longest first so the most useful ones lead. */
     suspend fun fetchTitleReviews(mediaId: String, apiKey: String): List<com.example.data.model.TitleReview> =
         withContext(Dispatchers.IO) {

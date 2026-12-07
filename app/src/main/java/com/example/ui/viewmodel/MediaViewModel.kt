@@ -329,8 +329,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         tonightPickerWatchlistOnly.value = null
     }
 
-    /** Free, offline picks for tonight: see [com.example.util.TonightPicker]. */
-    fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> {
+    /**
+     * Picks for tonight. Candidates are shortlisted from local data, then every one is checked live
+     * (real runtime, streams in the user's country) before it may be shown. Unverifiable titles are dropped.
+     */
+    suspend fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> {
         val watchlistOnly = tonightPickerWatchlistOnly.value == true
         val tracked = trackedMedia.value
         val pool: List<MediaEntity> = if (watchlistOnly) {
@@ -345,16 +348,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it)
         }
         val liked = com.example.util.PersonalizationEngine.extractTopGenres(tracked, onboardingSelectedGenres.value, limit = 4).toSet()
+        val region = effectiveRegionCode.value
+        val favNames = favoritePeople.value.map { it.name }.toSet()
+        val subscribed = monetizationState.value.subscribedProviders
+        val lang = if (watchlistOnly) null else language
+
+        val shortlist = com.example.util.TonightPicker.rank(
+            pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 24, strict = false
+        ).map { it.media }
+        val verified = repository.verifyForTonight(shortlist, region, getActiveTmdbApiKey(), limit = 24)
         return com.example.util.TonightPicker.rank(
-            candidates = pool,
-            mood = mood,
-            timeBudget = timeBudget,
-            audience = audience,
-            likedGenres = liked,
-            favoriteNames = favoritePeople.value.map { it.name }.toSet(),
-            subscribedProviders = monetizationState.value.subscribedProviders,
-            region = effectiveRegionCode.value,
-            languageSelection = if (watchlistOnly) null else language
+            verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang
         )
     }
     val showSwipeMatchSheet = MutableStateFlow(false)
