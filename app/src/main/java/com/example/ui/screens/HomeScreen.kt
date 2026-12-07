@@ -179,9 +179,6 @@ fun HomeScreen(
 
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
-    var showGoogleSavePromptDialog by remember { mutableStateOf(false) }
-    var isSigningInFromBanner by remember { mutableStateOf(false) }
-    var bannerSignInError by remember { mutableStateOf<String?>(null) }
 
     val wrappedYear = remember { YearWrapped.wrappedYear() }
     var wrappedDismissed by remember {
@@ -229,10 +226,10 @@ fun HomeScreen(
     var setupDismissedAt by remember { mutableStateOf(FinishSetupCardPrefs.dismissedAt(context)) }
     val titlesAdded = trackedMediaList.count { it.status != "NONE" }
     val setupProgress = SetupChecklist.progress(
+        isSignedIn = currentUser != null,
         hasApps = rowsMonetization.subscribedProviders.isNotEmpty(),
-        hasTaste = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
-        titlesAdded = titlesAdded,
-        isSignedIn = currentUser != null
+        pickedGenresOrPeople = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
+        titlesAdded = titlesAdded
     )
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -382,10 +379,7 @@ fun HomeScreen(
                                 SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
                                 SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
                                 SetupChecklist.Step.TITLES -> onNavigateToSearch()
-                                SetupChecklist.Step.SIGN_IN -> {
-                                    bannerSignInError = null
-                                    showGoogleSavePromptDialog = true
-                                }
+                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn("Sign in to save your library and get picks for your apps.")
                             }
                         },
                         onDismiss = {
@@ -932,44 +926,6 @@ fun HomeScreen(
                     onPersonClick = onPersonClick
                 )
             }
-        }
-
-        if (showGoogleSavePromptDialog) {
-            GoogleSignInBenefitsDialog(
-                isLoading = isSigningInFromBanner,
-                errorMessage = bannerSignInError,
-                onContinueWithGoogle = {
-                    val hostActivity = activity
-                    if (hostActivity == null) {
-                        bannerSignInError = context.getString(R.string.guest_save_dialog_unavailable)
-                    } else {
-                        bannerSignInError = null
-                        isSigningInFromBanner = true
-                        viewModel.signInWithGoogle(
-                            activity = hostActivity,
-                            onSuccess = {
-                                isSigningInFromBanner = false
-                                showGoogleSavePromptDialog = false
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.guest_save_dialog_success),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            },
-                            onError = { error ->
-                                isSigningInFromBanner = false
-                                bannerSignInError = error
-                            }
-                        )
-                    }
-                },
-                onDismiss = {
-                    if (!isSigningInFromBanner) {
-                        bannerSignInError = null
-                        showGoogleSavePromptDialog = false
-                    }
-                }
-            )
         }
     }
 }
@@ -1657,239 +1613,6 @@ private fun PickedForYouCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun GoogleSignInBenefitsDialog(
-    isLoading: Boolean,
-    errorMessage: String?,
-    onContinueWithGoogle: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val themeColors = WatchPilotColors.current
-
-    Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
-        Surface(
-            shape = WpShapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            border = BorderStroke(1.dp, themeColors.goldChipBorder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 440.dp)
-                .testTag("dialog_google_save_benefits")
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = WpShapes.small,
-                        color = themeColors.cyanChipContainer,
-                        border = BorderStroke(1.dp, themeColors.cyanChipBorder)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.guest_save_dialog_badge),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = themeColors.cyanAccent,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onDismiss,
-                        enabled = !isLoading,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("dialog_btn_close_google_benefits")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.guest_save_dialog_cta_later),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.guest_save_dialog_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.guest_save_dialog_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 18.sp
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GoogleSignInBenefitRow(
-                        icon = Icons.Filled.CloudSync,
-                        accent = themeColors.cyanAccent,
-                        containerColor = themeColors.cyanChipContainer,
-                        borderColor = themeColors.cyanChipBorder,
-                        title = stringResource(R.string.guest_save_benefit_sync_title),
-                        description = stringResource(R.string.guest_save_benefit_sync_desc)
-                    )
-                    GoogleSignInBenefitRow(
-                        icon = Icons.Filled.Star,
-                        accent = themeColors.goldAccent,
-                        containerColor = themeColors.goldChipContainer,
-                        borderColor = themeColors.goldChipBorder,
-                        title = stringResource(R.string.guest_save_benefit_ratings_title),
-                        description = stringResource(R.string.guest_save_benefit_ratings_desc)
-                    )
-                    GoogleSignInBenefitRow(
-                        icon = Icons.Filled.Groups,
-                        accent = themeColors.greenAccent,
-                        containerColor = themeColors.greenChipContainer,
-                        borderColor = themeColors.greenChipBorder,
-                        title = stringResource(R.string.guest_save_benefit_rooms_title),
-                        description = stringResource(R.string.guest_save_benefit_rooms_desc)
-                    )
-                    GoogleSignInBenefitRow(
-                        icon = Icons.Filled.VerifiedUser,
-                        accent = themeColors.goldAccent,
-                        containerColor = themeColors.goldChipContainer,
-                        borderColor = themeColors.goldChipBorder,
-                        title = stringResource(R.string.guest_save_benefit_pro_title),
-                        description = stringResource(R.string.guest_save_benefit_pro_desc)
-                    )
-                }
-
-                if (!errorMessage.isNullOrBlank()) {
-                    Surface(
-                        shape = WpShapes.small,
-                        color = themeColors.redChipContainer,
-                        border = BorderStroke(1.dp, themeColors.redChipBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = errorMessage,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = themeColors.redAccent,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
-                }
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Button(
-                        onClick = onContinueWithGoogle,
-                        enabled = !isLoading,
-                        shape = WpShapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = themeColors.goldSolidBg,
-                            contentColor = themeColors.onGoldSolid
-                        ),
-                        modifier = Modifier.heightIn(min = 48.dp)
-                            .fillMaxWidth()
-                            .testTag("dialog_btn_google_signin")
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                strokeWidth = 2.dp,
-                                color = themeColors.onGoldSolid,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.guest_save_dialog_signing_in),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        } else {
-                            GoogleSignInIcon(modifier = Modifier.testTag("dialog_icon_google_signin"))
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.guest_save_dialog_cta_google),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    TextButton(
-                        onClick = onDismiss,
-                        enabled = !isLoading,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .minimumInteractiveComponentSize()
-                            .testTag("dialog_btn_google_later")
-                    ) {
-                        Text(
-                            text = stringResource(R.string.guest_save_dialog_cta_later),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GoogleSignInBenefitRow(
-    icon: ImageVector,
-    accent: Color,
-    containerColor: Color,
-    borderColor: Color,
-    title: String,
-    description: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        Surface(
-            shape = WpShapes.small,
-            color = containerColor,
-            border = BorderStroke(1.dp, borderColor),
-            modifier = Modifier.size(34.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 16.sp
-            )
         }
     }
 }

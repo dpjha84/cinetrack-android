@@ -8,28 +8,29 @@ import org.junit.Test
 
 class SetupChecklistTest {
 
-    @Test fun guestWhoSkippedEverythingSeesAllFourAppsFirst() {
-        val p = SetupChecklist.progress(hasApps = false, hasTaste = false, titlesAdded = 0, isSignedIn = false)
-        assertEquals(listOf(Step.APPS, Step.TASTE, Step.TITLES, Step.SIGN_IN), p.missing)
-        assertEquals(0, p.done)
-        assertEquals(4, p.total)
+    @Test fun guestsAreOnlyAskedToSignIn() {
+        // Even with apps or titles saved before sign-in was required.
+        val p = SetupChecklist.progress(isSignedIn = false, hasApps = true, pickedGenresOrPeople = false, titlesAdded = 9)
+        assertEquals(listOf(Step.SIGN_IN), p.missing)
+        assertEquals(1, p.total)
     }
 
-    @Test fun signedInUsersAreNotAskedToSignIn() {
-        val p = SetupChecklist.progress(hasApps = true, hasTaste = false, titlesAdded = 1, isSignedIn = true)
-        assertEquals(listOf(Step.TASTE, Step.TITLES), p.missing)
-        assertEquals(1, p.done)
+    @Test fun signedInUserWhoSkippedEverythingSeesAllThreeAppsFirst() {
+        val p = SetupChecklist.progress(isSignedIn = true, hasApps = false, pickedGenresOrPeople = false, titlesAdded = 0)
+        assertEquals(listOf(Step.APPS, Step.TASTE, Step.TITLES), p.missing)
+        assertEquals(0, p.done)
         assertEquals(3, p.total)
     }
 
-    @Test fun guestWithEverythingElseDoneIsOnlyAskedToSignIn() {
-        val p = SetupChecklist.progress(hasApps = true, hasTaste = true, titlesAdded = 5, isSignedIn = false)
-        assertEquals(listOf(Step.SIGN_IN), p.missing)
-        assertEquals(3, p.done)
+    @Test fun aLibraryCountsAsTasteSoLongTimeUsersAreNotAskedForGenres() {
+        val p = SetupChecklist.progress(isSignedIn = true, hasApps = true, pickedGenresOrPeople = false, titlesAdded = 40)
+        assertTrue(p.missing.isEmpty())
     }
 
-    @Test fun completeWhenAllDone() {
-        assertTrue(SetupChecklist.progress(hasApps = true, hasTaste = true, titlesAdded = 3, isSignedIn = true).missing.isEmpty())
+    @Test fun onlyWhatIsMissingIsListed() {
+        val p = SetupChecklist.progress(isSignedIn = true, hasApps = true, pickedGenresOrPeople = false, titlesAdded = 1)
+        assertEquals(listOf(Step.TASTE, Step.TITLES), p.missing)
+        assertEquals(1, p.done)
     }
 
     @Test fun notNowHidesForAWeekOnly() {

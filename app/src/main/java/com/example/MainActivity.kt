@@ -294,6 +294,8 @@ class MainActivity : ComponentActivity() {
                             WatchPilotLaunchSplash()
                         }
                         OpeningProviderDialog()
+                        // Guests asked to sign in when they try to save something.
+                        com.example.ui.components.SignInPromptHost(viewModel)
                     }
                 }
             }
@@ -875,8 +877,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
                 compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
                 onAddApps = {
-                    viewModel.closeTonightPicker()
-                    viewModel.openOttMoneySaver()
+                    // Guests sign in first: their apps are saved to their account.
+                    if (viewModel.currentUser.value == null) {
+                        viewModel.requestSignIn("Sign in to add your streaming apps.")
+                    } else {
+                        viewModel.closeTonightPicker()
+                        viewModel.openOttMoneySaver()
+                    }
                 },
                 onDismiss = { viewModel.closeTonightPicker() },
                 onOpen = { entity ->

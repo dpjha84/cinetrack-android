@@ -68,8 +68,11 @@ fun FinishSetupCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(stringResource(R.string.finish_setup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.finish_setup_progress, progress.done, progress.total), style = MaterialTheme.typography.bodySmall)
-            LinearProgressIndicator(progress = { progress.done / progress.total.toFloat() }, modifier = Modifier.fillMaxWidth())
+            // Guests have one step (sign in), so no progress to show.
+            if (progress.total > 1) {
+                Text(stringResource(R.string.finish_setup_progress, progress.done, progress.total), style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(progress = { progress.done / progress.total.toFloat() }, modifier = Modifier.fillMaxWidth())
+            }
             progress.missing.forEach { step ->
                 val (icon, label, why) = when (step) {
                     Step.APPS -> Triple(Icons.Filled.LiveTv, stringResource(R.string.finish_setup_apps), stringResource(R.string.finish_setup_apps_why))

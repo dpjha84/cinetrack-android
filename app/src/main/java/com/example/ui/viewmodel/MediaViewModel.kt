@@ -2106,6 +2106,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleWatchlistQuick(entity: MediaEntity) {
+        if (!requireAccount("Sign in to save titles to your watchlist.")) return
         viewModelScope.launch {
             val existing = allMedia.value.find { it.id == entity.id } ?: entity
             val nextStatus = if (existing.getWatchStatusEnum() == WatchStatus.NONE) {
@@ -2128,6 +2129,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleWatchlistQuick(mediaId: String) {
+        if (!requireAccount("Sign in to save titles to your watchlist.")) return
         viewModelScope.launch {
             val current = allMedia.value.find { it.id == mediaId }
             if (current != null) {
@@ -2231,9 +2233,30 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         FirebaseAuthHelper.continueAsGuest()
     }
 
-    fun dismissGuestSaveBanner() {
-        _hasDismissedGuestSaveBanner.value = true
-        OnboardingPreferences.setDismissedGuestSaveBanner(getApplication(), true)
+    // =========================================================================
+    // Guests browse; saving needs an account
+    // =========================================================================
+
+    /** Set when a guest tries to save something: the sign-in dialog shows this line. Null hides it. */
+    val signInPrompt = MutableStateFlow<String?>(null)
+
+    fun requestSignIn(reason: String) {
+        signInPrompt.value = reason
+    }
+
+    fun dismissSignInPrompt() {
+        signInPrompt.value = null
+    }
+
+    /**
+     * Guests can browse and try Tonight, but anything that saves personal data (library, ratings,
+     * favourites, apps, alerts) needs an account so it is backed up. Returns false, and asks the
+     * guest to sign in, when there is no account.
+     */
+    private fun requireAccount(reason: String): Boolean {
+        if (currentUser.value != null) return true
+        requestSignIn(reason)
+        return false
     }
 
     fun signInWithGoogle(
@@ -2361,10 +2384,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         AnalyticsTracker.setAuthModeUserProperty(false)
         onboardingAuthError.value = null
         onboardingSyncNotice.value = null
-        if (onboardingPopularPeople.value.isEmpty() || onboardingPopularTitles.value.isEmpty()) {
-            loadOnboardingCatalog()
-        }
-        onboardingStep.value = 1
+        // Guests browse: the taste, apps and titles steps all save personal data, which needs an
+        // account, so they go straight to Home. "Finish setting up" asks them to sign in.
+        completeOnboarding()
     }
 
     fun advanceFromOnboardingWelcome() {
@@ -2802,6 +2824,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSeasonWatchStatus(media: MediaEntity, seasonNumber: Int, status: TvWatchStatus) {
+        if (!requireAccount("Sign in to track your episode progress.")) return
         viewModelScope.launch {
             val watchedBefore = currentTvSeasons.value
                 .find { it.seasonNumber == seasonNumber }
@@ -2836,6 +2859,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setEpisodeWatchStatus(media: MediaEntity, seasonNumber: Int, episodeNumber: Int, status: TvWatchStatus) {
+        if (!requireAccount("Sign in to track your episode progress.")) return
         val wasAlreadyWatched = currentSeasonEpisodes.value.any {
             it.seasonNumber == seasonNumber &&
                 it.episodeNumber == episodeNumber &&
@@ -2907,6 +2931,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateStatus(id: String, status: WatchStatus) {
+        if (!requireAccount("Sign in to save titles to your library.")) return
         viewModelScope.launch {
             val existingBeforeDb = findKnownMedia(id)
             ensureMediaInDb(id)
@@ -2932,6 +2957,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun incrementEpisode(id: String) {
+        if (!requireAccount("Sign in to track your episode progress.")) return
         viewModelScope.launch {
             val prevMedia = findKnownMedia(id)
             ensureMediaInDb(id)
@@ -2957,6 +2983,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setWatchedEpisodes(id: String, episodes: Int) {
+        if (!requireAccount("Sign in to track your episode progress.")) return
         viewModelScope.launch {
             val prevWatched = findKnownMedia(id)?.watchedEpisodes ?: 0
             ensureMediaInDb(id)
@@ -2970,6 +2997,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateRatingAndReview(id: String, rating: Float, review: String) {
+        if (!requireAccount("Sign in to save your ratings and reviews.")) return
         viewModelScope.launch {
             ensureMediaInDb(id)
             repository.updateRatingAndReview(id, rating, review)
@@ -2977,6 +3005,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleFavorite(id: String, current: Boolean) {
+        if (!requireAccount("Sign in to save your favourites.")) return
         viewModelScope.launch {
             ensureMediaInDb(id)
             val resolvedType = findKnownMedia(id)?.getMediaTypeEnum()
@@ -2998,6 +3027,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         person: TmdbSearchResultItem.Person,
         detailDto: TmdbPersonDetailDto? = null
     ) {
+        if (!requireAccount("Sign in to follow actors and directors.")) return
         val resolvedName = detailDto?.name?.takeIf { it.isNotBlank() } ?: person.name
         val resolvedId = if (detailDto != null && detailDto.id > 0L) detailDto.id else person.id
         val profileUrl = detailDto?.profilePath?.let { "https://image.tmdb.org/t/p/w500$it" }
@@ -3045,6 +3075,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setCustomWatchlist(id: String, watchlist: String?) {
+        if (!requireAccount("Sign in to save your lists.")) return
         viewModelScope.launch {
             if (!watchlist.isNullOrBlank()) {
                 repository.createCustomCollection(watchlist)
@@ -3162,6 +3193,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         language: String = "en",
         originCountry: String = "US"
     ) {
+        if (!requireAccount("Sign in to add titles to your library.")) return
         viewModelScope.launch {
             val id = "custom_" + UUID.randomUUID().toString().take(8)
             val fallbackPoster = if (posterUrl.isNotBlank()) posterUrl else {
@@ -3524,6 +3556,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleEpisodeAlert(showId: String) {
+        if (!requireAccount("Sign in to get new-episode alerts.")) return
         val (next, result) = EpisodeAlertRules.toggle(
             _episodeAlertShows.value,
             showId,
@@ -3592,10 +3625,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSubscriptionPrice(providerName: String, price: Float?, annual: Boolean = false) {
+        if (!requireAccount("Sign in to save your streaming apps.")) return
         monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, annual)
     }
 
     fun toggleSubscribedProvider(providerName: String) {
+        if (!requireAccount("Sign in to save your streaming apps.")) return
         monetizationManager.toggleSubscribedProvider(providerName)
         refreshOttAuditProviders()
     }
@@ -3728,6 +3763,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addScannedCandidateToWatchlist(candidate: ScannedMediaCandidate) {
+        if (!requireAccount("Sign in to save titles to your watchlist.")) return
         viewModelScope.launch {
             val entity = candidate.matchedEntity ?: MediaEntity(
                 id = "scan_" + UUID.randomUUID().toString().take(8),
@@ -3753,6 +3789,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addAllScannedToWatchlist() {
+        if (!requireAccount("Sign in to save titles to your watchlist.")) return
         val current = _snapScanState.value as? SnapScanUiState.Success ?: return
         viewModelScope.launch {
             current.items.forEach { cand ->
@@ -4048,6 +4085,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importLibraryFromUri(context: Context, uri: Uri) {
+        if (!requireAccount("Sign in to import your library.")) return
         viewModelScope.launch {
             isImportingCsv.value = true
             csvImportMessage.value = null
