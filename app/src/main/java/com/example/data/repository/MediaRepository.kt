@@ -3415,12 +3415,22 @@ class MediaRepository(
                                 language = safeLang,
                                 withOriginCountry = safeRegion,
                                 withLanguage = safeLang,
-                                firstAirDateGte = sixtyDaysAgoStr,
+                                airDateGte = sixtyDaysAgoStr,
+                                airDateLte = todayStr,
+                                voteCountGte = 3,
                                 sortBy = "popularity.desc",
                                 page = 1
                             ).results
                         }.getOrDefault(emptyList())
                     } else emptyList()
+                }
+
+                // Only series that are really new, or on a new season, are shown as fresh trailers.
+                suspend fun onlyNewSeries(dtos: List<TmdbMediaDto>): List<TmdbMediaDto> {
+                    if (dtos.isEmpty()) return dtos
+                    val entities = dtos.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                    val keep = keepNewSeries(apiKey, entities, limit = 30).map { it.id }.toSet()
+                    return dtos.filter { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")).id in keep }
                 }
 
                 TrailerCandidatePools(
@@ -3429,11 +3439,11 @@ class MediaRepository(
                     discoverUpcomingMovies = discUpMovDef.await(),
                     nowPlayingGlobal = npGlobDef.await(),
                     upcomingGlobal = upGlobDef.await(),
-                    onTheAirTv = onAirDef.await(),
-                    airingTodayTv = airingDef.await(),
+                    onTheAirTv = onlyNewSeries(onAirDef.await()),
+                    airingTodayTv = onlyNewSeries(airingDef.await()),
                     discoverUpcomingTv = discUpTvDef.await(),
                     regionalMovies = regMovDef.await(),
-                    regionalTv = regTvDef.await()
+                    regionalTv = onlyNewSeries(regTvDef.await())
                 )
             }
 
@@ -4074,6 +4084,13 @@ class MediaRepository(
         )
     }
 
+    /** True when the cached title lists a streaming provider in [region]; unknown availability is excluded. */
+    private fun streamsInRegion(item: MediaEntity, region: String): Boolean =
+        item.streamingProviders.split("|").any { block ->
+            val parts = block.split(":")
+            parts.size == 2 && parts[0].equals(region, ignoreCase = true) && parts[1].isNotBlank()
+        }
+
     /** The languages to restrict suggestions to, or null when the strict language filter is off. */
     private suspend fun strictLanguageSelection(): String? {
         val prefs = preferencesDao.getPreferencesDirect() ?: return null
@@ -4090,11 +4107,9 @@ class MediaRepository(
             return@withContext emptyList()
         }
         val resolvedRegion = region?.takeIf { !it.equals("AUTO", ignoreCase = true) && !it.equals("GLOBAL", ignoreCase = true) }?.uppercase() ?: "US"
+        // Only titles already known to stream in the user's country (no bundled sample or hard-coded lists).
         val candidatePool = mutableListOf<MediaEntity>()
-        runCatching { candidatePool.addAll(mediaDao.getAllMediaList()) }
-        candidatePool.addAll(SampleMediaData.getInitialCatalog())
-        candidatePool.addAll(getCuratedTopRatedMovies())
-        candidatePool.addAll(getCuratedTopRatedTv())
+        runCatching { candidatePool.addAll(mediaDao.getAllMediaList().filter { streamsInRegion(it, resolvedRegion) }) }
 
         val languageSelection = strictLanguageSelection()
         PersonalizationEngine.rankAndDeduplicateRecommendations(
@@ -4127,13 +4142,11 @@ class MediaRepository(
 
         val candidatePool = mutableListOf<MediaEntity>()
 
-        // Always include local + curated catalog as baseline candidate pool
+        // Baseline: cached titles that stream in the user's country. Fresh TMDB results below are
+        // already filtered by watch region.
         runCatching {
-            candidatePool.addAll(mediaDao.getAllMediaList())
+            candidatePool.addAll(mediaDao.getAllMediaList().filter { streamsInRegion(it, resolvedRegion) })
         }
-        candidatePool.addAll(SampleMediaData.getInitialCatalog())
-        candidatePool.addAll(getCuratedTopRatedMovies())
-        candidatePool.addAll(getCuratedTopRatedTv())
 
         if (apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY") {
             try {
@@ -4210,6 +4223,9 @@ class MediaRepository(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
+                                        watchRegion = safeRegion,
+                                        withMonetizationTypes = if (safeRegion != null) "flatrate|ads" else null,
+                                        voteCountGte = 100,
                                         withGenres = movieGenreId,
                                         sortBy = "popularity.desc"
                                     ).results.take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
@@ -4222,6 +4238,8 @@ class MediaRepository(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
+                                        withMonetizationTypes = if (safeRegion != null) "flatrate|ads" else null,
+                                        voteCountGte = 50,
                                         withGenres = tvGenreId,
                                         sortBy = "popularity.desc"
                                     ).results.take(6).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
