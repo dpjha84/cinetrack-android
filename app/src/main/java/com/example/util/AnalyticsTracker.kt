@@ -39,7 +39,11 @@ object AnalyticsTracker {
         applyCollectionEnabled(enabled)
     }
 
-    private fun applyCollectionEnabled(enabled: Boolean) {
+    private fun applyCollectionEnabled(userEnabled: Boolean) {
+        // Debug builds never send to Firebase, whatever the "Usage analytics" switch says, so
+        // Google Analytics and Crashlytics show only real users. The manifest also turns it off
+        // before this runs, which covers automatic events like first_open.
+        val enabled = userEnabled && !com.example.BuildConfig.DEBUG
         runCatching {
             Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
         }

@@ -20,6 +20,8 @@ android {
     targetSdk = 36
     versionCode = 1017
     versionName = "5.5.0"
+    // Firebase Analytics and Crashlytics collection; debug turns it off.
+    manifestPlaceholders["firebaseCollectionEnabled"] = "true"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -57,6 +59,9 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      // Keep test sessions out of Google Analytics and Crashlytics: collection is off from the
+      // first launch, before any code runs (see AndroidManifest.xml and AnalyticsTracker).
+      manifestPlaceholders["firebaseCollectionEnabled"] = "false"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
