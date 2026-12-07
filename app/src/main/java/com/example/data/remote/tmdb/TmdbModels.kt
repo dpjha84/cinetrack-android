@@ -231,3 +231,22 @@ data class TmdbEpisodeDto(
     @Json(name = "vote_average") val voteAverage: Double? = null,
     @Json(name = "vote_count") val voteCount: Int? = null
 )
+
+
+@JsonClass(generateAdapter = true)
+data class TmdbReviewsResponse(
+    val results: List<TmdbReviewDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbReviewDto(
+    val author: String? = null,
+    val content: String? = null,
+    @Json(name = "created_at") val createdAt: String? = null,
+    @Json(name = "author_details") val authorDetails: TmdbReviewAuthorDto? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbReviewAuthorDto(
+    val rating: Double? = null
+)

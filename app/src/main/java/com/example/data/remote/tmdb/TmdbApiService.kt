@@ -232,4 +232,18 @@ interface TmdbApiService {
         @Query("language") language: String? = null,
         @Query("page") page: Int = 1
     ): TmdbSearchResponse
+
+    @GET("movie/{movie_id}/reviews")
+    suspend fun getMovieReviews(
+        @Path("movie_id") movieId: Long,
+        @Query("api_key") apiKey: String,
+        @Query("page") page: Int = 1
+    ): TmdbReviewsResponse
+
+    @GET("tv/{series_id}/reviews")
+    suspend fun getTvReviews(
+        @Path("series_id") seriesId: Long,
+        @Query("api_key") apiKey: String,
+        @Query("page") page: Int = 1
+    ): TmdbReviewsResponse
 }

@@ -1961,6 +1961,22 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Public reviews and "More like this" for the open title page, loaded once per title. */
+    val titleReviews = MutableStateFlow<Map<String, List<com.example.data.model.TitleReview>>>(emptyMap())
+    val similarTitles = MutableStateFlow<Map<String, List<MediaEntity>>>(emptyMap())
+
+    fun loadTitleExtras(media: MediaEntity) {
+        if (titleReviews.value.containsKey(media.id) && similarTitles.value.containsKey(media.id)) return
+        viewModelScope.launch {
+            val key = getActiveTmdbApiKey()
+            val language = userPreferences.value.languageCode
+            val reviews = async { repository.fetchTitleReviews(media.id, key) }
+            val similar = async { repository.fetchSimilarTitles(media.id, key, language) }
+            titleReviews.update { it + (media.id to reviews.await()) }
+            similarTitles.update { it + (media.id to similar.await()) }
+        }
+    }
+
     fun openMediaFromSearch(entity: MediaEntity) {
         viewModelScope.launch {
             try {

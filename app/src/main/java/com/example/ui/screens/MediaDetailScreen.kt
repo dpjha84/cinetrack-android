@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.TitleExtrasSections
+
 import com.example.ui.components.icon
 import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
@@ -500,6 +502,8 @@ fun MediaDetailScreen(
                                 onRewardEarned = { viewModel.grantRewardedTrialPass("media_detail_recap") }
                             )
                         }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TitleExtrasSections(media = media, viewModel = viewModel)
                     }
 
                     // Right Pane: Where to Watch, Watch Status, Episode Progress, Seasons
@@ -681,6 +685,9 @@ fun MediaDetailScreen(
                             onRewardEarned = { viewModel.grantRewardedTrialPass("media_detail_recap") }
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    TitleExtrasSections(media = media, viewModel = viewModel)
                 }
             }
         }

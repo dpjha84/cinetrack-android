@@ -888,6 +888,59 @@ class MediaRepository(
         )
     }
 
+    /** Public reviews for a title, longest first so the most useful ones lead. */
+    suspend fun fetchTitleReviews(mediaId: String, apiKey: String): List<com.example.data.model.TitleReview> =
+        withContext(Dispatchers.IO) {
+            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
+            runCatching {
+                val response = when {
+                    mediaId.startsWith("tmdb_m_") ->
+                        mediaId.removePrefix("tmdb_m_").toLongOrNull()?.let { TmdbClient.api.getMovieReviews(it, apiKey) }
+                    mediaId.startsWith("tmdb_tv_") ->
+                        mediaId.removePrefix("tmdb_tv_").toLongOrNull()?.let { TmdbClient.api.getTvReviews(it, apiKey) }
+                    else -> null
+                } ?: return@runCatching emptyList()
+                response.results
+                    .mapNotNull { dto ->
+                        val text = dto.content?.trim().orEmpty()
+                        if (text.length < 40) return@mapNotNull null
+                        com.example.data.model.TitleReview(
+                            author = dto.author?.takeIf { it.isNotBlank() } ?: "Anonymous",
+                            rating = dto.authorDetails?.rating?.toFloat(),
+                            text = text.replace("\r\n", "\n"),
+                            date = dto.createdAt?.take(10).orEmpty()
+                        )
+                    }
+                    .sortedByDescending { it.text.length.coerceAtMost(1200) }
+                    .take(5)
+            }.getOrDefault(emptyList())
+        }
+
+    /** "More like this" for a title page, from TMDB's recommendations. */
+    suspend fun fetchSimilarTitles(mediaId: String, apiKey: String, language: String?): List<MediaEntity> =
+        withContext(Dispatchers.IO) {
+            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
+            val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true)) language else null
+            runCatching {
+                when {
+                    mediaId.startsWith("tmdb_m_") ->
+                        mediaId.removePrefix("tmdb_m_").toLongOrNull()?.let { id ->
+                            TmdbClient.api.getMovieRecommendations(id, apiKey, safeLanguage).results
+                                .map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                        }
+                    mediaId.startsWith("tmdb_tv_") ->
+                        mediaId.removePrefix("tmdb_tv_").toLongOrNull()?.let { id ->
+                            TmdbClient.api.getTvRecommendations(id, apiKey, safeLanguage).results
+                                .map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                        }
+                    else -> null
+                }.orEmpty()
+                    .filter { it.id != mediaId && !it.posterUrl.isNullOrBlank() }
+                    .distinctBy { it.id }
+                    .take(15)
+            }.getOrDefault(emptyList())
+        }
+
     suspend fun searchTmdb(query: String, apiKey: String, language: String?, region: String?): List<MediaEntity> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
