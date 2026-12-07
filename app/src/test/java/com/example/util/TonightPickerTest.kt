@@ -60,7 +60,7 @@ class TonightPickerTest {
 
     @Test fun bingeNeedsEnoughKnownEpisodes() {
         fun show(id: String, eps: Int) = movie(id, "Comedy").copy(mediaType = "TV_SHOW", totalEpisodes = eps)
-        val r = rank(listOf(show("short", 3), show("long", 24)), time = TonightOptions.budgets[2])
+        val r = rank(listOf(show("short", 3), show("long", 24)), time = TonightOptions.WEEKEND_BINGE)
         assertEquals(listOf("long"), r.map { it.media.id })
     }
 
@@ -158,6 +158,36 @@ class TonightPickerTest {
     @Test fun everyMoodOptionHasARuleExceptSurprise() {
         TonightOptions.moods.filter { it != TonightOptions.SURPRISE_ME }.forEach { mood ->
             assertTrue("$mood should filter", !TonightPicker.fitsMood(setOf("reality"), mood))
+        }
+    }
+
+    private fun series(id: String, seasons: Int, eps: Int) =
+        movie(id, "Comedy").copy(mediaType = "TV_SHOW", totalSeasons = seasons, totalEpisodes = eps, runtimeMinutes = 40)
+
+    @Test fun anyLengthMovieAllowsLongFilmsButNotUnknownRuntime() {
+        val r = rank(listOf(movie("long", "Comedy", runtime = 175), movie("unknown", "Comedy", runtime = 0),
+            series("show", 1, 8)), time = TonightOptions.ANY_LENGTH_MOVIE)
+        assertEquals(listOf("long"), r.map { it.media.id })
+    }
+
+    @Test fun shortSeriesIsOneSeasonOfAtMostTenEpisodes() {
+        val r = rank(listOf(series("mini", 1, 6), series("tenEps", 1, 10), series("longSeason", 1, 22),
+            series("twoSeasons", 2, 16), movie("film", "Comedy")), time = TonightOptions.SHORT_SERIES)
+        assertEquals(setOf("mini", "tenEps"), r.map { it.media.id }.toSet())
+    }
+
+    @Test fun weekendBingeIsLongerThanAShortSeries() {
+        val r = rank(listOf(series("mini", 1, 6), series("longSeason", 1, 22), series("twoSeasons", 2, 16)),
+            time = TonightOptions.WEEKEND_BINGE)
+        assertEquals(setOf("longSeason", "twoSeasons"), r.map { it.media.id }.toSet())
+    }
+
+    @Test fun everyTimeOptionHasARule() {
+        // A title of the wrong kind is rejected by every option, so none falls through to "anything goes".
+        TonightOptions.budgets.forEach { t ->
+            val movieFits = TonightPicker.fitsTime(movie("m", "Comedy"), true, t, strict = true)
+            val seriesFits = TonightPicker.fitsTime(series("s", 1, 6), false, t, strict = true)
+            assertTrue("$t should choose movies or series", movieFits != seriesFits || (!movieFits && !seriesFits))
         }
     }
 }

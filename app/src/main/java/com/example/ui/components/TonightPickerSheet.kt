@@ -62,7 +62,7 @@ fun TonightPickerSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[0]) }
-    var time by rememberSaveable { mutableStateOf(TonightOptions.budgets[1]) }
+    var time by rememberSaveable { mutableStateOf(TonightOptions.UNDER_2H_MOVIE) }
     var audience by rememberSaveable { mutableStateOf(TonightOptions.audiences[0]) }
     var page by remember { mutableIntStateOf(0) }
     var myAppsOnly by rememberSaveable { mutableStateOf(hasMyApps) }

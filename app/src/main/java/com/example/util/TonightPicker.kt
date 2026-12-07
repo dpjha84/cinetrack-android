@@ -15,7 +15,12 @@ object TonightOptions {
         "Light & Fun", "Romantic", "Edge of My Seat", "Adrenaline Rush",
         "Make Me Think", "Heartfelt", "Scare Me", SURPRISE_ME
     )
-    val budgets = listOf("Quick < 45m Ep", "Under 2h Movie", "Weekend Binge")
+    const val QUICK_EPISODE = "Quick < 45m Ep"
+    const val UNDER_2H_MOVIE = "Under 2h Movie"
+    const val ANY_LENGTH_MOVIE = "Any Length Movie"
+    const val SHORT_SERIES = "Short Series"
+    const val WEEKEND_BINGE = "Weekend Binge"
+    val budgets = listOf(QUICK_EPISODE, UNDER_2H_MOVIE, ANY_LENGTH_MOVIE, SHORT_SERIES, WEEKEND_BINGE)
     val audiences = listOf("Solo", "Date Night", "Friends", "Family")
 }
 
@@ -76,6 +81,21 @@ object TonightPicker {
         "Scare Me" to MoodRule(setOf("horror"))
     )
 
+    /**
+     * Whether a title fits the time chosen. With [strict] (verified data) unknown runtimes or episode
+     * counts never pass; the unverified shortlist only checks movie vs series.
+     */
+    internal fun fitsTime(m: MediaEntity, isMovie: Boolean, timeBudget: String, strict: Boolean): Boolean = when (timeBudget) {
+        TonightOptions.QUICK_EPISODE -> !isMovie && (!strict || m.runtimeMinutes in 1..45)
+        TonightOptions.UNDER_2H_MOVIE -> isMovie && (!strict || m.runtimeMinutes in 1..120)
+        TonightOptions.ANY_LENGTH_MOVIE -> isMovie && (!strict || m.runtimeMinutes > 0)
+        // One season of at most 10 episodes: something you can finish this weekend.
+        TonightOptions.SHORT_SERIES -> !isMovie && (!strict || (m.totalSeasons == 1 && m.totalEpisodes in 1..10))
+        // Longer than a short series: more seasons or more episodes to settle into.
+        TonightOptions.WEEKEND_BINGE -> !isMovie && (!strict || m.totalSeasons > 1 || m.totalEpisodes > 10)
+        else -> true
+    }
+
     /** Whether [genres] fit [mood]; any mood without a rule (e.g. Surprise Me) fits everything. */
     internal fun fitsMood(genres: Set<String>, mood: String): Boolean {
         val rule = moodRules[mood] ?: return true
@@ -135,20 +155,8 @@ object TonightPicker {
 
                 // Time budget, on verified runtimes only: unknown never passes. Runtime is already on
                 // the card, so it is not repeated as a reason.
-                when (timeBudget) {
-                    TonightOptions.budgets[0] -> {
-                        if (isMovie || (strict && m.runtimeMinutes !in 1..45)) return@mapNotNull null
-                        score += 3f
-                    }
-                    TonightOptions.budgets[1] -> {
-                        if (!isMovie || (strict && m.runtimeMinutes !in 1..120)) return@mapNotNull null
-                        score += 3f
-                    }
-                    TonightOptions.budgets[2] -> {
-                        if (isMovie || (strict && m.totalEpisodes < 6)) return@mapNotNull null
-                        score += 3f
-                    }
-                }
+                if (!fitsTime(m, isMovie, timeBudget, strict)) return@mapNotNull null
+                score += 3f
 
                 // Mood is a requirement, not a bonus: a title outside the chosen mood is never picked,
                 // however well it scores on apps or taste.
