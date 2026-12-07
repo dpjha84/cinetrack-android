@@ -7,13 +7,14 @@ import com.example.data.model.WatchStatus
 /** The chips offered by the Tonight picker (also used by the AI concierge). */
 object TonightOptions {
     /**
-     * Moods are feelings, not genres, so the user needn't think in genres. Each maps to genres
-     * (and genres it must avoid) in [TonightPicker]. "Surprise Me" applies no mood filter.
+     * Moods in the words people use when they ask for something to watch. Each maps to genres (and
+     * genres it must avoid, so titles don't spill across moods) in [TonightPicker].
+     * "Surprise Me" applies no mood filter.
      */
     const val SURPRISE_ME = "Surprise Me"
     val moods = listOf(
-        "Light & Fun", "Romantic", "Edge of My Seat", "Adrenaline Rush",
-        "Make Me Think", "Heartfelt", "Scare Me", SURPRISE_ME
+        "Make Me Laugh", "Feel-Good", "Love Story", "Action", "Thriller",
+        "Sci-Fi & Fantasy", "Emotional", "Real Stories", "Scary", SURPRISE_ME
     )
     const val QUICK_EPISODE = "Quick < 45m Ep"
     const val UNDER_2H_MOVIE = "Under 2h Movie"
@@ -71,14 +72,19 @@ object TonightPicker {
     /** A mood: a pick needs at least one [include] genre and none of the [exclude] genres. */
     private data class MoodRule(val include: Set<String>, val exclude: Set<String> = emptySet())
 
+    // TMDB gives a title several genres (TV uses combined ones like "Sci-Fi & Fantasy"), so the
+    // exclusions keep e.g. a sci-fi action film out of "Action".
+    private val sciFiFantasy = setOf("science fiction", "sci-fi", "fantasy")
     private val moodRules = mapOf(
-        "Light & Fun" to MoodRule(setOf("comedy", "family", "animation", "music"), setOf("horror", "war", "thriller")),
-        "Romantic" to MoodRule(setOf("romance"), setOf("horror", "war")),
-        "Edge of My Seat" to MoodRule(setOf("thriller", "crime", "mystery")),
-        "Adrenaline Rush" to MoodRule(setOf("action", "adventure", "war")),
-        "Make Me Think" to MoodRule(setOf("science fiction", "sci-fi", "mystery", "documentary", "history")),
-        "Heartfelt" to MoodRule(setOf("drama"), setOf("horror", "thriller", "crime", "war", "action")),
-        "Scare Me" to MoodRule(setOf("horror"))
+        "Make Me Laugh" to MoodRule(setOf("comedy"), setOf("horror", "thriller", "war")),
+        "Feel-Good" to MoodRule(setOf("family", "animation", "music", "kids"), setOf("horror", "crime", "thriller", "war")),
+        "Love Story" to MoodRule(setOf("romance"), setOf("horror", "war")),
+        "Action" to MoodRule(setOf("action", "adventure", "war"), sciFiFantasy + setOf("animation", "kids")),
+        "Thriller" to MoodRule(setOf("thriller", "crime", "mystery"), setOf("horror")),
+        "Sci-Fi & Fantasy" to MoodRule(sciFiFantasy, setOf("horror")),
+        "Emotional" to MoodRule(setOf("drama"), setOf("action", "thriller", "crime", "horror", "war")),
+        "Real Stories" to MoodRule(setOf("documentary", "history")),
+        "Scary" to MoodRule(setOf("horror"))
     )
 
     /**

@@ -12,7 +12,7 @@ class TonightPickerTest {
             overview = "", directorOrCreator = "", cast = "", communityRating = rating, runtimeMinutes = runtime,
             streamingProviders = providers, status = status)
 
-    private fun rank(c: List<MediaEntity>, mood: String = "Light & Fun", time: String = TonightOptions.budgets[1], aud: String = "Solo", subs: Set<String> = emptySet()) =
+    private fun rank(c: List<MediaEntity>, mood: String = "Make Me Laugh", time: String = TonightOptions.budgets[1], aud: String = "Solo", subs: Set<String> = emptySet()) =
         TonightPicker.rank(c, mood, time, aud, emptySet(), emptySet(), subs, "IN")
 
     @Test fun moodGenreWins() {
@@ -66,7 +66,7 @@ class TonightPickerTest {
 
     @Test fun withAppsSetOnlyTitlesOnTheUsersAppsArePicked() {
         val c = listOf(movie("mine", "Comedy", providers = "IN:Netflix"), movie("other", "Comedy", providers = "IN:Hulu"))
-        val r = TonightPicker.rank(c, "Light & Fun", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN")
+        val r = TonightPicker.rank(c, "Make Me Laugh", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN")
         assertEquals(listOf("mine"), r.map { it.media.id })
         assertEquals(listOf("Netflix"), r.first().providers)
     }
@@ -79,7 +79,7 @@ class TonightPickerTest {
     @Test fun shortlistKeepsOtherServicesSoVerificationCanRefreshThem() {
         // Stored providers can be stale; the unverified shortlist must not drop them yet.
         val c = listOf(movie("other", "Comedy", providers = "IN:Hulu"))
-        val r = TonightPicker.rank(c, "Light & Fun", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN", strict = false)
+        val r = TonightPicker.rank(c, "Make Me Laugh", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN", strict = false)
         assertEquals(listOf("other"), r.map { it.media.id })
     }
 
@@ -89,7 +89,7 @@ class TonightPickerTest {
             movie("manuranjan", "Comedy, Drama, Family", providers = "IN:Sony Liv"),
             movie("crime", "Crime, Thriller", providers = "IN:Hulu")
         )
-        val r = TonightPicker.rank(c, "Edge of My Seat", TonightOptions.budgets[1], "Date Night", setOf("Comedy", "Drama"), emptySet(), setOf("Sony Liv", "Hulu"), "IN")
+        val r = TonightPicker.rank(c, "Thriller", TonightOptions.budgets[1], "Date Night", setOf("Comedy", "Drama"), emptySet(), setOf("Sony Liv", "Hulu"), "IN")
         assertEquals(listOf("crime"), r.map { it.media.id })
     }
 
@@ -100,28 +100,28 @@ class TonightPickerTest {
 
     @Test fun ratingFloorOnlyAppliesToVerifiedCandidates() {
         // The unverified shortlist may carry placeholder ratings, so it is not filtered on them.
-        val r = TonightPicker.rank(listOf(movie("weak", "Comedy", rating = 3.7f)), "Light & Fun", TonightOptions.budgets[1], "Solo",
+        val r = TonightPicker.rank(listOf(movie("weak", "Comedy", rating = 3.7f)), "Make Me Laugh", TonightOptions.budgets[1], "Solo",
             emptySet(), emptySet(), emptySet(), "IN", strict = false)
         assertEquals(listOf("weak"), r.map { it.media.id })
     }
 
     @Test fun addOnChannelIsNotTheUsersAppAndIsHiddenWhenDirectExists() {
-        val r = TonightPicker.rank(listOf(movie("x", "Comedy", providers = "IN:Sony Liv,Sonyliv Amazon Channel")), "Light & Fun",
+        val r = TonightPicker.rank(listOf(movie("x", "Comedy", providers = "IN:Sony Liv,Sonyliv Amazon Channel")), "Make Me Laugh",
             TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Sony Liv"), "IN")
         assertEquals(listOf("Sony Liv"), r.first().providers)
 
-        val onlyChannel = TonightPicker.rank(listOf(movie("y", "Comedy", providers = "IN:Sonyliv Amazon Channel")), "Light & Fun",
+        val onlyChannel = TonightPicker.rank(listOf(movie("y", "Comedy", providers = "IN:Sonyliv Amazon Channel")), "Make Me Laugh",
             TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Sony Liv"), "IN")
         // Only an add-on channel: not on the user's app, so not a pick for tonight.
         assertTrue(onlyChannel.isEmpty())
-        val noApps = TonightPicker.rank(listOf(movie("y", "Comedy", providers = "IN:Sonyliv Amazon Channel")), "Light & Fun",
+        val noApps = TonightPicker.rank(listOf(movie("y", "Comedy", providers = "IN:Sonyliv Amazon Channel")), "Make Me Laugh",
             TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), emptySet(), "IN")
         assertEquals(listOf("Sonyliv Amazon Channel"), noApps.first().providers)
     }
 
     @Test fun reasonFollowsFitPriority() {
         fun reasonFor(m: MediaEntity, liked: Set<String> = emptySet(), favs: Set<String> = emptySet(), aud: String = "Solo") =
-            TonightPicker.rank(listOf(m), "Light & Fun", TonightOptions.budgets[1], aud, liked, favs, setOf("Hulu"), "IN").first().reason
+            TonightPicker.rank(listOf(m), "Make Me Laugh", TonightOptions.budgets[1], aud, liked, favs, setOf("Hulu"), "IN").first().reason
 
         val base = movie("m", "Comedy, Romance")
         assertEquals("With Pankaj Tripathi, who you follow",
@@ -130,11 +130,11 @@ class TonightPickerTest {
         assertEquals("You like Comedy", reasonFor(base, liked = setOf("Comedy")))
         assertEquals("Highly rated by viewers", reasonFor(movie("h", "Comedy", rating = 8.1f)))
         assertEquals("Good for date night", reasonFor(base, aud = "Date Night"))
-        assertEquals("Matches your “Light & Fun” mood", reasonFor(base))
+        assertEquals("Matches your “Make Me Laugh” mood", reasonFor(base))
     }
 
     @Test fun reasonNeverMentionsAvailability() {
-        val r = TonightPicker.rank(listOf(movie("x", "Comedy", providers = "IN:Netflix")), "Light & Fun", TonightOptions.budgets[1], "Solo",
+        val r = TonightPicker.rank(listOf(movie("x", "Comedy", providers = "IN:Netflix")), "Make Me Laugh", TonightOptions.budgets[1], "Solo",
             emptySet(), emptySet(), setOf("Netflix"), "IN").first()
         assertTrue(!r.reason.contains("which you have"))
         assertTrue(!r.reason.contains("Netflix"))
@@ -146,22 +146,31 @@ class TonightPickerTest {
         assertTrue(!TonightPicker.hasEnoughVotes(null))
     }
 
-    @Test fun moodsAreFeelingsMappedToGenres() {
+    @Test fun moodsMapToGenresWithoutSpillingAcross() {
         fun fits(genres: String, mood: String) =
             TonightPicker.fitsMood(genres.split(",").map { it.trim().lowercase() }.toSet(), mood)
-        // Heartfelt is drama without the dark or loud kinds.
-        assertTrue(fits("Drama, Romance", "Heartfelt"))
-        assertTrue(!fits("Drama, Crime", "Heartfelt"))
-        // Light & Fun never turns into a horror-comedy or war film.
-        assertTrue(fits("Comedy", "Light & Fun"))
-        assertTrue(!fits("Comedy, Horror", "Light & Fun"))
+        // Emotional is drama without the dark or loud kinds.
+        assertTrue(fits("Drama, Romance", "Emotional"))
+        assertTrue(!fits("Drama, Crime", "Emotional"))
+        // Make Me Laugh never turns into a horror-comedy or war film.
+        assertTrue(fits("Comedy", "Make Me Laugh"))
+        assertTrue(!fits("Comedy, Horror", "Make Me Laugh"))
+        // Action stays action: sci-fi, fantasy and animated films go to their own moods.
+        assertTrue(fits("Action, Thriller", "Action"))
+        assertTrue(!fits("Action, Adventure, Science Fiction", "Action")) // Superman
+        assertTrue(fits("Action, Adventure, Science Fiction", "Sci-Fi & Fantasy"))
+        assertTrue(!fits("Animation, Action, Adventure, Science Fiction", "Action")) // Spider-Verse
+        assertTrue(fits("Animation, Family, Comedy, Fantasy", "Feel-Good"))
         // TV genre names from TMDB count too.
-        assertTrue(fits("Action & Adventure", "Adrenaline Rush"))
-        assertTrue(fits("Sci-Fi & Fantasy", "Make Me Think"))
-        assertTrue(fits("Documentary", "Make Me Think"))
-        assertTrue(fits("Romance, Comedy", "Romantic"))
-        assertTrue(fits("Horror", "Scare Me"))
-        assertTrue(!fits("Comedy", "Edge of My Seat"))
+        assertTrue(fits("Action & Adventure", "Action"))
+        assertTrue(!fits("Action & Adventure, Sci-Fi & Fantasy", "Action"))
+        assertTrue(fits("Sci-Fi & Fantasy", "Sci-Fi & Fantasy"))
+        assertTrue(fits("Kids", "Feel-Good"))
+        assertTrue(fits("Documentary", "Real Stories"))
+        assertTrue(fits("Romance, Comedy", "Love Story"))
+        assertTrue(fits("Horror", "Scary"))
+        assertTrue(!fits("Horror, Thriller", "Thriller"))
+        assertTrue(!fits("Comedy", "Thriller"))
     }
 
     @Test fun surpriseMeAppliesNoMoodFilter() {

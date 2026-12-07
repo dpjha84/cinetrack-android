@@ -16,7 +16,7 @@ enum class WatchStatus(val label: String) {
 
 enum class HomeCatalogSection(val feedTag: String, val displayPrefix: String) {
     POPULAR("POPULAR", "Popular"),
-    NOW_PLAYING("NOW_PLAYING", "Now Playing"),
+    NOW_PLAYING("NOW_PLAYING", "In cinemas"),
     UPCOMING("UPCOMING", "Upcoming"),
     POPULAR_PEOPLE("POPULAR_PEOPLE", "Popular People");
 
@@ -26,6 +26,14 @@ enum class HomeCatalogSection(val feedTag: String, val displayPrefix: String) {
                 MediaType.MOVIE -> "Popular People in Movies"
                 MediaType.TV_SHOW -> "Popular People in Shows"
                 null -> "Popular People"
+            }
+        }
+        // Movies here are in the country's cinemas; series are ones with new episodes streaming there.
+        if (this == NOW_PLAYING) {
+            return when (selectedType) {
+                MediaType.MOVIE -> "In cinemas in $regionName"
+                MediaType.TV_SHOW -> "New episodes in $regionName"
+                null -> "In cinemas & new episodes"
             }
         }
         return when (selectedType) {

@@ -2326,6 +2326,40 @@ class MediaRepository(
             OttAdviceRules.pickLogos(pairs).mapValues { "https://image.tmdb.org/t/p/w154${it.value}" }
         }
 
+    /**
+     * For each title, the logo of an app it streams on in [regionCode] (see [com.example.util.StreamingBadge]).
+     * Titles on no app are left out. Read only: nothing is saved, so home lists don't re-emit.
+     */
+    suspend fun fetchStreamingBadges(
+        mediaIds: List<String>,
+        regionCode: String,
+        apiKey: String,
+        userApps: Set<String>
+    ): Map<String, String> = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyMap()
+        val region = regionCode.uppercase()
+        fun logo(path: String?) = path?.let { "https://image.tmdb.org/t/p/w154$it" }
+        mediaIds.distinct().map { id ->
+            async {
+                val response = runCatching {
+                    when {
+                        id.startsWith("tmdb_m_") -> id.removePrefix("tmdb_m_").toLongOrNull()
+                            ?.let { TmdbClient.api.getMovieWatchProviders(it, apiKey) }
+                        id.startsWith("tmdb_tv_") -> id.removePrefix("tmdb_tv_").toLongOrNull()
+                            ?.let { TmdbClient.api.getTvWatchProviders(it, apiKey) }
+                        else -> null
+                    }
+                }.getOrNull()
+                val data = response?.results?.get(region) ?: return@async null
+                com.example.util.StreamingBadge.pick(
+                    subscription = data.flatrate.orEmpty().map { it.providerName to logo(it.logoPath) },
+                    freeOrAds = (data.free.orEmpty() + data.ads.orEmpty()).map { it.providerName to logo(it.logoPath) },
+                    userApps = userApps
+                )?.let { id to it }
+            }
+        }.awaitAll().filterNotNull().toMap()
+    }
+
     suspend fun refreshWatchlistProvidersForAudit(
         regionCode: String,
         apiKey: String

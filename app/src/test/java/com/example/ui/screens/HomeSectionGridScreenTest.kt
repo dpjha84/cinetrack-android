@@ -87,7 +87,7 @@ class HomeSectionGridScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Now Playing in India").assertIsDisplayed()
+        composeTestRule.onNodeWithText("In cinemas & new episodes").assertIsDisplayed()
         composeTestRule.onNodeWithTag("grid_now_playing_card_item_1").assertIsDisplayed()
         composeTestRule.onNodeWithTag("grid_now_playing_card_item_3").assertIsDisplayed()
 
@@ -211,7 +211,7 @@ class HomeSectionGridScreenTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Now Playing Movies in United States").assertIsDisplayed()
+        composeTestRule.onNodeWithText("In cinemas in United States").assertIsDisplayed()
         composeTestRule.onNodeWithTag("section_filter_all").assertDoesNotExist()
         composeTestRule.onNodeWithTag("section_filter_movies").assertDoesNotExist()
         composeTestRule.onNodeWithTag("section_filter_tv").assertDoesNotExist()
@@ -248,7 +248,7 @@ class HomeSectionGridScreenTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Now Playing Shows in United States").assertIsDisplayed()
+        composeTestRule.onNodeWithText("New episodes in United States").assertIsDisplayed()
         composeTestRule.onNodeWithTag("catalog_filter_button").performClick()
         composeTestRule.onNodeWithTag("filter_type_all").assertDoesNotExist()
         composeTestRule.onNodeWithTag("filter_genre_all").assertIsDisplayed()

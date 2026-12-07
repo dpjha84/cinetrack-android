@@ -180,15 +180,15 @@ class WatchPilotV2UnitTest {
     @Test
     fun homeCatalogSectionFormattedTitle_reflectsMediaTypeFilter() {
         assertEquals(
-            "Now Playing in United States",
+            "In cinemas & new episodes",
             com.example.data.model.HomeCatalogSection.NOW_PLAYING.formattedTitle("United States", null)
         )
         assertEquals(
-            "Now Playing Movies in United States",
+            "In cinemas in United States",
             com.example.data.model.HomeCatalogSection.NOW_PLAYING.formattedTitle("United States", MediaType.MOVIE)
         )
         assertEquals(
-            "Now Playing Shows in United States",
+            "New episodes in United States",
             com.example.data.model.HomeCatalogSection.NOW_PLAYING.formattedTitle("United States", MediaType.TV_SHOW)
         )
         assertEquals(

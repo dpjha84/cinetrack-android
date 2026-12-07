@@ -97,6 +97,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -763,6 +764,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         filterHomeSectionList(items, HomeCatalogSection.NOW_PLAYING, filters, prefs, regionCode)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** App logo per title in the home "In cinemas" row, for titles that also stream in the user's country. */
+    val nowPlayingAppBadges = MutableStateFlow<Map<String, String>>(emptyMap())
+
     val upcomingHomeItems: StateFlow<List<MediaEntity>> = combine(
         allMedia,
         searchFilters,
@@ -1185,6 +1189,27 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 .filter { it }
                 .collect {
                     runCatching { repository.backfillTrackedRuntimes(getActiveTmdbApiKey()) }
+                        .onFailure { if (it is CancellationException) throw it }
+                }
+        }
+
+        // Which app each "In cinemas" title also streams on, in the user's country, shown as a logo
+        // badge like the "On your apps" row. Only the titles on screen (first 20) are looked up.
+        viewModelScope.launch {
+            combine(
+                nowPlayingHomeItems.map { list -> list.take(20).map { it.id } }.distinctUntilChanged(),
+                effectiveRegionCode,
+                monetizationState.map { it.subscribedProviders }.distinctUntilChanged(),
+                connectivityMonitor.isOnline
+            ) { ids, region, apps, online -> if (online) Triple(ids, region, apps) else null }
+                .filter { it != null }
+                .distinctUntilChanged()
+                .debounce(1_000)
+                .collectLatest { req ->
+                    val (ids, region, apps) = req ?: return@collectLatest
+                    if (ids.isEmpty()) { nowPlayingAppBadges.value = emptyMap(); return@collectLatest }
+                    runCatching { repository.fetchStreamingBadges(ids, region, getActiveTmdbApiKey(), apps) }
+                        .onSuccess { nowPlayingAppBadges.value = it }
                         .onFailure { if (it is CancellationException) throw it }
                 }
         }

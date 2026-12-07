@@ -120,7 +120,6 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Theaters
@@ -150,9 +149,11 @@ fun HomeScreen(
     val selectedType by viewModel.selectedTypeFilter.collectAsStateWithLifecycle()
     val continueWatchingList by viewModel.continueWatching.collectAsStateWithLifecycle()
     val discoverItems by viewModel.filteredDiscover.collectAsStateWithLifecycle()
-    val popularHomeItems by viewModel.popularHomeItems.collectAsStateWithLifecycle()
+    // Not shown on Home any more, but kept collected: the Tonight picker draws candidates from it.
+    @Suppress("UNUSED_VARIABLE") val popularHomeItems by viewModel.popularHomeItems.collectAsStateWithLifecycle()
     val popularPeopleHomeItems by viewModel.popularPeopleHomeItems.collectAsStateWithLifecycle()
     val nowPlayingHomeItems by viewModel.nowPlayingHomeItems.collectAsStateWithLifecycle()
+    val nowPlayingAppBadges by viewModel.nowPlayingAppBadges.collectAsStateWithLifecycle()
     val upcomingHomeItems by viewModel.upcomingHomeItems.collectAsStateWithLifecycle()
     val isHomeCatalogRefreshing by viewModel.isHomeCatalogRefreshing.collectAsStateWithLifecycle()
     val trendingList by viewModel.trendingItems.collectAsStateWithLifecycle()
@@ -536,6 +537,52 @@ fun HomeScreen(
                 }
             }
 
+            // Everything on the user's own apps, merged
+            homeMyApps?.let { myApps ->
+                item(key = "home_my_apps", span = { GridItemSpan(gridColumns) }) {
+                    val rowTitle = stringResource(R.string.home_from_my_apps)
+                    HomePosterRow(
+                        title = rowTitle,
+                        items = myApps.merged.map { trackedById[it.id] ?: it },
+                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
+                        onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
+                        rowTag = "home_my_apps_row",
+                        headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
+                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } }
+                    )
+                }
+            }
+
+            // "Streaming now" rows: the user's own apps, or the region's top apps
+            homeProviderRows.forEach { row ->
+                item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
+                    val rowTitle = stringResource(R.string.home_streaming_now_on, row.displayName)
+                    HomePosterRow(
+                        title = rowTitle,
+                        items = row.items.map { trackedById[it.id] ?: it },
+                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
+                        onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
+                        rowTag = "home_provider_row_${row.canonicalName}",
+                        headerLogoUrl = row.logoUrl
+                    )
+                }
+            }
+
+            // Everything above this label plays on the user's apps; everything below is ideas from
+            // anywhere in their country.
+            item(key = "home_discover_label", span = { GridItemSpan(gridColumns) }) {
+                Text(
+                    text = "Discover · ${regionOption.name}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 20.dp)
+                        .testTag("home_discover_label")
+                )
+            }
+
             // Personalized "Top Picks For You" Carousel (populated from onboarding & library taste)
             if (pickedForYouItems.isNotEmpty() || isLoadingPickedForYou) {
                 item(span = { GridItemSpan(gridColumns) }) {
@@ -739,37 +786,6 @@ fun HomeScreen(
 
             if (bannerSlot == HomeBannerSlot.SPOTLIGHT) sponsoredBanner()
 
-            // Everything on the user's own apps, merged
-            homeMyApps?.let { myApps ->
-                item(key = "home_my_apps", span = { GridItemSpan(gridColumns) }) {
-                    val rowTitle = stringResource(R.string.home_from_my_apps)
-                    HomePosterRow(
-                        title = rowTitle,
-                        items = myApps.merged.map { trackedById[it.id] ?: it },
-                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
-                        onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
-                        rowTag = "home_my_apps_row",
-                        headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
-                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } }
-                    )
-                }
-            }
-
-            // "Streaming now" rows: the user's own apps, or the region's top apps
-            homeProviderRows.forEach { row ->
-                item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
-                    val rowTitle = stringResource(R.string.home_streaming_now_on, row.displayName)
-                    HomePosterRow(
-                        title = rowTitle,
-                        items = row.items.map { trackedById[it.id] ?: it },
-                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
-                        onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
-                        rowTag = "home_provider_row_${row.canonicalName}",
-                        headerLogoUrl = row.logoUrl
-                    )
-                }
-            }
-
             // Category & Genre Filter Section (Consolidated & Streamlined)
             item(span = { GridItemSpan(gridColumns) }) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -853,13 +869,9 @@ fun HomeScreen(
                 }
             }
 
-            // 3 Compact Horizontal Catalog Sections: Popular, Now Playing, Upcoming
+            // Compact catalog sections: In cinemas (Now Playing) and Upcoming. Popular is not on Home:
+            // Trending covers it here and Search has top-rated titles.
             val catalogSections = listOf(
-                Triple(
-                    HomeCatalogSection.POPULAR,
-                    popularHomeItems,
-                    Pair(Icons.Filled.LocalFireDepartment, themeColors.goldAccent)
-                ),
                 Triple(
                     HomeCatalogSection.NOW_PLAYING,
                     nowPlayingHomeItems,
@@ -890,7 +902,12 @@ fun HomeScreen(
                         isRefreshing = isHomeCatalogRefreshing,
                         isCompactCardTablet = adaptive.isTabletOrWide,
                         onOpenSection = { onOpenSection(section) },
-                        onMediaClick = onMediaClick
+                        onMediaClick = onMediaClick,
+                        badgeLogoFor = if (section == HomeCatalogSection.NOW_PLAYING) {
+                            { m -> nowPlayingAppBadges[m.id] }
+                        } else {
+                            { null }
+                        }
                     )
                 }
             }
@@ -1124,7 +1141,8 @@ private fun HomeHorizontalCatalogSection(
     isRefreshing: Boolean,
     isCompactCardTablet: Boolean,
     onOpenSection: () -> Unit,
-    onMediaClick: (String) -> Unit
+    onMediaClick: (String) -> Unit,
+    badgeLogoFor: (MediaEntity) -> String? = { null }
 ) {
     val cardWidth = if (isCompactCardTablet) 128.dp else 108.dp
     val sectionTitle = section.formattedTitle(regionName, selectedType)
@@ -1216,7 +1234,8 @@ private fun HomeHorizontalCatalogSection(
                         media = resolvedMedia,
                         onClick = { onMediaClick(resolvedMedia.id) },
                         modifier = Modifier.width(cardWidth),
-                        testTagPrefix = "home_${section.name.lowercase()}_card"
+                        testTagPrefix = "home_${section.name.lowercase()}_card",
+                        appLogoUrl = badgeLogoFor(media)
                     )
                 }
 
