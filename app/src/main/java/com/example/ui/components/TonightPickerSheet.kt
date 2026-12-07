@@ -61,7 +61,7 @@ fun TonightPickerSheet(
     onAddToWatchlist: (MediaEntity) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[1]) }
+    var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[0]) }
     var time by rememberSaveable { mutableStateOf(TonightOptions.budgets[1]) }
     var audience by rememberSaveable { mutableStateOf(TonightOptions.audiences[0]) }
     var page by remember { mutableIntStateOf(0) }

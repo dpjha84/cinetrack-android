@@ -6,7 +6,15 @@ import com.example.data.model.WatchStatus
 
 /** The chips offered by the Tonight picker (also used by the AI concierge). */
 object TonightOptions {
-    val moods = listOf("Mind-Bending", "Feel-Good", "Edge-of-Seat Thriller", "Cozy Comedy", "Epic Sci-Fi", "True Crime / Doc")
+    /**
+     * Moods are feelings, not genres, so the user needn't think in genres. Each maps to genres
+     * (and genres it must avoid) in [TonightPicker]. "Surprise Me" applies no mood filter.
+     */
+    const val SURPRISE_ME = "Surprise Me"
+    val moods = listOf(
+        "Light & Fun", "Romantic", "Edge of My Seat", "Adrenaline Rush",
+        "Make Me Think", "Heartfelt", "Scare Me", SURPRISE_ME
+    )
     val budgets = listOf("Quick < 45m Ep", "Under 2h Movie", "Weekend Binge")
     val audiences = listOf("Solo", "Date Night", "Friends", "Family")
 }
@@ -55,14 +63,24 @@ object TonightPicker {
             .distinctBy { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() } + channels
     }
 
-    private val moodGenres = mapOf(
-        "Mind-Bending" to setOf("sci-fi", "science fiction", "mystery", "thriller"),
-        "Feel-Good" to setOf("comedy", "family", "romance", "animation", "music"),
-        "Edge-of-Seat Thriller" to setOf("thriller", "crime", "horror", "mystery", "action"),
-        "Cozy Comedy" to setOf("comedy", "family", "romance"),
-        "Epic Sci-Fi" to setOf("sci-fi", "science fiction", "adventure", "fantasy", "action"),
-        "True Crime / Doc" to setOf("crime", "documentary", "mystery")
+    /** A mood: a pick needs at least one [include] genre and none of the [exclude] genres. */
+    private data class MoodRule(val include: Set<String>, val exclude: Set<String> = emptySet())
+
+    private val moodRules = mapOf(
+        "Light & Fun" to MoodRule(setOf("comedy", "family", "animation", "music"), setOf("horror", "war", "thriller")),
+        "Romantic" to MoodRule(setOf("romance"), setOf("horror", "war")),
+        "Edge of My Seat" to MoodRule(setOf("thriller", "crime", "mystery")),
+        "Adrenaline Rush" to MoodRule(setOf("action", "adventure", "war")),
+        "Make Me Think" to MoodRule(setOf("science fiction", "sci-fi", "mystery", "documentary", "history")),
+        "Heartfelt" to MoodRule(setOf("drama"), setOf("horror", "thriller", "crime", "war", "action")),
+        "Scare Me" to MoodRule(setOf("horror"))
     )
+
+    /** Whether [genres] fit [mood]; any mood without a rule (e.g. Surprise Me) fits everything. */
+    internal fun fitsMood(genres: Set<String>, mood: String): Boolean {
+        val rule = moodRules[mood] ?: return true
+        return hasAny(genres, rule.include) && !hasAny(genres, rule.exclude)
+    }
     private val darkGenres = setOf("horror", "thriller", "crime", "war")
     private val audienceBoost = mapOf(
         "Family" to setOf("family", "animation", "adventure", "comedy"),
@@ -99,7 +117,6 @@ object TonightPicker {
         strict: Boolean = true,
         myAppsOnly: Boolean = false
     ): List<TonightPick> {
-        val moodSet = moodGenres[mood].orEmpty()
         val audienceSet = audienceBoost[audience].orEmpty()
         val liked = likedGenres.map { it.lowercase() }.toSet()
         val favs = favoriteNames.map { it.lowercase() }.toSet()
@@ -135,7 +152,7 @@ object TonightPicker {
 
                 // Mood is a requirement, not a bonus: a title outside the chosen mood is never picked,
                 // however well it scores on apps or taste.
-                if (moodSet.isNotEmpty() && !hasAny(genres, moodSet)) return@mapNotNull null
+                if (!fitsMood(genres, mood)) return@mapNotNull null
                 score += 3f
 
                 // Quality floor on the verified TMDB rating.
@@ -178,7 +195,8 @@ object TonightPicker {
                     likedGenre != null -> "You like ${likedGenre.replaceFirstChar { it.uppercase() }}"
                     strict && m.communityRating >= 7.5f -> "Highly rated by viewers"
                     audienceFit && audience != "Solo" -> "Good for ${audience.lowercase()}"
-                    else -> "Fits a ${mood.lowercase()} mood"
+                    mood == TonightOptions.SURPRISE_ME -> "A good fit for tonight"
+                    else -> "Matches your “$mood” mood"
                 }
 
                 TonightPick(m, score, reason, displayProviders(providers, subs), owned.toSet())
