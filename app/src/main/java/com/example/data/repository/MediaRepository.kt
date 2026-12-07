@@ -589,7 +589,8 @@ class MediaRepository(
                                     page = page
                                 ).results.map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
-                            if (safeRegion != null && list.size < 10) {
+                            // With a region chosen, only films actually in that country's cinemas are listed.
+                            if (safeRegion == null && list.size < 10) {
                                 runCatching {
                                     TmdbClient.api.getNowPlayingMovies(
                                         apiKey = apiKey,
@@ -651,11 +652,23 @@ class MediaRepository(
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
                             runCatching {
-                                TmdbClient.api.getPopularTv(
-                                    apiKey = apiKey,
-                                    language = safeLanguage,
-                                    page = page
-                                ).results.map { TmdbClient.toMediaEntity(it) }
+                                if (safeRegion != null) {
+                                    // Popular among series that can actually be streamed in this country.
+                                    TmdbClient.api.discoverTv(
+                                        apiKey = apiKey,
+                                        language = safeLanguage,
+                                        region = safeRegion,
+                                        withMonetizationTypes = "flatrate|ads",
+                                        voteCountGte = 30,
+                                        page = page
+                                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                } else {
+                                    TmdbClient.api.getPopularTv(
+                                        apiKey = apiKey,
+                                        language = safeLanguage,
+                                        page = page
+                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                }
                             }.getOrNull()?.let { list.addAll(it) }
                             list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
                                 .distinctBy { it.id }
@@ -663,14 +676,28 @@ class MediaRepository(
 
                         HomeCatalogSection.NOW_PLAYING -> {
                             val list = mutableListOf<MediaEntity>()
-                            runCatching {
+                            if (safeRegion != null) {
+                                // Series that aired an episode in the last two weeks and can be streamed in this country.
+                                val twoWeeksAgo = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -14) }.time)
+                                runCatching {
+                                    TmdbClient.api.discoverTv(
+                                        apiKey = apiKey,
+                                        language = safeLanguage,
+                                        region = safeRegion,
+                                        withMonetizationTypes = "flatrate|ads",
+                                        airDateGte = twoWeeksAgo,
+                                        voteCountGte = 10,
+                                        page = page
+                                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                }.getOrNull()?.let { list.addAll(it) }
+                            } else runCatching {
                                 TmdbClient.api.getOnTheAirTv(
                                     apiKey = apiKey,
                                     language = safeLanguage,
                                     page = page
                                 ).results.map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
-                            if (page == 1) {
+                            if (page == 1 && safeRegion == null) {
                                 runCatching {
                                     TmdbClient.api.getAiringTodayTv(
                                         apiKey = apiKey,
