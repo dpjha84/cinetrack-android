@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.theme.WatchPilotColors
+import com.example.util.BannerAdAvailability
 import com.example.util.TrailerInterstitialAdManager
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
@@ -51,7 +52,10 @@ fun SponsoredBannerCard(
     tagSuffix: String = "home"
 ) {
     var adInitFailed by remember { mutableStateOf(false) }
+    // Re-read when the shared flag changes, so every slot hides or returns together.
+    val adsUnavailable by BannerAdAvailability.unavailable.collectAsStateWithLifecycle()
     if (isPro || adInitFailed) return
+    if (adsUnavailable && !BannerAdAvailability.shouldShowSlot()) return
 
     val bannerColors = WatchPilotColors.current
 
@@ -138,8 +142,14 @@ private fun AdMobBannerHost(
                     setAdSize(AdSize.BANNER)
                     adUnitId = unitId
                     adListener = object : AdListener() {
+                        override fun onAdLoaded() {
+                            BannerAdAvailability.onLoaded()
+                        }
+
                         override fun onAdFailedToLoad(error: LoadAdError) {
                             Log.w("SponsoredBannerCard", "Banner ad skipped (${error.code}): ${error.message}")
+                            // No ad can be served: hide the "Sponsored / Remove ads" strip too.
+                            if (BannerAdAvailability.onFailed(error.code)) onAdInitFailed()
                         }
                     }
                     loadAd(AdRequest.Builder().build())
