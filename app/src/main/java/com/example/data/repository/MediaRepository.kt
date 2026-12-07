@@ -413,7 +413,7 @@ class MediaRepository(
                     regionCode = "AUTO",
                     languageCode = "all",
                     autoDetect = true,
-                    filterCatalogByLanguage = false,
+                    filterCatalogByLanguage = true,
                     showStreamingProviders = true,
                     customTmdbApiKey = ""
                 )

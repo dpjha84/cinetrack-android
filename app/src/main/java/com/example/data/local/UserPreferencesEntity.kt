@@ -14,7 +14,7 @@ data class UserPreferencesEntity(
     val regionCode: String = "AUTO", // "AUTO", "US", "GB", "IN", "JP", "KR", etc.
     val languageCode: String = "all", // "all", "en", "ja", "ko", "es", "hi", "fr", "de"
     val autoDetect: Boolean = true,
-    val filterCatalogByLanguage: Boolean = false,
+    val filterCatalogByLanguage: Boolean = true,
     val showStreamingProviders: Boolean = true,
     val customTmdbApiKey: String = ""
 )

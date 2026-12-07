@@ -222,7 +222,12 @@ fun LocalizationPreferencesDialog(
                                 val isLangSelected = selectedLanguage.equals(lang.code, ignoreCase = true)
                                 FilterChip(
                                     selected = isLangSelected,
-                                    onClick = { selectedLanguage = lang.code },
+                                    onClick = {
+                                        selectedLanguage = lang.code
+                                        // Picking a language filters the catalog by it; "All" turns it off.
+                                        // The switch below still lets the user change it.
+                                        filterOnlyLanguage = !lang.code.equals("all", ignoreCase = true)
+                                    },
                                     label = {
                                         Text(
                                             text = "${lang.flag} ${languageChipLabel(lang)}",
