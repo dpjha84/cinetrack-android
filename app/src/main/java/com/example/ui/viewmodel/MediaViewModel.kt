@@ -344,7 +344,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val language = prefs.languageCode.takeIf {
             prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it)
         }
-        val liked = PersonalizationEngine.extractTopGenres(tracked, onboardingSelectedGenres.value, limit = 4).toSet()
+        val liked = com.example.util.PersonalizationEngine.extractTopGenres(tracked, onboardingSelectedGenres.value, limit = 4).toSet()
         return com.example.util.TonightPicker.rank(
             candidates = pool,
             mood = mood,
