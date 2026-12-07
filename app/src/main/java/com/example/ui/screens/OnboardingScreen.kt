@@ -388,6 +388,18 @@ fun OnboardingScreen(
                                 selected = appsMonetization.subscribedProviders,
                                 logos = appLogos,
                                 onToggle = { viewModel.toggleSubscribedProvider(it) },
+                                monetization = appsMonetization,
+                                onSetPrice = { name, price, annual -> viewModel.setSubscriptionPrice(name, price, annual) },
+                                languageCodes = userPreferences.languageCode,
+                                onLanguagesChange = { codes ->
+                                    val chosen = com.example.util.LanguageSelection.parse(codes)
+                                    viewModel.updatePreferences(
+                                        userPreferences.copy(
+                                            languageCode = com.example.util.LanguageSelection.join(chosen),
+                                            filterCatalogByLanguage = chosen.isNotEmpty()
+                                        )
+                                    )
+                                },
                                 onBack = { viewModel.setOnboardingStep(1) },
                                 onNext = { viewModel.setOnboardingStep(3) }
                             )
@@ -2563,6 +2575,10 @@ internal fun OnboardingStreamingAppsStep(
     selected: Set<String>,
     logos: Map<String, String>,
     onToggle: (String) -> Unit,
+    monetization: com.example.data.model.MonetizationState,
+    onSetPrice: (String, Float?, Boolean) -> Unit,
+    languageCodes: String,
+    onLanguagesChange: (String) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -2575,6 +2591,22 @@ internal fun OnboardingStreamingAppsStep(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Text(
+                text = "Languages you watch in",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Pick one or more. Home and Trending will match.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            com.example.ui.components.LanguageChoiceChips(
+                selected = com.example.util.LanguageSelection.parse(languageCodes),
+                regionCode = regionCode,
+                onSelectionChange = { onLanguagesChange(com.example.util.LanguageSelection.join(it)) }
+            )
             Text(
                 text = stringResource(R.string.onboarding_apps_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -2605,6 +2637,35 @@ internal fun OnboardingStreamingAppsStep(
                         }
                         repeat(perRow - rowServices.size) { Spacer(modifier = Modifier.weight(1f)) }
                     }
+                }
+            }
+            if (selected.isNotEmpty()) {
+                Text(
+                    text = "What do you pay? (optional)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Used for Money saver. Stays on this phone. Skip any you like.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val symbol = OttMoneySaverCalculator.currencySpecForRegion(regionCode).symbol.toString()
+                services.filter { it.canonicalName in selected }.forEach { svc ->
+                    val priceKey = OttMoneySaverCalculator.priceKey(regionCode, svc.canonicalName)
+                    Text(
+                        text = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    com.example.ui.components.SubscriptionPriceInput(
+                        key = priceKey,
+                        currencySymbol = symbol,
+                        savedMonthly = monetization.customMonthlyPrices[priceKey],
+                        savedAnnual = priceKey in monetization.annualBillingKeys,
+                        onValueChange = { amount, annual -> onSetPrice(svc.canonicalName, amount, annual) }
+                    )
                 }
             }
         }

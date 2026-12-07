@@ -87,7 +87,7 @@ fun OttMoneySaverSheet(
     effectiveRegionCode: String,
     onDismiss: () -> Unit,
     onToggleProvider: (String) -> Unit,
-    onSetPrice: (String, Float?) -> Unit,
+    onSetPrice: (String, Float?, Boolean) -> Unit,
     onToggleStreamOnMyAppsOnly: (Boolean) -> Unit,
     onUpgradePro: () -> Unit,
     providerLogos: Map<String, String> = emptyMap()
@@ -343,10 +343,8 @@ fun OttMoneySaverSheet(
     editingProvider?.let { provider ->
         val key = OttMoneySaverCalculator.priceKey(effectiveRegionCode, provider)
         val saved = monetizationState.customMonthlyPrices[key]
-        var input by remember(provider) {
-            mutableStateOf(saved?.toString()?.removeSuffix(".0").orEmpty())
-        }
-        val parsed = OttMoneySaverCalculator.parsePriceInput(input)
+        var amount by remember(provider) { mutableStateOf<Float?>(null) }
+        var annual by remember(provider) { mutableStateOf(key in monetizationState.annualBillingKeys) }
         val name = OttMoneySaverCalculator.displayProviderNameForRegion(provider, effectiveRegionCode)
         val symbol = OttMoneySaverCalculator.currencySpecForRegion(effectiveRegionCode).symbol
 
@@ -354,19 +352,19 @@ fun OttMoneySaverSheet(
             onDismissRequest = { editingProvider = null },
             title = { Text(name) },
             text = {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    label = { Text(stringResource(R.string.ui_monthly_price, symbol.toString())) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true
+                SubscriptionPriceInput(
+                    key = provider,
+                    currencySymbol = symbol.toString(),
+                    savedMonthly = saved,
+                    savedAnnual = key in monetizationState.annualBillingKeys,
+                    onValueChange = { a, isAnnual -> amount = a; annual = isAnnual }
                 )
             },
             confirmButton = {
                 TextButton(
-                    enabled = parsed != null,
+                    enabled = amount != null,
                     onClick = {
-                        onSetPrice(provider, parsed)
+                        onSetPrice(provider, amount, annual)
                         editingProvider = null
                     }
                 ) { Text(stringResource(R.string.ui_save), maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -374,7 +372,7 @@ fun OttMoneySaverSheet(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        onSetPrice(provider, null)
+                        onSetPrice(provider, null, false)
                         editingProvider = null
                     }
                 ) { Text(stringResource(R.string.ui_use_estimate), maxLines = 1, overflow = TextOverflow.Ellipsis) }

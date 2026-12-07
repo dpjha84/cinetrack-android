@@ -3498,8 +3498,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setSubscriptionPrice(providerName: String, price: Float?) {
-        monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price)
+    fun setSubscriptionPrice(providerName: String, price: Float?, annual: Boolean = false) {
+        monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, annual)
     }
 
     fun toggleSubscribedProvider(providerName: String) {
