@@ -134,8 +134,7 @@ object TonightPicker {
         region: String,
         languageSelection: String? = null,
         limit: Int = 12,
-        strict: Boolean = true,
-        myAppsOnly: Boolean = false
+        strict: Boolean = true
     ): List<TonightPick> {
         val audienceSet = audienceBoost[audience].orEmpty()
         val liked = likedGenres.map { it.lowercase() }.toSet()
@@ -186,7 +185,9 @@ object TonightPicker {
                 // An add-on channel never counts as an app the user has.
                 val owned = providers.filterNot(::isAddOnChannel)
                     .filter { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
-                if (strict && myAppsOnly && subs.isNotEmpty() && owned.isEmpty()) return@mapNotNull null
+                // Tonight means something the user can press play on: once they have told us their apps,
+                // a title on none of them is never picked. With no apps set, any service in the region counts.
+                if (strict && subs.isNotEmpty() && owned.isEmpty()) return@mapNotNull null
                 if (owned.isNotEmpty()) score += 3f
                 else if (subs.isNotEmpty()) score -= 1f
 

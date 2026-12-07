@@ -55,7 +55,8 @@ import com.example.util.TonightPick
 fun TonightPickerSheet(
     watchlistOnly: Boolean,
     hasMyApps: Boolean,
-    compute: suspend (mood: String, time: String, audience: String, myAppsOnly: Boolean) -> List<TonightPick>,
+    compute: suspend (mood: String, time: String, audience: String) -> List<TonightPick>,
+    onAddApps: () -> Unit,
     onDismiss: () -> Unit,
     onOpen: (MediaEntity) -> Unit,
     onAddToWatchlist: (MediaEntity) -> Unit
@@ -65,12 +66,12 @@ fun TonightPickerSheet(
     var time by rememberSaveable { mutableStateOf(TonightOptions.UNDER_2H_MOVIE) }
     var audience by rememberSaveable { mutableStateOf(TonightOptions.audiences[0]) }
     var page by remember { mutableIntStateOf(0) }
-    var myAppsOnly by rememberSaveable { mutableStateOf(hasMyApps) }
 
-    // null while the picks are being checked against live data.
-    val ranked by produceState<List<TonightPick>?>(null, mood, time, audience, myAppsOnly) {
+    // null while the picks are being checked against live data. Picks are always limited to the
+    // user's apps once they have chosen any.
+    val ranked by produceState<List<TonightPick>?>(null, mood, time, audience, hasMyApps) {
         value = null
-        value = compute(mood, time, audience, myAppsOnly && hasMyApps)
+        value = compute(mood, time, audience)
     }
     val shown = remember(ranked, page) {
         val r = ranked.orEmpty()
@@ -109,12 +110,15 @@ fun TonightPickerSheet(
             chips("Mood", TonightOptions.moods, mood) { mood = it }
             chips("Time", TonightOptions.budgets, time) { time = it }
             chips("Watching with", TonightOptions.audiences, audience) { audience = it }
-            if (hasMyApps) {
-                FilterChip(
-                    selected = myAppsOnly,
-                    onClick = { myAppsOnly = !myAppsOnly; page = 0 },
-                    label = { Text("Only on my streaming apps", style = MaterialTheme.typography.bodySmall) }
-                )
+            if (!hasMyApps) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Add your streaming apps for picks you can play right away.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onAddApps) { Text("Add apps") }
+                }
             }
 
             Spacer(Modifier.height(4.dp))
@@ -125,8 +129,12 @@ fun TonightPickerSheet(
                 }
             } else if (shown.isEmpty()) {
                 Text(
-                    if (watchlistOnly) "Nothing in your watchlist is confirmed to stream here for this mood and time. Try another combination."
-                    else "Nothing confirmed to stream for you matches this. Try another mood or time, or check your connection.",
+                    when {
+                        watchlistOnly && hasMyApps -> "Nothing in your watchlist on your apps fits this. Try another mood or time."
+                        watchlistOnly -> "Nothing in your watchlist is confirmed to stream here for this mood and time. Try another combination."
+                        hasMyApps -> "Nothing on your apps fits this. Try another mood or time."
+                        else -> "Nothing confirmed to stream for you matches this. Try another mood or time, or check your connection."
+                    },
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {

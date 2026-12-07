@@ -64,11 +64,23 @@ class TonightPickerTest {
         assertEquals(listOf("long"), r.map { it.media.id })
     }
 
-    @Test fun myAppsOnlyKeepsJustTitlesOnTheUsersApps() {
+    @Test fun withAppsSetOnlyTitlesOnTheUsersAppsArePicked() {
         val c = listOf(movie("mine", "Comedy", providers = "IN:Netflix"), movie("other", "Comedy", providers = "IN:Hulu"))
-        val r = TonightPicker.rank(c, "Light & Fun", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN", myAppsOnly = true)
+        val r = TonightPicker.rank(c, "Light & Fun", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN")
         assertEquals(listOf("mine"), r.map { it.media.id })
         assertEquals(listOf("Netflix"), r.first().providers)
+    }
+
+    @Test fun withNoAppsSetAnyServiceInTheRegionCounts() {
+        val c = listOf(movie("a", "Comedy", providers = "IN:Netflix"), movie("b", "Comedy", providers = "IN:Hulu"))
+        assertEquals(setOf("a", "b"), rank(c).map { it.media.id }.toSet())
+    }
+
+    @Test fun shortlistKeepsOtherServicesSoVerificationCanRefreshThem() {
+        // Stored providers can be stale; the unverified shortlist must not drop them yet.
+        val c = listOf(movie("other", "Comedy", providers = "IN:Hulu"))
+        val r = TonightPicker.rank(c, "Light & Fun", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN", strict = false)
+        assertEquals(listOf("other"), r.map { it.media.id })
     }
 
     @Test fun moodIsRequiredEvenWhenAnotherTitleIsOnTheUsersApp() {
@@ -77,7 +89,7 @@ class TonightPickerTest {
             movie("manuranjan", "Comedy, Drama, Family", providers = "IN:Sony Liv"),
             movie("crime", "Crime, Thriller", providers = "IN:Hulu")
         )
-        val r = TonightPicker.rank(c, "Edge of My Seat", TonightOptions.budgets[1], "Date Night", setOf("Comedy", "Drama"), emptySet(), setOf("Sony Liv"), "IN")
+        val r = TonightPicker.rank(c, "Edge of My Seat", TonightOptions.budgets[1], "Date Night", setOf("Comedy", "Drama"), emptySet(), setOf("Sony Liv", "Hulu"), "IN")
         assertEquals(listOf("crime"), r.map { it.media.id })
     }
 
@@ -100,8 +112,11 @@ class TonightPickerTest {
 
         val onlyChannel = TonightPicker.rank(listOf(movie("y", "Comedy", providers = "IN:Sonyliv Amazon Channel")), "Light & Fun",
             TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Sony Liv"), "IN")
-        assertTrue(onlyChannel.first().reason.contains("which you have").not())
-        assertEquals(listOf("Sonyliv Amazon Channel"), onlyChannel.first().providers)
+        // Only an add-on channel: not on the user's app, so not a pick for tonight.
+        assertTrue(onlyChannel.isEmpty())
+        val noApps = TonightPicker.rank(listOf(movie("y", "Comedy", providers = "IN:Sonyliv Amazon Channel")), "Light & Fun",
+            TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), emptySet(), "IN")
+        assertEquals(listOf("Sonyliv Amazon Channel"), noApps.first().providers)
     }
 
     @Test fun reasonFollowsFitPriority() {

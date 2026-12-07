@@ -333,7 +333,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
      * Picks for tonight. Candidates are shortlisted from local data, then every one is checked live
      * (real runtime, streams in the user's country) before it may be shown. Unverifiable titles are dropped.
      */
-    suspend fun tonightPicks(mood: String, timeBudget: String, audience: String, myAppsOnly: Boolean = false): List<com.example.util.TonightPick> {
+    suspend fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> {
         val watchlistOnly = tonightPickerWatchlistOnly.value == true
         val tracked = trackedMedia.value
         val pool: List<MediaEntity> = if (watchlistOnly) {
@@ -362,7 +362,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         for (batch in shortlist.chunked(20)) {
             verified += repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20)
             picks = com.example.util.TonightPicker.rank(
-                verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, myAppsOnly = myAppsOnly
+                verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang
             )
             if (picks.size >= 6) break
         }
