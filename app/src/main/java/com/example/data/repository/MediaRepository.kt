@@ -938,7 +938,7 @@ class MediaRepository(
     private suspend fun keepNewSeries(apiKey: String, series: List<MediaEntity>, limit: Int = 24): List<MediaEntity> =
         coroutineScope {
             val now = System.currentTimeMillis()
-            series.filter { it.getMediaTypeEnum() == MediaType.TV }.take(limit).map { item ->
+            series.filter { it.getMediaTypeEnum() == MediaType.TV_SHOW }.take(limit).map { item ->
                 async {
                     val cached = freshSeriesCache[item.id]
                     if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async item to cached.second
