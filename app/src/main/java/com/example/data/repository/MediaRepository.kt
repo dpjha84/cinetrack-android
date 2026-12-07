@@ -540,6 +540,10 @@ class MediaRepository(
             region.uppercase()
         } else null
 
+        // With the strict language filter on, ask TMDB for titles in those languages instead of
+        // fetching worldwide lists and hiding most of them afterwards (which left rows nearly empty).
+        val strictLanguage = if (preferencesDao.getPreferencesDirect()?.filterCatalogByLanguage == true) safeLanguage else null
+
         val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val todayStr = dateFmt.format(Calendar.getInstance().time)
         val tomorrowStr = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }.time)
@@ -620,6 +624,7 @@ class MediaRepository(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
+                                        withLanguage = strictLanguage,
                                         primaryReleaseDateGte = tomorrowStr,
                                         sortBy = "popularity.desc",
                                         page = page
@@ -658,6 +663,7 @@ class MediaRepository(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
+                                        withLanguage = strictLanguage,
                                         withMonetizationTypes = "flatrate|ads",
                                         voteCountGte = 30,
                                         page = page
@@ -677,16 +683,17 @@ class MediaRepository(
                         HomeCatalogSection.NOW_PLAYING -> {
                             val list = mutableListOf<MediaEntity>()
                             if (safeRegion != null) {
-                                // Series that aired an episode in the last two weeks and can be streamed in this country.
-                                val twoWeeksAgo = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -14) }.time)
+                                // Series that aired an episode in the last three weeks and can be streamed in this country.
+                                val twoWeeksAgo = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -21) }.time)
                                 runCatching {
                                     TmdbClient.api.discoverTv(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
+                                        withLanguage = strictLanguage,
                                         withMonetizationTypes = "flatrate|ads",
                                         airDateGte = twoWeeksAgo,
-                                        voteCountGte = 10,
+                                        voteCountGte = 3,
                                         page = page
                                     ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                                 }.getOrNull()?.let { list.addAll(it) }
@@ -716,6 +723,7 @@ class MediaRepository(
                                 TmdbClient.api.discoverTv(
                                     apiKey = apiKey,
                                     language = safeLanguage,
+                                    withLanguage = strictLanguage,
                                     firstAirDateGte = todayStr,
                                     sortBy = "popularity.desc",
                                     page = page
