@@ -1176,6 +1176,19 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             loadOnboardingCatalog()
         }
 
+        // Real runtimes for tracked titles saved from list rows (unknown or old placeholder), so
+        // time watched and Wrapped count real minutes. Re-runs when online and the library changes;
+        // the repository tries each title once per session.
+        viewModelScope.launch {
+            combine(connectivityMonitor.isOnline, trackedMedia.map { it.size }) { online, _ -> online }
+                .debounce(5_000)
+                .filter { it }
+                .collect {
+                    runCatching { repository.backfillTrackedRuntimes(getActiveTmdbApiKey()) }
+                        .onFailure { if (it is CancellationException) throw it }
+                }
+        }
+
         // Live onboarding people search debounce
         viewModelScope.launch {
             onboardingPersonQuery

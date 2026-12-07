@@ -270,7 +270,8 @@ object TmdbClient {
         val origin = detail.originCountry?.firstOrNull() ?: "US"
 
         val providersString = formatWatchProviders(detail.watchProviders)
-        val avgRuntime = detail.episodeRunTime?.firstOrNull() ?: 50
+        // Unknown stays 0 rather than a made-up 50, so watch time is never invented.
+        val avgRuntime = com.example.util.RuntimeBackfill.seriesRuntime(detail.episodeRunTime, detail.lastEpisodeToAir?.runtime)
 
         return (existing ?: MediaEntity(
             id = "tmdb_tv_${detail.id}",

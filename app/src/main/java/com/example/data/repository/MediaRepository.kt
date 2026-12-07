@@ -1047,6 +1047,43 @@ class MediaRepository(
         }
     }
 
+    private val runtimeBackfillTried = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
+    /**
+     * Replaces unknown or placeholder runtimes of tracked titles with the real ones from TMDB, so time
+     * watched and Wrapped count real minutes. Only runtimeMinutes changes; lastWatchedDate is untouched,
+     * so cloud merges are unaffected. Each title is tried at most once per app session.
+     * Returns how many titles were updated.
+     */
+    suspend fun backfillTrackedRuntimes(apiKey: String, limit: Int = 40): Int = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext 0
+        val tracked = mediaDao.getAllMediaList().filter { isMediaTracked(it) }
+        val todo = com.example.util.RuntimeBackfill.candidates(tracked, runtimeBackfillTried, limit)
+        runtimeBackfillTried += todo.map { it.id }
+        coroutineScope {
+            todo.map { item ->
+                async {
+                    val runtime = runCatching {
+                        if (item.id.startsWith("tmdb_m_")) {
+                            val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching 0
+                            TmdbClient.api.getMovieDetails(id, apiKey).runtime?.takeIf { it > 0 } ?: 0
+                        } else {
+                            val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching 0
+                            val d = TmdbClient.api.getTvDetails(id, apiKey)
+                            com.example.util.RuntimeBackfill.seriesRuntime(d.episodeRunTime, d.lastEpisodeToAir?.runtime)
+                        }
+                    }.getOrDefault(0)
+                    if (runtime <= 0) return@async false
+                    // Re-read so a change made while the request was in flight is not overwritten.
+                    val latest = mediaDao.getMediaByIdDirect(item.id) ?: return@async false
+                    if (latest.runtimeMinutes == runtime) return@async false
+                    mediaDao.update(latest.copy(runtimeMinutes = runtime))
+                    true
+                }
+            }.awaitAll().count { it }
+        }
+    }
+
     private fun streamingNames(c: com.example.data.remote.tmdb.TmdbCountryProvidersDto?): List<String> =
         (c?.flatrate.orEmpty() + c?.free.orEmpty() + c?.ads.orEmpty()).map { it.providerName }.distinct()
 
