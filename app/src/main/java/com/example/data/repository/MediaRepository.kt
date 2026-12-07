@@ -50,6 +50,7 @@ import com.example.util.CsvLibraryPorter
 import com.example.util.OfflineCachePolicy
 import com.example.util.OnboardingRegionalPolicy
 import com.example.util.PersonalizationEngine
+import com.example.util.TrendingRankPolicy
 import com.example.util.TrendingRotationPolicy
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
