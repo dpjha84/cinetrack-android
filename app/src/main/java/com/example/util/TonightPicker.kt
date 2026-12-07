@@ -20,6 +20,31 @@ data class TonightPick(val media: MediaEntity, val score: Float, val reason: Str
  */
 object TonightPicker {
 
+    /** A pick must be rated at least this on TMDB (verified rating, out of 10). */
+    const val MIN_RATING = 6.0f
+    /** Ratings from fewer votes than this say little, so such titles are not picked. */
+    const val MIN_VOTES = 20
+
+    fun hasEnoughVotes(voteCount: Int?): Boolean = (voteCount ?: 0) >= MIN_VOTES
+
+    /** Add-on channels sold inside another store (e.g. "Sonyliv Amazon Channel") need a separate subscription. */
+    private fun isAddOnChannel(name: String): Boolean = name.lowercase().contains("channel")
+
+    /**
+     * Where to watch, as shown to the user: direct services first, and an add-on channel only when the
+     * same service is not available directly.
+     */
+    internal fun displayProviders(providers: List<String>, subs: Set<String>): List<String> {
+        val direct = providers.filterNot(::isAddOnChannel)
+        val directCanon = direct.map { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() }.toSet()
+        val channels = providers.filter(::isAddOnChannel).filter { ch ->
+            OttMoneySaverCalculator.canonicalizeProvider(ch.lowercase().replace("amazon channel", "").replace("apple tv channel", "").replace("channel", "").trim())
+                .lowercase() !in directCanon
+        }
+        return direct.sortedBy { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() !in subs }
+            .distinctBy { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() } + channels
+    }
+
     private val moodGenres = mapOf(
         "Mind-Bending" to setOf("sci-fi", "science fiction", "mystery", "thriller"),
         "Feel-Good" to setOf("comedy", "family", "romance", "animation", "music"),
@@ -99,8 +124,13 @@ object TonightPicker {
                     }
                 }
 
-                // Mood.
-                if (hasAny(genres, moodSet)) { score += 3f; why("Fits a ${mood.lowercase()} mood") }
+                // Mood is a requirement, not a bonus: a title outside the chosen mood is never picked,
+                // however well it scores on apps or taste.
+                if (moodSet.isNotEmpty() && !hasAny(genres, moodSet)) return@mapNotNull null
+                score += 3f; why("Fits a ${mood.lowercase()} mood")
+
+                // Quality floor on the verified TMDB rating.
+                if (strict && m.communityRating < MIN_RATING) return@mapNotNull null
 
                 // Audience.
                 if (audience == "Family" && hasAny(genres, darkGenres)) return@mapNotNull null
@@ -116,7 +146,9 @@ object TonightPicker {
                 // Where it is available.
                 val providers = providersIn(m, region)
                 if (strict && providers.isEmpty()) return@mapNotNull null
-                val mine = providers.firstOrNull { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
+                // An add-on channel never counts as an app the user has.
+                val mine = providers.filterNot(::isAddOnChannel)
+                    .firstOrNull { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
                 if (strict && myAppsOnly && subs.isNotEmpty() && mine == null) return@mapNotNull null
                 if (mine != null) { score += 3f; reason = "On $mine, which you have" }
                 else if (subs.isNotEmpty()) score -= 1f
@@ -127,7 +159,7 @@ object TonightPicker {
                 score += ((m.communityRating - 6f) * 0.5f).coerceIn(-1.5f, 2f)
                 if (reason == null && m.communityRating >= 7.5f) reason = "Well rated by viewers"
 
-                TonightPick(m, score, reason ?: "A good fit for tonight", providers.sortedBy { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() !in subs })
+                TonightPick(m, score, reason ?: "A good fit for tonight", displayProviders(providers, subs))
             }
             .sortedWith(compareByDescending<TonightPick> { it.score }.thenBy { it.media.id })
             .take(limit)

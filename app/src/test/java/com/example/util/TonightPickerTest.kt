@@ -68,4 +68,43 @@ class TonightPickerTest {
         assertEquals(listOf("mine"), r.map { it.media.id })
         assertEquals(listOf("Netflix"), r.first().providers)
     }
+
+    @Test fun moodIsRequiredEvenWhenAnotherTitleIsOnTheUsersApp() {
+        // The screenshot case: a family comedy on the user's app must not show for True Crime / Doc.
+        val c = listOf(
+            movie("manuranjan", "Comedy, Drama, Family", providers = "IN:Sony Liv"),
+            movie("crime", "Crime, Thriller", providers = "IN:Hulu")
+        )
+        val r = TonightPicker.rank(c, "True Crime / Doc", TonightOptions.budgets[1], "Date Night", setOf("Comedy", "Drama"), emptySet(), setOf("Sony Liv"), "IN")
+        assertEquals(listOf("crime"), r.map { it.media.id })
+    }
+
+    @Test fun poorlyRatedTitlesAreNotPicked() {
+        val r = rank(listOf(movie("weak", "Comedy", rating = 3.7f), movie("fine", "Comedy", rating = 6.5f)))
+        assertEquals(listOf("fine"), r.map { it.media.id })
+    }
+
+    @Test fun ratingFloorOnlyAppliesToVerifiedCandidates() {
+        // The unverified shortlist may carry placeholder ratings, so it is not filtered on them.
+        val r = TonightPicker.rank(listOf(movie("weak", "Comedy", rating = 3.7f)), "Cozy Comedy", TonightOptions.budgets[1], "Solo",
+            emptySet(), emptySet(), emptySet(), "IN", strict = false)
+        assertEquals(listOf("weak"), r.map { it.media.id })
+    }
+
+    @Test fun addOnChannelIsNotTheUsersAppAndIsHiddenWhenDirectExists() {
+        val r = TonightPicker.rank(listOf(movie("x", "Comedy", providers = "IN:Sony Liv,Sonyliv Amazon Channel")), "Cozy Comedy",
+            TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Sony Liv"), "IN")
+        assertEquals(listOf("Sony Liv"), r.first().providers)
+
+        val onlyChannel = TonightPicker.rank(listOf(movie("y", "Comedy", providers = "IN:Sonyliv Amazon Channel")), "Cozy Comedy",
+            TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Sony Liv"), "IN")
+        assertTrue(onlyChannel.first().reason.contains("which you have").not())
+        assertEquals(listOf("Sonyliv Amazon Channel"), onlyChannel.first().providers)
+    }
+
+    @Test fun voteCountFloor() {
+        assertTrue(TonightPicker.hasEnoughVotes(TonightPicker.MIN_VOTES))
+        assertTrue(!TonightPicker.hasEnoughVotes(5))
+        assertTrue(!TonightPicker.hasEnoughVotes(null))
+    }
 }

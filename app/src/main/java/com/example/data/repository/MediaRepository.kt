@@ -1023,15 +1023,24 @@ class MediaRepository(
                             val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
                             val d = TmdbClient.api.getMovieDetails(id, apiKey, appendToResponse = "watch/providers")
                             val runtime = d.runtime?.takeIf { it > 0 } ?: return@runCatching null
-                            val names = streamingNames(d.watchProviders?.results?.get(region.uppercase()))
-                            if (names.isEmpty()) null
-                            else item.copy(runtimeMinutes = runtime, streamingProviders = "${region.uppercase()}:${names.joinToString(",")}")
-                        } else if (item.id.startsWith("tmdb_tv_")) {
-                            val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching null
-                            val d = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "watch/providers")
+                            if (!com.example.util.TonightPicker.hasEnoughVotes(d.voteCount)) return@runCatching null
                             val names = streamingNames(d.watchProviders?.results?.get(region.uppercase()))
                             if (names.isEmpty()) null
                             else item.copy(
+                                runtimeMinutes = runtime,
+                                communityRating = (d.voteAverage ?: 0.0).toFloat(),
+                                genres = d.genres?.joinToString(", ") { it.name }?.takeIf { it.isNotBlank() } ?: item.genres,
+                                streamingProviders = "${region.uppercase()}:${names.joinToString(",")}"
+                            )
+                        } else if (item.id.startsWith("tmdb_tv_")) {
+                            val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching null
+                            val d = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "watch/providers")
+                            if (!com.example.util.TonightPicker.hasEnoughVotes(d.voteCount)) return@runCatching null
+                            val names = streamingNames(d.watchProviders?.results?.get(region.uppercase()))
+                            if (names.isEmpty()) null
+                            else item.copy(
+                                communityRating = (d.voteAverage ?: 0.0).toFloat(),
+                                genres = d.genres?.joinToString(", ") { it.name }?.takeIf { it.isNotBlank() } ?: item.genres,
                                 runtimeMinutes = d.episodeRunTime?.firstOrNull { it > 0 }
                                     ?: d.lastEpisodeToAir?.runtime?.takeIf { it > 0 } ?: 0,
                                 totalEpisodes = d.numberOfEpisodes ?: 0,
