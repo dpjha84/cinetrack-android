@@ -1108,19 +1108,18 @@ class MediaRepository(
                         mediaId.removePrefix("tmdb_tv_").toLongOrNull()?.let { TmdbClient.api.getTvReviews(it, apiKey) }
                     else -> null
                 } ?: return@runCatching emptyList()
-                response.results
+                val cleaned = response.results
                     .mapNotNull { dto ->
-                        val text = dto.content?.trim().orEmpty()
+                        val text = com.example.util.ReviewText.clean(dto.content.orEmpty())
                         if (text.length < 40) return@mapNotNull null
                         com.example.data.model.TitleReview(
                             author = dto.author?.takeIf { it.isNotBlank() } ?: "Anonymous",
                             rating = dto.authorDetails?.rating?.toFloat(),
-                            text = text.replace("\r\n", "\n"),
+                            text = text,
                             date = dto.createdAt?.take(10).orEmpty()
                         )
                     }
-                    .sortedByDescending { it.text.length.coerceAtMost(1200) }
-                    .take(10)
+                com.example.util.ReviewText.order(cleaned).take(10)
             }.getOrDefault(emptyList())
         }
 

@@ -12,12 +12,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.Alignment
+import com.example.util.ReviewText
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -112,70 +124,121 @@ fun TitleExtrasSections(
         }
 
         if (reviews.isNotEmpty()) {
+            // A single row of fixed-size cards, like Photos and More like this; full text opens in a sheet,
+            // so the page never grows when a review is read.
+            var sheetStart by remember(media.id) { mutableStateOf<Int?>(null) }
             Column(modifier = Modifier.testTag("title_reviews")) {
-                Text(
-                    text = "Reviews",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "From the TMDB community. May contain spoilers.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { sheetStart = 0 }
+                        .testTag("title_reviews_header"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Reviews",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "  ${reviews.size} \u00b7 may contain spoilers",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "All reviews",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    var showAll by remember(media.id) { mutableStateOf(false) }
-                    (if (showAll) reviews else reviews.take(3)).forEach { review -> ReviewCard(review) }
-                    if (reviews.size > 3) {
-                        TextButton(onClick = { showAll = !showAll }) {
-                            Text(if (showAll) "Show fewer reviews" else "Show all ${reviews.size} reviews")
-                        }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(reviews, key = { i, r -> "$i|${r.author}|${r.date}" }) { index, review ->
+                        ReviewPreviewCard(review) { sheetStart = index }
                     }
                 }
+            }
+            sheetStart?.let { start ->
+                AllReviewsSheet(reviews = reviews, startIndex = start, onDismiss = { sheetStart = null })
             }
         }
     }
 }
 
+private fun scoreLabel(score: Float): String =
+    "\u2605 ${if (score % 1f == 0f) score.toInt().toString() else score.toString()}/10"
+
 @Composable
-private fun ReviewCard(review: TitleReview) {
-    var expanded by remember(review.author, review.date) { mutableStateOf(false) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = review.author,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                review.rating?.let { score ->
-                    Text(
-                        text = "\u2605 ${if (score % 1f == 0f) score.toInt().toString() else score.toString()}/10",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
+private fun ReviewMeta(review: TitleReview) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = review.text,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = if (expanded) Int.MAX_VALUE else 5,
+                text = review.author,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (review.text.length > 280) {
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "Show less" else "Read more")
+            val date = ReviewText.displayDate(review.date)
+            if (date.isNotEmpty()) {
+                Text(date, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        review.rating?.let { Text(scoreLabel(it), style = MaterialTheme.typography.labelLarge) }
+    }
+}
+
+@Composable
+private fun ReviewPreviewCard(review: TitleReview, onClick: () -> Unit) {
+    // Same surface and shape as the Collection card on this page.
+    Card(
+        shape = com.example.ui.theme.WpShapes.medium,
+        modifier = Modifier
+            .width(264.dp)
+            .height(132.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ReviewMeta(review)
+            Text(
+                text = ReviewText.snippet(review.text),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AllReviewsSheet(reviews: List<TitleReview>, startIndex: Int, onDismiss: () -> Unit) {
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Text("Reviews", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "${reviews.size} from the TMDB community \u00b7 may contain spoilers",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            LazyColumn(state = listState, modifier = Modifier.testTag("all_reviews_list")) {
+                itemsIndexed(reviews, key = { i, r -> "$i|${r.author}|${r.date}" }) { index, review ->
+                    Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ReviewMeta(review)
+                        ReviewText.paragraphs(review.text).forEach { p ->
+                            Text(p, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    if (index < reviews.lastIndex) HorizontalDivider()
                 }
+                item { Spacer(modifier = Modifier.height(24.dp)) }
             }
         }
     }

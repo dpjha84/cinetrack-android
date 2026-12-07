@@ -89,6 +89,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -258,15 +260,39 @@ fun MediaDetailScreen(
         }
     }
 
+    val detailScroll = rememberScrollState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val headerHeight = (if (adaptive.isTabletOrWide) 340.dp else 280.dp) + statusInset
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .testTag("media_detail_screen")
     ) {
+        // The page draws behind the status bar for the full-bleed backdrop. Once the backdrop has
+        // scrolled away, fade in a solid strip so the clock and icons never sit on top of content.
+        val statusScrimAlpha by remember(density, headerHeight, statusInset) {
+            derivedStateOf {
+                with(density) {
+                    val fade = 48.dp.toPx()
+                    val start = (headerHeight - statusInset).toPx() - fade
+                    ((detailScroll.value - start) / fade).coerceIn(0f, 1f)
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(statusInset)
+                .zIndex(1f)
+                .background(MaterialTheme.colorScheme.background.copy(alpha = statusScrimAlpha))
+                .testTag("detail_status_scrim")
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(detailScroll)
                 .padding(bottom = 60.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
