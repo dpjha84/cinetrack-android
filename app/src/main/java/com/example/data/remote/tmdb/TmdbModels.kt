@@ -58,7 +58,8 @@ data class TmdbPersonDetailDto(
     @Json(name = "place_of_birth") val placeOfBirth: String? = null,
     @Json(name = "profile_path") val profilePath: String? = null,
     @Json(name = "known_for_department") val knownForDepartment: String? = null,
-    @Json(name = "combined_credits") val combinedCredits: TmdbPersonCombinedCreditsDto? = null
+    @Json(name = "combined_credits") val combinedCredits: TmdbPersonCombinedCreditsDto? = null,
+    val images: TmdbImagesResponse? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -249,4 +250,20 @@ data class TmdbReviewDto(
 @JsonClass(generateAdapter = true)
 data class TmdbReviewAuthorDto(
     val rating: Double? = null
+)
+
+
+@JsonClass(generateAdapter = true)
+data class TmdbImagesResponse(
+    val posters: List<TmdbImageDto>? = null,
+    val backdrops: List<TmdbImageDto>? = null,
+    val profiles: List<TmdbImageDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbImageDto(
+    @Json(name = "file_path") val filePath: String? = null,
+    @Json(name = "vote_average") val voteAverage: Double? = null,
+    val width: Int? = null,
+    val height: Int? = null
 )

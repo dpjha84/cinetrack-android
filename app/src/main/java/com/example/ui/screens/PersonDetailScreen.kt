@@ -256,6 +256,24 @@ fun PersonDetailScreen(
                 )
             }
 
+            // Photos
+            item {
+                val photos = remember(detailDto) {
+                    detailDto?.images?.profiles.orEmpty()
+                        .filter { !it.filePath.isNullOrBlank() }
+                        .sortedByDescending { it.voteAverage ?: 0.0 }
+                        .take(40)
+                        .map { "https://image.tmdb.org/t/p/original${it.filePath}" }
+                }
+                if (photos.isNotEmpty()) {
+                    com.example.ui.components.ImageGallerySection(
+                        title = "Photos",
+                        tabs = listOf(com.example.ui.components.GalleryTab("Photos", photos, landscape = false)),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+                }
+            }
+
             // Loading indicator
             if (isLoading) {
                 item {

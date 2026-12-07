@@ -1965,6 +1965,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val titleReviews = MutableStateFlow<Map<String, List<com.example.data.model.TitleReview>>>(emptyMap())
     val similarTitles = MutableStateFlow<Map<String, List<MediaEntity>>>(emptyMap())
 
+    val titleImages = MutableStateFlow<Map<String, com.example.data.model.TitleImages>>(emptyMap())
+
+    fun loadTitleImages(media: MediaEntity) {
+        if (titleImages.value.containsKey(media.id)) return
+        viewModelScope.launch {
+            val images = repository.fetchTitleImages(media.id, getActiveTmdbApiKey())
+            titleImages.update { it + (media.id to images) }
+        }
+    }
+
     fun loadTitleExtras(media: MediaEntity) {
         if (titleReviews.value.containsKey(media.id) && similarTitles.value.containsKey(media.id)) return
         viewModelScope.launch {

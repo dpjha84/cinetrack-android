@@ -46,11 +46,17 @@ fun TitleExtrasSections(
 ) {
     val reviewsById by viewModel.titleReviews.collectAsStateWithLifecycle()
     val similarById by viewModel.similarTitles.collectAsStateWithLifecycle()
-    LaunchedEffect(media.id) { viewModel.loadTitleExtras(media) }
+    val imagesById by viewModel.titleImages.collectAsStateWithLifecycle()
+    LaunchedEffect(media.id) {
+        viewModel.loadTitleExtras(media)
+        viewModel.loadTitleImages(media)
+    }
+    val images = imagesById[media.id]
 
     val reviews = reviewsById[media.id].orEmpty()
     val similar = similarById[media.id].orEmpty()
-    if (reviews.isEmpty() && similar.isEmpty()) return
+    val hasImages = images != null && (images.posters.isNotEmpty() || images.backdrops.isNotEmpty())
+    if (reviews.isEmpty() && similar.isEmpty() && !hasImages) return
 
     Column(
         modifier = modifier
@@ -58,6 +64,16 @@ fun TitleExtrasSections(
             .testTag("title_extras"),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (images != null && hasImages) {
+            ImageGallerySection(
+                title = "Photos",
+                tabs = listOf(
+                    GalleryTab("Backdrops", images.backdrops, landscape = true),
+                    GalleryTab("Posters", images.posters, landscape = false)
+                )
+            )
+        }
+
         if (similar.isNotEmpty()) {
             Column(modifier = Modifier.testTag("title_more_like_this")) {
                 Text(

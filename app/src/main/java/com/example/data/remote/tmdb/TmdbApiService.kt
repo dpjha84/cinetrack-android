@@ -166,7 +166,7 @@ interface TmdbApiService {
     suspend fun getPersonDetails(
         @Path("person_id") personId: Long,
         @Query("api_key") apiKey: String,
-        @Query("append_to_response") appendToResponse: String = "combined_credits"
+        @Query("append_to_response") appendToResponse: String = "combined_credits,images"
     ): TmdbPersonDetailDto
 
     @GET("watch/providers/movie")
@@ -246,4 +246,18 @@ interface TmdbApiService {
         @Query("api_key") apiKey: String,
         @Query("page") page: Int = 1
     ): TmdbReviewsResponse
+
+    @GET("movie/{movie_id}/images")
+    suspend fun getMovieImages(
+        @Path("movie_id") movieId: Long,
+        @Query("api_key") apiKey: String,
+        @Query("include_image_language") imageLanguage: String = "en,hi,null"
+    ): TmdbImagesResponse
+
+    @GET("tv/{series_id}/images")
+    suspend fun getTvImages(
+        @Path("series_id") seriesId: Long,
+        @Query("api_key") apiKey: String,
+        @Query("include_image_language") imageLanguage: String = "en,hi,null"
+    ): TmdbImagesResponse
 }

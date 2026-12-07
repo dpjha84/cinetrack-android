@@ -916,6 +916,28 @@ class MediaRepository(
             }.getOrDefault(emptyList())
         }
 
+    /** Posters and backdrops for a title, best-rated first, as full-size image URLs. */
+    suspend fun fetchTitleImages(mediaId: String, apiKey: String): com.example.data.model.TitleImages =
+        withContext(Dispatchers.IO) {
+            val empty = com.example.data.model.TitleImages(emptyList(), emptyList())
+            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext empty
+            runCatching {
+                val r = when {
+                    mediaId.startsWith("tmdb_m_") ->
+                        mediaId.removePrefix("tmdb_m_").toLongOrNull()?.let { TmdbClient.api.getMovieImages(it, apiKey) }
+                    mediaId.startsWith("tmdb_tv_") ->
+                        mediaId.removePrefix("tmdb_tv_").toLongOrNull()?.let { TmdbClient.api.getTvImages(it, apiKey) }
+                    else -> null
+                } ?: return@runCatching empty
+                fun List<com.example.data.remote.tmdb.TmdbImageDto>?.urls(limit: Int) = orEmpty()
+                    .filter { !it.filePath.isNullOrBlank() }
+                    .sortedByDescending { it.voteAverage ?: 0.0 }
+                    .take(limit)
+                    .map { "https://image.tmdb.org/t/p/original${it.filePath}" }
+                com.example.data.model.TitleImages(r.posters.urls(20), r.backdrops.urls(30))
+            }.getOrDefault(empty)
+        }
+
     /** "More like this" for a title page, from TMDB's recommendations. */
     suspend fun fetchSimilarTitles(mediaId: String, apiKey: String, language: String?): List<MediaEntity> =
         withContext(Dispatchers.IO) {
