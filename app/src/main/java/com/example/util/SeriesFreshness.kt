@@ -35,4 +35,20 @@ object SeriesFreshness {
     }
 
     private fun ageDays(thenMs: Long, nowMs: Long): Long = (nowMs - thenMs) / 86_400_000L
+
+    const val UPCOMING_WINDOW_DAYS = 120
+    const val QUIET_GAP_DAYS = 28
+
+    /**
+     * "Upcoming" for a series: its next episode is still ahead (within about four months) and it is not
+     * already airing week to week, meaning no episode in the last four weeks. That keeps new series and
+     * returning seasons, and drops long-running shows that simply have an episode next Sunday.
+     */
+    fun isUpcoming(nextAirDate: String?, lastAirDate: String?, nowMs: Long): Boolean {
+        val next = parse(nextAirDate) ?: return false
+        val untilNext = (next - nowMs) / 86_400_000L
+        if (untilNext !in 1..UPCOMING_WINDOW_DAYS) return false
+        val last = parse(lastAirDate) ?: return true
+        return ageDays(last, nowMs) > QUIET_GAP_DAYS
+    }
 }

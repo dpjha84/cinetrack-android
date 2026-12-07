@@ -719,6 +719,8 @@ class MediaRepository(
 
                         HomeCatalogSection.UPCOMING -> {
                             val list = mutableListOf<MediaEntity>()
+                            // Brand-new series that have not started, plus series whose next episode is coming
+                            // (new seasons of shows that are currently off air).
                             runCatching {
                                 TmdbClient.api.discoverTv(
                                     apiKey = apiKey,
@@ -728,6 +730,20 @@ class MediaRepository(
                                     sortBy = "popularity.desc",
                                     page = page
                                 ).results.map { TmdbClient.toMediaEntity(it) }
+                            }.getOrNull()?.let { list.addAll(it) }
+                            val windowEnd = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, com.example.util.SeriesFreshness.UPCOMING_WINDOW_DAYS) }.time)
+                            runCatching {
+                                val candidates = TmdbClient.api.discoverTv(
+                                    apiKey = apiKey,
+                                    language = safeLanguage,
+                                    withLanguage = strictLanguage,
+                                    airDateGte = tomorrowStr,
+                                    airDateLte = windowEnd,
+                                    voteCountGte = 3,
+                                    sortBy = "popularity.desc",
+                                    page = page
+                                ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                keepUpcomingSeries(apiKey, candidates)
                             }.getOrNull()?.let { list.addAll(it) }
                             list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
                                 .distinctBy { it.id }
@@ -928,6 +944,27 @@ class MediaRepository(
             timeWindow = timeWindow
         )
     }
+
+    private val upcomingSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
+
+    /** Keeps series whose next episode is ahead and that are not already airing weekly. Cached 12 hours. */
+    private suspend fun keepUpcomingSeries(apiKey: String, series: List<MediaEntity>, limit: Int = 20): List<MediaEntity> =
+        coroutineScope {
+            val now = System.currentTimeMillis()
+            series.take(limit).map { item ->
+                async {
+                    val cached = upcomingSeriesCache[item.id]
+                    if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async item to cached.second
+                    val tvId = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@async item to false
+                    val ok = runCatching {
+                        val d = TmdbClient.api.getTvDetails(tvId, apiKey, appendToResponse = "")
+                        com.example.util.SeriesFreshness.isUpcoming(d.nextEpisodeToAir?.airDate, d.lastEpisodeToAir?.airDate, now)
+                    }.getOrNull() ?: return@async item to false
+                    upcomingSeriesCache[item.id] = now to ok
+                    item to ok
+                }
+            }.map { it.await() }.filter { it.second }.map { it.first }
+        }
 
     private val freshSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
 

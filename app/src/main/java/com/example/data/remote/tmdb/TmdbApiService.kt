@@ -145,7 +145,8 @@ interface TmdbApiService {
         @Query("with_watch_providers") withWatchProviders: String? = null,
         @Query("with_watch_monetization_types") withMonetizationTypes: String? = null,
         @Query("air_date.gte") airDateGte: String? = null,
-        @Query("vote_count.gte") voteCountGte: Int? = null
+        @Query("vote_count.gte") voteCountGte: Int? = null,
+        @Query("air_date.lte") airDateLte: String? = null
     ): TmdbSearchResponse
 
     @GET("movie/{movie_id}")

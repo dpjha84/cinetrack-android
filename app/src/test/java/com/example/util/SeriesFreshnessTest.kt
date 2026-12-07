@@ -39,4 +39,22 @@ class SeriesFreshnessTest {
         )
         assertFalse(SeriesFreshness.isFresh("2018-01-01", seasons, now))
     }
+
+    @Test fun upcomingNewSeasonOfShowThatIsOffAir() {
+        assertTrue(SeriesFreshness.isUpcoming("2027-01-15", "2025-06-20", now))
+    }
+
+    @Test fun upcomingNotForShowAiringWeekly() {
+        assertFalse(SeriesFreshness.isUpcoming("2026-12-13", "2026-12-06", now))
+    }
+
+    @Test fun upcomingNeedsFutureEpisodeWithinWindow() {
+        assertFalse(SeriesFreshness.isUpcoming(null, "2025-06-20", now))
+        assertFalse(SeriesFreshness.isUpcoming("2026-12-06", "2025-06-20", now))
+        assertFalse(SeriesFreshness.isUpcoming("2027-09-01", "2025-06-20", now))
+    }
+
+    @Test fun upcomingBrandNewSeriesWithNoPastEpisode() {
+        assertTrue(SeriesFreshness.isUpcoming("2027-01-02", null, now))
+    }
 }
