@@ -775,14 +775,21 @@ class MediaRepository(
                 .toHashSet()
         }.getOrDefault(emptySet())
 
+        // Used only when the network call below fails and the bundled catalog is shown.
         val isEligibleTrending: (MediaEntity) -> Boolean = {
             val titleLower = it.title.lowercase().trim()
-            !titleLower.contains("panchayat") &&
-                titleLower != "rrr" &&
+            titleLower != "rrr" &&
                 titleLower != "inception" &&
                 titleLower != "fight club" &&
                 titleLower != "parasite" &&
                 it.releaseYear >= 2023
+        }
+        // Live results are already current, so only drop movies that are clearly old. A series'
+        // year is its first season, so it must not be judged by it.
+        val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        val isEligibleLive: (MediaEntity) -> Boolean = {
+            it.title.isNotBlank() && !it.posterUrl.isNullOrBlank() &&
+                (it.getMediaTypeEnum() != com.example.data.model.MediaType.MOVIE || it.releaseYear >= currentYear - 2)
         }
 
         if (apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY") {
@@ -790,39 +797,50 @@ class MediaRepository(
                 val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true)) language else null
                 val safeRegion = if (!region.equals("AUTO", ignoreCase = true) && !region.equals("GLOBAL", ignoreCase = true)) region.uppercase() else null
 
-                // For India and localized regions, query popular/trending releases in that region
-                val regionalEntities = if (safeRegion != null && safeRegion == "IN") {
-                    try {
-                        val discMovies = TmdbClient.api.discoverMovies(
-                            apiKey = apiKey,
-                            language = safeLanguage,
-                            region = "IN",
-                            watchRegion = "IN",
-                            withOriginCountry = "IN",
-                            withLanguage = if (safeLanguage != null && safeLanguage != "all") safeLanguage else "hi",
-                            sortBy = "popularity.desc"
-                        ).results.map { TmdbClient.toMediaEntity(it) }
-
-                        val nowPlayingIn = TmdbClient.api.getNowPlayingMovies(
-                            apiKey = apiKey,
-                            region = "IN",
-                            language = safeLanguage
-                        ).results.map { TmdbClient.toMediaEntity(it) }
-
-                        (discMovies + nowPlayingIn).distinctBy { it.id }
-                    } catch (_: Exception) {
-                        emptyList()
+                // TMDB has no "trending in <country>", so the closest honest signal is what is
+                // popular among titles streaming in that country, plus films in its cinemas.
+                // Titles with very few votes are left out: they are the ones nobody has heard of.
+                val regionalEntities: List<MediaEntity> = if (safeRegion != null) coroutineScope {
+                    val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                    fun daysAgo(d: Int): String = fmt.format(java.util.Date(System.currentTimeMillis() - d * 86_400_000L))
+                    val movieSince = daysAgo(240)
+                    val seriesAiredSince = daysAgo(120)
+                    // India also gets a pass for Indian productions, so local series are not buried
+                    val origins: List<String?> = if (safeRegion == "IN") listOf(null, "IN") else listOf(null)
+                    val movieJobs = origins.map { origin ->
+                        async {
+                            runCatching {
+                                TmdbClient.api.discoverMovies(
+                                    apiKey = apiKey, language = safeLanguage, watchRegion = safeRegion,
+                                    withOriginCountry = origin, withLanguage = safeLanguage,
+                                    primaryReleaseDateGte = movieSince, withMonetizationTypes = "flatrate|ads",
+                                    voteCountGte = 30
+                                ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                            }.getOrDefault(emptyList())
+                        }
                     }
-                } else if (safeRegion != null) {
-                    try {
-                        TmdbClient.api.getNowPlayingMovies(
-                            apiKey = apiKey,
-                            region = safeRegion,
-                            language = safeLanguage
-                        ).results.map { TmdbClient.toMediaEntity(it) }
-                    } catch (_: Exception) {
-                        emptyList()
+                    val tvJobs = origins.map { origin ->
+                        async {
+                            runCatching {
+                                TmdbClient.api.discoverTv(
+                                    apiKey = apiKey, language = safeLanguage, region = safeRegion,
+                                    withOriginCountry = origin, withLanguage = safeLanguage,
+                                    withMonetizationTypes = "flatrate|ads",
+                                    airDateGte = seriesAiredSince, voteCountGte = 30
+                                ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                            }.getOrDefault(emptyList())
+                        }
                     }
+                    val nowPlaying = async {
+                        runCatching {
+                            TmdbClient.api.getNowPlayingMovies(
+                                apiKey = apiKey, region = safeRegion, language = safeLanguage
+                            ).results.map { TmdbClient.toMediaEntity(it) }
+                        }.getOrDefault(emptyList())
+                    }
+                    TrendingRankPolicy.interleave(
+                        (tvJobs + movieJobs).map { it.await() } + listOf(nowPlaying.await())
+                    )
                 } else {
                     emptyList()
                 }
@@ -837,20 +855,15 @@ class MediaRepository(
                     .filter { it.mediaType != "person" }
                     .map { TmdbClient.toMediaEntity(it) }
 
-                val filteredRegional = regionalEntities.filter(isEligibleTrending).distinctBy { it.id }
-                val filteredGlobal = globalTrending.filter(isEligibleTrending).distinctBy { it.id }
-
-                val rotated = TrendingRotationPolicy.rotateTrendingForWindow(
-                    regionalHits = filteredRegional,
-                    globalHits = filteredGlobal,
-                    watchedIds = watchedIds,
-                    region = region,
-                    timeWindow = timeWindow
+                val ranked = TrendingRankPolicy.blend(
+                    regional = regionalEntities.filter(isEligibleLive),
+                    global = globalTrending.filter(isEligibleLive),
+                    watchedIds = watchedIds
                 )
 
-                if (rotated.isNotEmpty()) {
-                    mediaDao.insertAll(rotated)
-                    return@withContext rotated
+                if (ranked.isNotEmpty()) {
+                    mediaDao.insertAll(ranked)
+                    return@withContext ranked
                 }
             } catch (e: Exception) {
                 e.printStackTrace()

@@ -126,7 +126,8 @@ interface TmdbApiService {
         @Query("sort_by") sortBy: String = "popularity.desc",
         @Query("page") page: Int = 1,
         @Query("with_watch_providers") withWatchProviders: String? = null,
-        @Query("with_watch_monetization_types") withMonetizationTypes: String? = null
+        @Query("with_watch_monetization_types") withMonetizationTypes: String? = null,
+        @Query("vote_count.gte") voteCountGte: Int? = null
     ): TmdbSearchResponse
 
     @GET("discover/tv")
@@ -142,7 +143,9 @@ interface TmdbApiService {
         @Query("sort_by") sortBy: String = "popularity.desc",
         @Query("page") page: Int = 1,
         @Query("with_watch_providers") withWatchProviders: String? = null,
-        @Query("with_watch_monetization_types") withMonetizationTypes: String? = null
+        @Query("with_watch_monetization_types") withMonetizationTypes: String? = null,
+        @Query("air_date.gte") airDateGte: String? = null,
+        @Query("vote_count.gte") voteCountGte: Int? = null
     ): TmdbSearchResponse
 
     @GET("movie/{movie_id}")
