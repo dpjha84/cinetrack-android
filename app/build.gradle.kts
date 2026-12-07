@@ -18,7 +18,7 @@ android {
     applicationId = "com.dpjha.moviebuddy"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1015
+    versionCode = 1016
     versionName = "5.4.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
