@@ -54,7 +54,8 @@ import com.example.util.TonightPick
 @Composable
 fun TonightPickerSheet(
     watchlistOnly: Boolean,
-    compute: suspend (mood: String, time: String, audience: String) -> List<TonightPick>,
+    hasMyApps: Boolean,
+    compute: suspend (mood: String, time: String, audience: String, myAppsOnly: Boolean) -> List<TonightPick>,
     onDismiss: () -> Unit,
     onOpen: (MediaEntity) -> Unit,
     onAddToWatchlist: (MediaEntity) -> Unit
@@ -64,11 +65,12 @@ fun TonightPickerSheet(
     var time by rememberSaveable { mutableStateOf(TonightOptions.budgets[1]) }
     var audience by rememberSaveable { mutableStateOf(TonightOptions.audiences[0]) }
     var page by remember { mutableIntStateOf(0) }
+    var myAppsOnly by rememberSaveable { mutableStateOf(hasMyApps) }
 
     // null while the picks are being checked against live data.
-    val ranked by produceState<List<TonightPick>?>(null, mood, time, audience) {
+    val ranked by produceState<List<TonightPick>?>(null, mood, time, audience, myAppsOnly) {
         value = null
-        value = compute(mood, time, audience)
+        value = compute(mood, time, audience, myAppsOnly && hasMyApps)
     }
     val shown = remember(ranked, page) {
         val r = ranked.orEmpty()
@@ -107,6 +109,13 @@ fun TonightPickerSheet(
             chips("Mood", TonightOptions.moods, mood) { mood = it }
             chips("Time", TonightOptions.budgets, time) { time = it }
             chips("Watching with", TonightOptions.audiences, audience) { audience = it }
+            if (hasMyApps) {
+                FilterChip(
+                    selected = myAppsOnly,
+                    onClick = { myAppsOnly = !myAppsOnly; page = 0 },
+                    label = { Text("Only on my streaming apps", style = MaterialTheme.typography.bodySmall) }
+                )
+            }
 
             Spacer(Modifier.height(4.dp))
             if (ranked == null) {
@@ -158,6 +167,12 @@ private fun PickCard(pick: TonightPick, onOpen: () -> Unit, onAdd: () -> Unit) {
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (pick.providers.isNotEmpty()) {
+                    Text(
+                        "Watch on " + pick.providers.take(3).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 2
+                    )
+                }
                 Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
                 if (!tracked) {
                     OutlinedButton(onClick = onAdd, modifier = Modifier.height(32.dp)) {

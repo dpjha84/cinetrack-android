@@ -11,7 +11,7 @@ object TonightOptions {
     val audiences = listOf("Solo", "Date Night", "Friends", "Family")
 }
 
-data class TonightPick(val media: MediaEntity, val score: Float, val reason: String)
+data class TonightPick(val media: MediaEntity, val score: Float, val reason: String, val providers: List<String> = emptyList())
 
 /**
  * Picks what to watch tonight without any network or AI call: the same inputs always give the
@@ -61,7 +61,8 @@ object TonightPicker {
         region: String,
         languageSelection: String? = null,
         limit: Int = 12,
-        strict: Boolean = true
+        strict: Boolean = true,
+        myAppsOnly: Boolean = false
     ): List<TonightPick> {
         val moodSet = moodGenres[mood].orEmpty()
         val audienceSet = audienceBoost[audience].orEmpty()
@@ -116,6 +117,7 @@ object TonightPicker {
                 val providers = providersIn(m, region)
                 if (strict && providers.isEmpty()) return@mapNotNull null
                 val mine = providers.firstOrNull { it.lowercase() in subs }
+                if (strict && myAppsOnly && subs.isNotEmpty() && mine == null) return@mapNotNull null
                 if (mine != null) { score += 3f; reason = "On $mine, which you have" }
                 else if (subs.isNotEmpty()) score -= 1f
 
@@ -125,7 +127,7 @@ object TonightPicker {
                 score += ((m.communityRating - 6f) * 0.5f).coerceIn(-1.5f, 2f)
                 if (reason == null && m.communityRating >= 7.5f) reason = "Well rated by viewers"
 
-                TonightPick(m, score, reason ?: "A good fit for tonight")
+                TonightPick(m, score, reason ?: "A good fit for tonight", providers.sortedBy { it.lowercase() !in subs })
             }
             .sortedWith(compareByDescending<TonightPick> { it.score }.thenBy { it.media.id })
             .take(limit)

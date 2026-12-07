@@ -61,4 +61,11 @@ class TonightPickerTest {
         val r = rank(listOf(show("short", 3), show("long", 24)), time = TonightOptions.budgets[2])
         assertEquals(listOf("long"), r.map { it.media.id })
     }
+
+    @Test fun myAppsOnlyKeepsJustTitlesOnTheUsersApps() {
+        val c = listOf(movie("mine", "Comedy", providers = "IN:Netflix"), movie("other", "Comedy", providers = "IN:Hulu"))
+        val r = TonightPicker.rank(c, "Cozy Comedy", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Netflix"), "IN", myAppsOnly = true)
+        assertEquals(listOf("mine"), r.map { it.media.id })
+        assertEquals(listOf("Netflix"), r.first().providers)
+    }
 }

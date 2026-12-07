@@ -872,7 +872,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         tonightWatchlistOnly?.let { watchlistOnly ->
             com.example.ui.components.TonightPickerSheet(
                 watchlistOnly = watchlistOnly,
-                compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
+                hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
+                compute = { mood, time, aud, mine -> viewModel.tonightPicks(mood, time, aud, mine) },
                 onDismiss = { viewModel.closeTonightPicker() },
                 onOpen = { entity ->
                     viewModel.closeTonightPicker()
