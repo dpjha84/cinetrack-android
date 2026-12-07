@@ -322,6 +322,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val tonightPickerWatchlistOnly = MutableStateFlow<Boolean?>(null)
 
     fun openTonightPicker(watchlistOnly: Boolean) {
+        // Personal picks are for signed-in users only; guests browse public lists.
+        if (!requireAccount("Sign in to get picks for tonight.")) return
         tonightPickerWatchlistOnly.value = watchlistOnly
         AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to if (watchlistOnly) "library" else "home"))
     }
@@ -3300,6 +3302,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openSnapScanner() {
         if (!FeatureFlags.ENABLE_AI_FEATURES) return
+        if (!requireAccount("Sign in to scan a screen into your lists.")) return
         monetizationManager.refreshQuotasIfRolledOver()
         RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
         showSnapScannerSheet.value = true
@@ -3311,6 +3314,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openAiConcierge() {
         if (!FeatureFlags.ENABLE_AI_FEATURES) return
+        if (!requireAccount("Sign in to get AI picks for you.")) return
         monetizationManager.refreshQuotasIfRolledOver()
         RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
         showAiConciergeSheet.value = true
@@ -3321,6 +3325,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openSwipeMatch() {
+        if (!requireAccount("Sign in to swipe and match with friends.")) return
         monetizationManager.refreshQuotasIfRolledOver()
         RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
         showSwipeMatchSheet.value = true
