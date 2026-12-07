@@ -4074,6 +4074,12 @@ class MediaRepository(
         )
     }
 
+    /** The languages to restrict suggestions to, or null when the strict language filter is off. */
+    private suspend fun strictLanguageSelection(): String? {
+        val prefs = preferencesDao.getPreferencesDirect() ?: return null
+        return prefs.languageCode.takeIf { prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it) }
+    }
+
     suspend fun computeInstantRecommendations(
         favoritePeople: List<FavoritePersonEntity>,
         trackedMedia: List<MediaEntity>,
@@ -4090,8 +4096,11 @@ class MediaRepository(
         candidatePool.addAll(getCuratedTopRatedMovies())
         candidatePool.addAll(getCuratedTopRatedTv())
 
+        val languageSelection = strictLanguageSelection()
         PersonalizationEngine.rankAndDeduplicateRecommendations(
-            candidates = candidatePool,
+            candidates = if (languageSelection == null) candidatePool else candidatePool.filter {
+                com.example.util.LanguageSelection.matches(languageSelection, it.originalLanguage)
+            },
             trackedMedia = trackedMedia,
             favoritePeople = favoritePeople,
             regionCode = resolvedRegion,
@@ -4235,8 +4244,11 @@ class MediaRepository(
             }
         }
 
+        val languageSelection = strictLanguageSelection()
         PersonalizationEngine.rankAndDeduplicateRecommendations(
-            candidates = candidatePool,
+            candidates = if (languageSelection == null) candidatePool else candidatePool.filter {
+                com.example.util.LanguageSelection.matches(languageSelection, it.originalLanguage)
+            },
             trackedMedia = trackedMedia,
             favoritePeople = favoritePeople,
             regionCode = resolvedRegion,

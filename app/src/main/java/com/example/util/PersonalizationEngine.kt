@@ -182,6 +182,7 @@ object PersonalizationEngine {
         if (trackedMedia.any { it.isFavorite || it.getWatchStatusEnum() == WatchStatus.COMPLETED }) {
             return "Taste Match"
         }
-        return "Top Rated"
+        // Only claim "Top Rated" when the rating backs it up.
+        return if (candidate.communityRating >= 7.5f) "Top Rated" else "Suggested"
     }
 }

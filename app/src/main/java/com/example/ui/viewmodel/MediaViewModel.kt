@@ -3800,7 +3800,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val candidates = filteredPool.take(15).map { item ->
-                val provs = item.getProvidersForRegion(region).take(2).joinToString(" • ").ifBlank { "Popular in $region" }
+                val provs = item.getProvidersForRegion(region).take(2).joinToString(" • ").ifBlank { "Suggested" }
                 MatchCandidateCard(
                     id = item.id,
                     title = item.title,
