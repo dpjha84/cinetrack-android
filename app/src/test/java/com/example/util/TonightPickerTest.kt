@@ -33,7 +33,9 @@ class TonightPickerTest {
     @Test fun ownedAppBoostsAndExplains() {
         val r = rank(listOf(movie("x", "Comedy", providers = "IN:Netflix"), movie("y", "Comedy", providers = "IN:Hulu")), subs = setOf("Netflix"))
         assertEquals("x", r.first().media.id)
-        assertTrue(r.first().reason.contains("Netflix"))
+        // Availability shows as a tick on the "Watch on" line, never as the reason.
+        assertEquals(setOf("Netflix"), r.first().ownedProviders)
+        assertTrue(!r.first().reason.contains("Netflix"))
     }
 
     @Test fun completedTitlesNeverReturn() {
@@ -100,6 +102,27 @@ class TonightPickerTest {
             TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), setOf("Sony Liv"), "IN")
         assertTrue(onlyChannel.first().reason.contains("which you have").not())
         assertEquals(listOf("Sonyliv Amazon Channel"), onlyChannel.first().providers)
+    }
+
+    @Test fun reasonFollowsFitPriority() {
+        fun reasonFor(m: MediaEntity, liked: Set<String> = emptySet(), favs: Set<String> = emptySet(), aud: String = "Solo") =
+            TonightPicker.rank(listOf(m), "Cozy Comedy", TonightOptions.budgets[1], aud, liked, favs, setOf("Hulu"), "IN").first().reason
+
+        val base = movie("m", "Comedy, Romance")
+        assertEquals("With Pankaj Tripathi, who you follow",
+            reasonFor(base.copy(cast = "Pankaj Tripathi, Someone"), liked = setOf("Comedy"), favs = setOf("Pankaj Tripathi")))
+        assertEquals("From your watchlist", reasonFor(movie("w", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name), liked = setOf("Comedy")))
+        assertEquals("You like Comedy", reasonFor(base, liked = setOf("Comedy")))
+        assertEquals("Highly rated by viewers", reasonFor(movie("h", "Comedy", rating = 8.1f)))
+        assertEquals("Good for date night", reasonFor(base, aud = "Date Night"))
+        assertEquals("Fits a cozy comedy mood", reasonFor(base))
+    }
+
+    @Test fun reasonNeverMentionsAvailability() {
+        val r = TonightPicker.rank(listOf(movie("x", "Comedy", providers = "IN:Netflix")), "Cozy Comedy", TonightOptions.budgets[1], "Solo",
+            emptySet(), emptySet(), setOf("Netflix"), "IN").first()
+        assertTrue(!r.reason.contains("which you have"))
+        assertTrue(!r.reason.contains("Netflix"))
     }
 
     @Test fun voteCountFloor() {

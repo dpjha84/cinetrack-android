@@ -11,7 +11,17 @@ object TonightOptions {
     val audiences = listOf("Solo", "Date Night", "Friends", "Family")
 }
 
-data class TonightPick(val media: MediaEntity, val score: Float, val reason: String, val providers: List<String> = emptyList())
+/**
+ * [reason] says why the title fits (people, watchlist, taste, rating, audience, mood), never where it
+ * streams: that is [providers], with the user's own services listed in [ownedProviders].
+ */
+data class TonightPick(
+    val media: MediaEntity,
+    val score: Float,
+    val reason: String,
+    val providers: List<String> = emptyList(),
+    val ownedProviders: Set<String> = emptySet()
+)
 
 /**
  * Picks what to watch tonight without any network or AI call: the same inputs always give the
@@ -105,29 +115,28 @@ object TonightPicker {
                 val isMovie = m.getMediaTypeEnum() == MediaType.MOVIE
                 val genres = genresOf(m)
                 var score = 0f
-                var reason: String? = null
-                fun why(r: String) { if (reason == null) reason = r }
 
-                // Time budget, on verified runtimes only: unknown never passes.
+                // Time budget, on verified runtimes only: unknown never passes. Runtime is already on
+                // the card, so it is not repeated as a reason.
                 when (timeBudget) {
                     TonightOptions.budgets[0] -> {
                         if (isMovie || (strict && m.runtimeMinutes !in 1..45)) return@mapNotNull null
-                        score += 3f; if (strict) why("Episodes of about ${m.runtimeMinutes} minutes")
+                        score += 3f
                     }
                     TonightOptions.budgets[1] -> {
                         if (!isMovie || (strict && m.runtimeMinutes !in 1..120)) return@mapNotNull null
-                        score += 3f; if (strict) why("A movie of ${m.runtimeMinutes / 60}h ${m.runtimeMinutes % 60}m")
+                        score += 3f
                     }
                     TonightOptions.budgets[2] -> {
                         if (isMovie || (strict && m.totalEpisodes < 6)) return@mapNotNull null
-                        score += 3f; if (strict) why("${m.totalEpisodes} episodes to settle into")
+                        score += 3f
                     }
                 }
 
                 // Mood is a requirement, not a bonus: a title outside the chosen mood is never picked,
                 // however well it scores on apps or taste.
                 if (moodSet.isNotEmpty() && !hasAny(genres, moodSet)) return@mapNotNull null
-                score += 3f; why("Fits a ${mood.lowercase()} mood")
+                score += 3f
 
                 // Quality floor on the verified TMDB rating.
                 if (strict && m.communityRating < MIN_RATING) return@mapNotNull null
@@ -135,31 +144,44 @@ object TonightPicker {
                 // Audience.
                 if (audience == "Family" && hasAny(genres, darkGenres)) return@mapNotNull null
                 if (audience == "Date Night" && genres.any { it.contains("horror") }) score -= 3f
-                if (hasAny(genres, audienceSet)) { score += 1.5f; if (audience != "Solo") why("Good for ${audience.lowercase()}") }
+                val audienceFit = hasAny(genres, audienceSet)
+                if (audienceFit) score += 1.5f
 
                 // Taste.
+                val likedGenre = genres.firstOrNull { g -> liked.any { g.contains(it) || it.contains(g) } }
                 val tasteHits = genres.count { g -> liked.any { g.contains(it) || it.contains(g) } }
-                if (tasteHits > 0) { score += 1.5f * minOf(tasteHits, 2); why("Matches genres you like") }
-                if (favs.isNotEmpty() && (m.cast + "," + m.directorOrCreator).split(",")
-                        .any { it.trim().lowercase() in favs }) { score += 2f; why("Has someone you follow") }
+                if (tasteHits > 0) score += 1.5f * minOf(tasteHits, 2)
+                val followed = if (favs.isEmpty()) null else (m.cast + "," + m.directorOrCreator).split(",")
+                    .map { it.trim() }.firstOrNull { it.lowercase() in favs }
+                if (followed != null) score += 2f
 
-                // Where it is available.
+                // Where it is available. This ranks titles but is shown on the "Watch on" line, not as the reason.
                 val providers = providersIn(m, region)
                 if (strict && providers.isEmpty()) return@mapNotNull null
                 // An add-on channel never counts as an app the user has.
-                val mine = providers.filterNot(::isAddOnChannel)
-                    .firstOrNull { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
-                if (strict && myAppsOnly && subs.isNotEmpty() && mine == null) return@mapNotNull null
-                if (mine != null) { score += 3f; reason = "On $mine, which you have" }
+                val owned = providers.filterNot(::isAddOnChannel)
+                    .filter { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
+                if (strict && myAppsOnly && subs.isNotEmpty() && owned.isEmpty()) return@mapNotNull null
+                if (owned.isNotEmpty()) score += 3f
                 else if (subs.isNotEmpty()) score -= 1f
 
                 // Already wanted, and overall quality.
-                if (m.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH) { score += 1.5f; why("In your watchlist") }
+                val inWatchlist = m.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH
+                if (inWatchlist) score += 1.5f
                 if (m.getWatchStatusEnum() == WatchStatus.WATCHING) score += 1f
                 score += ((m.communityRating - 6f) * 0.5f).coerceIn(-1.5f, 2f)
-                if (reason == null && m.communityRating >= 7.5f) reason = "Well rated by viewers"
 
-                TonightPick(m, score, reason ?: "A good fit for tonight", displayProviders(providers, subs))
+                // Why it fits, strongest signal first.
+                val reason = when {
+                    followed != null -> "With $followed, who you follow"
+                    inWatchlist -> "From your watchlist"
+                    likedGenre != null -> "You like ${likedGenre.replaceFirstChar { it.uppercase() }}"
+                    strict && m.communityRating >= 7.5f -> "Highly rated by viewers"
+                    audienceFit && audience != "Solo" -> "Good for ${audience.lowercase()}"
+                    else -> "Fits a ${mood.lowercase()} mood"
+                }
+
+                TonightPick(m, score, reason, displayProviders(providers, subs), owned.toSet())
             }
             .sortedWith(compareByDescending<TonightPick> { it.score }.thenBy { it.media.id })
             .take(limit)

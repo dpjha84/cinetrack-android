@@ -169,7 +169,8 @@ private fun PickCard(pick: TonightPick, onOpen: () -> Unit, onAdd: () -> Unit) {
                 )
                 if (pick.providers.isNotEmpty()) {
                     Text(
-                        "Watch on " + pick.providers.take(3).joinToString(" · "),
+                        // A tick marks the services the user has, in place of a separate "which you have" line.
+                        "Watch on " + pick.providers.take(3).joinToString(" · ") { if (it in pick.ownedProviders) "✓ $it" else it },
                         style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 2
                     )
                 }
