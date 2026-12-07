@@ -85,7 +85,7 @@ interface MediaDao {
         WHERE feedTags LIKE '%' || :feedTag || '%'
           AND (:mediaType IS NULL OR mediaType = :mediaType)
           AND (:genreFilter IS NULL OR genres LIKE '%' || :genreFilter || '%')
-          AND (:languageFilter IS NULL OR originalLanguage = :languageFilter)
+          AND (:languageFilter IS NULL OR instr('|' || :languageFilter || '|', '|' || originalLanguage || '|') > 0)
         ORDER BY releaseYear DESC, communityRating DESC
         LIMIT :limit OFFSET :offset
         """
@@ -104,7 +104,7 @@ interface MediaDao {
         SELECT * FROM media_items
         WHERE (:mediaType IS NULL OR mediaType = :mediaType)
           AND (:genreFilter IS NULL OR genres LIKE '%' || :genreFilter || '%')
-          AND (:languageFilter IS NULL OR originalLanguage = :languageFilter)
+          AND (:languageFilter IS NULL OR instr('|' || :languageFilter || '|', '|' || originalLanguage || '|') > 0)
         ORDER BY releaseYear DESC, communityRating DESC
         LIMIT :limit OFFSET :offset
         """

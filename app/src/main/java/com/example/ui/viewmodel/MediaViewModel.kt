@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import com.example.util.LanguageSelection
 import kotlinx.coroutines.flow.retry
 import com.example.R
 import com.example.util.LibraryNotice
@@ -576,7 +577,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             compareByDescending<TrailerItem> {
                 var score = 0
                 if (it.originCountry.equals(regionCode, ignoreCase = true)) score += 4
-                if (!prefs.languageCode.equals("all", ignoreCase = true) && it.language.equals(prefs.languageCode, ignoreCase = true)) score += 2
+                if (!LanguageSelection.isAll(prefs.languageCode) && LanguageSelection.matches(prefs.languageCode, it.language)) score += 2
                 if (it.videoType.equals("Trailer", ignoreCase = true)) score += 2
                 score
             }.thenByDescending { it.releaseDate }
@@ -636,8 +637,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val matchesGenre = genreFilter == null ||
                 item.getGenreList().any { it.equals(genreFilter, ignoreCase = true) }
 
-            val matchesLanguage = if (query.isBlank() && prefs.filterCatalogByLanguage && !prefs.languageCode.equals("all", ignoreCase = true)) {
-                item.originalLanguage.equals(prefs.languageCode, ignoreCase = true)
+            val matchesLanguage = if (query.isBlank() && prefs.filterCatalogByLanguage && !LanguageSelection.isAll(prefs.languageCode)) {
+                LanguageSelection.matches(prefs.languageCode, item.originalLanguage)
             } else {
                 true
             }
@@ -682,7 +683,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }.sortedWith(
             compareByDescending<MediaEntity> {
                 if (it.originCountry.equals(regionCode, ignoreCase = true) ||
-                    (!prefs.languageCode.equals("all", ignoreCase = true) && it.originalLanguage.equals(prefs.languageCode, ignoreCase = true))
+                    (!LanguageSelection.isAll(prefs.languageCode) && LanguageSelection.matches(prefs.languageCode, it.originalLanguage))
                 ) 1 else 0
             }.thenByDescending { it.releaseYear }
                 .thenByDescending { it.communityRating }
@@ -3307,7 +3308,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun loadHomeProviderRows() {
         val region = effectiveRegionCode.value.uppercase()
         val prefs = userPreferences.value
-        val language = if (prefs.filterCatalogByLanguage && !prefs.languageCode.equals("all", ignoreCase = true)) prefs.languageCode else null
+        val language = if (prefs.filterCatalogByLanguage && !LanguageSelection.isAll(prefs.languageCode)) prefs.languageCode else null
         val selected = monetizationState.value.subscribedProviders
         val key = "$region|$language|${selected.sorted().joinToString(",")}"
         val fresh = System.currentTimeMillis() - homeRowsLoadedAt < 12L * 60 * 60 * 1000

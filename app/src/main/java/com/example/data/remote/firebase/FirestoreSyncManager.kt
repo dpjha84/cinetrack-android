@@ -178,7 +178,8 @@ class FirestoreSyncManager(
 
             val payload = hashMapOf(
                 "regionCode" to prefs.regionCode,
-                "languageCode" to prefs.languageCode,
+                "languageCode" to com.example.util.LanguageSelection.primary(prefs.languageCode),
+                "languageCodes" to prefs.languageCode,
                 "autoDetect" to prefs.autoDetect,
                 "filterCatalogByLanguage" to prefs.filterCatalogByLanguage,
                 "showStreamingProviders" to prefs.showStreamingProviders,
@@ -390,7 +391,7 @@ class FirestoreSyncManager(
                 UserPreferencesEntity(
                     id = 1,
                     regionCode = prefsDoc.getString("regionCode") ?: "AUTO",
-                    languageCode = prefsDoc.getString("languageCode") ?: "all",
+                    languageCode = prefsDoc.getString("languageCodes") ?: prefsDoc.getString("languageCode") ?: "all",
                     autoDetect = prefsDoc.getBoolean("autoDetect") ?: true,
                     filterCatalogByLanguage = prefsDoc.getBoolean("filterCatalogByLanguage") ?: false,
                     showStreamingProviders = prefsDoc.getBoolean("showStreamingProviders") ?: true

@@ -39,6 +39,7 @@ object TmdbClient {
                 chain.proceed(request)
             }
         })
+        .addInterceptor(TmdbMultiLanguageInterceptor())
         .addInterceptor(
             HttpLoggingInterceptor().apply {
                 level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE

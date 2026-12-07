@@ -1,0 +1,32 @@
+package com.example.util
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LanguageSelectionTest {
+    @Test fun parsesSingleAndMultiple() {
+        assertEquals(listOf("de"), LanguageSelection.parse("de"))
+        assertEquals(listOf("hi", "en", "mr"), LanguageSelection.parse("hi|en|MR"))
+        assertEquals(emptyList<String>(), LanguageSelection.parse("all"))
+        assertEquals(emptyList<String>(), LanguageSelection.parse(null))
+    }
+
+    @Test fun joinAndPrimary() {
+        assertEquals("hi|en", LanguageSelection.join(listOf("hi", "en", "hi")))
+        assertEquals("all", LanguageSelection.join(emptyList()))
+        assertEquals("hi", LanguageSelection.primary("hi|en"))
+        assertEquals("all", LanguageSelection.primary("all"))
+    }
+
+    @Test fun capsAtFour() {
+        assertEquals(4, LanguageSelection.parse("a|b|c|d|e|f").size)
+    }
+
+    @Test fun matching() {
+        assertTrue(LanguageSelection.matches("all", "ja"))
+        assertTrue(LanguageSelection.matches("hi|en", "EN"))
+        assertFalse(LanguageSelection.matches("hi|en", "mr"))
+    }
+}

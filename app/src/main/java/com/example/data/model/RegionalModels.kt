@@ -66,6 +66,8 @@ object RegionalDefaults {
     }
 
     fun getLanguageLabel(code: String): String {
+        val codes = com.example.util.LanguageSelection.parse(code)
+        if (codes.size > 1) return codes.joinToString(", ") { c -> supportedLanguages.find { it.code == c }?.nativeName ?: c.uppercase() }
         val found = supportedLanguages.find { it.code.equals(code, ignoreCase = true) }
         return found?.let { "${it.flag} ${it.nativeName}" } ?: code.uppercase()
     }

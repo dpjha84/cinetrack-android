@@ -18,7 +18,7 @@ object CatalogFilterRules {
         (type == null || m.getMediaTypeEnum() == type) &&
             (genre == null || m.getGenreList().any { it.equals(genre, ignoreCase = true) }) &&
             (minRating == null || m.communityRating >= minRating) &&
-            (language == null || m.originalLanguage.equals(language, ignoreCase = true)) &&
+            (language == null || LanguageSelection.matches(language, m.originalLanguage)) &&
             (appId == null || appsByItem[m.id]?.contains(appId) == true)
     }
 

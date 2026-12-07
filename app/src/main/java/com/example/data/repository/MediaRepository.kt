@@ -3373,7 +3373,7 @@ class MediaRepository(
                                 if (!isWithinWindow) return@withPermit null
 
                                 val includeLangs = listOfNotNull(
-                                    safeLang?.lowercase(),
+                                    safeLang?.substringBefore('|')?.lowercase(),
                                     media.originalLanguage?.lowercase(),
                                     "en",
                                     "null"
@@ -3412,7 +3412,7 @@ class MediaRepository(
                                         {
                                             val vLang = it.iso6391?.lowercase()
                                             when {
-                                                !safeLang.isNullOrBlank() && vLang == safeLang.lowercase() -> 0
+                                                !safeLang.isNullOrBlank() && vLang == safeLang.substringBefore('|').lowercase() -> 0
                                                 !media.originalLanguage.isNullOrBlank() && vLang == media.originalLanguage.lowercase() -> 1
                                                 vLang == "en" -> 2
                                                 else -> 3

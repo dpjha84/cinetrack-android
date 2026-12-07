@@ -10,7 +10,8 @@ object TmdbTextLanguage {
 
     fun forRequest(code: String?): String? {
         if (code == null) return null
-        val base = code.substringBefore('-').trim().lowercase()
-        return if (base in indianLanguages) "en" else code
+        val first = code.substringBefore('|').trim()
+        val base = first.substringBefore('-').lowercase()
+        return if (base in indianLanguages) "en" else first
     }
 }

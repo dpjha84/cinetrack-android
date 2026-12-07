@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.util.LanguageSelection
+import androidx.compose.material.icons.filled.Check
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
@@ -53,6 +55,7 @@ import com.example.data.local.UserPreferencesEntity
 import com.example.data.model.RegionalDefaults
 import com.example.ui.theme.WatchPilotColors
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun LocalizationPreferencesDialog(
     currentPreferences: UserPreferencesEntity,
@@ -63,7 +66,11 @@ fun LocalizationPreferencesDialog(
 ) {
     var autoDetect by remember { mutableStateOf(currentPreferences.autoDetect) }
     var selectedRegion by remember { mutableStateOf(if (currentPreferences.autoDetect) "AUTO" else currentPreferences.regionCode) }
-    var selectedLanguage by remember { mutableStateOf(currentPreferences.languageCode) }
+    val selectedLanguages = remember {
+        androidx.compose.runtime.mutableStateListOf<String>().apply { addAll(LanguageSelection.parse(currentPreferences.languageCode)) }
+    }
+    var showAllLanguages by remember { mutableStateOf(false) }
+    val noLanguageChosen = selectedLanguages.isEmpty()
     var filterOnlyLanguage by remember { mutableStateOf(currentPreferences.filterCatalogByLanguage) }
 
     val detected = remember { RegionalDefaults.detectDeviceRegion() }
@@ -205,58 +212,87 @@ fun LocalizationPreferencesDialog(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = stringResource(R.string.ui_boost_or_filter_by_original_language),
+                    text = "Pick the languages you watch in. Up to ${LanguageSelection.MAX_LANGUAGES}.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    RegionalDefaults.supportedLanguages.chunked(2).forEach { rowLangs ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            rowLangs.forEach { lang ->
-                                val isLangSelected = selectedLanguage.equals(lang.code, ignoreCase = true)
-                                FilterChip(
-                                    selected = isLangSelected,
-                                    onClick = {
-                                        selectedLanguage = lang.code
-                                        // Picking a language filters the catalog by it; "All" turns it off.
-                                        // The switch below still lets the user change it.
-                                        filterOnlyLanguage = !lang.code.equals("all", ignoreCase = true)
-                                    },
-                                    label = {
-                                        Text(
-                                            text = "${lang.flag} ${languageChipLabel(lang)}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = if (isLangSelected) FontWeight.Bold else FontWeight.Medium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        containerColor = locColors.neutralChipContainer,
-                                        labelColor = MaterialTheme.colorScheme.onSurface,
-                                        selectedContainerColor = locColors.goldSolidBg,
-                                        selectedLabelColor = locColors.onGoldSolid
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
-                                        selected = isLangSelected,
-                                        borderColor = locColors.neutralChipBorder,
-                                        selectedBorderColor = locColors.goldChipBorder
-                                    ),
-                                    modifier = Modifier.weight(1f)
+                val shownLanguages = remember(selectedLanguages.toList(), effectiveRegionCode, showAllLanguages) {
+                    val all = RegionalDefaults.supportedLanguages.filter { it.code != "all" }
+                    val preferred = (selectedLanguages.toList() + LanguageSelection.suggestedFor(effectiveRegionCode))
+                        .distinct()
+                        .mapNotNull { code -> all.find { it.code == code } }
+                    if (showAllLanguages) preferred + all.filter { it !in preferred } else preferred.take(8)
+                }
+                val chipColors = FilterChipDefaults.filterChipColors(
+                    containerColor = locColors.neutralChipContainer,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    selectedContainerColor = locColors.goldSolidBg,
+                    selectedLabelColor = locColors.onGoldSolid
+                )
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    FilterChip(
+                        selected = noLanguageChosen,
+                        onClick = {
+                            selectedLanguages.clear()
+                            filterOnlyLanguage = false
+                        },
+                        label = { Text("\uD83C\uDF10 All languages", style = MaterialTheme.typography.bodySmall, maxLines = 1) },
+                        colors = chipColors,
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true, selected = noLanguageChosen,
+                            borderColor = locColors.neutralChipBorder, selectedBorderColor = locColors.goldChipBorder
+                        )
+                    )
+                    shownLanguages.forEach { lang ->
+                        val isLangSelected = lang.code in selectedLanguages
+                        FilterChip(
+                            selected = isLangSelected,
+                            onClick = {
+                                if (isLangSelected) {
+                                    selectedLanguages.remove(lang.code)
+                                    if (selectedLanguages.isEmpty()) filterOnlyLanguage = false
+                                } else if (selectedLanguages.size < LanguageSelection.MAX_LANGUAGES) {
+                                    // The first language picked is the main one; picking any turns the filter on.
+                                    if (selectedLanguages.isEmpty()) filterOnlyLanguage = true
+                                    selectedLanguages.add(lang.code)
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = "${lang.flag} ${languageChipLabel(lang)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = if (isLangSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            }
-                            if (rowLangs.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
+                            },
+                            leadingIcon = if (isLangSelected) {
+                                { androidx.compose.material3.Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            } else null,
+                            colors = chipColors,
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true, selected = isLangSelected,
+                                borderColor = locColors.neutralChipBorder, selectedBorderColor = locColors.goldChipBorder
+                            )
+                        )
                     }
+                }
+                TextButton(onClick = { showAllLanguages = !showAllLanguages }) {
+                    Text(if (showAllLanguages) "Show fewer" else "More languages", style = MaterialTheme.typography.labelLarge)
+                }
+                if (selectedLanguages.size > 1) {
+                    Text(
+                        text = "Titles and descriptions use ${RegionalDefaults.supportedLanguages.find { it.code == selectedLanguages.first() }?.name ?: "the first language"} where available.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -286,7 +322,7 @@ fun LocalizationPreferencesDialog(
                     Switch(
                         checked = filterOnlyLanguage,
                         onCheckedChange = { filterOnlyLanguage = it },
-                        enabled = !selectedLanguage.equals("all", ignoreCase = true),
+                        enabled = !noLanguageChosen,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = locColors.onCyanSolid,
                             checkedTrackColor = locColors.cyanSolidBg
@@ -308,7 +344,7 @@ fun LocalizationPreferencesDialog(
                     Button(
                         onClick = {
                             val finalRegion = if (autoDetect) "AUTO" else selectedRegion
-                            onSave(finalRegion, autoDetect, selectedLanguage, filterOnlyLanguage, currentPreferences.customTmdbApiKey)
+                            onSave(finalRegion, autoDetect, LanguageSelection.join(selectedLanguages.toList()), filterOnlyLanguage, currentPreferences.customTmdbApiKey)
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = WatchPilotColors.current.goldSolidBg,
