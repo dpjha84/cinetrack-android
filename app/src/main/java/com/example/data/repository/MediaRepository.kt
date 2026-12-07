@@ -2136,26 +2136,37 @@ class MediaRepository(
         val region = regionCode.uppercase()
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         fun daysAgo(d: Int): String = fmt.format(java.util.Date(System.currentTimeMillis() - d * 86_400_000L))
-        val movieSince = daysAgo(150)
-        val tvSince = daysAgo(400)
+        // Titles that are on the app and recent: movies released in the last year, series with an
+        // episode aired in the last year. (Filtering series by their first air date hid returning
+        // hits such as Panchayat, whose first season was years ago.)
+        val movieSince = daysAgo(365)
+        val tvSince = daysAgo(365)
         suspend fun load(language: String?): List<MediaEntity> = coroutineScope {
             val movies = async {
-                runCatching {
-                    TmdbClient.api.discoverMovies(
-                        apiKey = apiKey, watchRegion = region, withLanguage = language,
-                        primaryReleaseDateGte = movieSince, withWatchProviders = providerId.toString(),
-                        withMonetizationTypes = "flatrate"
-                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
-                }.getOrDefault(emptyList())
+                (1..2).map { page ->
+                    async {
+                        runCatching {
+                            TmdbClient.api.discoverMovies(
+                                apiKey = apiKey, watchRegion = region, withLanguage = language,
+                                primaryReleaseDateGte = movieSince, withWatchProviders = providerId.toString(),
+                                withMonetizationTypes = "flatrate", page = page
+                            ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                        }.getOrDefault(emptyList())
+                    }
+                }.flatMap { it.await() }
             }
             val tv = async {
-                runCatching {
-                    TmdbClient.api.discoverTv(
-                        apiKey = apiKey, region = region, withLanguage = language,
-                        firstAirDateGte = tvSince, withWatchProviders = providerId.toString(),
-                        withMonetizationTypes = "flatrate"
-                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
-                }.getOrDefault(emptyList())
+                (1..2).map { page ->
+                    async {
+                        runCatching {
+                            TmdbClient.api.discoverTv(
+                                apiKey = apiKey, region = region, withLanguage = language,
+                                airDateGte = tvSince, withWatchProviders = providerId.toString(),
+                                withMonetizationTypes = "flatrate", page = page
+                            ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                        }.getOrDefault(emptyList())
+                    }
+                }.flatMap { it.await() }
             }
             val m = movies.await(); val t = tv.await()
             // Interleave so a row is not all movies or all series
@@ -2164,7 +2175,7 @@ class MediaRepository(
         var items = load(originalLanguage)
         // A language filter can leave an app nearly empty; relax it rather than hide the row
         if (items.size < 8 && originalLanguage != null) items = load(null)
-        items.filter { !it.posterUrl.isNullOrBlank() }.distinctBy { it.id }.take(40)
+        items.filter { !it.posterUrl.isNullOrBlank() }.distinctBy { it.id }.take(80)
     }
 
     /** Logo URLs for the streaming apps the Money saver knows, keyed by canonical name. */
