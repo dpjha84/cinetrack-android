@@ -693,6 +693,7 @@ class MediaRepository(
                                         withLanguage = strictLanguage,
                                         withMonetizationTypes = "flatrate|ads",
                                         airDateGte = twoWeeksAgo,
+                                        airDateLte = todayStr,
                                         voteCountGte = 3,
                                         page = page
                                     ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
@@ -2198,7 +2199,7 @@ class MediaRepository(
                         runCatching {
                             TmdbClient.api.discoverTv(
                                 apiKey = apiKey, region = region, withLanguage = language,
-                                airDateGte = tvSince, withWatchProviders = providerId.toString(),
+                                airDateGte = tvSince, airDateLte = daysAgo(0), withWatchProviders = providerId.toString(),
                                 withMonetizationTypes = "flatrate", page = page
                             ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                         }.getOrDefault(emptyList())
