@@ -384,7 +384,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         WhatsNewRules.shouldShow(
             OnboardingPreferences.hasCompletedOnboarding(application),
             OnboardingPreferences.whatsNewSeenVersion(application),
-            BuildConfig.VERSION_CODE
+            WhatsNewRules.SHEET_VERSION
         )
     )
     val showWhatsNew: StateFlow<Boolean> = _showWhatsNew.asStateFlow()

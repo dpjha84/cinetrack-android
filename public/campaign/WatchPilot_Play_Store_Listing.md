@@ -1,7 +1,7 @@
-# WatchPilot (v5.5.0 • Build 1017) — Google Play Store Listing Pack
+# WatchPilot (v5.5.1 • Build 1018) — Google Play Store Listing Pack
 
 **Package ID:** `com.dpjha.moviebuddy`  
-**Version:** `5.5.0` (`versionCode: 1017`)  
+**Version:** `5.5.1` (`versionCode: 1018`)  
 **App Category:** Entertainment  
 **Pricing Model:** Free with In-App Purchases (`pro_monthly`, `pro_annual`, `pro_lifetime`) & Ads (Ad-Free on Pro)
 
@@ -56,7 +56,17 @@ WatchPilot does not stream movies or TV shows. This product uses the TMDB API bu
 Monthly and annual Pro subscriptions renew automatically through Google Play unless cancelled before renewal. A one-time lifetime purchase is also available.
 ```
 
-### Release Notes / What's New (`v5.5.0` — max 500 characters)
+### Release Notes / What's New (`v5.5.1` — max 500 characters)
+```
+Fixes in 5.5.1
+• Money saver waits until it has checked where your saved titles stream before suggesting an app to pause
+• Plan prices read correctly
+• Your country is shown first in Region & language, and its flag appears once on title pages
+• Clearer note when titles and descriptions stay in English for your language
+• Your watch status no longer covers the streaming app logo on posters
+```
+
+### Release Notes / What's New (`v5.5.0`, released — max 500 characters)
 ```
 What's new in 5.5
 • Tonight picker: choose a mood and how long you have, get picks checked to be streaming on your apps in your country
