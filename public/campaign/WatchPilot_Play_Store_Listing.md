@@ -62,8 +62,9 @@ Fixes in 5.5.1
 • Money saver waits until it has checked where your saved titles stream before suggesting an app to pause
 • Plan prices read correctly
 • Your country is shown first in Region & language, and its flag appears once on title pages
-• Clearer note when titles and descriptions stay in English for your language
+• Clearer note when titles and descriptions stay in English
 • Your watch status no longer covers the streaming app logo on posters
+• Full-screen layout on all Android versions, with clearer status bar icons on title pages
 ```
 
 #### 5.5.1 release notes for Play Console, all languages (paste as is)
@@ -74,40 +75,45 @@ Fixes in 5.5.1
 • Money saver waits until it has checked where your saved titles stream before suggesting an app to pause
 • Plan prices read correctly
 • Your country is shown first in Region & language, and its flag appears once on title pages
-• Clearer note when titles and descriptions stay in English for your language
+• Clearer note when titles and descriptions stay in English
 • Your watch status no longer covers the streaming app logo on posters
+• Full-screen layout on all Android versions, with clearer status bar icons on title pages
 </en-GB>
 <de-DE>
 Korrekturen in 5.5.1
-• Money saver schlägt erst dann vor, eine App zu pausieren, wenn geprüft ist, wo deine gespeicherten Titel laufen
+• Money saver schlägt erst vor, eine App zu pausieren, wenn geprüft ist, wo deine Titel laufen
 • Abo-Preise werden korrekt angezeigt
-• Unter Region & language steht dein Land oben, und seine Flagge erscheint auf Titelseiten nur einmal
-• Klarerer Hinweis, wenn Titel und Beschreibungen für deine Sprache auf Englisch bleiben
+• Unter Region & language steht dein Land oben; seine Flagge erscheint nur einmal
+• Klarerer Hinweis, wenn Titel und Beschreibungen auf Englisch bleiben
 • Dein Watch-Status verdeckt auf Postern nicht mehr das Logo der Streaming-App
+• Vollbild auf allen Android-Versionen, besser lesbare Statusleiste
 </de-DE>
 <fr-FR>
-Corrections de la version 5.5.1
-• Money saver vérifie où sont diffusés vos titres enregistrés avant de proposer de mettre une app en pause
-• Les prix des abonnements s'affichent correctement
-• Votre pays apparaît en premier dans Region & language, et son drapeau ne s'affiche qu'une fois sur les fiches
-• Message plus clair quand titres et descriptions restent en anglais pour votre langue
-• Votre statut de visionnage ne masque plus le logo de l'app de streaming sur les affiches
+Corrections 5.5.1
+• Money saver vérifie où sont diffusés vos titres avant de proposer une app à mettre en pause
+• Prix des abonnements affichés correctement
+• Votre pays apparaît en premier dans Region & language ; son drapeau ne s'affiche qu'une fois
+• Message plus clair quand titres et descriptions restent en anglais
+• Votre statut ne masque plus le logo de l'app de streaming sur les affiches
+• Plein écran sur toutes les versions d'Android, barre d'état plus lisible
 </fr-FR>
 <id>
 Perbaikan di 5.5.1
-• Money saver kini memeriksa dulu di mana judul yang Anda simpan tayang sebelum menyarankan aplikasi untuk dijeda
+• Money saver kini memeriksa dulu di mana judul Anda tayang sebelum menyarankan aplikasi untuk dijeda
 • Harga paket ditampilkan dengan benar
-• Negara Anda tampil paling atas di Region & language, dan benderanya hanya muncul sekali di halaman judul
-• Keterangan lebih jelas saat judul dan deskripsi tetap dalam bahasa Inggris untuk bahasa Anda
-• Status tontonan Anda tidak lagi menutupi logo aplikasi streaming di poster
+• Negara Anda tampil paling atas di Region & language, dan benderanya hanya muncul sekali
+• Keterangan lebih jelas saat judul dan deskripsi tetap dalam bahasa Inggris
+• Status tontonan tidak lagi menutupi logo aplikasi streaming di poster
+• Layar penuh di semua versi Android, dan ikon bilah status lebih jelas
 </id>
 <it-IT>
-Correzioni nella 5.5.1
-• Money saver controlla dove sono disponibili i titoli salvati prima di suggerire un'app da mettere in pausa
-• I prezzi dei piani vengono mostrati correttamente
-• Il tuo paese appare per primo in Region & language e la sua bandiera compare una sola volta nelle pagine dei titoli
-• Avviso più chiaro quando titoli e descrizioni restano in inglese per la tua lingua
+Correzioni 5.5.1
+• Money saver controlla dove sono disponibili i titoli salvati prima di suggerire un'app da sospendere
+• Prezzi dei piani mostrati correttamente
+• Il tuo paese appare per primo in Region & language e la sua bandiera compare una sola volta
+• Avviso più chiaro quando titoli e descrizioni restano in inglese
 • Lo stato di visione non copre più il logo dell'app di streaming sui poster
+• Schermo intero su tutte le versioni di Android e barra di stato più leggibile
 </it-IT>
 <ja-JP>
 5.5.1 の修正内容
@@ -116,22 +122,25 @@ Correzioni nella 5.5.1
 • Region & language でお住まいの国がいちばん上に表示され、作品ページでは国旗が1つだけ表示されます
 • 選んだ言語でタイトルや説明文が英語のままになる場合の案内をわかりやすくしました
 • ポスター上の視聴ステータスが配信アプリのロゴに重ならなくなりました
+• すべての Android バージョンで全画面表示になり、作品ページのステータスバーが見やすくなりました
 </ja-JP>
 <pt-BR>
 Correções na 5.5.1
 • O Money saver agora verifica onde seus títulos salvos estão disponíveis antes de sugerir um app para pausar
 • Os preços dos planos aparecem corretamente
-• Seu país aparece primeiro em Region & language, e a bandeira dele aparece só uma vez nas páginas dos títulos
-• Aviso mais claro quando títulos e descrições ficam em inglês no seu idioma
-• Seu status de exibição não cobre mais o logo do app de streaming nos pôsteres
+• Seu país aparece primeiro em Region & language, e a bandeira dele aparece só uma vez
+• Aviso mais claro quando títulos e descrições ficam em inglês
+• Seu status não cobre mais o logo do app de streaming nos pôsteres
+• Tela cheia em todas as versões do Android e barra de status mais legível
 </pt-BR>
 <th>
 การแก้ไขในเวอร์ชัน 5.5.1
 • Money saver จะตรวจสอบก่อนว่าเรื่องที่คุณบันทึกไว้สตรีมอยู่ที่ไหน แล้วจึงแนะนำแอปที่ควรหยุดชั่วคราว
 • แสดงราคาแพ็กเกจได้ถูกต้อง
 • ประเทศของคุณแสดงเป็นอันดับแรกใน Region & language และธงจะแสดงเพียงครั้งเดียวในหน้ารายละเอียดเรื่อง
-• ข้อความแจ้งชัดเจนขึ้นเมื่อชื่อเรื่องและคำอธิบายยังเป็นภาษาอังกฤษสำหรับภาษาของคุณ
+• ข้อความแจ้งชัดเจนขึ้นเมื่อชื่อเรื่องและคำอธิบายยังเป็นภาษาอังกฤษ
 • สถานะการดูของคุณจะไม่บังโลโก้แอปสตรีมมิงบนโปสเตอร์อีกต่อไป
+• แสดงผลเต็มหน้าจอในทุกเวอร์ชันของ Android และไอคอนแถบสถานะอ่านง่ายขึ้นในหน้ารายละเอียดเรื่อง
 </th>
 <zh-CN>
 5.5.1 修复内容
@@ -140,6 +149,7 @@ Correções na 5.5.1
 • 在 Region & language 中，你所在的国家排在最前面，影片页面上的国旗只显示一次
 • 当你选择的语言下标题和简介仍为英文时，提示更清楚
 • 海报上的观看状态不再遮挡流媒体应用的图标
+• 所有 Android 版本均支持全屏显示，影片页面的状态栏图标更清晰
 </zh-CN>
 ```
 
