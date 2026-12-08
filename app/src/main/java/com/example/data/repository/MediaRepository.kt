@@ -1540,9 +1540,9 @@ class MediaRepository(
     private suspend fun searchLocalMediaOnly(query: String): List<MediaEntity> = withContext(Dispatchers.IO) {
         val sqlMatches = runCatching { mediaDao.searchMediaOffline(query) }.getOrDefault(emptyList())
         val allLocal = try {
-            (sqlMatches + mediaDao.getAllMediaList() + SampleMediaData.getInitialCatalog()).distinctBy { it.id }
+            (sqlMatches + mediaDao.getAllMediaList()).distinctBy { it.id }
         } catch (_: Exception) {
-            SampleMediaData.getInitialCatalog()
+            emptyList()
         }
         OfflineCachePolicy.rankOfflineMediaMatches(allLocal, query)
     }
@@ -1566,10 +1566,10 @@ class MediaRepository(
         // 2. Local Room media_items (prioritizing saved watchlist items) + baseline catalog
         val sqlMatches = runCatching { mediaDao.searchMediaOffline(query) }.getOrDefault(emptyList())
         val fallbackPool = try {
-            (sqlMatches + mediaDao.getWatchlistMediaDirect() + mediaDao.getAllMediaList() + SampleMediaData.getInitialCatalog())
+            (sqlMatches + mediaDao.getWatchlistMediaDirect() + mediaDao.getAllMediaList())
                 .distinctBy { it.id }
         } catch (_: Exception) {
-            SampleMediaData.getInitialCatalog()
+            emptyList()
         }
         val rankedMedia = OfflineCachePolicy.rankOfflineMediaMatches(fallbackPool, query)
         rankedMedia.forEach { entity ->
