@@ -130,7 +130,11 @@ class MediaRepository(
                         mediaDao.insertOrUpdate(
                             cloudItem.copy(
                                 posterUrl = cloudItem.posterUrl.ifBlank { localItem.posterUrl },
-                                backdropUrl = cloudItem.backdropUrl.ifBlank { localItem.backdropUrl }
+                                backdropUrl = cloudItem.backdropUrl.ifBlank { localItem.backdropUrl },
+                                completedOn = cloudItem.completedOn ?: localItem.completedOn.takeIf {
+                                    cloudItem.status == WatchStatus.COMPLETED.name &&
+                                        localItem.status == WatchStatus.COMPLETED.name
+                                }
                             )
                         )
                     }
@@ -2305,7 +2309,7 @@ class MediaRepository(
             watchedEpisodes = newEpisodes,
             totalEpisodes = maxOf(existing.totalEpisodes, newEpisodes),
             lastWatchedDate = now
-        )
+        ).let { com.example.util.CompletionDate.apply(existing, it, System.currentTimeMillis()) }
         mediaDao.insertOrUpdate(updated)
         val uid = currentAuthenticatedUserId()
         if (!uid.isNullOrBlank()) {
@@ -2371,7 +2375,7 @@ class MediaRepository(
                 totalSeasons = maxOf(existing.totalSeasons, baseSeasons.size),
                 status = newStatus,
                 lastWatchedDate = now
-            )
+            ).let { com.example.util.CompletionDate.apply(existing, it, System.currentTimeMillis()) }
             mediaDao.insertOrUpdate(updated)
             val uid = currentAuthenticatedUserId()
             if (!uid.isNullOrBlank()) {
@@ -2440,7 +2444,7 @@ class MediaRepository(
                 totalSeasons = maxOf(existing.totalSeasons, baseSeasons.size),
                 status = newStatus,
                 lastWatchedDate = now
-            )
+            ).let { com.example.util.CompletionDate.apply(existing, it, System.currentTimeMillis()) }
             mediaDao.insertOrUpdate(updated)
             val uid = currentAuthenticatedUserId()
             if (!uid.isNullOrBlank()) {
@@ -2462,7 +2466,7 @@ class MediaRepository(
                 watchedEpisodes = safeEpisodes,
                 status = newStatus,
                 lastWatchedDate = now
-            )
+            ).let { com.example.util.CompletionDate.apply(existing, it, System.currentTimeMillis()) }
             mediaDao.insertOrUpdate(updated)
             val uid = currentAuthenticatedUserId()
             if (!uid.isNullOrBlank()) {

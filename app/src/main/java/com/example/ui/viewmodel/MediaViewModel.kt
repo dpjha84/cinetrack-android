@@ -3224,6 +3224,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 userReview = "",
                 isFavorite = false,
                 lastWatchedDate = if (status != WatchStatus.NONE) System.currentTimeMillis() else null,
+                completedOn = if (status == WatchStatus.COMPLETED) System.currentTimeMillis() else null,
                 watchedEpisodes = if (status == WatchStatus.COMPLETED) (if (mediaType == MediaType.MOVIE) 1 else totalEpisodes) else 0,
                 isCustom = true,
                 originalLanguage = language,

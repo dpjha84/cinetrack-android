@@ -61,11 +61,11 @@ object YearWrapped {
         val movies = items.filter {
             it.getMediaTypeEnum() == MediaType.MOVIE &&
                 it.getWatchStatusEnum() == WatchStatus.COMPLETED &&
-                inYear(it.lastWatchedDate)
+                inYear(CompletionDate.finishedAt(it))
         }
         val shows = items.filter { it.getMediaTypeEnum() != MediaType.MOVIE && it.id in episodesByShow }
         val finishedShows = shows.count {
-            it.getWatchStatusEnum() == WatchStatus.COMPLETED && inYear(it.lastWatchedDate)
+            it.getWatchStatusEnum() == WatchStatus.COMPLETED && inYear(CompletionDate.finishedAt(it))
         }
         val watched = movies + shows
 

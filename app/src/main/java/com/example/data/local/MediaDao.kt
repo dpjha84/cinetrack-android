@@ -49,7 +49,13 @@ interface MediaDao {
     @Update
     suspend fun update(item: MediaEntity)
 
-    @Query("UPDATE media_items SET status = :status, lastWatchedDate = :timestamp WHERE id = :id")
+    // completedOn: set when a title newly becomes Completed, kept while it stays Completed, cleared otherwise.
+    // On the right-hand side `status` and `completedOn` still hold the old row values.
+    @Query(
+        "UPDATE media_items SET status = :status, lastWatchedDate = :timestamp, " +
+            "completedOn = CASE WHEN :status = 'COMPLETED' THEN (CASE WHEN status = 'COMPLETED' THEN completedOn ELSE :timestamp END) ELSE NULL END " +
+            "WHERE id = :id"
+    )
     suspend fun updateStatus(id: String, status: String, timestamp: Long)
 
     @Query("UPDATE media_items SET watchedEpisodes = :episodes, lastWatchedDate = :timestamp WHERE id = :id")
@@ -70,7 +76,7 @@ interface MediaDao {
     @Query("UPDATE media_items SET streamingProviders = :streamingProviders WHERE id = :id")
     suspend fun updateStreamingProviders(id: String, streamingProviders: String)
 
-    @Query("UPDATE media_items SET status = 'NONE', isFavorite = 0, userRating = 0.0, userReview = '', watchedEpisodes = 0, watchedSeasons = 0, customWatchlist = NULL, lastWatchedDate = NULL")
+    @Query("UPDATE media_items SET status = 'NONE', isFavorite = 0, userRating = 0.0, userReview = '', watchedEpisodes = 0, watchedSeasons = 0, customWatchlist = NULL, lastWatchedDate = NULL, completedOn = NULL")
     suspend fun resetAllTrackingData()
 
     @Query("SELECT * FROM media_items WHERE id IN (:ids)")
