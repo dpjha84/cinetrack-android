@@ -422,7 +422,7 @@ class FirestoreSyncManager(
                     regionCode = prefsDoc.getString("regionCode") ?: "AUTO",
                     languageCode = prefsDoc.getString("languageCodes") ?: prefsDoc.getString("languageCode") ?: "all",
                     autoDetect = prefsDoc.getBoolean("autoDetect") ?: true,
-                    filterCatalogByLanguage = prefsDoc.getBoolean("filterCatalogByLanguage") ?: false,
+                    filterCatalogByLanguage = prefsDoc.getBoolean("filterCatalogByLanguage") ?: true,
                     showStreamingProviders = prefsDoc.getBoolean("showStreamingProviders") ?: true
                 )
             } else null
