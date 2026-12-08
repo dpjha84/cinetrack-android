@@ -399,4 +399,20 @@
     <string name="filters_rating_option">★ %1$s+</string>
     <string name="filters_apps_capped">Home shows your first %1$s apps</string>
     <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
+    <string name="whats_new_title">What\'s new in WatchPilot 5.5</string>
+    <string name="whats_new_tonight_title">Tonight picker</string>
+    <string name="whats_new_tonight_body">Pick a mood and how long you have. Every pick is checked to be on your streaming apps in your country.</string>
+    <string name="whats_new_tonight_button">Try it now</string>
+    <string name="whats_new_languages_title">Choose your languages</string>
+    <string name="whats_new_languages_body">Pick up to four, including Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati. Lists now follow your languages.</string>
+    <string name="whats_new_languages_button">Choose languages</string>
+    <string name="whats_new_reminder_title">Friday evening reminder</string>
+    <string name="whats_new_reminder_body">An optional nudge on Friday at 6 pm to pick something for the weekend.</string>
+    <string name="whats_new_reminder_button">Turn on</string>
+    <string name="whats_new_reminder_on">Turned on</string>
+    <string name="whats_new_widget_title">Home-screen widget</string>
+    <string name="whats_new_widget_body_pin">See the shows you are watching and your next episode without opening the app.</string>
+    <string name="whats_new_widget_body_manual">See the shows you are watching and your next episode without opening the app. Touch and hold your home screen, tap Widgets, and choose WatchPilot.</string>
+    <string name="whats_new_widget_button">Add to home screen</string>
+    <string name="whats_new_done">Done</string>
 </resources>

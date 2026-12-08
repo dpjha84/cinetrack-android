@@ -462,6 +462,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val providerLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
     val showLegalDialog by viewModel.showLegalComplianceDialog.collectAsStateWithLifecycle()
     val reviewRequested by viewModel.reviewRequested.collectAsStateWithLifecycle()
+    val showWhatsNew by viewModel.showWhatsNew.collectAsStateWithLifecycle()
 
     val selectedMedia = remember(
         selectedMediaId,
@@ -919,6 +920,20 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()
                     viewModel.openPaywall("Unlock the full Money saver & 'My apps' Library filter with WatchPilot Pro.")
+                }
+            )
+        }
+
+        if (showWhatsNew && selectedMedia == null && selectedPerson == null) {
+            com.example.ui.components.WhatsNewSheet(
+                onDismiss = { viewModel.dismissWhatsNew() },
+                onTryTonight = {
+                    currentNav = MainNavDestination.HOME
+                    viewModel.openTonightPicker(watchlistOnly = false)
+                },
+                onChooseLanguages = {
+                    currentNav = MainNavDestination.PROFILE
+                    viewModel.openRegionLanguageRequest.value = true
                 }
             )
         }

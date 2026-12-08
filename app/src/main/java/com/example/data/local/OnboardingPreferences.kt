@@ -18,6 +18,7 @@ object OnboardingPreferences {
     private const val KEY_RATE_DISMISS_COUNT = "rate_prompt_dismiss_count"
     private const val KEY_RATE_HAS_RATED = "rate_prompt_has_rated"
     private const val KEY_RATE_NEVER_ASK = "rate_prompt_never_ask"
+    private const val KEY_WHATS_NEW_SEEN = "whats_new_seen_version"
     private const val KEY_DISMISSED_GUEST_SAVE_BANNER = "dismissed_guest_save_banner"
 
     fun hasCompletedOnboarding(context: Context): Boolean {
@@ -122,5 +123,13 @@ object OnboardingPreferences {
 
     fun shouldShowGuestSaveBanner(isSignedIn: Boolean, isDismissed: Boolean): Boolean {
         return !isSignedIn && !isDismissed
+    }
+
+    /** Version code of the newest "What's new" the person has seen; 0 when never recorded. */
+    fun whatsNewSeenVersion(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_WHATS_NEW_SEEN, 0)
+
+    fun setWhatsNewSeenVersion(context: Context, version: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(KEY_WHATS_NEW_SEEN, version).apply()
     }
 }

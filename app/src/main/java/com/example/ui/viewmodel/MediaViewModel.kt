@@ -1,6 +1,8 @@
 package com.example.ui.viewmodel
 
+import com.example.BuildConfig
 import com.example.util.AlertChoices
+import com.example.util.WhatsNewRules
 import com.example.util.LanguageSelection
 import com.example.util.TonightNudgeWorker
 import com.example.util.WeeklySummaryWorker
@@ -377,6 +379,29 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         OnboardingPreferences.hasCompletedOnboarding(application)
     )
     val hasCompletedOnboarding: StateFlow<Boolean> = _hasCompletedOnboarding.asStateFlow()
+
+    // One-time "What's new" for people who updated from an earlier version. A fresh install is marked as seen.
+    private val _showWhatsNew = MutableStateFlow(
+        WhatsNewRules.shouldShow(
+            OnboardingPreferences.hasCompletedOnboarding(application),
+            OnboardingPreferences.whatsNewSeenVersion(application),
+            BuildConfig.VERSION_CODE
+        )
+    )
+    val showWhatsNew: StateFlow<Boolean> = _showWhatsNew.asStateFlow()
+    /** Set by the What's new sheet; Profile opens its Region and language dialog once and clears it. */
+    val openRegionLanguageRequest = MutableStateFlow(false)
+
+    init {
+        if (!OnboardingPreferences.hasCompletedOnboarding(application)) {
+            OnboardingPreferences.setWhatsNewSeenVersion(application, BuildConfig.VERSION_CODE)
+        }
+    }
+
+    fun dismissWhatsNew() {
+        _showWhatsNew.value = false
+        OnboardingPreferences.setWhatsNewSeenVersion(getApplication(), BuildConfig.VERSION_CODE)
+    }
     private val _analyticsEnabled = MutableStateFlow(
         OnboardingPreferences.isAnalyticsEnabled(application)
     )

@@ -104,6 +104,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -314,6 +315,13 @@ fun ProfileScreen(
     val csvImportMessage by viewModel.csvImportMessage.collectAsStateWithLifecycle()
 
     var showRegionDialog by remember { mutableStateOf(false) }
+    val openRegionRequest by viewModel.openRegionLanguageRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(openRegionRequest) {
+        if (openRegionRequest) {
+            showRegionDialog = true
+            viewModel.openRegionLanguageRequest.value = false
+        }
+    }
     var showDeleteAccountConfirm by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(ProfilePage.MAIN) }
     if (page != ProfilePage.MAIN) {
