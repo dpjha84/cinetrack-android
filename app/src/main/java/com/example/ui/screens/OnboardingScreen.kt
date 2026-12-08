@@ -140,6 +140,7 @@ import coil.request.ImageRequest
 import com.example.R
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaEntity
+import com.example.data.local.SampleMediaData
 import com.example.data.model.MediaType
 import com.example.data.model.RegionOption
 import com.example.data.model.RegionalDefaults
@@ -216,7 +217,7 @@ fun OnboardingScreen(
     }
 
     val welcomeShowcaseTitles = remember(popularTitles, allMedia) {
-        val pool = (popularTitles + allMedia)
+        val pool = (popularTitles + allMedia + SampleMediaData.getInitialCatalog())
             .distinctBy { it.id }
             .filter { it.posterUrl.isNotBlank() || it.backdropUrl.isNotBlank() }
         val movies = pool.filter { it.getMediaTypeEnum() == MediaType.MOVIE }
@@ -227,7 +228,7 @@ fun OnboardingScreen(
                 if (i < movies.size) add(movies[i])
                 if (i < shows.size) add(shows[i])
             }
-        }.take(8)
+        }.take(8).ifEmpty { SampleMediaData.getInitialCatalog().take(8) }
     }
 
     var ambientActiveIndex by remember(welcomeShowcaseTitles.size) { mutableIntStateOf(0) }
@@ -662,7 +663,11 @@ internal fun OnboardingWelcomeStep(
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
     val resolvedShowcase = remember(showcaseTitles) {
-        showcaseTitles
+        if (showcaseTitles.isNotEmpty()) {
+            showcaseTitles
+        } else {
+            SampleMediaData.getInitialCatalog().take(8)
+        }
     }
 
     var localActiveIndex by remember(resolvedShowcase.size) { mutableIntStateOf(0) }
