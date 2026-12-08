@@ -182,6 +182,12 @@ class MainActivity : ComponentActivity() {
         viewModel.selectMedia(id)
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Progress may have changed while the app was open.
+        com.example.util.NextEpisodeWidget.requestUpdate(applicationContext)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // CRITICAL: Configure Firebase App Check with launch intent BEFORE ViewModels, Firebase calls, or setContent
