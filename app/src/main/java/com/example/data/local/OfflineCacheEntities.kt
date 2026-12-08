@@ -42,7 +42,7 @@ data class CachedTvEpisodeEntity(
         overview = overview,
         posterUrl = imageUrl,
         backdropUrl = fallbackBackdropUrl,
-        episodeCount = episodeCount.coerceAtLeast(1),
+        episodeCount = episodeCount.coerceAtLeast(0),
         releaseYear = releaseYear,
         airDate = airDate,
         rating = rating

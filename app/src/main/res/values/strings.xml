@@ -206,6 +206,7 @@
     <string name="ui_generating_spoiler_free_ai_brief">Generating spoiler-free AI brief...</string>
     <string name="ui_ai_companion_recap_fit">AI Companion • Recap &amp; Fit</string>
     <string name="ui_eps_watched">%1$s/%2$s eps watched</string>
+    <string name="ui_episodes_only">%1$s Episodes</string>
     <string name="ui_episodes_2">%1$s • %2$s Episodes</string>
     <string name="ui_starring_cast">Starring cast</string>
     <string name="ui_synopsis">Synopsis</string>

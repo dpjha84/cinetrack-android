@@ -2071,11 +2071,20 @@ fun SeasonOverviewCard(
 
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    Text(
-                        text = stringResource(R.string.ui_episodes_2, (season.releaseYear).toString(), (season.episodeCount).toString()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    val seasonInfo = when {
+                        season.releaseYear > 0 && season.episodeCount > 0 ->
+                            stringResource(R.string.ui_episodes_2, season.releaseYear.toString(), season.episodeCount.toString())
+                        season.episodeCount > 0 -> stringResource(R.string.ui_episodes_only, season.episodeCount.toString())
+                        season.releaseYear > 0 -> season.releaseYear.toString()
+                        else -> ""
+                    }
+                    if (seasonInfo.isNotEmpty()) {
+                        Text(
+                            text = seasonInfo,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(8.dp))
 

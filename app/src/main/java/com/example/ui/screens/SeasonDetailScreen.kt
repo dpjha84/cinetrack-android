@@ -563,11 +563,20 @@ private fun SeasonHeroHeaderBox(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.ui_episodes_2, (season.releaseYear).toString(), (season.episodeCount).toString()),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            val seasonInfo = when {
+                                season.releaseYear > 0 && season.episodeCount > 0 ->
+                                    stringResource(R.string.ui_episodes_2, season.releaseYear.toString(), season.episodeCount.toString())
+                                season.episodeCount > 0 -> stringResource(R.string.ui_episodes_only, season.episodeCount.toString())
+                                season.releaseYear > 0 -> season.releaseYear.toString()
+                                else -> ""
+                            }
+                            if (seasonInfo.isNotEmpty()) {
+                                Text(
+                                    text = seasonInfo,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
 
                             if (season.rating > 0f) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

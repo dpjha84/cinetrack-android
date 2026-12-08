@@ -1756,9 +1756,10 @@ class MediaRepository(
                             overview = s.overview.orEmpty().ifBlank { updated.overview },
                             posterUrl = poster,
                             backdropUrl = updated.backdropUrl,
-                            episodeCount = (s.episodeCount ?: 10).coerceAtLeast(1),
-                            releaseYear = (s.airDate ?: updated.releaseYear.toString()).take(4).toIntOrNull() ?: updated.releaseYear,
-                            airDate = s.airDate ?: if (updated.releaseYear > 0) "${updated.releaseYear}-01-01" else "",
+                            // Unknown season details stay empty; nothing is filled in from the series.
+                            episodeCount = (s.episodeCount ?: 0).coerceAtLeast(0),
+                            releaseYear = s.airDate.orEmpty().take(4).toIntOrNull() ?: 0,
+                            airDate = s.airDate.orEmpty(),
                             rating = (s.voteAverage?.toFloat() ?: updated.communityRating)
                         )
                     }
@@ -2643,9 +2644,10 @@ class MediaRepository(
                             overview = s.overview.orEmpty().ifBlank { media.overview },
                             posterUrl = poster,
                             backdropUrl = media.backdropUrl,
-                            episodeCount = (s.episodeCount ?: 10).coerceAtLeast(1),
-                            releaseYear = (s.airDate ?: media.releaseYear.toString()).take(4).toIntOrNull() ?: media.releaseYear,
-                            airDate = s.airDate ?: if (media.releaseYear > 0) "${media.releaseYear}-01-01" else "",
+                            // Unknown season details stay empty; nothing is filled in from the series.
+                            episodeCount = (s.episodeCount ?: 0).coerceAtLeast(0),
+                            releaseYear = s.airDate.orEmpty().take(4).toIntOrNull() ?: 0,
+                            airDate = s.airDate.orEmpty(),
                             rating = (s.voteAverage?.toFloat() ?: media.communityRating)
                         )
                     }
