@@ -41,7 +41,7 @@ All visuals are original motion graphics (no real posters, screenshots or stream
 | 2 | 3 picks on the apps you have | 28 |
 | 3 | See where any movie streams | 27 |
 | 4 | Track every episode, one tap | 28 |
-| 5 | Hindi, Tamil, Telugu & more | 27 |
+| 5 | Agree on a movie with friends | 29 |
 
 ### Descriptions (max 90 characters, add all 5)
 | # | Description | Chars |
@@ -117,3 +117,9 @@ These are the same 27-second spot as the Instagram reel, with original music and
 - Ad group 1: 5 headlines, 5 descriptions, 15 images, 3 videos (ad strength: Average)
 - YouTube videos (Unlisted): https://youtu.be/7qP_qnQ_HNE (16:9), https://www.youtube.com/shorts/SkrZ8zECP64 (1:1), https://www.youtube.com/shorts/4eqkwWVaamc (9:16)
 - Next: after ~2–4 weeks with in-app purchase conversions tracked, move to in-app actions, then tROAS
+
+### Review fixes (8 Dec 2026)
+
+- Paused the campaign for review before it served any ads (₹0 spent).
+- Google disapproved the headline "Hindi, Tamil, Telugu & more" for **Copyrighted content** (certificate required). It probably read as offering regional films. Replaced it with "Agree on a movie with friends" (Swipe Match). The other 27 assets passed review.
+- Display ads also use the Play listing's feature graphic. The current one shows AI-made poster art with garbled titles and an "Install free today" button. New replacement: `play_feature_graphic_1024x500.png` (abstract tiles only, no call-to-action or price text). Upload it in Play Console → Store presence → Main store listing → Feature graphic.
