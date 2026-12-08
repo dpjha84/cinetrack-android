@@ -70,6 +70,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -128,9 +129,18 @@ fun SeasonDetailScreen(
 
     val adaptive = LocalAdaptiveLayoutInfo.current
     val gridColumns = adaptive.cardGridColumns
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val headerUnderStatusBar by remember(adaptive.isTabletOrWide) {
+        derivedStateOf {
+            if (adaptive.isTabletOrWide) gridState.firstVisibleItemIndex == 0 else listState.firstVisibleItemIndex == 0
+        }
+    }
+    com.example.ui.components.StatusBarIconsOverImage(overImage = headerUnderStatusBar)
 
     if (adaptive.isTabletOrWide) {
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(gridColumns),
             modifier = modifier
                 .fillMaxSize()
@@ -255,6 +265,7 @@ fun SeasonDetailScreen(
         }
     } else {
         LazyColumn(
+            state = listState,
             modifier = modifier
                 .fillMaxSize()
                 .testTag("season_detail_screen"),

@@ -60,6 +60,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,9 +155,18 @@ fun PersonDetailScreen(
     val adaptive = LocalAdaptiveLayoutInfo.current
     val gridColumns = adaptive.cardGridColumns
     val bio = detailDto?.biography?.takeIf { it.isNotBlank() }
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val bannerUnderStatusBar by remember(adaptive.isTabletOrWide) {
+        derivedStateOf {
+            if (adaptive.isTabletOrWide) gridState.firstVisibleItemIndex == 0 else listState.firstVisibleItemIndex == 0
+        }
+    }
+    com.example.ui.components.StatusBarIconsOverImage(overImage = bannerUnderStatusBar)
 
     if (adaptive.isTabletOrWide) {
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(gridColumns),
             modifier = modifier
                 .fillMaxSize()
@@ -236,6 +246,7 @@ fun PersonDetailScreen(
         }
     } else {
         LazyColumn(
+            state = listState,
             modifier = modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)

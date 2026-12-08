@@ -260,6 +260,10 @@ fun MediaDetailScreen(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val headerHeight = (if (adaptive.isTabletOrWide) 340.dp else 280.dp) + statusInset
+    val backdropUnderStatusBar by remember(headerHeight, statusInset, density) {
+        derivedStateOf { detailScroll.value < with(density) { (headerHeight - statusInset).toPx() } }
+    }
+    com.example.ui.components.StatusBarIconsOverImage(overImage = backdropUnderStatusBar)
 
     Box(
         modifier = modifier
