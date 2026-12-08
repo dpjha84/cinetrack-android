@@ -1015,7 +1015,7 @@ class MediaRepository(
                     val key = item.id + "|" + region
                     val cached = tonightCache[key]
                     if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async cached.second
-                    val verified: MediaEntity? = runCatching {
+                    val attempt = runCatching<MediaEntity?> {
                         if (item.id.startsWith("tmdb_m_")) {
                             val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
                             val d = TmdbClient.api.getMovieDetails(id, apiKey, appendToResponse = "watch/providers")
@@ -1045,8 +1045,10 @@ class MediaRepository(
                                 streamingProviders = "${region.uppercase()}:${names.joinToString(",")}"
                             )
                         } else null
-                    }.getOrNull()
-                    tonightCache[key] = now to verified
+                    }
+                    val verified = attempt.getOrNull()
+                    // A network failure says nothing about the title, so it is not remembered.
+                    if (attempt.isSuccess) tonightCache[key] = now to verified
                     verified
                 }
             }.awaitAll().filterNotNull()

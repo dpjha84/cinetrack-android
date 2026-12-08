@@ -331,13 +331,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> {
         val watchlistOnly = tonightPickerWatchlistOnly.value == true
         val tracked = trackedMedia.value
-        val pool: List<MediaEntity> = if (watchlistOnly) {
+        val pool: List<MediaEntity> = (if (watchlistOnly) {
             tracked.filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
         } else {
             tracked.filter {
                 it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH || it.getWatchStatusEnum() == WatchStatus.WATCHING
-            } + pickedForYouItems.value + trendingItems.value + popularHomeItems.value + nowPlayingHomeItems.value
-        }
+            } + pickedForYouItems.value + trendingItems.value + popularHomeItems.value + nowPlayingHomeItems.value +
+                // Titles already known to stream on the user's own apps in their country.
+                homeMyApps.value?.byApp?.values?.flatten().orEmpty() +
+                homeProviderRows.value.flatMap { it.items }
+        }).distinctBy { it.id }
         val prefs = userPreferences.value
         val language = prefs.languageCode.takeIf {
             prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it)
@@ -3457,6 +3460,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             homeProviderRows.value = rows
             homeRowsKey = key
             homeRowsLoadedAt = System.currentTimeMillis()
+            warmTonightChecks(merged, region, apiKey)
+        }
+    }
+
+    /**
+     * Checks runtime and streaming for the user's own app titles in the background, in small
+     * batches, so the Tonight picker opens with them already confirmed. Only for signed-in users,
+     * who are the only ones who can open the picker.
+     */
+    private suspend fun warmTonightChecks(titles: List<MediaEntity>, region: String, apiKey: String) {
+        if (titles.isEmpty() || currentUser.value == null) return
+        titles.take(40).chunked(10).forEach { batch ->
+            runCatching { repository.verifyForTonight(batch, region, apiKey, limit = 10) }
+            kotlinx.coroutines.delay(400)
         }
     }
 
