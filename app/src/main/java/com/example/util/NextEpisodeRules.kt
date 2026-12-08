@@ -7,14 +7,20 @@ import com.example.data.model.WatchStatus
 
 /** What the home-screen widget says. It only states what the person's own progress proves. */
 object NextEpisodeRules {
-    data class Entry(val mediaId: String, val title: String, val upNext: String?)
+    data class Entry(val mediaId: String, val title: String, val upNext: String?, val posterUrl: String = "")
 
-    fun pick(media: List<MediaEntity>, progress: List<TvProgressEntity>): Entry? {
-        val show = media
+    /** Series marked Watching, most recently watched first. */
+    fun pickAll(media: List<MediaEntity>, progress: List<TvProgressEntity>, limit: Int = 3): List<Entry> =
+        media
             .filter { it.getMediaTypeEnum() == MediaType.TV_SHOW && it.getWatchStatusEnum() == WatchStatus.WATCHING }
-            .maxByOrNull { it.lastWatchedDate ?: 0L } ?: return null
-        return Entry(show.id, show.title, upNext(show, progress.filter { it.mediaId == show.id }))
-    }
+            .sortedByDescending { it.lastWatchedDate ?: 0L }
+            .take(limit)
+            .map { show ->
+                Entry(show.id, show.title, upNext(show, progress.filter { it.mediaId == show.id }), show.posterUrl)
+            }
+
+    fun pick(media: List<MediaEntity>, progress: List<TvProgressEntity>): Entry? =
+        pickAll(media, progress, 1).firstOrNull()
 
     fun upNext(show: MediaEntity, progress: List<TvProgressEntity>): String? {
         val unwatched = progress

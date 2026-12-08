@@ -6,7 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.view.View
+import androidx.core.graphics.drawable.toBitmap
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
 import android.widget.RemoteViews
 import com.example.MainActivity
 import com.example.R
@@ -29,7 +34,30 @@ class NextEpisodeWidget : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle
+    ) {
+        requestUpdate(context)
+    }
+
     companion object {
+        private val rows = listOf(
+            intArrayOf(R.id.widget_row1, R.id.widget_poster1, R.id.widget_title1, R.id.widget_next1),
+            intArrayOf(R.id.widget_row2, R.id.widget_poster2, R.id.widget_title2, R.id.widget_next2),
+            intArrayOf(R.id.widget_row3, R.id.widget_poster3, R.id.widget_title3, R.id.widget_next3)
+        )
+
+        /** How many shows fit: one for a short widget (about 2 cells), two at 3 cells, three at 4 cells. */
+        fun rowsFor(minHeightDp: Int): Int = (1 + (minHeightDp - 104) / 66).coerceIn(1, 3)
+
+        private suspend fun poster(context: Context, url: String): Bitmap? {
+            if (url.isBlank()) return null
+            return runCatching {
+                val request = ImageRequest.Builder(context).data(url).size(160, 240).allowHardware(false).build()
+                (context.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
+            }.getOrNull()
+        }
+
         /** Call after progress changes so the widget stays current. Safe when no widget is placed. */
         fun requestUpdate(context: Context) {
             runCatching {
@@ -41,36 +69,55 @@ class NextEpisodeWidget : AppWidgetProvider() {
         }
 
         private suspend fun refresh(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val entry = runCatching {
+            val entries = runCatching {
                 val db = AppDatabase.getDatabase(context)
-                NextEpisodeRules.pick(db.mediaDao().getAllMediaList(), db.tvProgressDao().getAllProgressList())
-            }.getOrNull()
+                NextEpisodeRules.pickAll(db.mediaDao().getAllMediaList(), db.tvProgressDao().getAllProgressList())
+            }.getOrDefault(emptyList())
+            val posters = entries.map { poster(context, it.posterUrl) }
             ids.forEach { id ->
+                val minHeight = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                val visible = rowsFor(minHeight)
                 val views = RemoteViews(context.packageName, R.layout.widget_next_episode)
-                if (entry == null) {
-                    views.setTextViewText(R.id.widget_title, "Nothing in progress")
-                    views.setViewVisibility(R.id.widget_next, View.GONE)
-                } else {
-                    views.setTextViewText(R.id.widget_title, entry.title)
-                    if (entry.upNext != null) {
-                        views.setTextViewText(R.id.widget_next, entry.upNext)
-                        views.setViewVisibility(R.id.widget_next, View.VISIBLE)
+                rows.forEachIndexed { i, r ->
+                    val entry = entries.getOrNull(i)
+                    val show = i < visible && (entry != null || i == 0)
+                    views.setViewVisibility(r[0], if (show) View.VISIBLE else View.GONE)
+                    if (!show) return@forEachIndexed
+                    if (entry == null) {
+                        views.setTextViewText(r[2], "Nothing in progress")
+                        views.setViewVisibility(r[1], View.GONE)
+                        views.setViewVisibility(r[3], View.GONE)
                     } else {
-                        views.setViewVisibility(R.id.widget_next, View.GONE)
+                        views.setTextViewText(r[2], entry.title)
+                        val bmp = posters[i]
+                        if (bmp != null) {
+                            views.setImageViewBitmap(r[1], bmp)
+                            views.setViewVisibility(r[1], View.VISIBLE)
+                        } else {
+                            views.setViewVisibility(r[1], View.GONE)
+                        }
+                        if (entry.upNext != null) {
+                            views.setTextViewText(r[3], entry.upNext)
+                            views.setViewVisibility(r[3], View.VISIBLE)
+                        } else {
+                            views.setViewVisibility(r[3], View.GONE)
+                        }
+                        views.setOnClickPendingIntent(r[0], open(context, id * 10 + i + 1, entry.mediaId))
                     }
                 }
-                val open = Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    entry?.let { putExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID, it.mediaId) }
-                }
-                views.setOnClickPendingIntent(
-                    R.id.widget_root,
-                    PendingIntent.getActivity(
-                        context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                )
+                views.setOnClickPendingIntent(R.id.widget_root, open(context, id * 10, entries.firstOrNull()?.mediaId))
                 manager.updateAppWidget(id, views)
             }
+        }
+
+        private fun open(context: Context, requestCode: Int, mediaId: String?): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                mediaId?.let { putExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID, it) }
+            }
+            return PendingIntent.getActivity(
+                context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
     }
 }

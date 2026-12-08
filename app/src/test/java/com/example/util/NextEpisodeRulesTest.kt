@@ -36,4 +36,19 @@ class NextEpisodeRulesTest {
         assertEquals("Up next: episode 4 of 10", NextEpisodeRules.upNext(show("a", WatchStatus.WATCHING, 3, 10, 1), emptyList()))
         assertNull(NextEpisodeRules.upNext(show("a", WatchStatus.WATCHING, 3, 0, 1), emptyList()))
     }
+
+    @Test fun listsUpToThreeShowsMostRecentFirst() {
+        val list = listOf(
+            show("a", WatchStatus.WATCHING, 1, 10, 5), show("b", WatchStatus.WATCHING, 1, 10, 9),
+            show("c", WatchStatus.WATCHING, 1, 10, 7), show("d", WatchStatus.WATCHING, 1, 10, 1)
+        )
+        assertEquals(listOf("b", "c", "a"), NextEpisodeRules.pickAll(list, emptyList()).map { it.mediaId })
+    }
+
+    @Test fun tallerWidgetShowsMoreRows() {
+        assertEquals(1, NextEpisodeWidget.rowsFor(90))
+        assertEquals(1, NextEpisodeWidget.rowsFor(150))
+        assertEquals(2, NextEpisodeWidget.rowsFor(180))
+        assertEquals(3, NextEpisodeWidget.rowsFor(250))
+    }
 }
