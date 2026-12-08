@@ -1,91 +1,115 @@
-# WatchPilot (v5.1.0 • Build 1006) — Google Play Store Listing Pack
+# WatchPilot (v5.5.0 • Build 1017) — Google Play Store Listing Pack
 
 **Package ID:** `com.dpjha.moviebuddy`  
-**Version:** `5.1.0` (`versionCode: 1006`)  
+**Version:** `5.5.0` (`versionCode: 1017`)  
 **App Category:** Entertainment  
 **Pricing Model:** Free with In-App Purchases (`pro_monthly`, `pro_annual`, `pro_lifetime`) & Ads (Ad-Free on Pro)
 
 ---
 
-## 1. Play Store Main Listing Copy (Policy-Verified)
+## 1. Play Store Main Listing Copy
 
-### App Name (Max 30 characters — Play Policy Compliant)
-`WatchPilot` *(10 / 30 chars — no emojis, no ALL CAPS, no promotional buzzwords)*
+### App Name (max 30 characters)
+`WatchPilot: Movie & TV Tracker` *(30 / 30, as live)*
 
-### Short Description (Max 80 characters)
-`Track movies & shows, audit OTT spend, match tonight & sync across devices.` *(75 / 80 chars)*
+### Short Description (max 80 characters)
+`Watchlist & episode tracker. Find where to watch and what to watch tonight.` *(75 / 80, unchanged from live)*
 
-### Full Description (Max 4000 characters)
+### Full Description (max 4000 characters)
 ```
-WatchPilot helps you track what you watch, find where titles stream in your country, and decide what to watch in seconds — without losing progress or paying for streaming apps you barely use.
+WatchPilot is a movie and TV show tracker that shows where to watch each title in your country and helps you decide what to watch tonight.
 
-KEY FEATURES FOR EVERY CINEPHILE
-• Track Movies & TV Episodes: Log watchlist status (Plan to Watch, Watching, Completed, On Hold, Dropped), star ratings, reviews, and season-by-season episode progress with quick "+1 Ep" updates.
-• Where to Stream by Region: See instant streaming, rent, and buy availability across Netflix, Prime Video, JioHotstar, Disney+, Max, Apple TV+, SonyLIV, Hulu, Crunchyroll, and more — localized to your country.
-• Offline Watchlist & Search Cache: View your saved library, ratings, episode progress, and search history even without an internet connection.
-• Instant CSV Import & Cloud Sync: Import existing libraries from IMDb, Letterboxd, Moviebase, Trakt, or CSV files and sync safely across Android phones and tablets via Google Sign-In.
-• Trailers, Cast Bios & Personalization: Watch trailers, browse cast & crew filmographies, pick favorite genres and stars, and share Cinema Wrapped cards.
+WHAT TO WATCH TONIGHT
+• Tonight picker: choose a mood, how long you have and who you are watching with, and get 3 picks that are streaming on your apps in your country. Tap the app to start watching.
+• Lists for your country: trending, in cinemas, new episodes and upcoming, plus what is popular on each of your streaming apps
+• Choose up to 4 languages, including Hindi, Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati. Lists follow your languages.
+• Swipe Match: swipe with a partner or friends to find a movie you all like. Joining a room is free.
+• Optional Friday evening reminder to pick something for the weekend
 
-UPGRADE TO WATCHPILOT PRO
-• Localized OTT Money-Saver Radar & "On My Apps" Filter: Audit your paid streaming apps using localized regional pricing (₹, $, £, €, and more) against your active watchlist to spot idle subscriptions you can pause, and filter your library to what streams on your owned apps.
-• Unlimited Live Swipe-to-Match Rooms: Host unlimited 6-digit rooms with a partner or friends to swipe and match tonight's movie in under 60 seconds (joining a room is always free).
-• Streaming Arrival & New-Season Alerts: Get notified when tracked shows drop a new season or arrive on your subscribed streaming apps.
-• Cinema DNA Insights, Unlimited Collections & Backups: Unlock Completion Rate & Era/Language DNA breakdowns, unlimited custom watchlists, portable CSV/JSON backups, and a 100% ad-free experience.
+WHERE TO WATCH
+• Streaming, rent and buy options for your country
+• Open a title in the streaming app from its page, where the app supports it
 
-Notes:
-• WatchPilot is a tracking and discovery companion and does not stream copyrighted movies or TV shows.
-• This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is powered by JustWatch.
-• Monthly & Annual Pro subscriptions auto-renew via Google Play unless canceled at least 24 hours before renewal. A one-time Lifetime unlock is also available.
+MOVIE & TV SHOW TRACKER
+• Build your watchlist and mark titles as Watching, Completed, On Hold or Dropped
+• Episode tracker with season progress and one-tap +1 Ep
+• Home-screen widget with the shows you are watching and your next episode
+• Rate titles from 1 to 10, write reviews, and save favorite titles and actors
+• Title pages with trailers, photos, public reviews, cast and More like this
+• Wrapped: share a card of your year in movies and TV
+
+YOUR ACCOUNT
+• Sign in with Google to save your library and sync it across your Android devices. Without an account you can browse lists and see where titles stream.
+• See your saved library and progress offline
+• Light, dark or system theme
+
+WATCHPILOT PRO
+• Money saver: compare your paid streaming subscriptions with your watchlist and spot ones you could pause
+• "My apps" filter for your Library
+• New episode alerts for all your shows (free covers 3), plus new season and streaming arrival alerts
+• Unlimited Swipe Match hosting
+• Cinema DNA insights, unlimited collections and CSV/JSON export
+• No ads
+
+WatchPilot does not stream movies or TV shows. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is powered by JustWatch.
+
+Monthly and annual Pro subscriptions renew automatically through Google Play unless cancelled before renewal. A one-time lifetime purchase is also available.
 ```
 
-### Release Notes / What's New (`v5.1.0` — Max 500 characters)
+### Release Notes / What's New (`v5.5.0` — max 500 characters)
 ```
-WatchPilot 5.1.0 brings WatchPilot Pro & localized streaming discovery:
-• Region-aware OTT Money-Saver Radar with local pricing (INR, USD, GBP, EUR & more)
-• "On My Apps" Library filtering + Streaming Arrival & New-Season Alerts
-• Live 6-digit Couple & Group Swipe-to-Match rooms
-• Offline Room watchlist/search caching, IMDb/Letterboxd CSV import & Light/Dark adaptive UI
+What's new in 5.5
+• Tonight picker: choose a mood and how long you have, get picks checked to be streaming on your apps in your country
+• Choose up to 4 languages, now with Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati
+• Home-screen widget for the shows you're watching
+• Optional Friday evening reminder
+• Photos, public reviews and More like this on title pages
+• Lists show only real data for your country
 ```
+
+### Removed from the 5.4.1 listing (no longer true in 5.5)
+- "Import your watch history from IMDb, Letterboxd, Trakt, Moviebase or CSV" — CSV import is switched off.
+- "…or use it without an account" — guests browse only; saving, Tonight and Swipe Match need sign-in.
+- "Get picks based on your taste" — replaced by the Tonight picker line.
 
 ---
 
-## 2. Google Play Billing SKUs (Must Match Play Console Exact IDs)
+## 2. Google Play Billing SKUs (must match Play Console IDs)
 
-| SKU ID in Code (`MonetizationManager.kt`) | Play Console Product Type | Recommended USD / India Launch Price | Offering |
-|---|---|---|---|
-| `pro_monthly` | Subscription (Monthly base plan) | `$1.99 / mo` (`₹49 / mo` in India) | Flexible Pro access + ad removal |
-| `pro_annual` | Subscription (Annual base plan, optional 7-day free trial offer) | `$9.99 / yr` (`₹199 / yr` in India) | Best Value (50%+ savings) |
-| `pro_lifetime` | One-Time In-App Product (Managed Product) | `$24.99` (`₹499` in India) | Lifetime Founders Unlock |
+| SKU ID in code (`MonetizationManager.kt`) | Play Console product type | Offering |
+|---|---|---|
+| `pro_monthly` | Subscription (monthly base plan) | Flexible Pro access + ad removal |
+| `pro_annual` | Subscription (annual base plan) | Best value |
+| `pro_lifetime` | One-time in-app product | Lifetime Founders Unlock |
 
-> **Important Play Console Note:** In `EditionBillingProvider.kt`, the app queries `pro_monthly` & `pro_annual` as `BillingClient.ProductType.SUBS` and `pro_lifetime` as `BillingClient.ProductType.INAPP`. All 3 product IDs **must be created and set to Active** in Google Play Console before publishing.
+Prices are set in Play Console (live listing shows ₹79–₹699 per item). The app queries `pro_monthly` and `pro_annual` as `SUBS` and `pro_lifetime` as `INAPP`; all three must be Active.
 
 ---
 
 ## 3. Google Play Data Safety & App Content Checklist
 
-| Section | Declaration Summary |
+| Section | Declaration summary |
 |---|---|
-| **App Access** | Provide a demo/reviewer note explaining Guest Mode works immediately and Google Sign-In enables Cloud Sync & Match Rooms. |
-| **Ads Declaration** | **Yes, my app contains ads** (Google AdMob banners, trailer interstitials capped at one per 24 hours, and optional rewarded trial ads; removed for Pro users). |
-| **Data Collected** | Name & Email (when Google Sign-In is used), App Activity (watchlist, ratings, searches, in-app analytics if enabled), Device/Other IDs (AdMob Advertising ID, Firebase Installation/App Check ID). |
-| **Data Security** | Encrypted in transit (HTTPS/TLS). Account & cloud data deletion available in-app (**Profile → Delete Account**) and via `/account-deletion.html`. |
-| **Target Audience** | 13+ / Teens & Adults (Not directed at children). |
-| **Privacy Policy URL** | Host `/public/privacy.html` on your HTTPS domain and enter URL in Play Console. |
-| **Account Deletion URL** | Host `/public/account-deletion.html` on your HTTPS domain and enter URL in Play Console. |
-| **app-ads.txt** | Publish `/app-ads.txt` (`google.com, pub-9351754143985661, DIRECT, f08c47fec0942fa0`) at the root of your Developer Website domain. |
+| **App access** | Guests can browse lists and see where titles stream. Saving, the Tonight picker and Swipe Match need Google Sign-In; reviewers can sign in with any Google account. |
+| **Ads declaration** | Yes, the app contains ads (AdMob banners, trailer interstitials capped at one per 24 hours, optional rewarded trial ads; removed for Pro). |
+| **Data collected** | Name & email (Google Sign-In), app activity (watchlist, ratings, searches, chosen languages, completed dates; analytics if enabled), device/other IDs (AdMob advertising ID, Firebase installation/App Check ID). No new data types in 5.5. |
+| **Data security** | Encrypted in transit. Account and cloud data deletion in-app (**Profile → Delete Account**) and via `/account-deletion.html`. |
+| **Target audience** | 13+ (not directed at children). |
+| **Privacy policy URL** | `/public/privacy.html` on your HTTPS domain. |
+| **Account deletion URL** | `/public/account-deletion.html` on your HTTPS domain. |
+| **app-ads.txt** | `google.com, pub-9351754143985661, DIRECT, f08c47fec0942fa0` at the root of your developer website. |
 
 ---
 
-## 4. Visual Store Assets & Screenshot Shot-List
+## 4. Store Screenshots (5.5)
 
-Already generated in `public/`:
-- **App Icon (512×512 PNG):** `public/playstore-app-icon-512x512.png`
-- **Feature Graphic (1024×500 PNG):** `public/playstore-feature-graphic-1024x500.png` (and `public/campaign/watchpilot_play_feature_1024x500.png`)
+Phone screenshots, 1080×1920 (9:16) JPEG, captured from a 5.5 build on an emulator set to India (Hindi + English, Netflix, Prime Video and JioHotstar), dark theme. Files are in `public/campaign/screenshots-5.5/`, in upload order:
 
-Recommended 6–8 Phone + Tablet Screenshots to capture from a clean emulator/device run before submission:
-1. **Home Screen (Dark Theme)** showing Trending Spotlight, Top Picks For You, and Quick Action cards (`Swipe Match`, `OTT Saver`).
-2. **Localized OTT Money-Saver Radar** showing monthly spend & "Pause & Save" insights (e.g., `₹` / `$` regional estimates).
-3. **Live Swipe-to-Match Room** showing 6-digit code & matched celebration card.
-4. **My Library + "On My Apps" Filter & CSV Import** showing swipeable tabs and custom collections.
-5. **Media Detail Screen (Light Theme)** showing regional streaming providers and Season/Episode tracker.
-6. **Profile Cinema DNA Insights & WatchPilot Pro Paywall** (`$9.99 / yr` / `₹199 / yr`) + **Tablet / Foldable Adaptive View** (side Navigation Rail).
+1. `01_tonight_picker.jpg` — Tonight picker with picks on the user's apps
+2. `02_home_on_your_apps.jpg` — Home: Tonight card and "On your apps" rows
+3. `03_where_to_watch.jpg` — Title page with where to watch in India
+4. `04_home_screen_widget.jpg` — Continue-watching widget
+5. `05_languages.jpg` — Choose up to 4 languages, Indian languages included
+6. `06_library_progress.jpg` — Library with episode progress
+
+Feature graphic: `public/playstore-feature-graphic-1024x500.png`. App icon: `public/playstore-app-icon-512x512.png`.
