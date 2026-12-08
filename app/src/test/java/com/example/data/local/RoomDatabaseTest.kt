@@ -230,7 +230,8 @@ class RoomDatabaseTest {
 
         repository.seedIfEmpty()
 
-        assertTrue(mediaDao.countTotal() > 0)
+        // No bundled sample titles: lists are filled from TMDB only.
+        assertEquals(0, mediaDao.countTotal())
         // No made-up recent searches: history holds only what the user searched.
         assertEquals(0, searchHistoryDao.count())
         assertTrue(customCollectionDao.count() > 0)
