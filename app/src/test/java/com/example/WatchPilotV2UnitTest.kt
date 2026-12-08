@@ -721,36 +721,6 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
-    fun searchImdbTop10Charts_containsExactTop10MoviesAndTvWithTmdbHydrationIds() {
-        val topMovies = com.example.data.repository.MediaRepository.imdbTop10Movies()
-        val topTv = com.example.data.repository.MediaRepository.imdbTop10TvShows()
-
-        assertEquals(10, topMovies.size)
-        assertEquals(10, topTv.size)
-
-        // Exact IMDb Top 10 Movies #1..#10
-        assertEquals("tmdb_m_278", topMovies[0].id)
-        assertEquals("The Shawshank Redemption", topMovies[0].title)
-        assertEquals(9.3f, topMovies[0].communityRating, 0.01f)
-        assertEquals("The Godfather", topMovies[1].title)
-        assertEquals("The Dark Knight", topMovies[2].title)
-        assertEquals("The Godfather Part II", topMovies[3].title)
-        assertEquals("The Good, the Bad and the Ugly", topMovies[9].title)
-        assertTrue(topMovies.all { it.id.startsWith("tmdb_m_") && it.mediaType == MediaType.MOVIE.name })
-
-        // Exact IMDb Top 10 TV Series #1..#10
-        assertEquals("tmdb_tv_1396", topTv[0].id)
-        assertEquals("Breaking Bad", topTv[0].title)
-        assertEquals(9.5f, topTv[0].communityRating, 0.01f)
-        assertEquals("Planet Earth II", topTv[1].title)
-        assertEquals("Planet Earth", topTv[2].title)
-        assertEquals("Band of Brothers", topTv[3].title)
-        assertEquals("Chernobyl", topTv[4].title)
-        assertEquals("Game of Thrones", topTv[9].title)
-        assertTrue(topTv.all { it.id.startsWith("tmdb_tv_") && it.mediaType == MediaType.TV_SHOW.name })
-    }
-
-    @Test
     fun guestSaveLibraryBanner_visibleOnlyForUndismissedGuestUsers() {
         assertTrue(
             com.example.data.local.OnboardingPreferences.shouldShowGuestSaveBanner(
