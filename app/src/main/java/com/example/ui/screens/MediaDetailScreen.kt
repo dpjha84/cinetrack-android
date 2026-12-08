@@ -874,7 +874,9 @@ private fun MediaWhereToWatchCard(
                                 border = BorderStroke(1.dp, whereColors.goldChipBorder)
                             ) {
                                 Text(
-                                    text = "${RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegionCode, ignoreCase = true) }?.flag ?: "🌐"} ${RegionalDefaults.getRegionLabel(effectiveRegionCode)}",
+                                    // getRegionLabel already starts with the flag; unknown codes get a globe.
+                                    text = RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegionCode, ignoreCase = true) }
+                                        ?.let { RegionalDefaults.getRegionLabel(effectiveRegionCode) } ?: "🌐 ${effectiveRegionCode.uppercase()}",
                                     color = whereColors.goldAccent,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,

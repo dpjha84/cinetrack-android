@@ -177,7 +177,14 @@ fun LocalizationPreferencesDialog(
                             .height(140.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
-                        RegionalDefaults.supportedRegions.forEach { region ->
+                        // The user's current country is listed first, so it is never the half-hidden
+                        // row at the bottom of this short scrolling list. The order is fixed when the
+                        // dialog opens, so rows do not jump while the user taps.
+                        val orderedRegions = remember {
+                            val current = currentPreferences.regionCode
+                            RegionalDefaults.supportedRegions.sortedBy { if (it.code.equals(current, ignoreCase = true)) 0 else 1 }
+                        }
+                        orderedRegions.forEach { region ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

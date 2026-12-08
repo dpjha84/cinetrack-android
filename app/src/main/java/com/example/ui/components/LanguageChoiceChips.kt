@@ -103,9 +103,19 @@ fun LanguageChoiceChips(
         TextButton(onClick = { showAll = !showAll }) {
             Text(if (showAll) "Show fewer" else "More languages", style = MaterialTheme.typography.labelLarge)
         }
-        if (selected.size > 1) {
+        // Indian-language choices pick which titles are shown; their text stays in English
+        // (TmdbTextLanguage), so the hint must not promise Hindi or Tamil descriptions.
+        val firstCode = selected.firstOrNull()
+        val textStaysEnglish = firstCode != null &&
+            !firstCode.startsWith("en", ignoreCase = true) &&
+            com.example.data.remote.tmdb.TmdbTextLanguage.forRequest(firstCode) == "en"
+        if (textStaysEnglish || selected.size > 1) {
             Text(
-                text = "Titles and descriptions use ${RegionalDefaults.supportedLanguages.find { it.code == selected.first() }?.name ?: "the first language"} where available.",
+                text = if (textStaysEnglish) {
+                    "Lists show titles in your languages. Titles and descriptions stay in English."
+                } else {
+                    "Titles and descriptions use ${RegionalDefaults.supportedLanguages.find { it.code == firstCode }?.name ?: "the first language"} where available."
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
