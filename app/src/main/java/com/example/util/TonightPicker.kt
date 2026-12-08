@@ -9,12 +9,12 @@ object TonightOptions {
     /**
      * Moods in the words people use when they ask for something to watch. Each maps to genres (and
      * genres it must avoid, so titles don't spill across moods) in [TonightPicker].
-     * "Surprise Me" applies no mood filter.
+     * "Any Mood" applies no mood filter, so it gives the most results and is the default.
      */
-    const val SURPRISE_ME = "Surprise Me"
+    const val SURPRISE_ME = "Any Mood"
     val moods = listOf(
-        "Make Me Laugh", "Feel-Good", "Love Story", "Action", "Thriller",
-        "Sci-Fi & Fantasy", "Emotional", "Real Stories", "Scary", SURPRISE_ME
+        SURPRISE_ME, "Make Me Laugh", "Feel-Good", "Love Story", "Action", "Thriller",
+        "Sci-Fi & Fantasy", "Emotional", "Real Stories", "Scary"
     )
     const val QUICK_EPISODE = "Quick < 45m Ep"
     const val UNDER_2H_MOVIE = "Under 2h Movie"
@@ -102,7 +102,7 @@ object TonightPicker {
         else -> true
     }
 
-    /** Whether [genres] fit [mood]; any mood without a rule (e.g. Surprise Me) fits everything. */
+    /** Whether [genres] fit [mood]; any mood without a rule (e.g. Any Mood) fits everything. */
     internal fun fitsMood(genres: Set<String>, mood: String): Boolean {
         val rule = moodRules[mood] ?: return true
         return hasAny(genres, rule.include) && !hasAny(genres, rule.exclude)
