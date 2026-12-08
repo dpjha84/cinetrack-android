@@ -235,4 +235,12 @@ class TonightPickerTest {
         assertEquals("b", r.first().media.id)
         assertEquals(3, r.size)
     }
+
+    @Test fun sameTitleUnderTwoIdsIsShownOnce() {
+        val a = movie("tmdb_m_1", "Comedy").copy(title = "Same Film", releaseYear = 2023)
+        val b = movie("custom_1", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name).copy(title = "same film ", releaseYear = 2023)
+        val r = rank(listOf(a, b))
+        assertEquals(1, r.size)
+        assertEquals("custom_1", r.first().media.id)
+    }
 }

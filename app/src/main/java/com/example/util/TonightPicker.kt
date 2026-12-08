@@ -228,6 +228,9 @@ object TonightPicker {
                     it.media.getWatchStatusEnum().let { st -> st == WatchStatus.PLAN_TO_WATCH || st == WatchStatus.WATCHING }
                 }.thenByDescending { it.score }.thenBy { it.media.id }
             )
+            // The same film can arrive under two ids (e.g. a saved custom entry and the catalog one);
+            // it is shown once, keeping the better-ranked copy.
+            .distinctBy { Triple(it.media.title.trim().lowercase(), it.media.mediaType, it.media.releaseYear) }
             .take(limit)
             .toList()
     }
