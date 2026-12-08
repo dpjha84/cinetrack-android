@@ -115,10 +115,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.data.model.RegionalDefaults
 import com.example.data.model.WatchStatus
-import com.example.ui.components.AiConciergeSheet
 import com.example.ui.components.LegalComplianceDialog
 import com.example.ui.components.OttMoneySaverSheet
-import com.example.ui.components.SnapScannerSheet
 import com.example.ui.components.SwipeToMatchSheet
 import com.example.ui.components.WatchPilotProPaywallSheet
 import com.example.ui.screens.HomeScreen
@@ -140,7 +138,6 @@ import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.AdsConsentManager
 import com.example.util.AnalyticsTracker
-import com.example.util.FeatureFlags
 import com.example.util.InAppReview
 import com.example.util.TrailerInterstitialAdManager
 import com.example.util.configureAppCheck
@@ -454,15 +451,11 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val ottMoneySaverSummary by viewModel.ottMoneySaverSummary.collectAsStateWithLifecycle()
-    val snapScanState by viewModel.snapScanState.collectAsStateWithLifecycle()
-    val conciergeState by viewModel.conciergeState.collectAsStateWithLifecycle()
     val matchRoomState by viewModel.matchRoomState.collectAsStateWithLifecycle()
     val skippedMatchIds by viewModel.skippedMatchCandidateIds.collectAsStateWithLifecycle()
 
     val showPaywall by viewModel.showPaywallSheet.collectAsStateWithLifecycle()
     val paywallReason by viewModel.paywallTriggerReason.collectAsStateWithLifecycle()
-    val showSnapScanner by viewModel.showSnapScannerSheet.collectAsStateWithLifecycle()
-    val showAiConcierge by viewModel.showAiConciergeSheet.collectAsStateWithLifecycle()
     val tonightWatchlistOnly by viewModel.tonightPickerWatchlistOnly.collectAsStateWithLifecycle()
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
@@ -510,15 +503,11 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         selectedMedia,
         selectedSeasonForDetail,
         showPaywall,
-        showSnapScanner,
-        showAiConcierge,
         showSwipeMatch,
         showOttMoneySaver
     ) {
         when {
             showPaywall -> "sheet_paywall"
-            FeatureFlags.ENABLE_AI_FEATURES && showSnapScanner -> "sheet_snap_scanner"
-            FeatureFlags.ENABLE_AI_FEATURES && showAiConcierge -> "sheet_ai_concierge"
             showSwipeMatch -> "sheet_swipe_match"
             showOttMoneySaver -> "sheet_ott_money_saver"
             selectedPerson != null -> "person_detail"
@@ -858,28 +847,6 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             )
         }
 
-        if (FeatureFlags.ENABLE_AI_FEATURES && showSnapScanner) {
-            SnapScannerSheet(
-                scanState = snapScanState,
-                monetizationState = monetizationState,
-                trackedMedia = trackedMedia,
-                effectiveRegionCode = effectiveRegion,
-                onDismiss = { viewModel.closeSnapScanner() },
-                onPickScreenshotUri = { uri -> viewModel.scanScreenshotUri(context, uri) },
-                onAddCandidate = { cand -> viewModel.addScannedCandidateToWatchlist(cand) },
-                onAddAllToWatchlist = { viewModel.addAllScannedToWatchlist() },
-                onOpenMedia = { entity ->
-                    viewModel.closeSnapScanner()
-                    viewModel.openMediaFromSearch(entity)
-                },
-                onUpgradePro = {
-                    viewModel.closeSnapScanner()
-                    viewModel.openPaywall("Unlock unlimited Snap-to-Watchlist Vision Scans with WatchPilot Pro.")
-                },
-                onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("snap_scanner") }
-            )
-        }
-
         tonightWatchlistOnly?.let { watchlistOnly ->
             com.example.ui.components.TonightPickerSheet(
                 watchlistOnly = watchlistOnly,
@@ -911,32 +878,6 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         regionCode = viewModel.effectiveRegionCode.value
                     )
                 }
-            )
-        }
-
-        if (FeatureFlags.ENABLE_AI_FEATURES && showAiConcierge) {
-            AiConciergeSheet(
-                conciergeState = conciergeState,
-                monetizationState = monetizationState,
-                trackedMedia = trackedMedia,
-                effectiveRegionCode = effectiveRegion,
-                onDismiss = { viewModel.closeAiConcierge() },
-                onGeneratePicks = { mood, budget, aud -> viewModel.askAiConcierge(mood, budget, aud) },
-                onAddPickToWatchlist = { pick ->
-                    val entity = pick.matchedEntity
-                    if (entity != null) {
-                        viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH)
-                    }
-                },
-                onOpenMedia = { entity ->
-                    viewModel.closeAiConcierge()
-                    viewModel.openMediaFromSearch(entity)
-                },
-                onUpgradePro = {
-                    viewModel.closeAiConcierge()
-                    viewModel.openPaywall("Unlock unlimited Tonight's AI Concierge picks with WatchPilot Pro.")
-                },
-                onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("ai_concierge") }
             )
         }
 

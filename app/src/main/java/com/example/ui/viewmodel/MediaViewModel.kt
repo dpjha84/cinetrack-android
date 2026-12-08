@@ -26,7 +26,6 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
-import com.example.data.ai.WatchPilotAiService
 import com.example.data.billing.MonetizationManager
 import com.example.data.local.AppDatabase
 import com.example.data.local.FavoritePersonEntity
@@ -37,8 +36,6 @@ import com.example.data.local.SampleMediaData
 import com.example.data.local.SearchHistoryEntity
 import com.example.data.local.UserPreferencesEntity
 import com.example.data.model.CastMemberItem
-import com.example.data.model.ConciergePick
-import com.example.data.model.ConciergeUiState
 import com.example.data.model.DecadeStat
 import com.example.data.model.GenreStat
 import com.example.data.model.HomeCatalogSection
@@ -49,9 +46,6 @@ import com.example.data.model.MonetizationState
 import com.example.data.model.MultiSearchCategory
 import com.example.data.model.OttMoneySaverSummary
 import com.example.data.model.RegionalDefaults
-import com.example.data.model.ScannedMediaCandidate
-import com.example.data.model.SnapScanUiState
-import com.example.data.model.TitleAiBriefUiState
 import com.example.data.model.TmdbSearchResultItem
 import com.example.data.model.TrailerItem
 import com.example.data.model.ViewingStats
@@ -71,7 +65,6 @@ import com.example.data.repository.TrackingRules
 import com.example.util.AnalyticsTracker
 import com.example.util.AppStoreActions
 import com.example.util.CsvLibraryPorter
-import com.example.util.FeatureFlags
 import com.example.util.NetworkConnectivityMonitor
 import com.example.util.OttMoneySaverCalculator
 import com.example.util.RateAppEngagementPolicy
@@ -288,7 +281,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     )
     val monetizationState: StateFlow<MonetizationState> = monetizationManager.state
 
-    private val aiService = WatchPilotAiService()
     private val matchRoomRepo by lazy {
         MatchRoomRepository(
             firestore = firestoreSyncManager.firestore,
@@ -297,14 +289,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
     private var matchRoomObserverJob: kotlinx.coroutines.Job? = null
 
-    private val _snapScanState = MutableStateFlow<SnapScanUiState>(SnapScanUiState.Idle)
-    val snapScanState: StateFlow<SnapScanUiState> = _snapScanState.asStateFlow()
-
-    private val _conciergeState = MutableStateFlow<ConciergeUiState>(ConciergeUiState.Idle)
-    val conciergeState: StateFlow<ConciergeUiState> = _conciergeState.asStateFlow()
-
-    private val _titleAiBriefs = MutableStateFlow<Map<String, TitleAiBriefUiState>>(emptyMap())
-    val titleAiBriefs: StateFlow<Map<String, TitleAiBriefUiState>> = _titleAiBriefs.asStateFlow()
 
     private val _episodeAlertShows = MutableStateFlow(EpisodeAlerts.selected(application))
     val episodeAlertShows: StateFlow<List<String>> = _episodeAlertShows.asStateFlow()
@@ -322,8 +306,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     // Global Sheet Visibility Controls
     val showPaywallSheet = MutableStateFlow(false)
     val paywallTriggerReason = MutableStateFlow<String?>(null)
-    val showSnapScannerSheet = MutableStateFlow(false)
-    val showAiConciergeSheet = MutableStateFlow(false)
 
     /** Null when the Tonight picker is closed; true means pick only from the watchlist. */
     val tonightPickerWatchlistOnly = MutableStateFlow<Boolean?>(null)
@@ -3314,30 +3296,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         monetizationManager.clearBillingMessage()
     }
 
-    fun openSnapScanner() {
-        if (!FeatureFlags.ENABLE_AI_FEATURES) return
-        if (!requireAccount("Sign in to scan a screen into your lists.")) return
-        monetizationManager.refreshQuotasIfRolledOver()
-        RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
-        showSnapScannerSheet.value = true
-    }
-
-    fun closeSnapScanner() {
-        showSnapScannerSheet.value = false
-    }
-
-    fun openAiConcierge() {
-        if (!FeatureFlags.ENABLE_AI_FEATURES) return
-        if (!requireAccount("Sign in to get AI picks for you.")) return
-        monetizationManager.refreshQuotasIfRolledOver()
-        RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
-        showAiConciergeSheet.value = true
-    }
-
-    fun closeAiConcierge() {
-        showAiConciergeSheet.value = false
-    }
-
     fun openSwipeMatch() {
         if (!requireAccount("Sign in to swipe and match with friends.")) return
         monetizationManager.refreshQuotasIfRolledOver()
@@ -3627,43 +3585,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         _watchAlerts.value = WatchAlertsManager.dismissAlert(getApplication(), alertId)
     }
 
-    fun generateTitleAiBrief(media: MediaEntity) {
-        if (!FeatureFlags.ENABLE_AI_FEATURES) return
-        monetizationManager.refreshQuotasIfRolledOver()
-        val mon = monetizationState.value
-        if (!mon.canUseAiRecap) {
-            openPaywall(
-                "You've used this month's free Spoiler-Free AI Recap. Get WatchPilot Pro or watch 1 short ad (when available) to try Pro once!"
-            )
-            return
-        }
-        viewModelScope.launch {
-            _titleAiBriefs.update { it + (media.id to TitleAiBriefUiState.Loading) }
-            val favs = trackedMedia.value
-                .filter { it.isFavorite || it.userRating >= 4.0f }
-                .sortedByDescending { it.userRating }
-                .map { it.title + (it.releaseYear.takeIf { y -> y > 0 }?.let { y -> " ($y)" } ?: "") }
-            val res = aiService.generateTitleAiBrief(
-                media = media,
-                favoriteAndTopRatedTitles = favs,
-                subscribedProviders = mon.subscribedProviders
-            )
-            res.fold(
-                onSuccess = { brief ->
-                    monetizationManager.recordAiRecapUsed()
-                    AnalyticsTracker.logAiRecapGenerated(media.id, media.getMediaTypeEnum(), true)
-                    _titleAiBriefs.update { it + (media.id to TitleAiBriefUiState.Success(brief)) }
-                },
-                onFailure = { err ->
-                    AnalyticsTracker.logAiRecapGenerated(media.id, media.getMediaTypeEnum(), false)
-                    _titleAiBriefs.update {
-                        it + (media.id to TitleAiBriefUiState.Error(err.message ?: "Failed to build AI recap."))
-                    }
-                }
-            )
-        }
-    }
-
     fun setSubscriptionPrice(providerName: String, price: Float?, annual: Boolean = false) {
         if (!requireAccount("Sign in to save your streaming apps.")) return
         monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, annual)
@@ -3696,246 +3617,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val region = effectiveRegionCode.value
             repository.refreshWatchlistProvidersForAudit(region, key)
         }
-    }
-
-    fun scanScreenshotUri(context: Context, uri: Uri) {
-        if (!FeatureFlags.ENABLE_AI_FEATURES) return
-        monetizationManager.refreshQuotasIfRolledOver()
-        if (!monetizationState.value.canUseSnapScan) {
-            showSnapScannerSheet.value = false
-            openPaywall("You've used all ${MonetizationState.FREE_SNAP_SCANS_LIMIT} free AI Vision Scans this month! Get WatchPilot Pro or watch a short ad for 1 trial pass.")
-            return
-        }
-
-        viewModelScope.launch {
-            _snapScanState.value = SnapScanUiState.Scanning
-            try {
-                val bitmap = withContext(Dispatchers.IO) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        val source = ImageDecoder.createSource(context.contentResolver, uri)
-                        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                            val w = info.size.width
-                            val h = info.size.height
-                            val longest = maxOf(w, h)
-                            if (longest > 1280) {
-                                val ratio = 1280f / longest.toFloat()
-                                decoder.setTargetSize(
-                                    (w * ratio).toInt().coerceAtLeast(1),
-                                    (h * ratio).toInt().coerceAtLeast(1)
-                                )
-                            }
-                            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                        }
-                    } else {
-                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        context.contentResolver.openInputStream(uri)?.use { stream ->
-                            BitmapFactory.decodeStream(stream, null, bounds)
-                        }
-                        var sampleSize = 1
-                        while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > 1280) {
-                            sampleSize *= 2
-                        }
-                        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                        context.contentResolver.openInputStream(uri)?.use { stream ->
-                            BitmapFactory.decodeStream(stream, null, decodeOpts)
-                        }
-                    }
-                } ?: run {
-                    _snapScanState.value = SnapScanUiState.Error("Could not read the selected screenshot.")
-                    return@launch
-                }
-
-                val aiResult = try {
-                    aiService.extractMediaFromScreenshot(bitmap)
-                } finally {
-                    bitmap.recycle()
-                }
-                aiResult.fold(
-                    onSuccess = { rawItems ->
-                        if (rawItems.isEmpty()) {
-                            _snapScanState.value = SnapScanUiState.Error(
-                                "No movie or TV series titles were detected in this image. Try a clearer Reel caption, streaming row, or Top-10 list screenshot."
-                            )
-                            return@fold
-                        }
-                        val apiKey = getActiveTmdbApiKey()
-                        val region = effectiveRegionCode.value
-                        val candidates = coroutineScope {
-                            rawItems.map { raw ->
-                                async {
-                                    val resolved = repository.resolveTitleToMediaEntity(
-                                        rawTitle = raw.title,
-                                        releaseYear = raw.releaseYear,
-                                        preferredType = raw.mediaType,
-                                        apiKey = apiKey,
-                                        regionCode = region
-                                    )
-                                    ScannedMediaCandidate(
-                                        rawTitle = raw.title,
-                                        releaseYear = raw.releaseYear ?: resolved?.releaseYear,
-                                        mediaType = resolved?.getMediaTypeEnum() ?: raw.mediaType,
-                                        note = raw.note,
-                                        matchedEntity = resolved
-                                    )
-                                }
-                            }.awaitAll()
-                        }
-                        monetizationManager.recordSnapScanUsed()
-                        AnalyticsTracker.logSnapScanResult(itemsCount = candidates.size, success = true)
-                        _snapScanState.value = SnapScanUiState.Success(candidates)
-                    },
-                    onFailure = { err ->
-                        AnalyticsTracker.logSnapScanResult(itemsCount = 0, success = false)
-                        _snapScanState.value = SnapScanUiState.Error(
-                            err.message ?: "Failed to analyze screenshot."
-                        )
-                    }
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                AnalyticsTracker.logSnapScanResult(itemsCount = 0, success = false)
-                _snapScanState.value = SnapScanUiState.Error(
-                    e.localizedMessage ?: "Screenshot analysis failed."
-                )
-            }
-        }
-    }
-
-    fun addScannedCandidateToWatchlist(candidate: ScannedMediaCandidate) {
-        if (!requireAccount("Sign in to save titles to your watchlist.")) return
-        viewModelScope.launch {
-            val entity = candidate.matchedEntity ?: MediaEntity(
-                id = "scan_" + UUID.randomUUID().toString().take(8),
-                title = candidate.rawTitle,
-                mediaType = candidate.mediaType.name,
-                releaseYear = candidate.releaseYear ?: 2025,
-                genres = "AI Scanned",
-                posterUrl = "",
-                backdropUrl = "",
-                overview = candidate.note,
-                directorOrCreator = "",
-                cast = "",
-                communityRating = 0f,
-                runtimeMinutes = if (candidate.mediaType == MediaType.MOVIE) 120 else 45,
-                totalSeasons = if (candidate.mediaType == MediaType.TV_SHOW) 1 else 0,
-                totalEpisodes = if (candidate.mediaType == MediaType.MOVIE) 1 else 10,
-                isCustom = true
-            )
-            repository.ensureMediaCached(entity)
-            repository.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH, getActiveTmdbApiKey())
-            triggerOfflineHydrationIfOnline(entity.id)
-        }
-    }
-
-    fun addAllScannedToWatchlist() {
-        if (!requireAccount("Sign in to save titles to your watchlist.")) return
-        val current = _snapScanState.value as? SnapScanUiState.Success ?: return
-        viewModelScope.launch {
-            current.items.forEach { cand ->
-                val entity = cand.matchedEntity
-                if (entity != null) {
-                    repository.ensureMediaCached(entity)
-                    if (entity.getWatchStatusEnum() == WatchStatus.NONE) {
-                        repository.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH, getActiveTmdbApiKey())
-                    }
-                } else {
-                    addScannedCandidateToWatchlist(cand)
-                }
-            }
-        }
-    }
-
-    fun resetSnapScan() {
-        _snapScanState.value = SnapScanUiState.Idle
-    }
-
-    fun askAiConcierge(mood: String, timeBudget: String, audience: String) {
-        if (!FeatureFlags.ENABLE_AI_FEATURES) return
-        monetizationManager.refreshQuotasIfRolledOver()
-        if (!monetizationState.value.canUseConcierge) {
-            showAiConciergeSheet.value = false
-            openPaywall("You've used all ${MonetizationState.FREE_CONCIERGE_LIMIT} free AI Concierge sessions this month! Get WatchPilot Pro or watch a short ad for 1 trial pass.")
-            return
-        }
-
-        viewModelScope.launch {
-            _conciergeState.value = ConciergeUiState.Loading
-            val tracked = trackedMedia.value
-            val favAndRated = tracked
-                .filter { it.isFavorite || it.userRating >= 4.0f }
-                .sortedByDescending { it.userRating }
-                .map { it.title + (it.releaseYear.takeIf { y -> y > 0 }?.let { y -> " ($y)" } ?: "") }
-            val unwatched = tracked
-                .filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
-                .map { it.title + (it.releaseYear.takeIf { y -> y > 0 }?.let { y -> " ($y)" } ?: "") }
-            val region = effectiveRegionCode.value
-            val subs = monetizationState.value.subscribedProviders
-
-            val result = aiService.generateConciergePicks(
-                mood = mood,
-                timeBudget = timeBudget,
-                audience = audience,
-                regionCode = region,
-                subscribedProviders = subs,
-                favoriteAndTopRatedTitles = favAndRated,
-                unwatchedWatchlistTitles = unwatched
-            )
-
-            result.fold(
-                onSuccess = { rawPicks ->
-                    val apiKey = getActiveTmdbApiKey()
-                    val enriched = coroutineScope {
-                        rawPicks.map { pick ->
-                            async {
-                                val entity = repository.resolveTitleToMediaEntity(
-                                    rawTitle = pick.title,
-                                    releaseYear = pick.releaseYear,
-                                    preferredType = pick.mediaType,
-                                    apiKey = apiKey,
-                                    regionCode = region
-                                )
-                                ConciergePick(
-                                    title = entity?.title ?: pick.title,
-                                    releaseYear = entity?.releaseYear ?: pick.releaseYear,
-                                    mediaType = entity?.getMediaTypeEnum() ?: pick.mediaType,
-                                    whyItFits = pick.whyItFits,
-                                    matchScore = pick.matchScore,
-                                    matchedEntity = entity
-                                )
-                            }
-                        }.awaitAll()
-                    }
-                    monetizationManager.recordConciergeUsed()
-                    AnalyticsTracker.logAiConciergeResult(
-                        mood = mood,
-                        timeBudget = timeBudget,
-                        picksCount = enriched.size,
-                        success = true
-                    )
-                    _conciergeState.value = ConciergeUiState.Success(
-                        mood = mood,
-                        timeBudget = timeBudget,
-                        picks = enriched
-                    )
-                },
-                onFailure = { err ->
-                    AnalyticsTracker.logAiConciergeResult(
-                        mood = mood,
-                        timeBudget = timeBudget,
-                        picksCount = 0,
-                        success = false
-                    )
-                    _conciergeState.value = ConciergeUiState.Error(
-                        err.message ?: "Failed to generate Tonight's Picks."
-                    )
-                }
-            )
-        }
-    }
-
-    fun resetConcierge() {
-        _conciergeState.value = ConciergeUiState.Idle
     }
 
     fun createMatchRoom(selectedProviders: List<String>) {

@@ -259,39 +259,6 @@ object AnalyticsTracker {
         )
     }
 
-    fun logAiConciergeResult(mood: String, timeBudget: String, picksCount: Int, success: Boolean) {
-        logEvent(
-            name = "ai_concierge_generated",
-            params = mapOf(
-                "mood" to mood,
-                "time_budget" to timeBudget,
-                "picks_count" to picksCount.toString(),
-                "success" to success.toString()
-            )
-        )
-    }
-
-    fun logSnapScanResult(itemsCount: Int, success: Boolean) {
-        logEvent(
-            name = "snap_scan_completed",
-            params = mapOf(
-                "items_count" to itemsCount.toString(),
-                "success" to success.toString()
-            )
-        )
-    }
-
-    fun logAiRecapGenerated(mediaId: String, mediaType: MediaType, success: Boolean) {
-        logEvent(
-            name = "ai_recap_generated",
-            params = mapOf(
-                FirebaseAnalytics.Param.ITEM_ID to mediaId,
-                FirebaseAnalytics.Param.CONTENT_TYPE to if (mediaType == MediaType.TV_SHOW) "tv_show" else "movie",
-                "success" to success.toString()
-            )
-        )
-    }
-
     fun logRewardedTrialEarned(source: String) {
         logEvent(
             name = "rewarded_trial_pass_earned",

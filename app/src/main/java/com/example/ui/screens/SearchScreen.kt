@@ -115,7 +115,6 @@ import com.example.ui.theme.WatchPilotColors
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.MediaViewModel
 import com.example.ui.viewmodel.TopRatedTab
-import com.example.util.FeatureFlags
 
 @Composable
 fun SearchScreen(
@@ -240,39 +239,6 @@ fun SearchScreen(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (FeatureFlags.ENABLE_AI_FEATURES) {
-                    FilterChip(
-                        selected = false,
-                        onClick = { viewModel.openSnapScanner() },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.PhotoCamera,
-                                contentDescription = "Scan Screenshot",
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.ui_scan_screenshot),
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = searchColors.cyanChipContainer,
-                            labelColor = searchColors.cyanAccent,
-                            iconColor = searchColors.cyanAccent
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = false,
-                            borderColor = searchColors.cyanChipBorder
-                        ),
-                        modifier = Modifier.testTag("search_btn_snap_scan")
-                    )
-                }
-
                 MultiSearchCategory.entries.forEach { category ->
                     val selected = selectedCategory == category
                     val count = when (category) {

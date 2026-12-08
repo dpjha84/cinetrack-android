@@ -69,7 +69,6 @@ import com.example.data.model.MonetizationState
 import com.example.data.model.PlanType
 import com.example.ui.theme.WatchPilotColors
 import com.example.util.AppStoreActions
-import com.example.util.FeatureFlags
 import com.example.util.findActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -199,25 +198,11 @@ fun WatchPilotProPaywallSheet(
                         title = "Money saver & streaming alerts",
                         subtitle = "Spot idle paid apps with localized pricing, filter Library to 'My apps', and get new episode alerts for every show you watch, plus new season and streaming arrival alerts."
                     )
-                    if (FeatureFlags.ENABLE_AI_FEATURES) {
-                        ProBenefitRow(
-                            icon = Icons.Filled.PhotoCamera,
-                            title = "Unlimited AI Screenshot Vision Scanner",
-                            subtitle = "Turn Reels, TikToks & Top-10 list screenshots into instant TMDB watchlist items."
-                        )
-                    }
                     ProBenefitRow(
                         icon = Icons.Filled.Favorite,
                         title = "Unlimited Live Couple & Group Swipe-to-Match",
                         subtitle = "Host unlimited 6-digit rooms to agree on tonight's movie in under 60 seconds."
                     )
-                    if (FeatureFlags.ENABLE_AI_FEATURES) {
-                        ProBenefitRow(
-                            icon = Icons.Filled.AutoAwesome,
-                            title = "Unlimited AI Concierge & Spoiler-Free Recaps",
-                            subtitle = "Get Tonight's Pick plus personalized Watch-Fit & spoiler-free 'Previously On...' recaps."
-                        )
-                    }
                     ProBenefitRow(
                         icon = Icons.Filled.Insights,
                         title = "Cinema DNA Insights + CSV/JSON Backup",

@@ -32,10 +32,7 @@ object MonetizationQuotaPolicy {
         var next = state
         if (next.quotaYearMonth != monthKey) {
             next = next.copy(
-                snapScansUsed = 0,
-                aiConciergeUsed = 0,
                 matchRoomsHosted = 0,
-                aiRecapsUsed = 0,
                 quotaYearMonth = monthKey
             )
         }
@@ -81,22 +78,6 @@ object MonetizationQuotaPolicy {
         if (normalized.isPro) return normalized
 
         return when (feature) {
-            ProFeatureQuotaType.SNAP_SCAN -> {
-                if (normalized.remainingFreeSnapScans > 0) {
-                    normalized.copy(snapScansUsed = normalized.snapScansUsed + 1)
-                } else if (normalized.rewardedTrialCredits > 0) {
-                    normalized.copy(rewardedTrialCredits = normalized.rewardedTrialCredits - 1)
-                } else normalized
-            }
-
-            ProFeatureQuotaType.AI_CONCIERGE -> {
-                if (normalized.remainingFreeConciergePicks > 0) {
-                    normalized.copy(aiConciergeUsed = normalized.aiConciergeUsed + 1)
-                } else if (normalized.rewardedTrialCredits > 0) {
-                    normalized.copy(rewardedTrialCredits = normalized.rewardedTrialCredits - 1)
-                } else normalized
-            }
-
             ProFeatureQuotaType.MATCH_ROOM_HOST -> {
                 if (normalized.remainingFreeHostedRooms > 0) {
                     normalized.copy(matchRoomsHosted = normalized.matchRoomsHosted + 1)
@@ -105,13 +86,6 @@ object MonetizationQuotaPolicy {
                 } else normalized
             }
 
-            ProFeatureQuotaType.AI_RECAP -> {
-                if (normalized.remainingFreeAiRecaps > 0) {
-                    normalized.copy(aiRecapsUsed = normalized.aiRecapsUsed + 1)
-                } else if (normalized.rewardedTrialCredits > 0) {
-                    normalized.copy(rewardedTrialCredits = normalized.rewardedTrialCredits - 1)
-                } else normalized
-            }
         }
     }
 }

@@ -11,10 +11,7 @@ enum class PlanType(val displayLabel: String) {
 }
 
 enum class ProFeatureQuotaType {
-    SNAP_SCAN,
-    AI_CONCIERGE,
-    MATCH_ROOM_HOST,
-    AI_RECAP
+    MATCH_ROOM_HOST
 }
 
 data class MonetizationState(
@@ -24,10 +21,7 @@ data class MonetizationState(
     val annualPriceLabel: String = "$9.99 / yr",
     val lifetimePriceLabel: String = "$24.99 once",
     val isPlayBillingConnected: Boolean = false,
-    val snapScansUsed: Int = 0,
-    val aiConciergeUsed: Int = 0,
     val matchRoomsHosted: Int = 0,
-    val aiRecapsUsed: Int = 0,
     val quotaYearMonth: String = "",
     val rewardedTrialCredits: Int = 0,
     val rewardedAdsWatchedToday: Int = 0,
@@ -44,10 +38,7 @@ data class MonetizationState(
     val billingStatusMessage: String? = null
 ) {
     companion object {
-        const val FREE_SNAP_SCANS_LIMIT = 3
-        const val FREE_CONCIERGE_LIMIT = 3
         const val FREE_MATCH_ROOMS_LIMIT = 1
-        const val FREE_AI_RECAPS_LIMIT = 1
         const val FREE_CUSTOM_COLLECTIONS_LIMIT = 2
 
         const val MAX_REWARDED_ADS_PER_DAY = 1
@@ -55,17 +46,8 @@ data class MonetizationState(
         const val MAX_BANKED_TRIAL_CREDITS = 2
     }
 
-    val remainingFreeSnapScans: Int
-        get() = (FREE_SNAP_SCANS_LIMIT - snapScansUsed).coerceAtLeast(0)
-
-    val remainingFreeConciergePicks: Int
-        get() = (FREE_CONCIERGE_LIMIT - aiConciergeUsed).coerceAtLeast(0)
-
     val remainingFreeHostedRooms: Int
         get() = (FREE_MATCH_ROOMS_LIMIT - matchRoomsHosted).coerceAtLeast(0)
-
-    val remainingFreeAiRecaps: Int
-        get() = (FREE_AI_RECAPS_LIMIT - aiRecapsUsed).coerceAtLeast(0)
 
     val remainingRewardedAdsToday: Int
         get() = (MAX_REWARDED_ADS_PER_DAY - rewardedAdsWatchedToday).coerceAtLeast(0)
@@ -79,17 +61,8 @@ data class MonetizationState(
             remainingRewardedAdsToday > 0 &&
             remainingRewardedAdsThisMonth > 0
 
-    val canUseSnapScan: Boolean
-        get() = isPro || remainingFreeSnapScans > 0 || rewardedTrialCredits > 0
-
-    val canUseConcierge: Boolean
-        get() = isPro || remainingFreeConciergePicks > 0 || rewardedTrialCredits > 0
-
     val canHostMatchRoom: Boolean
         get() = isPro || remainingFreeHostedRooms > 0 || rewardedTrialCredits > 0
-
-    val canUseAiRecap: Boolean
-        get() = isPro || remainingFreeAiRecaps > 0 || rewardedTrialCredits > 0
 
     val rewardedCapStatusText: String
         get() = when {
@@ -142,56 +115,6 @@ data class OttMoneySaverSummary(
     val potentialMonthlySavingsLabel: String = "$0.00",
     val potentialMonthlySavingsShortLabel: String = "$0"
 )
-
-data class ScannedMediaCandidate(
-    val rawTitle: String,
-    val releaseYear: Int?,
-    val mediaType: MediaType,
-    val note: String,
-    val matchedEntity: MediaEntity?
-)
-
-sealed interface SnapScanUiState {
-    data object Idle : SnapScanUiState
-    data object Scanning : SnapScanUiState
-    data class Success(val items: List<ScannedMediaCandidate>) : SnapScanUiState
-    data class Error(val message: String) : SnapScanUiState
-}
-
-data class ConciergePick(
-    val title: String,
-    val releaseYear: Int,
-    val mediaType: MediaType,
-    val whyItFits: String,
-    val matchScore: Int,
-    val matchedEntity: MediaEntity?
-)
-
-sealed interface ConciergeUiState {
-    data object Idle : ConciergeUiState
-    data object Loading : ConciergeUiState
-    data class Success(
-        val mood: String,
-        val timeBudget: String,
-        val picks: List<ConciergePick>
-    ) : ConciergeUiState
-    data class Error(val message: String) : ConciergeUiState
-}
-
-data class TitleAiBrief(
-    val mediaId: String,
-    val personalMatchScore: Int,
-    val watchPriorityTag: String,
-    val fitSummary: String,
-    val seasonRecap: String
-)
-
-sealed interface TitleAiBriefUiState {
-    data object Idle : TitleAiBriefUiState
-    data object Loading : TitleAiBriefUiState
-    data class Success(val brief: TitleAiBrief) : TitleAiBriefUiState
-    data class Error(val message: String) : TitleAiBriefUiState
-}
 
 enum class WatchAlertType(val badgeLabel: String) {
     NOW_ON_MY_APPS("NOW STREAMING"),

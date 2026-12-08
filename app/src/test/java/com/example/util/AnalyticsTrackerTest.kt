@@ -50,7 +50,6 @@ class AnalyticsTrackerTest {
         AnalyticsTracker.logWatchStatusChanged("tmdb_m_123", MediaType.MOVIE, WatchStatus.COMPLETED, "detail")
         AnalyticsTracker.logSearch(query = "Dune Part Two", category = "MOVIES")
         AnalyticsTracker.logCatalogFilterChanged(MediaType.TV_SHOW, "Sci-Fi", "home")
-        AnalyticsTracker.logAiConciergeResult(mood = "Mind-bending", timeBudget = "2h", picksCount = 3, success = true)
         AnalyticsTracker.logMatchRoomCreated(providersCount = 2)
         AnalyticsTracker.logMatchCardSwiped("tmdb_m_123", "MOVIE", liked = true, isMutualMatch = true)
 
@@ -75,14 +74,11 @@ class AnalyticsTrackerTest {
         assertEquals("catalog_filtered", recordedEvents[6].first)
         assertEquals("Sci-Fi", recordedEvents[6].second["genre"])
 
-        assertEquals("ai_concierge_generated", recordedEvents[7].first)
-        assertEquals("3", recordedEvents[7].second["picks_count"])
+        assertEquals("match_room_created", recordedEvents[7].first)
+        assertEquals("2", recordedEvents[7].second["providers_count"])
 
-        assertEquals("match_room_created", recordedEvents[8].first)
-        assertEquals("2", recordedEvents[8].second["providers_count"])
-
-        assertEquals("match_card_swiped", recordedEvents[9].first)
-        assertEquals("match_found", recordedEvents[10].first)
+        assertEquals("match_card_swiped", recordedEvents[8].first)
+        assertEquals("match_found", recordedEvents[9].first)
     }
 
     @Test

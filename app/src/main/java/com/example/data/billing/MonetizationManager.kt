@@ -31,10 +31,7 @@ class MonetizationManager(
 
         private const val KEY_IS_PRO = "is_pro"
         private const val KEY_PLAN_TYPE = "plan_type"
-        private const val KEY_SNAP_SCANS_USED = "snap_scans_used"
-        private const val KEY_CONCIERGE_USED = "concierge_used"
         private const val KEY_MATCH_ROOMS_HOSTED = "match_rooms_hosted"
-        private const val KEY_AI_RECAPS_USED = "ai_recaps_used"
         private const val KEY_QUOTA_YEAR_MONTH = "quota_year_month"
         private const val KEY_REWARDED_CREDITS = "rewarded_trial_credits"
         private const val KEY_REWARDED_TODAY = "rewarded_ads_today"
@@ -198,27 +195,9 @@ class MonetizationManager(
         return true
     }
 
-    fun recordSnapScanUsed() {
-        updateAndPersist(syncCloud = false) { curr ->
-            MonetizationQuotaPolicy.consumeFeatureUse(curr, ProFeatureQuotaType.SNAP_SCAN)
-        }
-    }
-
-    fun recordConciergeUsed() {
-        updateAndPersist(syncCloud = false) { curr ->
-            MonetizationQuotaPolicy.consumeFeatureUse(curr, ProFeatureQuotaType.AI_CONCIERGE)
-        }
-    }
-
     fun recordMatchRoomHosted() {
         updateAndPersist(syncCloud = false) { curr ->
             MonetizationQuotaPolicy.consumeFeatureUse(curr, ProFeatureQuotaType.MATCH_ROOM_HOST)
-        }
-    }
-
-    fun recordAiRecapUsed() {
-        updateAndPersist(syncCloud = false) { curr ->
-            MonetizationQuotaPolicy.consumeFeatureUse(curr, ProFeatureQuotaType.AI_RECAP)
         }
     }
 
@@ -297,10 +276,7 @@ class MonetizationManager(
         prefs.edit()
             .putBoolean(KEY_IS_PRO, updated.isPro)
             .putString(KEY_PLAN_TYPE, updated.planType.name)
-            .putInt(KEY_SNAP_SCANS_USED, updated.snapScansUsed)
-            .putInt(KEY_CONCIERGE_USED, updated.aiConciergeUsed)
             .putInt(KEY_MATCH_ROOMS_HOSTED, updated.matchRoomsHosted)
-            .putInt(KEY_AI_RECAPS_USED, updated.aiRecapsUsed)
             .putString(KEY_QUOTA_YEAR_MONTH, updated.quotaYearMonth)
             .putInt(KEY_REWARDED_CREDITS, updated.rewardedTrialCredits)
             .putInt(KEY_REWARDED_TODAY, updated.rewardedAdsWatchedToday)
@@ -342,10 +318,7 @@ class MonetizationManager(
         val raw = MonetizationState(
             isPro = effectiveIsPro,
             planType = effectivePlanType,
-            snapScansUsed = prefs.getInt(KEY_SNAP_SCANS_USED, 0),
-            aiConciergeUsed = prefs.getInt(KEY_CONCIERGE_USED, 0),
             matchRoomsHosted = prefs.getInt(KEY_MATCH_ROOMS_HOSTED, 0),
-            aiRecapsUsed = prefs.getInt(KEY_AI_RECAPS_USED, 0),
             quotaYearMonth = prefs.getString(KEY_QUOTA_YEAR_MONTH, "").orEmpty(),
             rewardedTrialCredits = prefs.getInt(KEY_REWARDED_CREDITS, 0),
             rewardedAdsWatchedToday = prefs.getInt(KEY_REWARDED_TODAY, 0),

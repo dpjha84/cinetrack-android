@@ -4,7 +4,7 @@ import com.example.data.local.MediaEntity
 import com.example.data.model.MediaType
 import com.example.data.model.WatchStatus
 
-/** The chips offered by the Tonight picker (also used by the AI concierge). */
+/** The chips offered by the Tonight picker. */
 object TonightOptions {
     /**
      * Moods in the words people use when they ask for something to watch. Each maps to genres (and

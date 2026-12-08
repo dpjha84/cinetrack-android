@@ -204,10 +204,7 @@ class WatchPilotV2UnitTest {
     @Test
     fun monetizationQuotaPolicy_resetsMonthlyAndEnforcesRewardedAdAntiAbuseCaps() {
         val exhaustedNov = MonetizationState(
-            snapScansUsed = 3,
-            aiConciergeUsed = 3,
             matchRoomsHosted = 1,
-            aiRecapsUsed = 1,
             quotaYearMonth = "2026-11",
             rewardedTrialCredits = 1,
             rewardedAdsWatchedToday = 1,
@@ -232,10 +229,7 @@ class WatchPilotV2UnitTest {
             dayKey = "2026-12-01",
             monthKey = "2026-12"
         )
-        assertEquals(0, rolledDec.snapScansUsed)
-        assertEquals(0, rolledDec.aiConciergeUsed)
         assertEquals(0, rolledDec.matchRoomsHosted)
-        assertEquals(0, rolledDec.aiRecapsUsed)
         assertEquals(0, rolledDec.rewardedAdsWatchedToday)
         assertEquals(0, rolledDec.rewardedAdsWatchedThisMonth)
         assertEquals(1, rolledDec.rewardedTrialCredits)
@@ -260,36 +254,36 @@ class WatchPilotV2UnitTest {
         )
         assertFalse(nextDayNormalized.canWatchRewardedTrialAd)
 
-        // Consume AI Recap: uses free monthly quota first (1/1), keeping banked ad passes intact
-        val afterFreeRecap = MonetizationQuotaPolicy.consumeFeatureUse(
+        // Host a match room: uses free monthly quota first (1/1), keeping banked ad passes intact
+        val afterFreeRoom = MonetizationQuotaPolicy.consumeFeatureUse(
             state = afterDay1Ad,
-            feature = ProFeatureQuotaType.AI_RECAP,
+            feature = ProFeatureQuotaType.MATCH_ROOM_HOST,
             dayKey = "2026-12-02",
             monthKey = "2026-12"
         )
-        assertEquals(1, afterFreeRecap.aiRecapsUsed)
-        assertEquals(2, afterFreeRecap.rewardedTrialCredits)
+        assertEquals(1, afterFreeRoom.matchRoomsHosted)
+        assertEquals(2, afterFreeRoom.rewardedTrialCredits)
 
-        // Second AI Recap uses 1 banked rewarded trial pass
-        val afterPassRecap = MonetizationQuotaPolicy.consumeFeatureUse(
-            state = afterFreeRecap,
-            feature = ProFeatureQuotaType.AI_RECAP,
+        // Second room uses 1 banked rewarded trial pass
+        val afterPassRoom = MonetizationQuotaPolicy.consumeFeatureUse(
+            state = afterFreeRoom,
+            feature = ProFeatureQuotaType.MATCH_ROOM_HOST,
             dayKey = "2026-12-02",
             monthKey = "2026-12"
         )
-        assertEquals(1, afterPassRecap.rewardedTrialCredits)
-        assertTrue(afterPassRecap.canWatchRewardedTrialAd) // bank dropped below 2 & Dec 2 daily count is 0
+        assertEquals(1, afterPassRoom.rewardedTrialCredits)
+        assertTrue(afterPassRoom.canWatchRewardedTrialAd) // bank dropped below 2 & Dec 2 daily count is 0
 
         // Pro users never consume monthly quotas or trial credits
-        val proUser = afterFreeRecap.copy(isPro = true)
-        val proAfterRecap = MonetizationQuotaPolicy.consumeFeatureUse(
+        val proUser = afterFreeRoom.copy(isPro = true)
+        val proAfterRoom = MonetizationQuotaPolicy.consumeFeatureUse(
             state = proUser,
-            feature = ProFeatureQuotaType.AI_RECAP,
+            feature = ProFeatureQuotaType.MATCH_ROOM_HOST,
             dayKey = "2026-12-02",
             monthKey = "2026-12"
         )
-        assertEquals(1, proAfterRecap.aiRecapsUsed)
-        assertEquals(2, proAfterRecap.rewardedTrialCredits)
+        assertEquals(1, proAfterRoom.matchRoomsHosted)
+        assertEquals(2, proAfterRoom.rewardedTrialCredits)
     }
 
     @Test
@@ -715,8 +709,7 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
-    fun safeFeaturesFirst_v510Configuration_disablesAiAndUses999AnnualFallback() {
-        assertFalse(com.example.util.FeatureFlags.ENABLE_AI_FEATURES)
+    fun annualPriceFallbackIs999() {
         assertEquals("$9.99 / yr", MonetizationState().annualPriceLabel)
     }
 

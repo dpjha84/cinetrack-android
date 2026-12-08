@@ -120,7 +120,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import com.example.data.local.OnboardingPreferences
-import com.example.util.FeatureFlags
 import com.example.util.findActivity
 
 /**

@@ -134,7 +134,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import com.example.data.local.OnboardingPreferences
 import com.example.ui.components.GoogleSignInIcon
-import com.example.util.FeatureFlags
 import com.example.util.findActivity
 
 @Composable
@@ -310,38 +309,6 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (FeatureFlags.ENABLE_AI_FEATURES) {
-                            HomeQuickFeatureChip(
-                                icon = Icons.Filled.AutoAwesome,
-                                title = "Tonight's Pick",
-                                subtitle = "AI Concierge",
-                                accent = themeColors.goldAccent,
-                                borderColor = themeColors.goldChipBorder,
-                                onClick = { viewModel.openAiConcierge() },
-                                modifier = Modifier.weight(1f),
-                                testTag = "home_btn_ai_concierge"
-                            )
-                            HomeQuickFeatureChip(
-                                icon = Icons.Filled.Favorite,
-                                title = "Swipe Match",
-                                subtitle = "Live Room",
-                                accent = themeColors.greenAccent,
-                                borderColor = themeColors.greenChipBorder,
-                                onClick = { viewModel.openSwipeMatch() },
-                                modifier = Modifier.weight(1f),
-                                testTag = "home_btn_swipe_match"
-                            )
-                            HomeQuickFeatureChip(
-                                icon = Icons.Filled.PhotoCamera,
-                                title = "Snap Scan",
-                                subtitle = "Screenshot AI",
-                                accent = themeColors.cyanAccent,
-                                borderColor = themeColors.cyanChipBorder,
-                                onClick = { viewModel.openSnapScanner() },
-                                modifier = Modifier.weight(1f),
-                                testTag = "home_btn_snap_scan"
-                            )
-                        } else {
                             HomeQuickFeatureChip(
                                 icon = Icons.Filled.Favorite,
                                 title = "Swipe Match",
@@ -362,7 +329,7 @@ fun HomeScreen(
                                 modifier = Modifier.weight(1f),
                                 testTag = "home_btn_ott_saver"
                             )
-                        }
+                        
                     }
                 }
             }
