@@ -3844,7 +3844,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         onShareIntentReady: (Intent) -> Unit
     ) {
         if (!monetizationState.value.isPro) {
-            openPaywall("Portable CSV & JSON backup export is included with WatchPilot Pro (importing from Moviebase/IMDb/Letterboxd/Trakt is always 100% free!).")
+            openPaywall("Portable CSV & JSON backup export is included with WatchPilot Pro.")
             return
         }
         viewModelScope.launch {

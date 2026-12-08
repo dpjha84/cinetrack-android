@@ -271,8 +271,8 @@
     <string name="ui_about_legal">About &amp; legal</string>
     <string name="ui_export_json">Export JSON</string>
     <string name="ui_export_csv">Export CSV</string>
-    <string name="ui_free_csv_import_csv_json_export">Free CSV import • CSV/JSON export with Pro.</string>
-    <string name="ui_import_backup">Import &amp; backup</string>
+    <string name="ui_free_csv_import_csv_json_export">CSV/JSON export with Pro.</string>
+    <string name="ui_import_backup">Backup</string>
     <string name="ui_update_genres_stars_watched_titles">Update genres, stars &amp; watched titles</string>
     <string name="ui_personalize_taste">Personalize taste</string>
     <string name="ui_anonymous_insights_to_improve_app_features">Anonymous insights to improve app features</string>

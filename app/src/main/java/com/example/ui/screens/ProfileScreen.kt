@@ -1675,6 +1675,7 @@ fun ProfileScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
+                                if (com.example.util.LibraryImport.ENABLED) {
                                 Button(
                                     onClick = {
                                         if (!viewModel.requireAccount("Sign in to import your library.")) return@Button
@@ -1709,6 +1710,7 @@ fun ProfileScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                }
                                 }
 
                         Spacer(modifier = Modifier.height(8.dp))

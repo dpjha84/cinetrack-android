@@ -209,6 +209,7 @@ fun LibraryScreen(
                 )
             }
 
+if (com.example.util.LibraryImport.ENABLED) {
             FilledTonalButton(
                 onClick = launchCsvImport,
                 enabled = !isImportingCsv,
@@ -242,6 +243,7 @@ fun LibraryScreen(
                     maxLines = 1,
                     softWrap = false
                 )
+            }
             }
         }
 
@@ -488,6 +490,7 @@ fun LibraryScreen(
                             Text(stringResource(R.string.ui_explore_titles), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Spacer(modifier = Modifier.height(12.dp))
+if (com.example.util.LibraryImport.ENABLED) {
                         OutlinedButton(
                             onClick = launchCsvImport,
                             shape = WpShapes.medium,
@@ -505,6 +508,7 @@ fun LibraryScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(stringResource(R.string.ui_import_csv), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         }
                     }
                 }
