@@ -140,4 +140,8 @@ interface MediaDao {
 
     @Query("DELETE FROM media_items WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    /** Removes cached titles the user never saved, rated, favourited or started. */
+    @Query("DELETE FROM media_items WHERE id IN (:ids) AND status = 'NONE' AND isFavorite = 0 AND userRating = 0 AND watchedEpisodes = 0")
+    suspend fun deleteUntouchedByIds(ids: List<String>)
 }

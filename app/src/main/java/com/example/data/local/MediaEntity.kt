@@ -90,8 +90,9 @@ data class MediaEntity(
         }
 
     fun getProvidersForRegion(regionCode: String): List<String> {
-        if (streamingProviders.isBlank()) return emptyList()
-        val blocks = streamingProviders.split("|")
+        // Older versions stored "GLOBAL:Netflix,Prime Video" for titles whose availability was never looked up.
+        val blocks = streamingProviders.split("|").filterNot { it.trim().equals("GLOBAL:Netflix,Prime Video", ignoreCase = true) }
+        if (blocks.all { it.isBlank() }) return emptyList()
         for (block in blocks) {
             val parts = block.split(":")
             if (parts.size == 2 && (parts[0].equals(regionCode, ignoreCase = true) || parts[0].equals("GLOBAL", ignoreCase = true))) {

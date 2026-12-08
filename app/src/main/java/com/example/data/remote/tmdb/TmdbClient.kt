@@ -128,8 +128,8 @@ object TmdbClient {
     )
 
     fun mapGenres(genreIds: List<Int>?): String {
-        if (genreIds.isNullOrEmpty()) return "Drama"
-        return genreIds.mapNotNull { genreMap[it] }.take(3).joinToString(", ").ifBlank { "Drama" }
+        if (genreIds.isNullOrEmpty()) return ""
+        return genreIds.mapNotNull { genreMap[it] }.take(3).joinToString(", ")
     }
 
     fun toMediaEntity(dto: TmdbMediaDto): MediaEntity {
@@ -158,20 +158,20 @@ object TmdbClient {
             posterUrl = poster,
             backdropUrl = backdrop,
             overview = dto.overview.orEmpty(),
-            directorOrCreator = "TMDB Creator",
+            directorOrCreator = "", // unknown until details are loaded
             cast = "",
-            communityRating = (dto.voteAverage ?: 7.5).toFloat(),
+            communityRating = (dto.voteAverage ?: 0.0).toFloat(),
             runtimeMinutes = 0, // unknown until the real runtime is fetched
-            totalSeasons = if (isMovie) 0 else 1,
-            totalEpisodes = if (isMovie) 1 else 10,
-            networkOrStudio = "TMDB",
+            totalSeasons = 0, // unknown for series until details are loaded
+            totalEpisodes = if (isMovie) 1 else 0,
+            networkOrStudio = "",
             status = WatchStatus.NONE.name,
             userRating = 0f,
             userReview = "",
             isFavorite = false,
             originalLanguage = dto.originalLanguage ?: "en",
             originCountry = origin,
-            streamingProviders = "GLOBAL:Netflix,Prime Video",
+            streamingProviders = "", // availability is only known after a per-country lookup
             isCustom = false
         )
     }
@@ -195,20 +195,20 @@ object TmdbClient {
             posterUrl = poster,
             backdropUrl = backdrop,
             overview = dto.overview.orEmpty(),
-            directorOrCreator = "TMDB Creator",
+            directorOrCreator = "", // unknown until details are loaded
             cast = "",
-            communityRating = (dto.voteAverage ?: 7.5).toFloat(),
+            communityRating = (dto.voteAverage ?: 0.0).toFloat(),
             runtimeMinutes = 0, // unknown until the real runtime is fetched
-            totalSeasons = if (isMovie) 0 else 1,
-            totalEpisodes = if (isMovie) 1 else 10,
-            networkOrStudio = "TMDB",
+            totalSeasons = 0, // unknown for series until details are loaded
+            totalEpisodes = if (isMovie) 1 else 0,
+            networkOrStudio = "",
             status = WatchStatus.NONE.name,
             userRating = 0f,
             userReview = "",
             isFavorite = false,
             originalLanguage = dto.originalLanguage ?: "en",
             originCountry = origin,
-            streamingProviders = "GLOBAL:Netflix,Prime Video",
+            streamingProviders = "", // availability is only known after a per-country lookup
             isCustom = false
         )
     }
@@ -219,7 +219,7 @@ object TmdbClient {
 
         val director = detail.credits?.crew?.find { it.job.equals("Director", ignoreCase = true) }?.name ?: "Unknown Director"
         val cast = detail.credits?.cast?.take(5)?.joinToString(", ") { it.name }.orEmpty()
-        val genres = detail.genres?.take(3)?.joinToString(", ") { it.name } ?: "Drama"
+        val genres = detail.genres?.take(3)?.joinToString(", ") { it.name } ?: ""
         val year = detail.releaseDate?.take(4)?.toIntOrNull() ?: 2024
         val origin = detail.productionCountries?.firstOrNull()?.isoCode ?: "US"
 
@@ -236,11 +236,11 @@ object TmdbClient {
             overview = detail.overview.orEmpty(),
             directorOrCreator = director,
             cast = cast,
-            communityRating = (detail.voteAverage ?: 7.5).toFloat(),
+            communityRating = (detail.voteAverage ?: 0.0).toFloat(),
             runtimeMinutes = detail.runtime ?: 0,
             totalSeasons = 0,
             totalEpisodes = 1,
-            networkOrStudio = "Universal / Warner Bros.",
+            networkOrStudio = "",
             status = WatchStatus.NONE.name,
             originalLanguage = detail.originalLanguage ?: "en",
             originCountry = origin,
@@ -254,6 +254,7 @@ object TmdbClient {
             directorOrCreator = director,
             cast = if (cast.isNotBlank()) cast else existing?.cast.orEmpty(),
             runtimeMinutes = detail.runtime ?: existing?.runtimeMinutes ?: 0,
+            communityRating = detail.voteAverage?.takeIf { it > 0 }?.toFloat() ?: existing?.communityRating ?: 0f,
             streamingProviders = if (providersString.isNotBlank()) providersString else existing?.streamingProviders.orEmpty()
         )
     }
@@ -265,7 +266,7 @@ object TmdbClient {
         val creator = detail.credits?.crew?.find { it.job.equals("Executive Producer", ignoreCase = true) || it.job.equals("Creator", ignoreCase = true) }?.name
             ?: "Unknown Creator"
         val cast = detail.credits?.cast?.take(5)?.joinToString(", ") { it.name }.orEmpty()
-        val genres = detail.genres?.take(3)?.joinToString(", ") { it.name } ?: "Drama"
+        val genres = detail.genres?.take(3)?.joinToString(", ") { it.name } ?: ""
         val year = detail.firstAirDate?.take(4)?.toIntOrNull() ?: 2024
         val origin = detail.originCountry?.firstOrNull() ?: "US"
 
@@ -284,11 +285,11 @@ object TmdbClient {
             overview = detail.overview.orEmpty(),
             directorOrCreator = creator,
             cast = cast,
-            communityRating = (detail.voteAverage ?: 7.5).toFloat(),
+            communityRating = (detail.voteAverage ?: 0.0).toFloat(),
             runtimeMinutes = avgRuntime,
-            totalSeasons = detail.numberOfSeasons ?: 1,
-            totalEpisodes = detail.numberOfEpisodes ?: 10,
-            networkOrStudio = "TV Network",
+            totalSeasons = detail.numberOfSeasons ?: 0,
+            totalEpisodes = detail.numberOfEpisodes ?: 0,
+            networkOrStudio = "",
             status = WatchStatus.NONE.name,
             originalLanguage = detail.originalLanguage ?: "en",
             originCountry = origin,
@@ -301,8 +302,9 @@ object TmdbClient {
             overview = detail.overview ?: existing?.overview.orEmpty(),
             directorOrCreator = creator,
             cast = if (cast.isNotBlank()) cast else existing?.cast.orEmpty(),
-            totalSeasons = detail.numberOfSeasons ?: existing?.totalSeasons ?: 1,
-            totalEpisodes = detail.numberOfEpisodes ?: existing?.totalEpisodes ?: 10,
+            totalSeasons = detail.numberOfSeasons ?: existing?.totalSeasons ?: 0,
+            totalEpisodes = detail.numberOfEpisodes ?: existing?.totalEpisodes ?: 0,
+            communityRating = detail.voteAverage?.takeIf { it > 0 }?.toFloat() ?: existing?.communityRating ?: 0f,
             runtimeMinutes = avgRuntime,
             streamingProviders = if (providersString.isNotBlank()) providersString else existing?.streamingProviders.orEmpty()
         )

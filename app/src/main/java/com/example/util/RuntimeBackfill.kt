@@ -18,6 +18,7 @@ object RuntimeBackfill {
     fun needsRuntime(m: MediaEntity): Boolean {
         if (m.isCustom || !(m.id.startsWith("tmdb_m_") || m.id.startsWith("tmdb_tv_"))) return false
         if (m.runtimeMinutes <= 0) return true
+        if (m.getMediaTypeEnum() != MediaType.MOVIE && m.totalEpisodes <= 0) return true
         val placeholder = if (m.getMediaTypeEnum() == MediaType.MOVIE) 120 else 50
         return m.runtimeMinutes == placeholder && m.directorOrCreator in placeholderCredits
     }

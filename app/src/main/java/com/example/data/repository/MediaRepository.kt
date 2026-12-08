@@ -393,19 +393,12 @@ class MediaRepository(
             }.joinToString(",")
             item.copy(feedTags = mergeFeedTagString(item.feedTags, tags))
         }
-        if (mediaDao.countTotal() == 0) {
-            mediaDao.insertAll(initialCatalog)
-        } else {
-            // Synchronize verified TMDB images and baseline catalog feed tags into existing Room cache
-            val existingMap = mediaDao.getByIds(initialCatalog.map { it.id }).associateBy { it.id }
-            initialCatalog.forEach { sampleItem ->
-                mediaDao.updateMediaImages(sampleItem.id, sampleItem.posterUrl, sampleItem.backdropUrl)
-                val existing = existingMap[sampleItem.id]
-                if (existing != null && existing.feedTags.isBlank()) {
-                    mediaDao.updateFeedTags(sampleItem.id, sampleItem.feedTags)
-                }
-            }
-        }
+        // Older versions seeded a bundled sample catalog tagged as Popular / Now playing / Upcoming.
+        // Those labels were never true for the user's country, so untouched sample titles are removed and
+        // any the user did save lose the list tags. Real lists come from TMDB only.
+        val sampleIds = initialCatalog.map { it.id }
+        sampleIds.chunked(500).forEach { mediaDao.deleteUntouchedByIds(it) }
+        mediaDao.getByIds(sampleIds).filter { it.feedTags.isNotBlank() }.forEach { mediaDao.updateFeedTags(it.id, "") }
         if (preferencesDao.getPreferencesDirect() == null) {
             preferencesDao.savePreferences(
                 UserPreferencesEntity(
@@ -929,7 +922,7 @@ class MediaRepository(
             }
         }
         // Fallback to initial catalog sorted for this region (excluding legacy titles)
-        val sortedFallback = SampleMediaData.getInitialCatalog()
+        val sortedFallback = emptyList<MediaEntity>()
             .filter(isEligibleTrending)
             .sortedWith(
                 compareByDescending<MediaEntity> {
@@ -1072,21 +1065,32 @@ class MediaRepository(
         coroutineScope {
             todo.map { item ->
                 async {
-                    val runtime = runCatching {
+                    // runtime, seasons, episodes (seasons/episodes only known for series)
+                    val facts = runCatching {
                         if (item.id.startsWith("tmdb_m_")) {
-                            val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching 0
-                            TmdbClient.api.getMovieDetails(id, apiKey).runtime?.takeIf { it > 0 } ?: 0
+                            val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
+                            Triple(TmdbClient.api.getMovieDetails(id, apiKey).runtime?.takeIf { it > 0 } ?: 0, 0, 0)
                         } else {
-                            val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching 0
+                            val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching null
                             val d = TmdbClient.api.getTvDetails(id, apiKey)
-                            com.example.util.RuntimeBackfill.seriesRuntime(d.episodeRunTime, d.lastEpisodeToAir?.runtime)
+                            Triple(
+                                com.example.util.RuntimeBackfill.seriesRuntime(d.episodeRunTime, d.lastEpisodeToAir?.runtime),
+                                d.numberOfSeasons ?: 0,
+                                d.numberOfEpisodes ?: 0
+                            )
                         }
-                    }.getOrDefault(0)
-                    if (runtime <= 0) return@async false
+                    }.getOrNull() ?: return@async false
+                    val (runtime, seasons, episodes) = facts
+                    if (runtime <= 0 && seasons <= 0 && episodes <= 0) return@async false
                     // Re-read so a change made while the request was in flight is not overwritten.
                     val latest = mediaDao.getMediaByIdDirect(item.id) ?: return@async false
-                    if (latest.runtimeMinutes == runtime) return@async false
-                    mediaDao.update(latest.copy(runtimeMinutes = runtime))
+                    val updated = latest.copy(
+                        runtimeMinutes = if (runtime > 0) runtime else latest.runtimeMinutes,
+                        totalSeasons = if (seasons > 0) seasons else latest.totalSeasons,
+                        totalEpisodes = if (episodes > 0) episodes else latest.totalEpisodes
+                    )
+                    if (updated == latest) return@async false
+                    mediaDao.update(updated)
                     true
                 }
             }.awaitAll().count { it }
@@ -1895,9 +1899,9 @@ class MediaRepository(
             loadCachedSearchResultsFromRoom("genre:${genre.trim().lowercase()}")
         }.getOrDefault(emptyList())
         val allLocal = try {
-            (mediaDao.getAllMediaList() + SampleMediaData.getInitialCatalog()).distinctBy { it.id }
+            mediaDao.getAllMediaList().distinctBy { it.id }
         } catch (_: Exception) {
-            SampleMediaData.getInitialCatalog()
+            emptyList()
         }
         val localMatches = allLocal.filter { item ->
             item.getGenreList().any { g ->

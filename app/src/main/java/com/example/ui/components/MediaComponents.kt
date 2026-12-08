@@ -688,7 +688,9 @@ fun ContinueWatchingCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = if (media.watchedEpisodes == 0) "Not started • ${media.totalEpisodes} episodes"
+                    text = if (media.totalEpisodes <= 0) {
+                        if (media.watchedEpisodes == 0) "Not started" else "Episode ${media.watchedEpisodes}"
+                    } else if (media.watchedEpisodes == 0) "Not started • ${media.totalEpisodes} episodes"
                     else "Episode ${media.watchedEpisodes} of ${media.totalEpisodes}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
