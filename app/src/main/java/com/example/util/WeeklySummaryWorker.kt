@@ -89,6 +89,8 @@ class WeeklySummaryWorker(context: Context, params: WorkerParameters) : Coroutin
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean(KEY_ENABLED, enabled).apply()
             AnalyticsTracker.logEvent(if (enabled) "weekly_summary_on" else "weekly_summary_off")
+            AlertChoices.markChangedNow(context)
+            AlertChoices.onLocalChange?.invoke()
             // WorkManager is not initialised in local unit tests.
             runCatching {
                 val workManager = WorkManager.getInstance(context.applicationContext)

@@ -64,7 +64,7 @@ service cloud.firestore {
                'id', 'title', 'mediaType', 'releaseYear', 'genres', 'posterUrl', 'backdropUrl',
                'overview', 'directorOrCreator', 'cast', 'communityRating', 'runtimeMinutes',
                'totalSeasons', 'totalEpisodes', 'status', 'userRating', 'userReview',
-               'isFavorite', 'lastWatchedDate', 'watchedEpisodes', 'watchedSeasons',
+               'isFavorite', 'lastWatchedDate', 'completedOn', 'watchedEpisodes', 'watchedSeasons',
                'customWatchlist', 'isCustom', 'originalLanguage', 'originCountry',
                'streamingProviders', 'createdAt', 'userId', 'updatedAt'
              ]) &&
@@ -89,6 +89,7 @@ service cloud.firestore {
              (!('userRating' in data) || (data.userRating is number && data.userRating >= 0 && data.userRating <= 10)) &&
              optionalString(data, 'userReview', 5000) &&
              optionalInt(data, 'lastWatchedDate') &&
+             optionalInt(data, 'completedOn') &&
              optionalInt(data, 'watchedEpisodes') &&
              optionalInt(data, 'watchedSeasons') &&
              optionalString(data, 'customWatchlist', 200) &&
@@ -123,10 +124,11 @@ service cloud.firestore {
                'userId', 'updatedAt'
              ]) &&
              data.keys().hasOnly([
-               'regionCode', 'languageCode', 'autoDetect',
+               'regionCode', 'languageCode', 'languageCodes', 'autoDetect',
                'filterCatalogByLanguage', 'showStreamingProviders',
                'userId', 'updatedAt'
              ]) &&
+             (!('languageCodes' in data) || (data.languageCodes is string && data.languageCodes.size() <= 64)) &&
              data.regionCode is string && data.regionCode.size() >= 1 && data.regionCode.size() <= 32 &&
              data.languageCode is string && data.languageCode.size() >= 1 && data.languageCode.size() <= 32 &&
              data.autoDetect is bool &&
@@ -188,8 +190,12 @@ service cloud.firestore {
              ]) &&
              data.keys().hasOnly([
                'isPro', 'planType', 'subscribedProviders',
-               'streamOnMyAppsOnly', 'userId', 'updatedAt'
+               'streamOnMyAppsOnly', 'proAlertsEnabled', 'weeklySummaryEnabled',
+               'tonightNudgeEnabled', 'userId', 'updatedAt'
              ]) &&
+             (!('proAlertsEnabled' in data) || data.proAlertsEnabled is bool) &&
+             (!('weeklySummaryEnabled' in data) || data.weeklySummaryEnabled is bool) &&
+             (!('tonightNudgeEnabled' in data) || data.tonightNudgeEnabled is bool) &&
              (!('isPro' in data) || data.isPro is bool) &&
              (!('planType' in data) || data.planType in ['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL', 'PRO_LIFETIME', 'PRO_SANDBOX']) &&
              data.subscribedProviders is string && data.subscribedProviders.size() <= 1000 &&

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.TonightNudgeCard
 import com.example.ui.components.WeeklySummaryCard
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -924,6 +925,7 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         WeeklySummaryCard()
+                        TonightNudgeCard()
 
                 }
                 }

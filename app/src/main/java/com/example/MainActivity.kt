@@ -172,6 +172,11 @@ class MainActivity : ComponentActivity() {
 
     /** A tapped new episode alert opens that show. */
     private fun openShowFromNotification(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT, false) == true) {
+            intent.removeExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT)
+            viewModel.openTonightPicker(watchlistOnly = false)
+            return
+        }
         val id = intent?.getStringExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID)?.takeIf { it.isNotBlank() } ?: return
         intent.removeExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID)
         viewModel.selectMedia(id)

@@ -355,6 +355,8 @@
     <string name="alert_me_action">Alert me</string>
     <string name="alert_permission_needed">Allow notifications to get episode alerts</string>
     <string name="weekly_summary_title">Weekly summary</string>
+    <string name="tonight_nudge_title">Friday night pick</string>
+    <string name="tonight_nudge_desc">A Friday 6pm reminder that opens the Tonight picker</string>
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>

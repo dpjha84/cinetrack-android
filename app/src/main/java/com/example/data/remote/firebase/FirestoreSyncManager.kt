@@ -65,7 +65,12 @@ class FirestoreSyncManager(
         }
     }
 
-    suspend fun uploadMonetizationEntitlement(userId: String, state: MonetizationState) {
+    suspend fun uploadMonetizationEntitlement(
+        userId: String,
+        state: MonetizationState,
+        weeklySummary: Boolean? = null,
+        tonightNudge: Boolean? = null
+    ) {
         if (userId.isBlank()) return
         try {
             val docRef = firestore.collection("users").document(userId)
@@ -81,6 +86,20 @@ class FirestoreSyncManager(
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             docRef.set(payload, SetOptions.merge()).await()
+            // Alert choices go in a second write so that, until the new rules are deployed, a refusal
+            // here can never block the providers above from syncing.
+            val alertPayload = hashMapOf<String, Any>(
+                "proAlertsEnabled" to state.proAlertsEnabled,
+                "userId" to userId,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            weeklySummary?.let { alertPayload["weeklySummaryEnabled"] = it }
+            tonightNudge?.let { alertPayload["tonightNudgeEnabled"] = it }
+            try {
+                docRef.set(alertPayload, SetOptions.merge()).await()
+            } catch (e: Exception) {
+                Log.w(TAG, "Alert choices not synced: ${e.message}")
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to upload monetization entitlement to Firestore: ${e.message}")
         }
@@ -125,7 +144,15 @@ class FirestoreSyncManager(
                 "updatedAt" to FieldValue.serverTimestamp()
             )
 
-            docRef.set(payload, SetOptions.merge()).await()
+            try {
+                docRef.set(payload, SetOptions.merge()).await()
+            } catch (e: Exception) {
+                // Rules from before completedOn existed refuse the new field: save the rest.
+                if (payload.containsKey("completedOn")) {
+                    payload.remove("completedOn")
+                    docRef.set(payload, SetOptions.merge()).await()
+                } else throw e
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to upload tracked media ${item.id} to Firestore: ${e.message}")
         }
@@ -447,7 +474,11 @@ class FirestoreSyncManager(
             val cloudEntitlement = if (entDoc.exists()) {
                 CloudEntitlement(
                     subscribedProviders = entDoc.getString("subscribedProviders").orEmpty(),
-                    streamOnMyAppsOnly = entDoc.getBoolean("streamOnMyAppsOnly") ?: false
+                    streamOnMyAppsOnly = entDoc.getBoolean("streamOnMyAppsOnly") ?: false,
+                    proAlertsEnabled = entDoc.getBoolean("proAlertsEnabled"),
+                    weeklySummaryEnabled = entDoc.getBoolean("weeklySummaryEnabled"),
+                    tonightNudgeEnabled = entDoc.getBoolean("tonightNudgeEnabled"),
+                    updatedAtMs = entDoc.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
                 )
             } else null
 
@@ -490,7 +521,11 @@ class FirestoreSyncManager(
 
     data class CloudEntitlement(
         val subscribedProviders: String,
-        val streamOnMyAppsOnly: Boolean
+        val streamOnMyAppsOnly: Boolean,
+        val proAlertsEnabled: Boolean? = null,
+        val weeklySummaryEnabled: Boolean? = null,
+        val tonightNudgeEnabled: Boolean? = null,
+        val updatedAtMs: Long = 0L
     )
 
     data class CloudDataPackage(

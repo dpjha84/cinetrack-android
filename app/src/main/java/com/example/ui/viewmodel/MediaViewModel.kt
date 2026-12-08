@@ -1,6 +1,9 @@
 package com.example.ui.viewmodel
 
+import com.example.util.AlertChoices
 import com.example.util.LanguageSelection
+import com.example.util.TonightNudgeWorker
+import com.example.util.WeeklySummaryWorker
 import kotlinx.coroutines.flow.retry
 import com.example.R
 import com.example.util.LibraryNotice
@@ -275,7 +278,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         onSyncEntitlementToCloud = { updatedState ->
             val uid = currentUser.value?.uid
             if (!uid.isNullOrBlank()) {
-                firestoreSyncManager.uploadMonetizationEntitlement(uid, updatedState)
+                firestoreSyncManager.uploadMonetizationEntitlement(
+                    uid, updatedState,
+                    weeklySummary = WeeklySummaryWorker.isEnabled(application),
+                    tonightNudge = TonightNudgeWorker.isEnabled(application)
+                )
             }
         }
     )
@@ -1135,6 +1142,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ViewingStats())
 
     init {
+        AlertChoices.onLocalChange = {
+            currentUser.value?.uid?.takeIf { it.isNotBlank() }?.let { uploadAlertChoices(it) }
+        }
         connectivityMonitor.start()
         FirebaseAuthHelper.initialize(viewModelScope)
 
@@ -2193,6 +2203,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         cloudProvidersCsv = cloudEntitlement.subscribedProviders,
                         cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
                     )
+                    adoptCloudAlertChoices(cloudEntitlement)
                 }
                 // Favourite genres: a new device takes the cloud copy, otherwise the local choice is saved
                 val cloudGenres = firestoreSyncManager.pullGenres(uid)
@@ -2354,8 +2365,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                                     cloudProvidersCsv = cloudEntitlement.subscribedProviders,
                                     cloudStreamOnMyAppsOnly = cloudEntitlement.streamOnMyAppsOnly
                                 )
+                                adoptCloudAlertChoices(cloudEntitlement)
                             }
-                            firestoreSyncManager.uploadMonetizationEntitlement(user.uid, monetizationState.value)
+                            uploadAlertChoices(user.uid)
                         }
                         val hasExistingData = repository.hasAnyUserTrackedData()
                         onboardingSyncNotice.value = if (hasExistingData) {
@@ -3538,11 +3550,31 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         syncStatusMessage.value = message
     }
 
+    /** Takes the alert switches from the account when they were changed more recently than on this device. */
+    private fun adoptCloudAlertChoices(cloud: FirestoreSyncManager.CloudEntitlement) {
+        val app = getApplication<Application>()
+        if (!AlertChoices.shouldAdoptCloud(AlertChoices.changedAt(app), cloud.updatedAtMs)) return
+        cloud.proAlertsEnabled?.let { monetizationManager.setProAlertsEnabled(it) }
+        AlertChoices.adopt(app, AlertChoices.Cloud(cloud.weeklySummaryEnabled, cloud.tonightNudgeEnabled, cloud.updatedAtMs))
+    }
+
+    private fun uploadAlertChoices(uid: String) {
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            firestoreSyncManager.uploadMonetizationEntitlement(
+                uid, monetizationState.value,
+                weeklySummary = WeeklySummaryWorker.isEnabled(app),
+                tonightNudge = TonightNudgeWorker.isEnabled(app)
+            )
+        }
+    }
+
     fun setProAlertsEnabled(enabled: Boolean) {
         if (enabled && !monetizationState.value.isPro) {
             openPaywall("Streaming Availability & New-Season Alerts are a WatchPilot Pro feature.")
             return
         }
+        AlertChoices.markChangedNow(getApplication())
         monetizationManager.setProAlertsEnabled(enabled)
         if (enabled) {
             refreshWatchAlertsNow()
