@@ -1,6 +1,5 @@
 package com.example.ui.viewmodel
 
-import com.example.BuildConfig
 import com.example.util.AlertChoices
 import com.example.util.WhatsNewRules
 import com.example.util.LanguageSelection
