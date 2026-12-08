@@ -1209,440 +1209,47 @@ class MediaRepository(
         searchLocalMediaOnly(trimmed)
     }
 
+    /**
+     * The 10 best-rated movies of all time on TMDB (worldwide, not tied to a country), requiring plenty of
+     * votes so obscure titles with a handful of 10s do not rank. Everything shown comes from TMDB.
+     */
     suspend fun getTopRatedMovies(apiKey: String, language: String?, region: String?): List<MediaEntity> = withContext(Dispatchers.IO) {
-        val seeds = getCuratedTopRatedMovies()
-        val hasLiveKey = apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY"
-        val existingMap = runCatching {
-            mediaDao.getByIds(seeds.map { it.id }).associateBy { it.id }
-        }.getOrDefault(emptyMap())
-
-        val hydrated = coroutineScope {
-            seeds.map { seed ->
-                async {
-                    val existing = existingMap[seed.id]
-                    val needsLiveHydration = hasLiveKey && (
-                        existing == null ||
-                            existing.posterUrl.isBlank() ||
-                            existing.cast.isBlank() ||
-                            existing.streamingProviders.isBlank()
-                        )
-                    val resolved = if (needsLiveHydration) {
-                        val tmdbId = seed.id.removePrefix("tmdb_m_").toLongOrNull()
-                        val detail = if (tmdbId != null) {
-                            runCatching { TmdbClient.api.getMovieDetails(tmdbId, apiKey) }.getOrNull()
-                        } else {
-                            null
-                        }
-                        if (detail != null) {
-                            TmdbClient.movieDetailToEntity(detail, existing ?: seed).copy(
-                                communityRating = seed.communityRating,
-                                feedTags = mergeFeedTagString((existing ?: seed).feedTags, "IMDB_TOP_10_MOVIE")
-                            ).also { fresh ->
-                                runCatching { mediaDao.insertOrUpdate(fresh) }
-                            }
-                        } else {
-                            (existing ?: seed).copy(communityRating = seed.communityRating)
-                        }
-                    } else {
-                        (existing ?: seed).copy(
-                            posterUrl = existing?.posterUrl?.takeIf { it.isNotBlank() } ?: seed.posterUrl,
-                            backdropUrl = existing?.backdropUrl?.takeIf { it.isNotBlank() } ?: seed.backdropUrl,
-                            communityRating = seed.communityRating
-                        )
-                    }
-                    resolved
-                }
-            }.awaitAll()
-        }
-
-        upsertWithFeedTag(hydrated, "IMDB_TOP_10_MOVIE")
-        hydrated
+        fetchAllTimeTop(apiKey, language, isMovie = true, tag = "TOP_RATED_MOVIE")
     }
 
     suspend fun getTopRatedTv(apiKey: String, language: String?): List<MediaEntity> = withContext(Dispatchers.IO) {
-        val seeds = getCuratedTopRatedTv()
-        val hasLiveKey = apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY"
-        val existingMap = runCatching {
-            mediaDao.getByIds(seeds.map { it.id }).associateBy { it.id }
-        }.getOrDefault(emptyMap())
-
-        val hydrated = coroutineScope {
-            seeds.map { seed ->
-                async {
-                    val existing = existingMap[seed.id]
-                    val needsLiveHydration = hasLiveKey && (
-                        existing == null ||
-                            existing.posterUrl.isBlank() ||
-                            existing.cast.isBlank() ||
-                            existing.streamingProviders.isBlank()
-                        )
-                    val resolved = if (needsLiveHydration) {
-                        val tmdbId = seed.id.removePrefix("tmdb_tv_").toLongOrNull()
-                        val detail = if (tmdbId != null) {
-                            runCatching { TmdbClient.api.getTvDetails(tmdbId, apiKey) }.getOrNull()
-                        } else {
-                            null
-                        }
-                        if (detail != null) {
-                            TmdbClient.tvDetailToEntity(detail, existing ?: seed).copy(
-                                communityRating = seed.communityRating,
-                                feedTags = mergeFeedTagString((existing ?: seed).feedTags, "IMDB_TOP_10_TV")
-                            ).also { fresh ->
-                                runCatching { mediaDao.insertOrUpdate(fresh) }
-                            }
-                        } else {
-                            (existing ?: seed).copy(communityRating = seed.communityRating)
-                        }
-                    } else {
-                        (existing ?: seed).copy(
-                            posterUrl = existing?.posterUrl?.takeIf { it.isNotBlank() } ?: seed.posterUrl,
-                            backdropUrl = existing?.backdropUrl?.takeIf { it.isNotBlank() } ?: seed.backdropUrl,
-                            communityRating = seed.communityRating
-                        )
-                    }
-                    resolved
-                }
-            }.awaitAll()
-        }
-
-        upsertWithFeedTag(hydrated, "IMDB_TOP_10_TV")
-        hydrated
+        fetchAllTimeTop(apiKey, language, isMovie = false, tag = "TOP_RATED_TV")
     }
 
-    fun getCuratedTopRatedMovies(): List<MediaEntity> = imdbTop10Movies()
-
-    fun getCuratedTopRatedTv(): List<MediaEntity> = imdbTop10TvShows()
-
-    companion object {
-        fun imdbTop10Movies(): List<MediaEntity> {
-            return listOf(
-            MediaEntity(
-                id = "tmdb_m_278",
-                title = "The Shawshank Redemption",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 1994,
-                genres = "Drama, Crime",
-                posterUrl = "https://image.tmdb.org/t/p/w500/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/kXfqcdQKsToO0OUXHcrrNCHDBzO.jpg",
-                overview = "Imprisoned in the 1940s for the double murder of his wife and her lover, upstanding banker Andy Dufresne begins a new life at the Shawshank prison.",
-                directorOrCreator = "Frank Darabont",
-                cast = "Tim Robbins, Morgan Freeman, Bob Gunton, William Sadler",
-                communityRating = 9.3f,
-                runtimeMinutes = 142,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_m_238",
-                title = "The Godfather",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 1972,
-                genres = "Crime, Drama",
-                posterUrl = "https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/tmU7GeKVybMWFButWEGl2M4GeiP.jpg",
-                overview = "Spanning the years 1945 to 1955, a chronicle of the fictional Italian-American Corleone crime family.",
-                directorOrCreator = "Francis Ford Coppola",
-                cast = "Marlon Brando, Al Pacino, James Caan, Robert Duvall",
-                communityRating = 9.2f,
-                runtimeMinutes = 175,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_m_155",
-                title = "The Dark Knight",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 2008,
-                genres = "Action, Crime, Drama",
-                posterUrl = "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/nMKdUUepR0i5zn0y1T4CsSB5chy.jpg",
-                overview = "Batman raises the stakes in his war on crime with the help of Jim Gordon and Harvey Dent to dismantle Gotham's syndicate.",
-                directorOrCreator = "Christopher Nolan",
-                cast = "Christian Bale, Heath Ledger, Aaron Eckhart, Michael Caine",
-                communityRating = 9.0f,
-                runtimeMinutes = 152,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_m_240",
-                title = "The Godfather Part II",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 1974,
-                genres = "Drama, Crime",
-                posterUrl = "https://image.tmdb.org/t/p/w500/hek3koDUyRQk7FIhPXsa6mT2Zc3.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/kGzFbGhp99zva6oZODW5atUtnqi.jpg",
-                overview = "In the continuing saga of the Corleone crime family, a young Vito Corleone grows up in Sicily and 1910s New York, while Michael attempts to expand the family syndicate.",
-                directorOrCreator = "Francis Ford Coppola",
-                cast = "Al Pacino, Robert De Niro, Robert Duvall, Diane Keaton",
-                communityRating = 9.0f,
-                runtimeMinutes = 202,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_m_389",
-                title = "12 Angry Men",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 1957,
-                genres = "Drama",
-                posterUrl = "https://image.tmdb.org/t/p/w500/ow3wq89wM8qd5X7hWKxiRfsFf9C.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/qqHMGWiVFX5Cl4UvQIPgKaNgUR3.jpg",
-                overview = "The defense and the prosecution have rested and the jury is filing into the jury room to decide whether an eighteen-year-old is guilty of murdering his father.",
-                directorOrCreator = "Sidney Lumet",
-                cast = "Henry Fonda, Lee J. Cobb, Martin Balsam",
-                communityRating = 9.0f,
-                runtimeMinutes = 96,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_m_122",
-                title = "The Lord of the Rings: The Return of the King",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 2003,
-                genres = "Adventure, Fantasy, Action",
-                posterUrl = "https://image.tmdb.org/t/p/w500/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/2u7zbn8EudG6kLlBzUYqP8RyFU4.jpg",
-                overview = "As armies mass for a final battle that will decide the fate of the world, Frodo and Sam approach Mount Doom to destroy the One Ring.",
-                directorOrCreator = "Peter Jackson",
-                cast = "Elijah Wood, Ian McKellen, Viggo Mortensen, Orlando Bloom",
-                communityRating = 9.0f,
-                runtimeMinutes = 201,
-                originCountry = "NZ"
-            ),
-            MediaEntity(
-                id = "tmdb_m_424",
-                title = "Schindler's List",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 1993,
-                genres = "Biography, Drama, History",
-                posterUrl = "https://image.tmdb.org/t/p/w500/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/zb6fM1CX41D9rF9hdgclu0peUmy.jpg",
-                overview = "The true story of how industrialist Oskar Schindler saved over a thousand Jewish refugees from the Holocaust.",
-                directorOrCreator = "Steven Spielberg",
-                cast = "Liam Neeson, Ben Kingsley, Ralph Fiennes",
-                communityRating = 9.0f,
-                runtimeMinutes = 195,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_m_680",
-                title = "Pulp Fiction",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 1994,
-                genres = "Crime, Thriller",
-                posterUrl = "https://image.tmdb.org/t/p/w500/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/suaEOtk1N1sgg2MTM7oZd2cfVp3.jpg",
-                overview = "A burger-loving hit man, his philosophical partner, a gangster's moll and a washed-up boxer converge in tales of redemption.",
-                directorOrCreator = "Quentin Tarantino",
-                cast = "John Travolta, Samuel L. Jackson, Uma Thurman, Bruce Willis",
-                communityRating = 8.9f,
-                runtimeMinutes = 154,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_m_120",
-                title = "The Lord of the Rings: The Fellowship of the Ring",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 2001,
-                genres = "Adventure, Fantasy, Action",
-                posterUrl = "https://image.tmdb.org/t/p/w500/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/x2RS3uTcsJJ9IfjNPcgDmukoEcQ.jpg",
-                overview = "Young hobbit Frodo Baggins, after inheriting a mysterious ring from his uncle Bilbo, must leave his home in order to keep it from falling into the hands of its evil creator.",
-                directorOrCreator = "Peter Jackson",
-                cast = "Elijah Wood, Ian McKellen, Viggo Mortensen, Sean Astin",
-                communityRating = 8.9f,
-                runtimeMinutes = 178,
-                originCountry = "NZ"
-            ),
-            MediaEntity(
-                id = "tmdb_m_429",
-                title = "The Good, the Bad and the Ugly",
-                mediaType = MediaType.MOVIE.name,
-                releaseYear = 1966,
-                genres = "Western",
-                posterUrl = "https://image.tmdb.org/t/p/w500/bX2xnavhMYjWDoZp1VM6VnU1xwe.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/Adrip2Jqzw56KeuV2nAxucKMNXA.jpg",
-                overview = "While the Civil War rages on between the Union and the Confederacy, three men—a quiet loner, a ruthless hitman, and a Mexican bandit—comb the American Southwest in search of buried gold.",
-                directorOrCreator = "Sergio Leone",
-                cast = "Clint Eastwood, Eli Wallach, Lee Van Cleef",
-                communityRating = 8.8f,
-                runtimeMinutes = 161,
-                originCountry = "IT"
-            )
-        )
+    private suspend fun fetchAllTimeTop(apiKey: String, language: String?, isMovie: Boolean, tag: String): List<MediaEntity> {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") {
+            // Offline: only what an earlier successful load saved, never a bundled list.
+            return runCatching { mediaDao.getAllMediaList().filter { tag in it.feedTags.split(",") } }
+                .getOrDefault(emptyList())
+                .sortedByDescending { it.communityRating }.take(10)
         }
-
-        fun imdbTop10TvShows(): List<MediaEntity> {
-            return listOf(
-            MediaEntity(
-                id = "tmdb_tv_1396",
-                title = "Breaking Bad",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2008,
-                genres = "Crime, Drama, Thriller",
-                posterUrl = "https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",
-                overview = "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student.",
-                directorOrCreator = "Vince Gilligan",
-                cast = "Bryan Cranston, Aaron Paul, Anna Gunn, Dean Norris",
-                communityRating = 9.5f,
-                runtimeMinutes = 49,
-                totalSeasons = 5,
-                totalEpisodes = 62,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_68595",
-                title = "Planet Earth II",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2016,
-                genres = "Documentary",
-                posterUrl = "https://image.tmdb.org/t/p/w500/wu444tM9YBvrzn9u51eL1gT5g3n.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/8uO0gUM8aNqYLs1OsTBQiXu0fEv.jpg",
-                overview = "David Attenborough returns with a new wildlife documentary showcasing life across islands, mountains, jungles, deserts, grasslands, and cities.",
-                directorOrCreator = "David Attenborough",
-                cast = "David Attenborough",
-                communityRating = 9.5f,
-                runtimeMinutes = 60,
-                totalSeasons = 1,
-                totalEpisodes = 6,
-                originCountry = "GB"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_1044",
-                title = "Planet Earth",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2006,
-                genres = "Documentary",
-                posterUrl = "https://image.tmdb.org/t/p/w500/mf7xQ3hL6qR7oC3i5O3fN2L3oR0.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/a7M1mE1vW8fD3J4qK6oZ0vG6W8.jpg",
-                overview = "Emmy-winning landmark nature documentary series exploring the rarest habitats and wildlife across every continent on Earth.",
-                directorOrCreator = "Alastair Fothergill",
-                cast = "David Attenborough",
-                communityRating = 9.4f,
-                runtimeMinutes = 50,
-                totalSeasons = 1,
-                totalEpisodes = 11,
-                originCountry = "GB"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_4613",
-                title = "Band of Brothers",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2001,
-                genres = "War, Drama, History",
-                posterUrl = "https://image.tmdb.org/t/p/w500/zReOJYste13Qq3T3B5Oy2e31K7A.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/2OMB0ynKlyIenMJWI2Dy9IWT4c.jpg",
-                overview = "Drawn from interviews with survivors of Easy Company, as well as soldiers' journals and letters, this series chronicles the true experiences of these young men.",
-                directorOrCreator = "Tom Hanks, Steven Spielberg",
-                cast = "Damian Lewis, Ron Livingston, Scott Grimes, Donnie Wahlberg",
-                communityRating = 9.4f,
-                runtimeMinutes = 60,
-                totalSeasons = 1,
-                totalEpisodes = 10,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_87108",
-                title = "Chernobyl",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2019,
-                genres = "Drama, History",
-                posterUrl = "https://image.tmdb.org/t/p/w500/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/900tHlUYUkp7Ol04XFSoAaEIXcT.jpg",
-                overview = "The true story of one of the worst human-made catastrophes in history: the catastrophic explosion at the Chernobyl Nuclear Power Plant in 1986.",
-                directorOrCreator = "Craig Mazin",
-                cast = "Jared Harris, Stellan Skarsgård, Emily Watson, Paul Ritter",
-                communityRating = 9.3f,
-                runtimeMinutes = 65,
-                totalSeasons = 1,
-                totalEpisodes = 5,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_1434",
-                title = "The Wire",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2002,
-                genres = "Crime, Drama, Thriller",
-                posterUrl = "https://image.tmdb.org/t/p/w500/4lbclFySvugI51fwsyxBTOm4DqK.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/og6O22w7M2v1iA3rZ9U0j8YqJ2.jpg",
-                overview = "The Baltimore drug scene, as seen through the eyes of drug dealers and law enforcement.",
-                directorOrCreator = "David Simon",
-                cast = "Dominic West, John Doman, Idris Elba, Frankie Faison",
-                communityRating = 9.3f,
-                runtimeMinutes = 58,
-                totalSeasons = 5,
-                totalEpisodes = 60,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_246",
-                title = "Avatar: The Last Airbender",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2005,
-                genres = "Animation, Action & Adventure, Sci-Fi & Fantasy",
-                posterUrl = "https://image.tmdb.org/t/p/w500/cHFZA8Tlv03n09jhHQJCnr799zK.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/b9UCf9AcA9uhG0t9x9H1dYf4d3.jpg",
-                overview = "In a war-torn world of elemental magic, a young boy reawakens to undertake a dangerous mystic quest to fulfill his destiny as the Avatar.",
-                directorOrCreator = "Michael Dante DiMartino, Bryan Konietzko",
-                cast = "Zach Tyler Eisen, Mae Whitman, Jack De Sena, Dante Basco",
-                communityRating = 9.3f,
-                runtimeMinutes = 24,
-                totalSeasons = 3,
-                totalEpisodes = 61,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_1398",
-                title = "The Sopranos",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 1999,
-                genres = "Drama, Crime",
-                posterUrl = "https://image.tmdb.org/t/p/w500/rTc7ZXdroqjkKivFPvCPX0Ru7uw.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/lNpkvX2s8LGB0mjGODMT4o6Up7j.jpg",
-                overview = "New Jersey mob boss Tony Soprano deals with personal and professional issues in his home and business life that affect his mental state.",
-                directorOrCreator = "David Chase",
-                cast = "James Gandolfini, Lorraine Bracco, Edie Falco, Michael Imperioli",
-                communityRating = 9.2f,
-                runtimeMinutes = 55,
-                totalSeasons = 6,
-                totalEpisodes = 86,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_58474",
-                title = "Cosmos: A Spacetime Odyssey",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2014,
-                genres = "Documentary, Science",
-                posterUrl = "https://image.tmdb.org/t/p/w500/o6i2S8J2h9i3wD4mH3n2V0D2G3U.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/a7M1mE1vW8fD3J4qK6oZ0vG6W8.jpg",
-                overview = "Astrophysicist Neil deGrasse Tyson hosts a thrilling journey across space and time to uncover the laws of nature and our coordinates in the cosmos.",
-                directorOrCreator = "Ann Druyan, Seth MacFarlane",
-                cast = "Neil deGrasse Tyson",
-                communityRating = 9.2f,
-                runtimeMinutes = 43,
-                totalSeasons = 1,
-                totalEpisodes = 13,
-                originCountry = "US"
-            ),
-            MediaEntity(
-                id = "tmdb_tv_1399",
-                title = "Game of Thrones",
-                mediaType = MediaType.TV_SHOW.name,
-                releaseYear = 2011,
-                genres = "Sci-Fi & Fantasy, Drama, Action & Adventure",
-                posterUrl = "https://image.tmdb.org/t/p/w500/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
-                backdropUrl = "https://image.tmdb.org/t/p/w1280/2OMB0ynKlyIenMJWI2Dy9IWT4c.jpg",
-                overview = "Seven noble families fight for control of the mythical land of Westeros. Friction between the houses leads to full-scale war.",
-                directorOrCreator = "David Benioff, D.B. Weiss",
-                cast = "Emilia Clarke, Peter Dinklage, Kit Harington, Lena Headey",
-                communityRating = 9.2f,
-                runtimeMinutes = 60,
-                totalSeasons = 8,
-                totalEpisodes = 73,
-                originCountry = "US"
-            )
-        )
+        val textLanguage = language?.takeIf { it.isNotBlank() && !it.equals("all", ignoreCase = true) }
+        val fresh = runCatching {
+            val results = if (isMovie) {
+                TmdbClient.api.discoverMovies(
+                    apiKey = apiKey, language = textLanguage,
+                    sortBy = "vote_average.desc", voteCountGte = 5000
+                ).results
+            } else {
+                TmdbClient.api.discoverTv(
+                    apiKey = apiKey, language = textLanguage,
+                    sortBy = "vote_average.desc", voteCountGte = 2000
+                ).results
+            }
+            results.take(10).map { TmdbClient.toMediaEntity(it.copy(mediaType = if (isMovie) "movie" else "tv")) }
+        }.getOrNull().orEmpty()
+        if (fresh.isEmpty()) {
+            return runCatching { mediaDao.getAllMediaList().filter { tag in it.feedTags.split(",") } }
+                .getOrDefault(emptyList())
+                .sortedByDescending { it.communityRating }.take(10)
         }
+        upsertWithFeedTag(fresh, tag)
+        return fresh
     }
 
     private suspend fun cacheSearchResultsInRoom(
@@ -4109,9 +3716,7 @@ class MediaRepository(
         val safeRegion = OnboardingRegionalPolicy.normalizeRegionCode(region)
         val fallbackPool = (
             runCatching { mediaDao.getAllMediaList() }.getOrDefault(emptyList()) +
-                SampleMediaData.getInitialCatalog() +
-                getCuratedTopRatedMovies() +
-                getCuratedTopRatedTv()
+                emptyList<MediaEntity>()
             ).distinctBy { it.id }
 
         if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") {
