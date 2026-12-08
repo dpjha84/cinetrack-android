@@ -112,4 +112,12 @@ Phone screenshots, 1080×1920 (9:16) JPEG, captured from a 5.5 build on an emula
 5. `05_languages.jpg` — Country and up to 4 languages, Indian languages included
 6. `06_library_progress.jpg` — Library with episode progress
 
+Tablet screenshots, 2560×1440 (16:9) JPEG, same setup at tablet size (side navigation layout). Use them for both the 7-inch and 10-inch tablet slots. Files are in `public/campaign/screenshots-5.5-tablet/`, in upload order:
+
+1. `01_tonight_picker.jpg` — Tonight picker
+2. `02_home_on_your_apps.jpg` — Home with "On your apps" rows
+3. `03_where_to_watch.jpg` — Title page with where to watch in India
+4. `04_languages.jpg` — Country and languages
+5. `05_library_progress.jpg` — Library with progress
+
 Feature graphic: `public/playstore-feature-graphic-1024x500.png`. App icon: `public/playstore-app-icon-512x512.png`.
