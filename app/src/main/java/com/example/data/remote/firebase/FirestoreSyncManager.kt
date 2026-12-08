@@ -422,7 +422,10 @@ class FirestoreSyncManager(
                     regionCode = prefsDoc.getString("regionCode") ?: "AUTO",
                     languageCode = prefsDoc.getString("languageCodes") ?: prefsDoc.getString("languageCode") ?: "all",
                     autoDetect = prefsDoc.getBoolean("autoDetect") ?: true,
-                    filterCatalogByLanguage = prefsDoc.getBoolean("filterCatalogByLanguage") ?: true,
+                    // Before 5.5 the switch defaulted to off and few people ever touched it, so a saved
+                    // preference with no languageCodes (written by an older app) takes the new default.
+                    filterCatalogByLanguage = if (prefsDoc.getString("languageCodes") == null) true
+                    else prefsDoc.getBoolean("filterCatalogByLanguage") ?: true,
                     showStreamingProviders = prefsDoc.getBoolean("showStreamingProviders") ?: true
                 )
             } else null
