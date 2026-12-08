@@ -372,19 +372,6 @@ fun CompactMediaPosterCard(
                         )
                 )
 
-                // Streaming app badge bottom-start, clear of the Film/TV and rating pills
-                if (!appLogoUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = appLogoUrl,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(4.dp)
-                            .size(22.dp)
-                            .clip(WpShapes.small)
-                    )
-                }
-
                 // Compact media type pill top-start
                 Surface(
                     shape = WpShapes.small,
@@ -436,14 +423,33 @@ fun CompactMediaPosterCard(
                     }
                 }
 
-                // Watch status pill at bottom-start if tracked
-                if (media.getWatchStatusEnum() != WatchStatus.NONE) {
-                    Box(
+                // Streaming app badge and watch status share the bottom-start corner,
+                // side by side so the status pill never covers the app logo
+                val watchStatus = media.getWatchStatusEnum()
+                if (!appLogoUrl.isNullOrBlank() || watchStatus != WatchStatus.NONE) {
+                    Row(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(4.dp)
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        WatchStatusPill(status = media.getWatchStatusEnum())
+                        if (!appLogoUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = appLogoUrl,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(WpShapes.small)
+                            )
+                        }
+                        if (watchStatus != WatchStatus.NONE) {
+                            WatchStatusPill(
+                                status = watchStatus,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
                     }
                 }
             }
