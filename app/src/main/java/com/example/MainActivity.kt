@@ -765,10 +765,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 HomeCollectionGridScreen(
                     collection = activeCollection!!,
                     trackedMediaById = trackedMediaById,
-                    onMediaClick = { media ->
-                        viewModel.closeHomeCollection()
-                        viewModel.openMediaFromSearch(media)
-                    },
+                    // The list stays open underneath, so Back from the title returns to it.
+                    onMediaClick = { media -> viewModel.openMediaFromSearch(media) },
                     onBack = { viewModel.closeHomeCollection() }
                 )
             } else if (activeSection != null && currentNav == MainNavDestination.HOME) {
