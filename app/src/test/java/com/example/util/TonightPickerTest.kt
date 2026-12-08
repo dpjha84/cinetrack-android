@@ -222,4 +222,17 @@ class TonightPickerTest {
             assertTrue("$t should choose movies or series", movieFits != seriesFits || (!movieFits && !seriesFits))
         }
     }
+
+    @Test fun savedTitlesComeBeforeBetterRatedNewOnes() {
+        val saved = movie("saved", "Comedy", rating = 6.2f, status = WatchStatus.PLAN_TO_WATCH.name)
+        val newer = movie("new", "Comedy", rating = 9f)
+        val r = rank(listOf(newer, saved))
+        assertEquals(listOf("saved", "new"), r.map { it.media.id })
+    }
+
+    @Test fun newTitlesStillFillAfterSavedOnes() {
+        val r = rank(listOf(movie("a", "Comedy", rating = 6.5f), movie("b", "Comedy", rating = 8f, status = WatchStatus.PLAN_TO_WATCH.name), movie("c", "Comedy", rating = 9f)))
+        assertEquals("b", r.first().media.id)
+        assertEquals(3, r.size)
+    }
 }

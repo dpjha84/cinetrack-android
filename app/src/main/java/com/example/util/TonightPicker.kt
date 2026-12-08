@@ -222,7 +222,12 @@ object TonightPicker {
                 }
                 TonightPick(m, score, reason, shown, owned.toSet())
             }
-            .sortedWith(compareByDescending<TonightPick> { it.score }.thenBy { it.media.id })
+            // Titles the user already saved (watchlist or in progress) always come before new ones.
+            .sortedWith(
+                compareByDescending<TonightPick> {
+                    it.media.getWatchStatusEnum().let { st -> st == WatchStatus.PLAN_TO_WATCH || st == WatchStatus.WATCHING }
+                }.thenByDescending { it.score }.thenBy { it.media.id }
+            )
             .take(limit)
             .toList()
     }
