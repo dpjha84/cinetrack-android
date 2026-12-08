@@ -43,6 +43,9 @@ object OttAdviceRules {
         val pause = summary.items.filter { it.recommendation == OttRecommendation.PAUSE_AND_SAVE }
         val rotate = summary.items.filter { it.recommendation == OttRecommendation.CONSIDER_ROTATING }
         return when {
+            // Never advise pausing on a guess: wait until every saved title has been checked.
+            summary.uncheckedTitlesCount > 0 ->
+                "Checking where ${titles(summary.uncheckedTitlesCount)} you saved stream in ${summary.regionCode}. Advice appears once that is done."
             pause.isNotEmpty() ->
                 "Pause ${joinNames(pause.map { it.displayName })} and save about ${summary.potentialMonthlySavingsLabel} a month."
             rotate.isNotEmpty() ->
@@ -58,12 +61,16 @@ object OttAdviceRules {
         OttRecommendation.PAUSE_AND_SAVE -> "Pause"
         OttRecommendation.CONSIDER_ROTATING -> "Rotate"
         OttRecommendation.KEEP_ACTIVE -> "Keep"
+        OttRecommendation.NOT_CHECKED -> "Checking"
     }
 
     /** One or two sentences explaining the advice for a single app. */
     fun reason(item: OttAuditItem, priceLabel: String, regionCode: String): String = when (item.recommendation) {
         OttRecommendation.PAUSE_AND_SAVE ->
-            "Nothing on your watchlist streams here in $regionCode. Pausing saves about $priceLabel a month."
+            "Nothing on your watchlist or in progress streams here in $regionCode. Pausing saves about $priceLabel a month."
+        OttRecommendation.NOT_CHECKED ->
+            if (item.matchingTitlesCount == 0) "Still checking where your titles stream in $regionCode."
+            else "${titles(item.matchingTitlesCount).replaceFirstChar { it.uppercase() }} waiting so far. Still checking where the rest stream in $regionCode."
         OttRecommendation.CONSIDER_ROTATING ->
             "Only ${titles(item.matchingTitlesCount)} waiting: ${item.matchingTitlesPreview.joinToString(", ")}. Watch ${if (item.matchingTitlesCount == 1) "it" else "them"}, then pause."
         OttRecommendation.KEEP_ACTIVE ->

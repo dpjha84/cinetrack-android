@@ -584,6 +584,7 @@ private fun AppAdviceCard(
         OttRecommendation.PAUSE_AND_SAVE -> Triple(ottColors.redChipContainer, ottColors.redChipBorder, ottColors.redAccent)
         OttRecommendation.CONSIDER_ROTATING -> Triple(ottColors.goldChipContainer, ottColors.goldChipBorder, ottColors.goldAccent)
         OttRecommendation.KEEP_ACTIVE -> Triple(ottColors.greenChipContainer, ottColors.greenChipBorder, ottColors.greenAccent)
+        OttRecommendation.NOT_CHECKED -> Triple(ottColors.neutralChipContainer, ottColors.neutralChipBorder, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     val priceLabel = audit.monthlyCostLabel.ifBlank {
         OttMoneySaverCalculator.formatAmount(audit.monthlyCostEstimateUsd, regionCode)

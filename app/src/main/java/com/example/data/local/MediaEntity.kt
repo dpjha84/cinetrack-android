@@ -95,16 +95,17 @@ data class MediaEntity(
         // Older versions stored "GLOBAL:Netflix,Prime Video" for titles whose availability was never looked up.
         val blocks = streamingProviders.split("|").filterNot { it.trim().equals("GLOBAL:Netflix,Prime Video", ignoreCase = true) }
         if (blocks.all { it.isBlank() }) return emptyList()
-        for (block in blocks) {
-            val parts = block.split(":")
-            if (parts.size == 2 && (parts[0].equals(regionCode, ignoreCase = true) || parts[0].equals("GLOBAL", ignoreCase = true))) {
-                return parts[1].split(",").map { it.trim() }.filter { it.isNotBlank() }
-            }
-        }
-        // Fallback to GLOBAL or first entry
-        val globalBlock = blocks.firstOrNull { it.startsWith("GLOBAL:", ignoreCase = true) }
-        return globalBlock?.substringAfter(":")?.split(",")?.map { it.trim() } ?: emptyList()
+        // The user's own region wins over GLOBAL, wherever each block sits in the string. An empty
+        // region block ("IN:") means it was looked up and nothing streams there.
+        val regionBlock = blocks.firstOrNull { it.trim().startsWith("${regionCode.trim()}:", ignoreCase = true) }
+        val chosen = regionBlock ?: blocks.firstOrNull { it.trim().startsWith("GLOBAL:", ignoreCase = true) }
+        return chosen?.substringAfter(":")?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
     }
+
+    /** True when availability in [regionCode] was looked up, even if nothing streams there. */
+    fun hasAvailabilityFor(regionCode: String): Boolean =
+        regionCode.isNotBlank() &&
+            streamingProviders.split("|").any { it.trim().startsWith("${regionCode.trim()}:", ignoreCase = true) }
 
     fun getWatchProvidersInfo(regionCode: String): WatchProvidersInfo {
         val regionLabel = RegionalDefaults.getRegionLabel(regionCode)

@@ -353,6 +353,14 @@ object OttMoneySaverCalculator {
         return match?.canonicalName ?: rawName.trim()
     }
 
+    /**
+     * True for a saved TMDB title whose availability in [regionCode] was never looked up. Titles
+     * the user added by hand cannot be looked up, so they never hold advice back.
+     */
+    fun needsAvailabilityCheck(media: MediaEntity, regionCode: String): Boolean =
+        (media.id.startsWith("tmdb_m_") || media.id.startsWith("tmdb_tv_")) &&
+            !media.hasAvailabilityFor(regionCode)
+
     fun matchesAnySubscribedApp(
         media: MediaEntity,
         regionCode: String,
@@ -399,6 +407,8 @@ object OttMoneySaverCalculator {
             )
         }
 
+        val unchecked = activePool.filter { needsAvailabilityCheck(it, normalizedRegion) }
+
         val auditItems = pricedNames.map { subName ->
             val catalogEntry = supportedServices.find {
                 it.canonicalName.equals(subName, ignoreCase = true)
@@ -417,9 +427,13 @@ object OttMoneySaverCalculator {
             }
 
             val recommendation = when {
+                // Three or more titles already make an app worth keeping. Pause or rotate is only
+                // advised once every saved title has been checked in this region: an unchecked
+                // title may well stream here.
+                matchingItems.size > 2 -> OttRecommendation.KEEP_ACTIVE
+                unchecked.isNotEmpty() -> OttRecommendation.NOT_CHECKED
                 matchingItems.isEmpty() -> OttRecommendation.PAUSE_AND_SAVE
-                matchingItems.size <= 2 -> OttRecommendation.CONSIDER_ROTATING
-                else -> OttRecommendation.KEEP_ACTIVE
+                else -> OttRecommendation.CONSIDER_ROTATING
             }
 
             val canonicalProviderName = catalogEntry?.canonicalName ?: subName
@@ -438,6 +452,7 @@ object OttMoneySaverCalculator {
                     OttRecommendation.PAUSE_AND_SAVE -> 0
                     OttRecommendation.CONSIDER_ROTATING -> 1
                     OttRecommendation.KEEP_ACTIVE -> 2
+                    OttRecommendation.NOT_CHECKED -> 3
                 }
             }.thenByDescending { it.monthlyCostEstimateUsd }
         )
@@ -463,7 +478,8 @@ object OttMoneySaverCalculator {
             currencySymbol = currencySpec.symbol,
             estimatedMonthlySpendLabel = formatAmount(totalSpend, normalizedRegion),
             potentialMonthlySavingsLabel = formatAmount(potentialSavings, normalizedRegion),
-            potentialMonthlySavingsShortLabel = formatAmount(potentialSavings, normalizedRegion, forceWholeUnits = true)
+            potentialMonthlySavingsShortLabel = formatAmount(potentialSavings, normalizedRegion, forceWholeUnits = true),
+            uncheckedTitlesCount = unchecked.size
         )
     }
 }

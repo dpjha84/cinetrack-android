@@ -81,7 +81,9 @@ data class MonetizationState(
 enum class OttRecommendation(val badgeText: String) {
     KEEP_ACTIVE("High Value • Keep"),
     CONSIDER_ROTATING("Low Usage • Rotate"),
-    PAUSE_AND_SAVE("0 Matches • Pause & Save")
+    PAUSE_AND_SAVE("0 Matches • Pause & Save"),
+    /** Some saved titles have not been checked in this region yet, so no pause or rotate advice. */
+    NOT_CHECKED("Checking")
 }
 
 data class OttServiceCatalogItem(
@@ -113,7 +115,9 @@ data class OttMoneySaverSummary(
     val currencySymbol: String = "$",
     val estimatedMonthlySpendLabel: String = "$0.00",
     val potentialMonthlySavingsLabel: String = "$0.00",
-    val potentialMonthlySavingsShortLabel: String = "$0"
+    val potentialMonthlySavingsShortLabel: String = "$0",
+    /** Saved titles whose availability in this region is not known yet. */
+    val uncheckedTitlesCount: Int = 0
 )
 
 enum class WatchAlertType(val badgeLabel: String) {

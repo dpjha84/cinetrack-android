@@ -2043,6 +2043,55 @@ class MediaRepository(
         }.filterNotNull()
     }
 
+    /**
+     * Looks up where [mediaIds] stream in [regionCode] and stores it, including an empty "IN:" block
+     * when nothing streams there, so "not looked up" and "not available" are never confused.
+     * Returns how many titles were stored.
+     */
+    suspend fun fillMissingAvailability(mediaIds: List<String>, regionCode: String, apiKey: String): Int =
+        withContext(Dispatchers.IO) {
+            val upperReg = regionCode.trim().uppercase()
+            if (upperReg.isBlank() || apiKey.isBlank()) return@withContext 0
+            val sem = Semaphore(4)
+            coroutineScope {
+                mediaIds.map { id ->
+                    async {
+                        sem.withPermit {
+                            try {
+                                val response = when {
+                                    id.startsWith("tmdb_m_") ->
+                                        TmdbClient.api.getMovieWatchProviders(id.removePrefix("tmdb_m_").toLong(), apiKey)
+                                    id.startsWith("tmdb_tv_") ->
+                                        TmdbClient.api.getTvWatchProviders(id.removePrefix("tmdb_tv_").toLong(), apiKey)
+                                    else -> return@withPermit false
+                                }
+                                val regionData = response.results?.get(upperReg)
+                                val names = (regionData?.flatrate.orEmpty() + regionData?.free.orEmpty() + regionData?.ads.orEmpty())
+                                    .map { it.providerName }
+                                    .distinct()
+                                    .joinToString(",")
+                                // Re-read so a write made meanwhile (another region, the details page) is kept.
+                                val current = mediaDao.getMediaByIdDirect(id) ?: return@withPermit false
+                                if (current.hasAvailabilityFor(upperReg)) return@withPermit true
+                                val otherBlocks = current.streamingProviders.split("|")
+                                    .filter { it.isNotBlank() && !it.startsWith("$upperReg:", ignoreCase = true) }
+                                mediaDao.updateStreamingProviders(
+                                    id,
+                                    (listOf("$upperReg:$names") + otherBlocks).joinToString("|").take(1900)
+                                )
+                                true
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                                false
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }.count { it }
+        }
+
     private suspend fun fetchFreshAlertCandidate(
         item: MediaEntity,
         upperReg: String,

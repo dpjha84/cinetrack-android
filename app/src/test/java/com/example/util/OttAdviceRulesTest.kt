@@ -39,7 +39,7 @@ class OttAdviceRulesTest {
     @Test
     fun reasonsAreSpecific() {
         val pause = OttAdviceRules.reason(item("Hulu", OttRecommendation.PAUSE_AND_SAVE), "₹199", "IN")
-        assertEquals("Nothing on your watchlist streams here in IN. Pausing saves about ₹199 a month.", pause)
+        assertEquals("Nothing on your watchlist or in progress streams here in IN. Pausing saves about ₹199 a month.", pause)
         val rotate = OttAdviceRules.reason(item("Zee5", OttRecommendation.CONSIDER_ROTATING, 1, listOf("Show")), "₹299", "IN")
         assertEquals("Only 1 title waiting: Show. Watch it, then pause.", rotate)
     }

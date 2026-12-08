@@ -788,6 +788,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** App logo per title in the home "In cinemas" row, for titles that also stream in the user's country. */
     val nowPlayingAppBadges = MutableStateFlow<Map<String, String>>(emptyMap())
 
+    /** "REGION|mediaId" pairs whose availability was already looked up this session. */
+    private val availabilityChecked: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     val upcomingHomeItems: StateFlow<List<MediaEntity>> = combine(
         allMedia,
         searchFilters,
@@ -1236,6 +1239,36 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     runCatching { repository.fetchStreamingBadges(ids, region, getActiveTmdbApiKey(), apps) }
                         .onSuccess { nowPlayingAppBadges.value = it }
                         .onFailure { if (it is CancellationException) throw it }
+                }
+        }
+
+        // Saved titles with no availability stored for the user's country (for example saved from
+        // search before their page loaded) are looked up, so Money saver and "My apps" work from
+        // real data. Money saver gives no pause advice until this is done.
+        viewModelScope.launch {
+            combine(
+                trackedMedia.map { list ->
+                    list.filter { it.getWatchStatusEnum() != WatchStatus.NONE || it.isFavorite || !it.customWatchlist.isNullOrBlank() }
+                },
+                effectiveRegionCode,
+                connectivityMonitor.isOnline
+            ) { items, region, online ->
+                if (!online) null
+                else region to items.filter { OttMoneySaverCalculator.needsAvailabilityCheck(it, region) }
+            }
+                .filter { it != null && it.second.isNotEmpty() }
+                .map { req -> req!!.first to req.second.map { it.id }.sorted() }
+                .distinctUntilChanged()
+                .debounce(1_500)
+                .collectLatest { (region, ids) ->
+                    // One try per title and country per session, so a failed lookup is not retried in a loop.
+                    val todo = ids.filter { availabilityChecked.add("$region|$it") }
+                    if (todo.isEmpty()) return@collectLatest
+                    runCatching { repository.fillMissingAvailability(todo, region, getActiveTmdbApiKey()) }
+                        .onFailure {
+                            todo.forEach { id -> availabilityChecked.remove("$region|$id") }
+                            if (it is CancellationException) throw it
+                        }
                 }
         }
 
