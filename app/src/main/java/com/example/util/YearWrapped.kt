@@ -79,6 +79,7 @@ object YearWrapped {
             .sortedByDescending { it.value }.take(5)
             .map { GenreStat(it.key, it.value, share(it.value)) }
         val decades = watched
+            .filter { it.releaseYear > 0 }
             .groupingBy {
                 when {
                     it.releaseYear >= 2020 -> "2020s"

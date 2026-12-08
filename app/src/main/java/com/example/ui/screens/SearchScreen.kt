@@ -802,7 +802,7 @@ fun SearchResultMediaCard(
                     }
 
                     Text(
-                        text = "• ${media.releaseYear}",
+                        text = if (media.releaseYear > 0) "• ${media.releaseYear}" else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1042,7 +1042,7 @@ fun SearchResultPersonCard(
                                         maxLines = 1
                                     )
                                     Text(
-                                        text = if (media.communityRating > 0f) "${media.releaseYear} • ★ ${formatRating(media.communityRating)}" else "${media.releaseYear}",
+                                        text = listOfNotNull(media.releaseYear.takeIf { it > 0 }?.toString(), media.communityRating.takeIf { it > 0f }?.let { "★ ${formatRating(it)}" }).joinToString(" • "),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = personColors.goldAccent
                                     )
@@ -1562,7 +1562,7 @@ private fun TopRatedEntryCard(
                     }
 
                     Text(
-                        text = "${entity.releaseYear}" + if (entity.runtimeMinutes > 0) " • ${entity.runtimeMinutes}m" else "",
+                        text = listOfNotNull(entity.releaseYear.takeIf { it > 0 }?.toString(), entity.runtimeMinutes.takeIf { it > 0 }?.let { "${it}m" }).joinToString(" • "),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )

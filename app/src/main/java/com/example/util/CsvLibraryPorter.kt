@@ -148,7 +148,7 @@ object CsvLibraryPorter {
                     escapeCsv(item.id),
                     escapeCsv(tmdbNumeric),
                     escapeCsv(item.title),
-                    item.releaseYear.toString(),
+                    item.releaseYear.takeIf { it > 0 }?.toString().orEmpty(),
                     escapeCsv(item.mediaType),
                     escapeCsv(item.status),
                     String.format(Locale.US, "%.1f", item.getUserRatingInStars()),

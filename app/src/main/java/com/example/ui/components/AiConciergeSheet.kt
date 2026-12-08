@@ -397,7 +397,7 @@ fun AiConciergeSheet(
                                                 )
                                             }
                                             Text(
-                                                text = "${pick.releaseYear} • ${pick.mediaType.label}",
+                                                text = listOfNotNull(pick.releaseYear.takeIf { it > 0 }?.toString(), pick.mediaType.label).joinToString(" • "),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,

@@ -813,7 +813,7 @@ private fun PersonCreditCard(
                     }
 
                     Text(
-                        text = media.releaseYear.toString(),
+                        text = media.releaseYear.takeIf { it > 0 }?.toString().orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

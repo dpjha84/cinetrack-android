@@ -76,7 +76,7 @@ fun AddCustomMediaDialog(
 ) {
     var title by remember { mutableStateOf("") }
     var mediaType by remember { mutableStateOf(MediaType.MOVIE) }
-    var releaseYear by remember { mutableStateOf("2024") }
+    var releaseYear by remember { mutableStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString()) }
     var genres by remember { mutableStateOf("Sci-Fi, Drama") }
     var language by remember { mutableStateOf("en") }
     var originCountry by remember { mutableStateOf("US") }
@@ -398,7 +398,7 @@ fun AddCustomMediaDialog(
                                 errorMessage = "Please enter a title"
                                 return@Button
                             }
-                            val year = releaseYear.toIntOrNull() ?: 2024
+                            val year = releaseYear.toIntOrNull() ?: 0
                             val runMin = runtimeMinutes.toIntOrNull() ?: 100
                             val seasons = totalSeasons.toIntOrNull() ?: 1
                             val eps = totalEpisodes.toIntOrNull() ?: 10

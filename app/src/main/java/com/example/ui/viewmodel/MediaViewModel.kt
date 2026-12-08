@@ -1056,13 +1056,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     genreCountMap[genre] = (genreCountMap[genre] ?: 0) + 1
                 }
                 val decadeLabel = when {
+                    item.releaseYear <= 0 -> null
                     item.releaseYear >= 2020 -> "2020s"
                     item.releaseYear >= 2010 -> "2010s"
                     item.releaseYear >= 2000 -> "2000s"
                     item.releaseYear >= 1990 -> "1990s"
                     else -> "Classics"
                 }
-                decadeCountMap[decadeLabel] = (decadeCountMap[decadeLabel] ?: 0) + 1
+                if (decadeLabel != null) decadeCountMap[decadeLabel] = (decadeCountMap[decadeLabel] ?: 0) + 1
                 val lang = item.originalLanguage.uppercase().ifBlank { "EN" }
                 langCountMap[lang] = (langCountMap[lang] ?: 0) + 1
             }
@@ -3608,7 +3609,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val favs = trackedMedia.value
                 .filter { it.isFavorite || it.userRating >= 4.0f }
                 .sortedByDescending { it.userRating }
-                .map { "${it.title} (${it.releaseYear})" }
+                .map { it.title + (it.releaseYear.takeIf { y -> y > 0 }?.let { y -> " ($y)" } ?: "") }
             val res = aiService.generateTitleAiBrief(
                 media = media,
                 favoriteAndTopRatedTitles = favs,
@@ -3831,10 +3832,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val favAndRated = tracked
                 .filter { it.isFavorite || it.userRating >= 4.0f }
                 .sortedByDescending { it.userRating }
-                .map { "${it.title} (${it.releaseYear})" }
+                .map { it.title + (it.releaseYear.takeIf { y -> y > 0 }?.let { y -> " ($y)" } ?: "") }
             val unwatched = tracked
                 .filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
-                .map { "${it.title} (${it.releaseYear})" }
+                .map { it.title + (it.releaseYear.takeIf { y -> y > 0 }?.let { y -> " ($y)" } ?: "") }
             val region = effectiveRegionCode.value
             val subs = monetizationState.value.subscribedProviders
 

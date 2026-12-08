@@ -245,7 +245,7 @@ fun MediaPosterCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${media.releaseYear}",
+                        text = media.releaseYear.takeIf { it > 0 }?.toString().orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -467,7 +467,7 @@ fun CompactMediaPosterCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (media.releaseYear > 0) "${media.releaseYear}" else "TBA",
+                        text = if (media.releaseYear > 0) "${media.releaseYear}" else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -669,7 +669,7 @@ fun ContinueWatchingCard(
                         )
                     }
                     Text(
-                        text = "${media.releaseYear}",
+                        text = media.releaseYear.takeIf { it > 0 }?.toString().orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

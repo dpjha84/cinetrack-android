@@ -1390,7 +1390,7 @@ fun SpotlightBannerCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${media.releaseYear} • ${media.genres.ifBlank { "Drama" }}",
+                    text = listOfNotNull(media.releaseYear.takeIf { it > 0 }?.toString(), media.genres.takeIf { it.isNotBlank() }).joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 1,
@@ -1591,7 +1591,7 @@ private fun PickedForYouCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${media.releaseYear} • ${media.genres.substringBefore(",").trim()}",
+                    text = listOfNotNull(media.releaseYear.takeIf { it > 0 }?.toString(), media.genres.substringBefore(",").trim().takeIf { it.isNotBlank() }).joinToString(" • "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

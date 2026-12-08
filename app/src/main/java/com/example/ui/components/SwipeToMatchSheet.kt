@@ -506,7 +506,7 @@ fun SwipeToMatchSheet(
                                         onOpenMatchedMedia(
                                             room.matchedMediaId,
                                             room.matchedTitle ?: "",
-                                            matchedCandidate?.releaseYear ?: 2024,
+                                            matchedCandidate?.releaseYear ?: 0,
                                             matchedCandidate?.mediaType ?: "MOVIE"
                                         )
                                     },
@@ -585,7 +585,11 @@ fun SwipeToMatchSheet(
                                         textAlign = TextAlign.Center
                                     )
                                     Text(
-                                        text = "${nextCandidate.releaseYear} • ${nextCandidate.genres} • ★ ${String.format(java.util.Locale.US, "%.1f", nextCandidate.rating)}",
+                                        text = listOfNotNull(
+                                            nextCandidate.releaseYear.takeIf { it > 0 }?.toString(),
+                                            nextCandidate.genres.takeIf { it.isNotBlank() },
+                                            nextCandidate.rating.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) }
+                                        ).joinToString(" • "),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

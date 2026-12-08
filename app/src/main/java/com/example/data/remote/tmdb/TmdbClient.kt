@@ -136,7 +136,7 @@ object TmdbClient {
         val isMovie = dto.mediaType == "movie" || dto.title != null
         val title = dto.title ?: dto.name ?: "Unknown Title"
         val rawDate = dto.releaseDate ?: dto.firstAirDate ?: "2024"
-        val year = rawDate.take(4).toIntOrNull() ?: 2024
+        val year = rawDate.take(4).toIntOrNull() ?: 0
 
         val poster = dto.posterPath?.let { "$IMAGE_BASE_URL$it" } ?: ""
         val backdrop = dto.backdropPath?.let { "$BACKDROP_BASE_URL$it" } ?: ""
@@ -180,7 +180,7 @@ object TmdbClient {
         val isMovie = dto.mediaType == "movie" || dto.title != null
         val title = dto.title ?: dto.name ?: "Unknown Title"
         val rawDate = dto.releaseDate ?: dto.firstAirDate ?: "2024"
-        val year = rawDate.take(4).toIntOrNull() ?: 2024
+        val year = rawDate.take(4).toIntOrNull() ?: 0
 
         val poster = dto.posterPath?.let { "$IMAGE_BASE_URL$it" } ?: ""
         val backdrop = dto.backdropPath?.let { "$BACKDROP_BASE_URL$it" } ?: ""
@@ -220,7 +220,7 @@ object TmdbClient {
         val director = detail.credits?.crew?.find { it.job.equals("Director", ignoreCase = true) }?.name ?: "Unknown Director"
         val cast = detail.credits?.cast?.take(5)?.joinToString(", ") { it.name }.orEmpty()
         val genres = detail.genres?.take(3)?.joinToString(", ") { it.name } ?: ""
-        val year = detail.releaseDate?.take(4)?.toIntOrNull() ?: 2024
+        val year = detail.releaseDate?.take(4)?.toIntOrNull() ?: 0
         val origin = detail.productionCountries?.firstOrNull()?.isoCode ?: "US"
 
         val providersString = formatWatchProviders(detail.watchProviders)
@@ -267,7 +267,7 @@ object TmdbClient {
             ?: "Unknown Creator"
         val cast = detail.credits?.cast?.take(5)?.joinToString(", ") { it.name }.orEmpty()
         val genres = detail.genres?.take(3)?.joinToString(", ") { it.name } ?: ""
-        val year = detail.firstAirDate?.take(4)?.toIntOrNull() ?: 2024
+        val year = detail.firstAirDate?.take(4)?.toIntOrNull() ?: 0
         val origin = detail.originCountry?.firstOrNull() ?: "US"
 
         val providersString = formatWatchProviders(detail.watchProviders)

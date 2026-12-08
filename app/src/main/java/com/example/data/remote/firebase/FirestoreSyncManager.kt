@@ -344,7 +344,7 @@ class FirestoreSyncManager(
                         id = id,
                         title = title,
                         mediaType = doc.getString("mediaType") ?: "MOVIE",
-                        releaseYear = (doc.getLong("releaseYear") ?: 2024L).toInt(),
+                        releaseYear = (doc.getLong("releaseYear") ?: 0L).toInt(),
                         genres = doc.getString("genres") ?: "",
                         posterUrl = doc.getString("posterUrl") ?: "",
                         backdropUrl = doc.getString("backdropUrl") ?: "",

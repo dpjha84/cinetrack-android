@@ -1754,7 +1754,7 @@ class MediaRepository(
                             backdropUrl = updated.backdropUrl,
                             episodeCount = (s.episodeCount ?: 10).coerceAtLeast(1),
                             releaseYear = (s.airDate ?: updated.releaseYear.toString()).take(4).toIntOrNull() ?: updated.releaseYear,
-                            airDate = s.airDate ?: "${updated.releaseYear}-01-01",
+                            airDate = s.airDate ?: if (updated.releaseYear > 0) "${updated.releaseYear}-01-01" else "",
                             rating = (s.voteAverage?.toFloat() ?: updated.communityRating)
                         )
                     }
@@ -2188,12 +2188,12 @@ class MediaRepository(
                                 lastWatchedDate = now
                             ) to true
                         } else {
-                            val fallbackId = "import_" + row.title.lowercase().replace(Regex("[^a-z0-9]"), "_").take(24) + "_${row.releaseYear ?: 2024}"
+                            val fallbackId = "import_" + row.title.lowercase().replace(Regex("[^a-z0-9]"), "_").take(24) + "_${row.releaseYear ?: 0}"
                             MediaEntity(
                                 id = fallbackId,
                                 title = row.title,
                                 mediaType = row.mediaType.name,
-                                releaseYear = row.releaseYear ?: 2024,
+                                releaseYear = row.releaseYear ?: 0,
                                 genres = "Imported",
                                 posterUrl = "",
                                 backdropUrl = "",
@@ -2641,7 +2641,7 @@ class MediaRepository(
                             backdropUrl = media.backdropUrl,
                             episodeCount = (s.episodeCount ?: 10).coerceAtLeast(1),
                             releaseYear = (s.airDate ?: media.releaseYear.toString()).take(4).toIntOrNull() ?: media.releaseYear,
-                            airDate = s.airDate ?: "${media.releaseYear}-01-01",
+                            airDate = s.airDate ?: if (media.releaseYear > 0) "${media.releaseYear}-01-01" else "",
                             rating = (s.voteAverage?.toFloat() ?: media.communityRating)
                         )
                     }

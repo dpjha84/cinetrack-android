@@ -2372,7 +2372,7 @@ private fun OnboardingTitlePickerCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${media.releaseYear} • ${media.genres.substringBefore(",").trim()}",
+                        text = listOfNotNull(media.releaseYear.takeIf { it > 0 }?.toString(), media.genres.substringBefore(",").trim().takeIf { it.isNotBlank() }).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.8f),
                         maxLines = 1,

@@ -898,7 +898,7 @@ fun LibraryItemCard(
                 ) {
                     val seasonLabel = if (media.totalSeasons == 1) "1 Season" else "${media.totalSeasons} Seasons"
                     Text(
-                        text = "${media.releaseYear} • ${if (media.getMediaTypeEnum() == MediaType.MOVIE) "Movie" else seasonLabel}",
+                        text = listOfNotNull(media.releaseYear.takeIf { it > 0 }?.toString(), if (media.getMediaTypeEnum() == MediaType.MOVIE) "Movie" else seasonLabel).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

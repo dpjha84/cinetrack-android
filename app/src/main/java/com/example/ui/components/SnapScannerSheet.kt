@@ -370,8 +370,10 @@ fun SnapScannerSheet(
                                         )
                                         Text(
                                             text = buildString {
-                                                append(cand.releaseYear ?: entity?.releaseYear ?: "")
-                                                append(" • ")
+                                                (cand.releaseYear ?: entity?.releaseYear)?.takeIf { it > 0 }?.let {
+                                                    append(it)
+                                                    append(" • ")
+                                                }
                                                 append(cand.mediaType.label)
                                                 if (entity != null && entity.communityRating > 0f) {
                                                     append(" • ★ ${String.format(java.util.Locale.US, "%.1f", entity.communityRating)}")

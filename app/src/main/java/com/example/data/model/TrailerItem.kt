@@ -67,7 +67,7 @@ data class TrailerItem(
     }
 
     val statusBadgeLabel: String get() = when {
-        isUpcoming -> if (releaseDate.isNotBlank()) "UPCOMING • ${formatDateMonthYear(releaseDate)}" else "UPCOMING • $releaseYear"
+        isUpcoming -> if (releaseDate.isNotBlank()) "UPCOMING • ${formatDateMonthYear(releaseDate)}" else if (releaseYear > 0) "UPCOMING • $releaseYear" else "UPCOMING"
         mediaType == MediaType.MOVIE -> "NOW PLAYING"
         else -> "NOW STREAMING"
     }

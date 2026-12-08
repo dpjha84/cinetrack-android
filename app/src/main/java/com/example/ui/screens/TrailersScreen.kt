@@ -649,7 +649,7 @@ fun TrailerCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${trailer.releaseYear} • ${trailer.genres}",
+                        text = listOfNotNull(trailer.releaseYear.takeIf { it > 0 }?.toString(), trailer.genres.takeIf { it.isNotBlank() }).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.85f),
                         maxLines = 1,
