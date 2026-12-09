@@ -129,3 +129,6 @@ These are the same 27-second spot as the Instagram reel, with original music and
 - Play listing phone screenshots replaced with blurred-artwork versions (`../screenshots-5.5-noart/`), published 9 Dec.
 - Headline 3 and descriptions 1–2 reworded to drop "stream/streaming" (so the app doesn't read as a streaming service), then saved, which resubmitted the ad and its destination for review.
 - Same day: 10-inch tablet screenshots replaced with blurred-artwork versions (`../screenshots-5.5-tablet-noart/`) and sent for Play review.
+- 11:21: ad re-disapproved automatically after the resubmit; first appeal closed.
+- Play short description changed to "Movie & TV tracker and watchlist. Shows where to watch; we don't stream." (72). Full description: added a 2nd paragraph "WatchPilot does not stream, host or download any movies or TV shows…", "official trailers from YouTube", and "All titles, posters and trademarks belong to their respective owners." Other lines unchanged. Sent for Play review.
+- Second appeal submitted by owner: "Made changes to comply with policy", all ads in the campaign.
