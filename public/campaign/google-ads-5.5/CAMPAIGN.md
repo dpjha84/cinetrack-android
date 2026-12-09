@@ -39,15 +39,15 @@ All visuals are original motion graphics (no real posters, screenshots or stream
 |---|---|---|
 | 1 | What to watch tonight? Sorted | 29 |
 | 2 | 3 picks on the apps you have | 28 |
-| 3 | See where any movie streams | 27 |
+| 3 | Find which app has any movie | 28 |
 | 4 | Track every episode, one tap | 28 |
 | 5 | Agree on a movie with friends | 29 |
 
 ### Descriptions (max 90 characters, add all 5)
 | # | Description | Chars |
 |---|---|---|
-| 1 | Pick a mood and how long you have, and get 3 picks streaming on your apps tonight. | 82 |
-| 2 | See streaming, rent and buy options for any movie or show in your country. | 74 |
+| 1 | Pick a mood and how long you have, and get 3 picks on the apps you already use. | 79 |
+| 2 | See which of your apps has a movie or show in India. Info only: we don't stream. | 80 |
 | 3 | Track episodes with one tap and see your next episode in a home-screen widget. | 78 |
 | 4 | Lists in up to 4 languages: Hindi, Tamil, Telugu, Malayalam, Kannada and more. | 78 |
 | 5 | Swipe Match with friends to agree on a movie. Pro adds Money saver and no ads. | 78 |
@@ -123,3 +123,9 @@ These are the same 27-second spot as the Instagram reel, with original music and
 - Paused the campaign for review before it served any ads (₹0 spent).
 - Google disapproved the headline "Hindi, Tamil, Telugu & more" for **Copyrighted content** (certificate required). It probably read as offering regional films. Replaced it with "Agree on a movie with friends" (Swipe Match). The other 27 assets passed review.
 - Display ads also use the Play listing's feature graphic. The current one shows AI-made poster art with garbled titles and an "Install free today" button. New replacement: `play_feature_graphic_1024x500.png` (abstract tiles only, no call-to-action or price text). Upload it in Play Console → Store presence → Main store listing → Feature graphic.
+
+### 9 Dec 2026: copyright resubmit
+- Whole ad disapproved: "Copyrighted content (Global Certificate Missing)". Appeal filed by owner.
+- Play listing phone screenshots replaced with blurred-artwork versions (`../screenshots-5.5-noart/`), published 9 Dec.
+- Headline 3 and descriptions 1–2 reworded to drop "stream/streaming" (so the app doesn't read as a streaming service), then saved, which resubmitted the ad and its destination for review.
+- Same day: 10-inch tablet screenshots replaced with blurred-artwork versions (`../screenshots-5.5-tablet-noart/`) and sent for Play review.
