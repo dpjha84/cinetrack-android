@@ -158,6 +158,8 @@ enum class MainNavDestination(
     PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
 }
 
+private const val EXTRA_CONTENT_RETRY = "com.example.extra.CONTENT_RETRY"
+
 class MainActivity : ComponentActivity() {
     private val viewModel: MediaViewModel by viewModels()
 
@@ -198,6 +200,18 @@ class MainActivity : ComponentActivity() {
                     TrailerInterstitialAdManager.initializeAdsSdk(applicationContext)
                 }
             }
+        }
+
+        // Rarely (seen on an Android 16 test emulator) the window has no content container yet,
+        // and setContent would crash. Restart the activity once instead; give up after that.
+        if (findViewById<android.view.ViewGroup?>(android.R.id.content) == null) {
+            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                .recordException(IllegalStateException("android.R.id.content missing in onCreate"))
+            if (!intent.getBooleanExtra(EXTRA_CONTENT_RETRY, false)) {
+                startActivity(Intent(intent).putExtra(EXTRA_CONTENT_RETRY, true))
+            }
+            finish()
+            return
         }
 
         enableEdgeToEdge()
