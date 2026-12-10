@@ -50,7 +50,8 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
                 EveningPickRules.pickUpTitle(show.title, next.first, next.second),
                 EveningPickRules.pickUpBody(EveningPickRules.idleDays(show, now)),
                 show,
-                openMediaId = show.id
+                openMediaId = show.id,
+                episode = EpisodeRef(show.id, next.first, next.second)
             )
             return
         }
@@ -100,7 +101,8 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         body: String,
         media: MediaEntity?,
         openMediaId: String? = null,
-        openExtra: String? = null
+        openExtra: String? = null,
+        episode: EpisodeRef? = null
     ) {
         RichNotifications.post(
             context = context,
@@ -114,7 +116,8 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
                 pictureUrl = media?.backdropUrl.orEmpty(),
                 thumbnailUrl = media?.posterUrl.orEmpty(),
                 openMediaId = openMediaId,
-                openExtra = openExtra
+                openExtra = openExtra,
+                episode = episode
             )
         )
     }

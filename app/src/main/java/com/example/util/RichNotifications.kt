@@ -47,7 +47,9 @@ object RichNotifications {
         /** Title to open when tapped; null opens the app. */
         val openMediaId: String? = null,
         /** Extra intent flag, e.g. open the Tonight picker. */
-        val openExtra: String? = null
+        val openExtra: String? = null,
+        /** One episode: adds "✓ Watched" and "Remind me tonight" buttons. */
+        val episode: EpisodeRef? = null
     )
 
     suspend fun loadBitmap(context: Context, url: String, width: Int, height: Int): Bitmap? {
@@ -101,6 +103,7 @@ object RichNotifications {
             .setAutoCancel(true)
             .setContentIntent(open)
         thumbnail?.let { builder.setLargeIcon(it) }
+        content.episode?.let { NotificationActions.addTo(builder, app, notificationId, channelId, content, it) }
         if (picture != null) {
             // Expanded: the wide picture with the full text; the poster thumbnail steps aside.
             builder.setStyle(
