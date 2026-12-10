@@ -2161,7 +2161,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleWatchlistQuick(entity: MediaEntity) {
-        if (!requireAccount("Sign in to save titles to your watchlist.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val existing = allMedia.value.find { it.id == entity.id } ?: entity
             val nextStatus = if (existing.getWatchStatusEnum() == WatchStatus.NONE) {
@@ -2184,7 +2184,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleWatchlistQuick(mediaId: String) {
-        if (!requireAccount("Sign in to save titles to your watchlist.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val current = allMedia.value.find { it.id == mediaId }
             if (current != null) {
@@ -2305,8 +2305,26 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Guests can browse and try Tonight, but anything that saves personal data (library, ratings,
-     * favourites, apps, alerts) needs an account so it is backed up. Returns false, and asks the
+     * Guests keep a library on this phone: watchlist and status, episode progress, ratings,
+     * reviews and favourites. Once they have saved a few titles we ask, once per milestone, to
+     * sign in and back them up. Signing in keeps the local library and syncs it.
+     */
+    private fun noteGuestSave() {
+        if (currentUser.value != null) return
+        viewModelScope.launch {
+            delay(600) // let the save reach the library first
+            val count = trackedMedia.value.size
+            val prefs = getApplication<Application>().getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE)
+            val asked = prefs.getInt("backup_asked_at", 0)
+            val milestone = com.example.util.GuestBackupRules.milestoneToAsk(count, asked) ?: return@launch
+            prefs.edit().putInt("backup_asked_at", milestone).apply()
+            AnalyticsTracker.logEvent("guest_backup_prompt")
+            requestSignIn(com.example.util.GuestBackupRules.message(count))
+        }
+    }
+
+    /**
+     * Other personal features (alerts, apps, lists, rooms, Tonight) need an account. Returns false, and asks the
      * guest to sign in, when there is no account. Screens call it before opening a form that only
      * leads to a save (e.g. the rating form), so a guest is not stopped after typing.
      */
@@ -2882,7 +2900,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSeasonWatchStatus(media: MediaEntity, seasonNumber: Int, status: TvWatchStatus) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val watchedBefore = currentTvSeasons.value
                 .find { it.seasonNumber == seasonNumber }
@@ -2917,7 +2935,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setEpisodeWatchStatus(media: MediaEntity, seasonNumber: Int, episodeNumber: Int, status: TvWatchStatus) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         val wasAlreadyWatched = currentSeasonEpisodes.value.any {
             it.seasonNumber == seasonNumber &&
                 it.episodeNumber == episodeNumber &&
@@ -2989,7 +3007,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateStatus(id: String, status: WatchStatus) {
-        if (!requireAccount("Sign in to save titles to your library.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val existingBeforeDb = findKnownMedia(id)
             ensureMediaInDb(id)
@@ -3015,7 +3033,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun incrementEpisode(id: String) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val prevMedia = findKnownMedia(id)
             ensureMediaInDb(id)
@@ -3041,7 +3059,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setWatchedEpisodes(id: String, episodes: Int) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val prevWatched = findKnownMedia(id)?.watchedEpisodes ?: 0
             ensureMediaInDb(id)
@@ -3055,7 +3073,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateRatingAndReview(id: String, rating: Float, review: String) {
-        if (!requireAccount("Sign in to save your ratings and reviews.")) return
+        noteGuestSave()
         viewModelScope.launch {
             ensureMediaInDb(id)
             repository.updateRatingAndReview(id, rating, review)
@@ -3063,7 +3081,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleFavorite(id: String, current: Boolean) {
-        if (!requireAccount("Sign in to save your favourites.")) return
+        noteGuestSave()
         viewModelScope.launch {
             ensureMediaInDb(id)
             val resolvedType = findKnownMedia(id)?.getMediaTypeEnum()

@@ -346,7 +346,7 @@ fun HomeScreen(
                                 SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
                                 SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
                                 SetupChecklist.Step.TITLES -> onNavigateToSearch()
-                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn("Sign in to save your library and get picks for your apps.")
+                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn("Sign in to back up your library and get picks for your apps.")
                             }
                         },
                         onDismiss = {

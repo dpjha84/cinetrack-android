@@ -187,8 +187,8 @@
     <string name="finish_setup_taste_why">Top picks and Tonight get closer to your taste</string>
     <string name="finish_setup_titles">Add 3 titles you watch</string>
     <string name="finish_setup_titles_why">%1$d of 3 added</string>
-    <string name="finish_setup_signin">Sign in to save your library</string>
-    <string name="finish_setup_signin_why">Keep a watchlist, add your apps and get picks made for you</string>
+    <string name="finish_setup_signin">Back up your library</string>
+    <string name="finish_setup_signin_why">Sign in to keep it safe, add your apps and get picks made for you</string>
     <string name="finish_setup_dismiss">Not now</string>
     <string name="ui_continue_watching">Continue watching</string>
     <string name="ui_track_decide_stream">Track • Decide • Stream</string>
@@ -246,7 +246,7 @@
     <string name="ui_search_people">Search people</string>
     <string name="ui_shape_your_top_picks">Shape your top picks.</string>
     <string name="ui_genres_stars">Genres &amp; stars</string>
-    <string name="ui_2_quick_steps_next">3 quick steps after you sign in. Guests can browse but not save.</string>
+    <string name="ui_2_quick_steps_next">3 quick steps after you sign in. Guests keep their list on this phone.</string>
     <string name="ui_continue_as_guest">Browse as guest</string>
     <string name="ui_continue_with_google">Continue with Google</string>
     <string name="ui_signing_in">Signing in...</string>
