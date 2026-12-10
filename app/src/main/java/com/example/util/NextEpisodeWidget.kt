@@ -74,17 +74,28 @@ class NextEpisodeWidget : AppWidgetProvider() {
                 NextEpisodeRules.pickAll(db.mediaDao().getAllMediaList(), db.tvProgressDao().getAllProgressList())
             }.getOrDefault(emptyList())
             val posters = entries.map { poster(context, it.posterUrl) }
+            val backdrop = entries.firstOrNull()?.backdropUrl?.let {
+                RichNotifications.loadBitmap(context, it, 640, 360)
+            }
             ids.forEach { id ->
                 val minHeight = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
                 val visible = rowsFor(minHeight)
                 val views = RemoteViews(context.packageName, R.layout.widget_next_episode)
+                if (backdrop != null) {
+                    views.setImageViewBitmap(R.id.widget_backdrop, backdrop)
+                    views.setViewVisibility(R.id.widget_backdrop, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_scrim, View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_backdrop, View.GONE)
+                    views.setViewVisibility(R.id.widget_scrim, View.GONE)
+                }
                 rows.forEachIndexed { i, r ->
                     val entry = entries.getOrNull(i)
                     val show = i < visible && (entry != null || i == 0)
                     views.setViewVisibility(r[0], if (show) View.VISIBLE else View.GONE)
                     if (!show) return@forEachIndexed
                     if (entry == null) {
-                        views.setTextViewText(r[2], "Nothing in progress")
+                        views.setTextViewText(r[2], "Start a show to see it here")
                         views.setViewVisibility(r[1], View.GONE)
                         views.setViewVisibility(r[3], View.GONE)
                     } else {

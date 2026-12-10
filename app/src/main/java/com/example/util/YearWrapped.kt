@@ -31,6 +31,31 @@ object YearWrapped {
         return month == Calendar.DECEMBER || month == Calendar.JANUARY
     }
 
+    /** The Wrapped notification goes out once a year, from 1 December to 15 January. */
+    fun isNotificationWindow(now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): Boolean {
+        val c = Calendar.getInstance(zone).apply { timeInMillis = now }
+        val month = c.get(Calendar.MONTH)
+        return month == Calendar.DECEMBER || (month == Calendar.JANUARY && c.get(Calendar.DAY_OF_MONTH) <= 15)
+    }
+
+    fun notificationTitle(year: Int): String = "🎬 Your $year Wrapped is ready"
+
+    fun notificationBody(stats: ViewingStats): String {
+        val parts = buildList {
+            if (stats.completedMoviesCount > 0) add(plural(stats.completedMoviesCount, "movie"))
+            if (stats.completedShowsCount > 0) add(plural(stats.completedShowsCount, "show"))
+            if (stats.totalEpisodesLogged > 0) add(plural(stats.totalEpisodesLogged, "episode"))
+        }
+        val what = when (parts.size) {
+            0 -> "Your year"
+            1 -> parts[0]
+            else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
+        }
+        return "$what. See your year on screen and share it."
+    }
+
+    private fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"
+
     fun hasActivity(stats: ViewingStats): Boolean =
         stats.completedMoviesCount > 0 || stats.completedShowsCount > 0 || stats.totalEpisodesLogged > 0
 

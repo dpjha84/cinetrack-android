@@ -158,6 +158,8 @@ enum class MainNavDestination(
     PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
 }
 
+private const val EXTRA_CONTENT_RETRY = "com.example.extra.CONTENT_RETRY"
+
 class MainActivity : ComponentActivity() {
     private val viewModel: MediaViewModel by viewModels()
 
@@ -185,6 +187,13 @@ class MainActivity : ComponentActivity() {
         com.example.util.NextEpisodeWidget.requestUpdate(applicationContext)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The evening pick stays quiet on days the app was already opened.
+        com.example.util.TonightNudgeWorker.noteAppOpened(this)
+        viewModel.refreshHomeIfStale()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // CRITICAL: Configure Firebase App Check with launch intent BEFORE ViewModels, Firebase calls, or setContent
@@ -198,6 +207,18 @@ class MainActivity : ComponentActivity() {
                     TrailerInterstitialAdManager.initializeAdsSdk(applicationContext)
                 }
             }
+        }
+
+        // Rarely (seen on an Android 16 test emulator) the window has no content container yet,
+        // and setContent would crash. Restart the activity once instead; give up after that.
+        if (findViewById<android.view.ViewGroup?>(android.R.id.content) == null) {
+            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                .recordException(IllegalStateException("android.R.id.content missing in onCreate"))
+            if (!intent.getBooleanExtra(EXTRA_CONTENT_RETRY, false)) {
+                startActivity(Intent(intent).putExtra(EXTRA_CONTENT_RETRY, true))
+            }
+            finish()
+            return
         }
 
         enableEdgeToEdge()
@@ -549,14 +570,37 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             viewModel.toggleEpisodeAlert(showId)
         }
     }
+    // Ask for notifications once, right after the first title is saved: the moment alerts make sense.
+    var firstAskShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    val firstAskPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        com.example.util.AnalyticsTracker.logEvent(if (granted) "notif_permission_granted" else "notif_permission_denied")
+        firstAskShowId?.let { if (granted) viewModel.autoEnableEpisodeAlert(it) }
+        firstAskShowId = null
+    }
+    fun maybeAskForNotificationsOnce(showId: String?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(alertContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = alertContext.getSharedPreferences("watchpilot_guest", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean("notif_first_ask_done", false)) return
+        prefs.edit().putBoolean("notif_first_ask_done", true).apply()
+        firstAskShowId = showId
+        firstAskPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
         viewModel.libraryNotices.collectLatest { notice ->
+            (notice as? LibraryNotice.Status)?.let { st ->
+                if (st.status == WatchStatus.WATCHING || st.status == WatchStatus.PLAN_TO_WATCH) maybeAskForNotificationsOnce(st.alertShowId)
+            }
             val message = when (notice) {
                 is LibraryNotice.Status -> if (notice.status == WatchStatus.PLAN_TO_WATCH) {
                     resources.getString(R.string.status_added_to_watchlist)
                 } else {
                     resources.getString(R.string.status_marked_as, notice.status.label)
+                }.let { base ->
+                    if (notice.alertsTurnedOn) resources.getString(R.string.status_alerts_turned_on, base) else base
                 }
                 LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
                 is LibraryNotice.FavoritePerson ->
@@ -915,7 +959,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 effectiveRegionCode = effectiveRegion,
                 onDismiss = { viewModel.closeOttMoneySaver() },
                 onToggleProvider = { name -> viewModel.toggleSubscribedProvider(name) },
-                onSetPrice = { name, price, annual -> viewModel.setSubscriptionPrice(name, price, annual) },
+                onSetPrice = { name, price, months -> viewModel.setSubscriptionPrice(name, price, months) },
                 onToggleStreamOnMyAppsOnly = { enabled -> viewModel.setStreamOnMyAppsOnly(enabled) },
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()

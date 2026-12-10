@@ -27,7 +27,18 @@ object AnalyticsTracker {
     @Volatile
     internal var testEventObserver: ((eventName: String, params: Map<String, String>) -> Unit)? = null
 
+    /**
+     * True on Google's test devices (Play pre-launch reports and Firebase Test Lab run there).
+     * Their robot sessions would otherwise count as real installs in Analytics.
+     */
+    @Volatile private var onTestDevice = false
+
+    fun isTestLabDevice(context: Context): Boolean = runCatching {
+        android.provider.Settings.System.getString(context.contentResolver, "firebase.test.lab") == "true"
+    }.getOrDefault(false)
+
     fun init(context: Context) {
+        onTestDevice = isTestLabDevice(context)
         val enabled = OnboardingPreferences.isAnalyticsEnabled(context)
         analyticsEnabled = enabled
         applyCollectionEnabled(enabled)
@@ -43,7 +54,7 @@ object AnalyticsTracker {
         // Debug builds never send to Firebase, whatever the "Usage analytics" switch says, so
         // Google Analytics and Crashlytics show only real users. The manifest also turns it off
         // before this runs, which covers automatic events like first_open.
-        val enabled = userEnabled && !com.example.BuildConfig.DEBUG
+        val enabled = userEnabled && !com.example.BuildConfig.DEBUG && !onTestDevice
         runCatching {
             Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
         }

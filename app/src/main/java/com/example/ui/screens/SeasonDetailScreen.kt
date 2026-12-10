@@ -93,6 +93,10 @@ import com.example.data.local.MediaEntity
 import com.example.data.model.EpisodeItem
 import com.example.data.model.SeasonItem
 import com.example.data.model.TvWatchStatus
+import com.example.data.repository.SeasonProgressRules
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.ui.theme.CinemaGold
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.util.LocalAdaptiveLayoutInfo
@@ -622,268 +626,268 @@ private fun SeasonWatchStatusCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-            Card(
-                shape = WpShapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                modifier = modifier
-                    .testTag("season_status_card")
+    Card(
+        shape = WpShapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier
+            .testTag("season_status_card")
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ui_season_status),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = when (season.watchStatus) {
-                                    TvWatchStatus.WATCHED -> "Watched"
-                                    TvWatchStatus.WATCHING -> "Watching"
-                                    TvWatchStatus.PLAN_TO_WATCH -> "Plan to watch"
-                                    TvWatchStatus.UNWATCHED -> "Not watched"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        // Status Badge
-                        val seasonColors = WatchPilotColors.current
-                        Surface(
-                            shape = WpShapes.small,
-                            color = when (season.watchStatus) {
-                                TvWatchStatus.WATCHED -> seasonColors.greenChipContainer
-                                TvWatchStatus.WATCHING -> seasonColors.cyanChipContainer
-                                TvWatchStatus.PLAN_TO_WATCH -> seasonColors.goldChipContainer
-                                TvWatchStatus.UNWATCHED -> seasonColors.neutralChipContainer
-                            },
-                            border = BorderStroke(
-                                1.dp,
-                                when (season.watchStatus) {
-                                    TvWatchStatus.WATCHED -> seasonColors.greenChipBorder
-                                    TvWatchStatus.WATCHING -> seasonColors.cyanChipBorder
-                                    TvWatchStatus.PLAN_TO_WATCH -> seasonColors.goldChipBorder
-                                    TvWatchStatus.UNWATCHED -> seasonColors.neutralChipBorder
-                                }
-                            )
-                        ) {
-                            Text(
-                                text = season.watchStatus.chipLabel.uppercase(),
-                                fontWeight = FontWeight.SemiBold,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                softWrap = false,
-                                color = when (season.watchStatus) {
-                                    TvWatchStatus.WATCHED -> seasonColors.greenAccent
-                                    TvWatchStatus.WATCHING -> seasonColors.cyanAccent
-                                    TvWatchStatus.PLAN_TO_WATCH -> seasonColors.goldAccent
-                                    TvWatchStatus.UNWATCHED -> MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Segmented Status Selectors
-                    val chipColors = WatchPilotColors.current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(
-                            TvWatchStatus.WATCHED to Icons.Default.Check,
-                            TvWatchStatus.WATCHING to Icons.Default.Visibility,
-                            TvWatchStatus.PLAN_TO_WATCH to Icons.Default.Bookmark,
-                            TvWatchStatus.UNWATCHED to Icons.Default.Close
-                        ).forEach { (status, icon) ->
-                            val isSelected = season.watchStatus == status
-                            val selectedFg = when (status) {
-                                TvWatchStatus.WATCHED -> chipColors.onGreenSolid
-                                TvWatchStatus.WATCHING -> chipColors.onCyanSolid
-                                TvWatchStatus.PLAN_TO_WATCH -> chipColors.onGoldSolid
-                                TvWatchStatus.UNWATCHED -> MaterialTheme.colorScheme.onSurface
-                            }
-                            val selectedBorder = when (status) {
-                                TvWatchStatus.WATCHED -> chipColors.greenChipBorder
-                                TvWatchStatus.WATCHING -> chipColors.cyanChipBorder
-                                TvWatchStatus.PLAN_TO_WATCH -> chipColors.goldChipBorder
-                                TvWatchStatus.UNWATCHED -> chipColors.neutralChipBorder
-                            }
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { viewModel.setSeasonWatchStatus(media, season.seasonNumber, status) },
-                                label = {
-                                    Text(
-                                        text = status.chipLabel,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = chipColors.neutralChipContainer,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    selectedContainerColor = when (status) {
-                                        TvWatchStatus.WATCHED -> chipColors.greenSolidBg
-                                        TvWatchStatus.WATCHING -> chipColors.cyanSolidBg
-                                        TvWatchStatus.PLAN_TO_WATCH -> chipColors.goldSolidBg
-                                        TvWatchStatus.UNWATCHED -> MaterialTheme.colorScheme.surfaceContainerHigh
-                                    },
-                                    selectedLabelColor = selectedFg,
-                                    selectedLeadingIconColor = selectedFg
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isSelected,
-                                    borderColor = chipColors.neutralChipBorder,
-                                    selectedBorderColor = selectedBorder
-                                ),
-                                modifier = Modifier.testTag("chip_season_status_${status.name.lowercase()}")
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Watched progress bar for this season
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ui_season_progress),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.ui_of_episodes, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString(), ((season.progressFraction * 100).toInt()).toString()),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = chipColors.cyanAccent,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    LinearProgressIndicator(
-                        progress = { season.progressFraction },
-                        drawStopIndicator = {},
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape),
-                        color = chipColors.goldSolidBg,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.ui_season_status),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
                     )
+                    Text(
+                        text = when (season.watchStatus) {
+                            TvWatchStatus.WATCHED -> "Watched"
+                            TvWatchStatus.WATCHING -> "Watching"
+                            TvWatchStatus.PLAN_TO_WATCH -> "Plan to watch"
+                            TvWatchStatus.UNWATCHED -> "Not watched"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                // Status Badge
+                val seasonColors = WatchPilotColors.current
+                Surface(
+                    shape = WpShapes.small,
+                    color = when (season.watchStatus) {
+                        TvWatchStatus.WATCHED -> seasonColors.greenChipContainer
+                        TvWatchStatus.WATCHING -> seasonColors.cyanChipContainer
+                        TvWatchStatus.PLAN_TO_WATCH -> seasonColors.goldChipContainer
+                        TvWatchStatus.UNWATCHED -> seasonColors.neutralChipContainer
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        when (season.watchStatus) {
+                            TvWatchStatus.WATCHED -> seasonColors.greenChipBorder
+                            TvWatchStatus.WATCHING -> seasonColors.cyanChipBorder
+                            TvWatchStatus.PLAN_TO_WATCH -> seasonColors.goldChipBorder
+                            TvWatchStatus.UNWATCHED -> seasonColors.neutralChipBorder
+                        }
+                    )
+                ) {
+                    Text(
+                        text = season.watchStatus.chipLabel.uppercase(),
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        softWrap = false,
+                        color = when (season.watchStatus) {
+                            TvWatchStatus.WATCHED -> seasonColors.greenAccent
+                            TvWatchStatus.WATCHING -> seasonColors.cyanAccent
+                            TvWatchStatus.PLAN_TO_WATCH -> seasonColors.goldAccent
+                            TvWatchStatus.UNWATCHED -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
 
-                    // Quick Actions
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Mark All Watched Button
-                        OutlinedButton(
-                            onClick = {
-                                viewModel.setSeasonWatchStatus(media, season.seasonNumber, TvWatchStatus.WATCHED)
-                            },
-                            shape = WpShapes.medium,
-                            border = BorderStroke(1.dp, chipColors.neutralChipBorder),
-                            modifier = Modifier.heightIn(min = 48.dp)
-                                .weight(1f)
-                                .testTag("btn_mark_all_season_watched")
-                        ) {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Segmented Status Selectors
+            val chipColors = WatchPilotColors.current
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    TvWatchStatus.WATCHED to Icons.Default.Check,
+                    TvWatchStatus.WATCHING to Icons.Default.Visibility,
+                    TvWatchStatus.PLAN_TO_WATCH to Icons.Default.Bookmark,
+                    TvWatchStatus.UNWATCHED to Icons.Default.Close
+                ).forEach { (status, icon) ->
+                    val isSelected = season.watchStatus == status
+                    val selectedFg = when (status) {
+                        TvWatchStatus.WATCHED -> chipColors.onGreenSolid
+                        TvWatchStatus.WATCHING -> chipColors.onCyanSolid
+                        TvWatchStatus.PLAN_TO_WATCH -> chipColors.onGoldSolid
+                        TvWatchStatus.UNWATCHED -> MaterialTheme.colorScheme.onSurface
+                    }
+                    val selectedBorder = when (status) {
+                        TvWatchStatus.WATCHED -> chipColors.greenChipBorder
+                        TvWatchStatus.WATCHING -> chipColors.cyanChipBorder
+                        TvWatchStatus.PLAN_TO_WATCH -> chipColors.goldChipBorder
+                        TvWatchStatus.UNWATCHED -> chipColors.neutralChipBorder
+                    }
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { viewModel.setSeasonWatchStatus(media, season.seasonNumber, status) },
+                        label = {
+                            Text(
+                                text = status.chipLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        },
+                        leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Check,
+                                imageVector = icon,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.ui_mark_all_watched),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = chipColors.neutralChipContainer,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            selectedContainerColor = when (status) {
+                                TvWatchStatus.WATCHED -> chipColors.greenSolidBg
+                                TvWatchStatus.WATCHING -> chipColors.cyanSolidBg
+                                TvWatchStatus.PLAN_TO_WATCH -> chipColors.goldSolidBg
+                                TvWatchStatus.UNWATCHED -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            selectedLabelColor = selectedFg,
+                            selectedLeadingIconColor = selectedFg
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = chipColors.neutralChipBorder,
+                            selectedBorderColor = selectedBorder
+                        ),
+                        modifier = Modifier.testTag("chip_season_status_${status.name.lowercase()}")
+                    )
+                }
+            }
 
-                        // Play S{x}:E1 Direct Streaming Button
-                        if (streamAndFree.isNotEmpty()) {
-                            val provider = streamAndFree.first()
-                            Button(
-                                onClick = {
-                                    WatchProviderLauncher.launchProvider(
-                                        context = context,
-                                        providerName = provider.name,
-                                        mediaId = media.id,
-                                        title = media.title,
-                                        releaseYear = media.releaseYear,
-                                        webLink = provider.webLink ?: providersInfo.justWatchLink,
-                                        regionCode = providersInfo.regionCode,
-                                        seasonNumber = season.seasonNumber,
-                                        episodeNumber = 1
-                                    )
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = WatchPilotColors.current.goldSolidBg,
-                                    contentColor = WatchPilotColors.current.onGoldSolid
-                                ),
-                                shape = WpShapes.medium,
-                                modifier = Modifier.heightIn(min = 48.dp)
-                                    .weight(1.1f)
-                                    .testTag("btn_play_s1_direct")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = stringResource(R.string.ui_play_s_e1, (season.seasonNumber).toString()),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Watched progress bar for this season
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.ui_season_progress),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
+                Text(
+                    text = stringResource(R.string.ui_of_episodes, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString(), ((season.progressFraction * 100).toInt()).toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = chipColors.cyanAccent,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            LinearProgressIndicator(
+                progress = { season.progressFraction },
+                drawStopIndicator = {},
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape),
+                color = chipColors.goldSolidBg,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Quick Actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Mark All Watched Button
+                OutlinedButton(
+                    onClick = {
+                        viewModel.setSeasonWatchStatus(media, season.seasonNumber, TvWatchStatus.WATCHED)
+                    },
+                    shape = WpShapes.medium,
+                    border = BorderStroke(1.dp, chipColors.neutralChipBorder),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                        .weight(1f)
+                        .testTag("btn_mark_all_season_watched")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.ui_mark_all_watched),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Play S{x}:E1 Direct Streaming Button
+                if (streamAndFree.isNotEmpty()) {
+                    val provider = streamAndFree.first()
+                    Button(
+                        onClick = {
+                            WatchProviderLauncher.launchProvider(
+                                context = context,
+                                providerName = provider.name,
+                                mediaId = media.id,
+                                title = media.title,
+                                releaseYear = media.releaseYear,
+                                webLink = provider.webLink ?: providersInfo.justWatchLink,
+                                regionCode = providersInfo.regionCode,
+                                seasonNumber = season.seasonNumber,
+                                episodeNumber = 1
+                            )
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WatchPilotColors.current.goldSolidBg,
+                            contentColor = WatchPilotColors.current.onGoldSolid
+                        ),
+                        shape = WpShapes.medium,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                            .weight(1.1f)
+                            .testTag("btn_play_s1_direct")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.ui_play_s_e1, (season.seasonNumber).toString()),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
+        }
+    }
 }
 
 @Composable
@@ -897,6 +901,7 @@ fun EpisodeCard(
     onPlayClick: (com.example.data.model.WatchProviderItem?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val aired = remember(episode.airDate) { SeasonProgressRules.hasAired(episode.airDate, todayIsoDate()) }
     Card(
         shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
@@ -978,8 +983,25 @@ fun EpisodeCard(
                     }
                 }
 
-                // Consolidated Play / Stream Button Overlay
-                if (showStreamOverlay) {
+                // Consolidated Play / Stream Button Overlay. An episode that is not out yet has
+                // nothing to play, so it says when it comes out instead.
+                if (!aired) {
+                    Surface(
+                        shape = WpShapes.small,
+                        color = Color.Black.copy(alpha = 0.8f),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .testTag("badge_not_out_ep_${episode.episodeNumber}")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_episode_out_on, friendlyAirDate(episode.airDate)),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = CinemaGold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                } else if (showStreamOverlay) {
                     Surface(
                         shape = CircleShape,
                         color = CinemaGold.copy(alpha = 0.92f),
@@ -1051,7 +1073,8 @@ fun EpisodeCard(
                         TvWatchStatus.WATCHED to "Watched",
                         TvWatchStatus.WATCHING to "Watching",
                         TvWatchStatus.PLAN_TO_WATCH to "Plan to watch"
-                    ).forEach { (status, label) ->
+                    ).filter { (status, _) -> episodeStatusOffered(status, aired, episode.watchStatus) }
+                        .forEach { (status, label) ->
                         val isSelected = episode.watchStatus == status
                         val selectedBg = when (status) {
                             TvWatchStatus.WATCHED -> epCardColors.greenSolidBg
@@ -1124,6 +1147,7 @@ fun EpisodeDetailDialog(
     onStatusChange: (TvWatchStatus) -> Unit,
     onPlayClick: (com.example.data.model.WatchProviderItem?) -> Unit
 ) {
+    val aired = remember(episode.airDate) { SeasonProgressRules.hasAired(episode.airDate, todayIsoDate()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = null,
@@ -1264,7 +1288,8 @@ fun EpisodeDetailDialog(
                         TvWatchStatus.WATCHED to "Watched",
                         TvWatchStatus.WATCHING to "Watching",
                         TvWatchStatus.PLAN_TO_WATCH to "Plan to watch"
-                    ).forEach { (status, label) ->
+                    ).filter { (status, _) -> episodeStatusOffered(status, aired, episode.watchStatus) }
+                        .forEach { (status, label) ->
                         val isSelected = episode.watchStatus == status
                         val selectedFg = when (status) {
                             TvWatchStatus.WATCHED -> epChipColors.onGreenSolid
@@ -1315,7 +1340,20 @@ fun EpisodeDetailDialog(
                     }
                 }
 
-                if (streamProviders.isNotEmpty()) {
+                if (!aired) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.ui_episode_not_out_yet),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.ui_episode_not_out_yet_detail, friendlyAirDate(episode.airDate)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (streamProviders.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.ui_stream_this_episode),
@@ -1362,3 +1400,19 @@ fun EpisodeDetailDialog(
         }
     )
 }
+
+/** Today as yyyy-MM-dd, the format TMDB air dates use. */
+private fun todayIsoDate(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+/** "2026-12-16" -> "Wed, 16 Dec" in the phone's language; anything else is shown as it is. */
+private fun friendlyAirDate(isoDate: String): String = runCatching {
+    val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(isoDate)
+    parsed?.let { SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(it) }
+}.getOrNull() ?: isoDate
+
+/**
+ * An episode that is not out yet can only be planned. A status it already has stays visible so
+ * it can still be cleared.
+ */
+private fun episodeStatusOffered(status: TvWatchStatus, aired: Boolean, current: TvWatchStatus): Boolean =
+    aired || status == TvWatchStatus.PLAN_TO_WATCH || status == current

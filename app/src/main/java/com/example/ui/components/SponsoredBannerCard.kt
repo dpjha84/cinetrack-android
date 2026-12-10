@@ -54,7 +54,9 @@ fun SponsoredBannerCard(
     var adInitFailed by remember { mutableStateOf(false) }
     // Re-read when the shared flag changes, so every slot hides or returns together.
     val adsUnavailable by BannerAdAvailability.unavailable.collectAsStateWithLifecycle()
-    if (isPro || adInitFailed) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val adFreeWeek = remember { !com.example.util.AdPolicy.adsAllowed(context) }
+    if (isPro || adInitFailed || adFreeWeek) return
     if (adsUnavailable && !BannerAdAvailability.shouldShowSlot()) return
 
     val bannerColors = WatchPilotColors.current

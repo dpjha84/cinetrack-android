@@ -21,7 +21,9 @@ sealed interface LibraryNotice {
         val status: WatchStatus,
         override val tab: LibraryTab,
         /** Set when this is a show being watched that has no episode alert yet. */
-        val alertShowId: String? = null
+        val alertShowId: String? = null,
+        /** True when new-episode alerts were switched on for this show automatically. */
+        val alertsTurnedOn: Boolean = false
     ) : LibraryNotice
 
     data object FavoriteTitle : LibraryNotice {

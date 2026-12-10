@@ -96,6 +96,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import com.example.util.TodayItem
+import com.example.data.model.WatchAlertType
+import com.example.util.TodayRules
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -491,10 +496,47 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val libraryNotices: SharedFlow<LibraryNotice> = _libraryNotices.asSharedFlow()
 
     private fun announceStatus(status: WatchStatus, showId: String? = null) {
-        val alertShowId = showId?.takeIf {
+        var alertShowId = showId?.takeIf {
             status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
         }
-        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it, alertShowId)) }
+        // A show someone starts watching gets new-episode alerts by itself when notifications are
+        // already allowed and there is room (3 on Free). Otherwise the notice offers "Alert me".
+        var turnedOn = false
+        if (alertShowId != null && autoEnableEpisodeAlert(alertShowId)) {
+            alertShowId = null
+            turnedOn = true
+        }
+        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it, alertShowId, turnedOn)) }
+    }
+
+    private fun notificationsAllowed(): Boolean =
+        androidx.core.app.NotificationManagerCompat.from(getApplication<Application>()).areNotificationsEnabled()
+
+    /** Switches on alerts for [showId] without asking, when allowed. Returns true when it did. */
+    fun autoEnableEpisodeAlert(showId: String): Boolean {
+        if (currentUser.value == null || !notificationsAllowed()) return false
+        val (next, result) = EpisodeAlertRules.toggle(_episodeAlertShows.value, showId, monetizationState.value.isPro)
+        if (result != EpisodeAlertRules.ToggleResult.ADDED) return false
+        EpisodeAlerts.save(getApplication(), next)
+        _episodeAlertShows.value = next
+        AnalyticsTracker.logEvent("episode_alert_auto_enabled")
+        viewModelScope.launch { EpisodeAlerts.check(getApplication(), listOf(showId), getActiveTmdbApiKey()) }
+        return true
+    }
+
+    /**
+     * Once per install, for signed-in people who already allow notifications: give their most
+     * recently watched shows new-episode alerts (up to the Free three), so the app is not silent.
+     */
+    private fun autoEnableAlertsForWatchingShowsOnce(media: List<MediaEntity>) {
+        val prefs = getApplication<Application>().getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("auto_alerts_done", false)) return
+        if (currentUser.value == null || !notificationsAllowed()) return
+        prefs.edit().putBoolean("auto_alerts_done", true).apply()
+        media.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }
+            .sortedByDescending { it.lastWatchedDate ?: 0L }
+            .take(EpisodeAlertRules.FREE_SHOW_LIMIT)
+            .forEach { autoEnableEpisodeAlert(it.id) }
     }
 
     /** Leaves any open title or person and selects the given Library tab. */
@@ -1336,6 +1378,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     fetchPopularMedia()
                     fetchTrendingNow()
                     fetchTrailers()
+                    homeContentLoadedAt = System.currentTimeMillis()
                     if (!_hasCompletedOnboarding.value) {
                         loadOnboardingCatalog()
                     }
@@ -1464,6 +1507,21 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { query ->
                     performMultiSearch(query)
                 }
+        }
+
+        viewModelScope.launch {
+            combine(currentUser, allMedia) { user, media -> if (user != null && media.isNotEmpty()) media else null }
+                .filterNotNull()
+                .first()
+                .let { autoEnableAlertsForWatchingShowsOnce(it) }
+        }
+
+        // Home's Today strip follows the library (debounced) and the person's apps.
+        viewModelScope.launch {
+            combine(trackedMedia, monetizationState.map { it.subscribedProviders }.distinctUntilChanged()) { m, _ -> m.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING || it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }.map { it.id to it.status } }
+                .distinctUntilChanged()
+                .debounce(800)
+                .collect { refreshToday() }
         }
 
         // Run the daily background check while Pro alerts or any episode alert is on.
@@ -2161,7 +2219,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleWatchlistQuick(entity: MediaEntity) {
-        if (!requireAccount("Sign in to save titles to your watchlist.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val existing = allMedia.value.find { it.id == entity.id } ?: entity
             val nextStatus = if (existing.getWatchStatusEnum() == WatchStatus.NONE) {
@@ -2184,7 +2242,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleWatchlistQuick(mediaId: String) {
-        if (!requireAccount("Sign in to save titles to your watchlist.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val current = allMedia.value.find { it.id == mediaId }
             if (current != null) {
@@ -2305,8 +2363,26 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Guests can browse and try Tonight, but anything that saves personal data (library, ratings,
-     * favourites, apps, alerts) needs an account so it is backed up. Returns false, and asks the
+     * Guests keep a library on this phone: watchlist and status, episode progress, ratings,
+     * reviews and favourites. Once they have saved a few titles we ask, once per milestone, to
+     * sign in and back them up. Signing in keeps the local library and syncs it.
+     */
+    private fun noteGuestSave() {
+        if (currentUser.value != null) return
+        viewModelScope.launch {
+            delay(600) // let the save reach the library first
+            val count = trackedMedia.value.size
+            val prefs = getApplication<Application>().getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE)
+            val asked = prefs.getInt("backup_asked_at", 0)
+            val milestone = com.example.util.GuestBackupRules.milestoneToAsk(count, asked) ?: return@launch
+            prefs.edit().putInt("backup_asked_at", milestone).apply()
+            AnalyticsTracker.logEvent("guest_backup_prompt")
+            requestSignIn(com.example.util.GuestBackupRules.message(count))
+        }
+    }
+
+    /**
+     * Other personal features (alerts, apps, lists, rooms, Tonight) need an account. Returns false, and asks the
      * guest to sign in, when there is no account. Screens call it before opening a form that only
      * leads to a save (e.g. the rating form), so a guest is not stopped after typing.
      */
@@ -2882,7 +2958,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSeasonWatchStatus(media: MediaEntity, seasonNumber: Int, status: TvWatchStatus) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val watchedBefore = currentTvSeasons.value
                 .find { it.seasonNumber == seasonNumber }
@@ -2917,7 +2993,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setEpisodeWatchStatus(media: MediaEntity, seasonNumber: Int, episodeNumber: Int, status: TvWatchStatus) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         val wasAlreadyWatched = currentSeasonEpisodes.value.any {
             it.seasonNumber == seasonNumber &&
                 it.episodeNumber == episodeNumber &&
@@ -2989,7 +3065,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateStatus(id: String, status: WatchStatus) {
-        if (!requireAccount("Sign in to save titles to your library.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val existingBeforeDb = findKnownMedia(id)
             ensureMediaInDb(id)
@@ -3015,7 +3091,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun incrementEpisode(id: String) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val prevMedia = findKnownMedia(id)
             ensureMediaInDb(id)
@@ -3041,7 +3117,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setWatchedEpisodes(id: String, episodes: Int) {
-        if (!requireAccount("Sign in to track your episode progress.")) return
+        noteGuestSave()
         viewModelScope.launch {
             val prevWatched = findKnownMedia(id)?.watchedEpisodes ?: 0
             ensureMediaInDb(id)
@@ -3055,7 +3131,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateRatingAndReview(id: String, rating: Float, review: String) {
-        if (!requireAccount("Sign in to save your ratings and reviews.")) return
+        noteGuestSave()
         viewModelScope.launch {
             ensureMediaInDb(id)
             repository.updateRatingAndReview(id, rating, review)
@@ -3063,7 +3139,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleFavorite(id: String, current: Boolean) {
-        if (!requireAccount("Sign in to save your favourites.")) return
+        noteGuestSave()
         viewModelScope.launch {
             ensureMediaInDb(id)
             val resolvedType = findKnownMedia(id)?.getMediaTypeEnum()
@@ -3468,6 +3544,26 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var homeRowsJob: Job? = null
 
     /** Rows for the user's own apps, or the region's first three apps when none are chosen. Cached 12 hours. */
+    /** When Home's lists were last fetched; 0 until the first load. */
+    @Volatile private var homeContentLoadedAt = 0L
+
+    /**
+     * Called when the app comes back to the front. If Home's lists are more than 6 hours old
+     * (the phone sat in the background overnight), fetch them again so Home is never stale.
+     */
+    fun refreshHomeIfStale(nowMs: Long = System.currentTimeMillis()) {
+        if (!com.example.util.HomeFreshness.isStale(homeContentLoadedAt, nowMs)) return
+        homeContentLoadedAt = nowMs
+        synchronized(sectionOrderedIdsCache) { sectionOrderedIdsCache.clear() }
+        sectionPageStateMap.value = emptyMap()
+        fetchPopularMedia()
+        fetchTrendingNow()
+        fetchTrailers()
+        homeRowsLoadedAt = 0L
+        loadHomeProviderRows()
+        refreshToday()
+    }
+
     fun loadHomeProviderRows() {
         val region = effectiveRegionCode.value.uppercase()
         val prefs = userPreferences.value
@@ -3613,6 +3709,79 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ---- Home "Today" strip ----
+
+    private val _todayItems = MutableStateFlow<List<TodayItem>>(emptyList())
+    val todayItems: StateFlow<List<TodayItem>> = _todayItems.asStateFlow()
+
+    /** Fresh episodes found today; looked up once a day. */
+    private var todayEpisodes: List<TodayItem> = emptyList()
+    private var todayEpisodesDay: String = ""
+    private var todayJob: kotlinx.coroutines.Job? = null
+
+    /** Rebuilds the strip. Episode lookups run once a day; arrivals are recomputed each time. */
+    fun refreshToday() {
+        todayJob?.cancel()
+        todayJob = viewModelScope.launch {
+            val media = trackedMedia.value
+            val now = System.currentTimeMillis()
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            val today = fmt.format(java.util.Date(now))
+            val yesterday = fmt.format(java.util.Date(now - 24L * 60 * 60 * 1000))
+            val shows = media.filter {
+                it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id)
+            }.sortedByDescending { it.lastWatchedDate ?: 0L }.take(10)
+            // Looked up again on a new day or when the shows being watched change.
+            val cacheKey = today + "|" + shows.joinToString(",") { it.id }
+            if (todayEpisodesDay != cacheKey) {
+                val apiKey = getActiveTmdbApiKey()
+                todayEpisodes = withContext(Dispatchers.IO) {
+                    shows.mapNotNull { show ->
+                        val id = show.id.removePrefix(EpisodeAlerts.SHOW_ID_PREFIX).toLongOrNull() ?: return@mapNotNull null
+                        val latest = runCatching { com.example.data.remote.tmdb.TmdbClient.api.getTvDetails(id, apiKey) }
+                            .getOrNull()?.lastEpisodeToAir ?: return@mapNotNull null
+                        if (!TodayRules.isFreshEpisode(latest.airDate.orEmpty(), today, yesterday)) return@mapNotNull null
+                        TodayItem(show.id, show.title, show.posterUrl, TodayItem.Kind.NEW_EPISODE,
+                            "S${latest.seasonNumber} E${latest.episodeNumber}")
+                    }
+                }
+                todayEpisodesDay = cacheKey
+            }
+
+            // Watchlist titles that showed up on the person's apps this week.
+            val region = effectiveRegionCode.value
+            val apps = monetizationState.value.subscribedProviders
+                .map { OttMoneySaverCalculator.canonicalizeProvider(it) }.filter { it.isNotBlank() }.toSet()
+            val arrivals = if (apps.isEmpty()) emptyList() else {
+                val prefs = getApplication<Application>().getSharedPreferences("watchpilot_today", Context.MODE_PRIVATE)
+                val raw = prefs.getString("arrivals", null)
+                val seen = raw.orEmpty().split(",").filter { it.contains("=") }
+                    .associate { it.substringBefore("=") to (it.substringAfter("=").toLongOrNull() ?: 0L) }
+                val onApps = TodayRules.watchlistOnApps(media) {
+                    OttMoneySaverCalculator.matchesAnySubscribedApp(it, region, apps)
+                }
+                val updated = TodayRules.updateArrivals(seen, onApps, now, firstRun = raw == null)
+                prefs.edit().putString("arrivals", updated.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+                val byId = media.associateBy { it.id }
+                TodayRules.recentArrivals(updated, now).mapNotNull { id ->
+                    val m = byId[id] ?: return@mapNotNull null
+                    val app = m.getProvidersForRegion(region)
+                        .firstOrNull { OttMoneySaverCalculator.canonicalizeProvider(it) in apps }.orEmpty()
+                    TodayItem(m.id, m.title, m.posterUrl, TodayItem.Kind.ON_MY_APPS, app)
+                }
+            }
+
+            // Pro: new seasons spotted this week.
+            val seasons = _watchAlerts.value.filter {
+                it.alertType == WatchAlertType.NEW_SEASON && now - it.detectedAtMs <= 7L * 24 * 60 * 60 * 1000
+            }.map {
+                TodayItem(it.mediaId, it.title, it.posterUrl, TodayItem.Kind.NEW_SEASON,
+                    if (it.seasonNumber > 0) "Season ${it.seasonNumber}" else "")
+            }
+            _todayItems.value = TodayRules.merge(todayEpisodes, arrivals, seasons)
+        }
+    }
+
     fun refreshWatchAlertsNow() {
         val mon = monetizationState.value
         if (!mon.isPro) return
@@ -3622,7 +3791,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 repository = repository,
                 subscribedProviders = mon.subscribedProviders,
                 regionCode = effectiveRegionCode.value,
-                apiKey = getActiveTmdbApiKey()
+                apiKey = getActiveTmdbApiKey(),
+                episodeAlertShows = EpisodeAlertRules.showsToCheck(
+                    selected = _episodeAlertShows.value,
+                    watching = allMedia.value.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING }.map { it.id },
+                    isPro = true,
+                    proAlertsOn = mon.proAlertsEnabled
+                ).toSet()
             )
         }
     }
@@ -3644,7 +3819,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         if (added) AnalyticsTracker.logEvent("episode_alert_enabled")
         Toast.makeText(
             getApplication<Application>(),
-            if (added) "New episode alerts on" else "New episode alerts off",
+            getApplication<Application>().getString(if (added) R.string.toast_episode_alerts_on else R.string.toast_episode_alerts_off),
             Toast.LENGTH_SHORT
         ).show()
         if (added) {
@@ -3659,9 +3834,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         _watchAlerts.value = WatchAlertsManager.dismissAlert(getApplication(), alertId)
     }
 
-    fun setSubscriptionPrice(providerName: String, price: Float?, annual: Boolean = false) {
+    fun setSubscriptionPrice(providerName: String, price: Float?, billingMonths: Int = 1) {
         if (!requireAccount("Sign in to save your streaming apps.")) return
-        monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, annual)
+        monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, billingMonths)
     }
 
     fun toggleSubscribedProvider(providerName: String) {
@@ -3824,6 +3999,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
             return
         }
+        // Move on to the next card at once (the swiped card has already flown off screen);
+        // if saving fails it is put back below.
+        skippedMatchCandidateIds.value = skippedMatchCandidateIds.value + candidate.id
         viewModelScope.launch {
             matchRoomRepo.recordRightSwipe(active.roomCode, candidate).fold(
                 onSuccess = { updatedRoom ->
@@ -3937,6 +4115,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** True when this year has something to show in Wrapped (a title or episode finished). */
+    suspend fun hasWrappedActivity(): Boolean = withContext(Dispatchers.IO) {
+        val year = YearWrapped.wrappedYear()
+        YearWrapped.hasActivity(YearWrapped.statsFor(year, trackedMedia.value, repository.allTvProgress()))
+    }
+
     fun shareWrappedCard(
         context: Context,
         onShareIntentReady: (Intent) -> Unit
@@ -3951,7 +4135,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 WrappedCardExporter.createShareableWrappedIntent(context, userName, yearStats, year)
             }
             if (res == null) {
-                Toast.makeText(context, "Mark something watched to build your $year Wrapped", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.toast_wrapped_empty, year), Toast.LENGTH_LONG).show()
                 return@launch
             }
             res.fold(

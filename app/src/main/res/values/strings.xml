@@ -136,6 +136,8 @@
     <string name="ui_leave_room">Leave room %1$s</string>
     <string name="ui_watch_tonight">Watch tonight</string>
     <string name="ui_pass">Pass</string>
+    <!-- Between "Pass" and "Watch tonight" in the hint above the Swipe to Match card. -->
+    <string name="swipe_hint_middle">swipe</string>
     <string name="ui_you_ve_swiped_through_all_titles">You\'ve swiped through all %1$s titles!</string>
     <string name="ui_view_details">View details</string>
     <string name="ui_it_s_a_mutual_match">IT\'S A MUTUAL MATCH!</string>
@@ -185,8 +187,8 @@
     <string name="finish_setup_taste_why">Top picks and Tonight get closer to your taste</string>
     <string name="finish_setup_titles">Add 3 titles you watch</string>
     <string name="finish_setup_titles_why">%1$d of 3 added</string>
-    <string name="finish_setup_signin">Sign in to save your library</string>
-    <string name="finish_setup_signin_why">Keep a watchlist, add your apps and get picks made for you</string>
+    <string name="finish_setup_signin">Back up your library</string>
+    <string name="finish_setup_signin_why">Sign in to keep it safe, add your apps and get picks made for you</string>
     <string name="finish_setup_dismiss">Not now</string>
     <string name="ui_continue_watching">Continue watching</string>
     <string name="ui_track_decide_stream">Track • Decide • Stream</string>
@@ -244,7 +246,7 @@
     <string name="ui_search_people">Search people</string>
     <string name="ui_shape_your_top_picks">Shape your top picks.</string>
     <string name="ui_genres_stars">Genres &amp; stars</string>
-    <string name="ui_2_quick_steps_next">3 quick steps after you sign in. Guests can browse but not save.</string>
+    <string name="ui_2_quick_steps_next">3 quick steps after you sign in. Guests keep their list on this phone.</string>
     <string name="ui_continue_as_guest">Browse as guest</string>
     <string name="ui_continue_with_google">Continue with Google</string>
     <string name="ui_signing_in">Signing in...</string>
@@ -291,7 +293,7 @@
     <string name="ui_cinema_dna_insights">Cinema DNA Insights</string>
     <string name="ui_cinema_dna">Cinema DNA</string>
     <string name="ui_check_now">Check now</string>
-    <string name="ui_streaming_season_alerts">Episode alerts</string>
+    <string name="ui_streaming_season_alerts">New seasons &amp; arrivals</string>
     <string name="ui_save_mo">Save %1$s/mo</string>
     <string name="ui_my_streaming_apps">My streaming apps</string>
     <string name="ui_sign_in_for_cloud_backup_live">Sign in for cloud backup &amp; live rooms.</string>
@@ -348,6 +350,8 @@
     <string name="opening_provider_generic">Opening…</string>
     <string name="status_added_to_watchlist">Added to Watchlist</string>
     <string name="status_marked_as">Marked as %1$s</string>
+    <!-- %1$s is "Marked as Watching". -->
+    <string name="status_alerts_turned_on">%1$s. New-episode alerts on</string>
     <string name="status_view_in_library">View</string>
     <string name="favorite_title_added">Added to favorites</string>
     <string name="favorite_person_added">Added %1$s to Favorites</string>
@@ -355,25 +359,55 @@
     <string name="alert_me_action">Alert me</string>
     <string name="alert_permission_needed">Allow notifications to get episode alerts</string>
     <string name="weekly_summary_title">Weekly summary</string>
-    <string name="tonight_nudge_title">Friday night pick</string>
-    <string name="tonight_nudge_desc">A Friday 6pm reminder that opens the Tonight picker</string>
+    <string name="tonight_nudge_title">Evening pick</string>
+    <string name="tonight_nudge_desc">One idea a day for tonight: the next episode you left, or a watchlist title on your apps. Skipped on days you open the app.</string>
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
+    <!-- Toasts -->
+    <string name="toast_alerts_in_app_only">In-app alerts are on. Allow notifications in Settings to get them on your lock screen.</string>
+    <string name="toast_welcome">Welcome to WatchPilot!</string>
+    <string name="toast_welcome_name">Welcome, %1$s!</string>
+    <string name="toast_trailer_unavailable">Trailer not available</string>
+    <string name="toast_video_player_failed">Could not open the video player</string>
+    <string name="toast_episode_alerts_on">New episode alerts on</string>
+    <string name="toast_episode_alerts_off">New episode alerts off</string>
+    <string name="toast_wrapped_empty">Mark something watched to build your %1$d Wrapped</string>
+    <string name="toast_choose_episode_in_app">Choose Season %1$d, Episode %2$d in %3$s</string>
+    <string name="toast_no_browser">No browser available to open this page</string>
+    <string name="toast_choose_app_on_page">Choose %1$s on this page to watch</string>
+    <!-- Home Today strip -->
+    <string name="today_title">Today</string>
+    <string name="today_new_episode">NEW EPISODE</string>
+    <string name="today_on_your_apps">NOW ON YOUR APPS</string>
+    <string name="today_new_season">NEW SEASON</string>
+    <!-- Profile header -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_backed_up">Backed up to your Google account</string>
+    <string name="profile_guest_hint">Your list stays on this phone</string>
+    <plurals name="profile_guest_titles_on_phone">
+        <item quantity="one">%d title on this phone, not backed up</item>
+        <item quantity="other">%d titles on this phone, not backed up</item>
+    </plurals>
+    <string name="profile_sign_in">Sign in</string>
+    <string name="profile_pro_title">WatchPilot Pro</string>
+    <string name="profile_pro_benefits">No ads, every alert, full Money saver</string>
+    <string name="profile_manage">Manage</string>
     <string name="next_episode_not_aired">The next episode has not aired yet</string>
     <string name="swipe_not_saved">Your swipe was not saved. Check your connection and swipe again.</string>
     <string name="money_saver_subtitle">Find out which streaming apps are worth paying for</string>
-    <string name="money_saver_our_advice">Our advice</string>
     <string name="money_saver_teaser">You could save about %1$s a month. Unlock Pro to see which apps to pause.</string>
     <string name="money_saver_teaser_none">Pro shows you, app by app, whether to keep, rotate or pause.</string>
     <string name="money_saver_unlock">Unlock your advice (%1$s)</string>
     <string name="money_saver_your_apps">Your streaming apps</string>
-    <string name="money_saver_pick_apps">Tap the apps you pay for. Prices marked ~ are estimates.</string>
-    <string name="money_saver_empty">Choose the apps you pay for above. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
-    <string name="money_saver_app_by_app">App by app</string>
-    <string name="money_saver_edit_price">Edit price for %1$s</string>
-    <string name="money_saver_locked">Keep, rotate or pause? Unlock with Pro</string>
-    <string name="money_saver_footnote">Prices are estimates. Tap the pencil to enter what you really pay, and divide yearly plans by 12. Availability and logos: JustWatch, via TMDB.</string>
+    <string name="money_saver_pick_apps">Tap the apps you pay for.</string>
+    <string name="money_saver_edit_apps">Edit apps</string>
+    <string name="money_saver_done">Done</string>
+    <string name="money_saver_you_spend">You spend</string>
+    <!-- %1$s a yearly amount such as "₹10,164". -->
+    <string name="money_saver_spend_year">About %1$s a year</string>
+    <string name="money_saver_empty">Choose the apps you pay for below. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
+    <string name="money_saver_footnote">Prices start as estimates. Tap an app to enter what you really pay, every month or every 3, 6 or 12 months. Availability and logos: JustWatch, via TMDB.</string>
     <string name="onboarding_restoring">Syncing your data…</string>
     <string name="ui_region_and_language">Region and language</string>
     <string name="ui_region_and_language_hint">Where to watch, prices, and title language</string>
@@ -399,20 +433,32 @@
     <string name="filters_rating_option">★ %1$s+</string>
     <string name="filters_apps_capped">Home shows your first %1$s apps</string>
     <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
-    <string name="whats_new_title">What\'s new in WatchPilot 5.5</string>
+    <string name="whats_new_title">What\'s new in WatchPilot 5.6</string>
     <string name="whats_new_tonight_title">Tonight picker</string>
     <string name="whats_new_tonight_body">Pick a mood and how long you have. Every pick is checked to be on your streaming apps in your country.</string>
     <string name="whats_new_tonight_button">Try it now</string>
     <string name="whats_new_languages_title">Choose your languages</string>
     <string name="whats_new_languages_body">Pick up to four, including Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati. Lists now follow your languages.</string>
     <string name="whats_new_languages_button">Choose languages</string>
-    <string name="whats_new_reminder_title">Friday evening reminder</string>
-    <string name="whats_new_reminder_body">An optional nudge on Friday at 6 pm to pick something for the weekend.</string>
-    <string name="whats_new_reminder_button">Turn on</string>
+    <string name="whats_new_reminder_title">Evening pick</string>
+    <string name="whats_new_reminder_body">One idea a day for tonight at 7 pm: the next episode you left, or a watchlist title on your apps. Nothing on days you open the app. Change the time or turn it off in Profile.</string>
+    <string name="whats_new_reminder_button">Allow notifications</string>
+    <string name="whats_new_today_title">Today, on Home</string>
+    <string name="whats_new_today_body">New episodes of the shows you watch, and watchlist titles that just reached your apps, at the top of Home.</string>
+    <string name="whats_new_buttons_title">Watched it? Tap ✓</string>
+    <string name="whats_new_buttons_body">Episode notifications have ✓ Watched and Remind me tonight buttons, so you can log an episode without opening the app.</string>
+    <string name="whats_new_guest_title">No account needed</string>
+    <string name="whats_new_guest_body">Save to your watchlist, rate and track episodes without signing in. Sign in any time to back it up.</string>
+    <string name="whats_new_ads_title">Fewer ads</string>
+    <string name="whats_new_ads_body">No ads in your Library, none in your first week, and at most one full-screen ad a day.</string>
     <string name="whats_new_reminder_on">Turned on</string>
     <string name="whats_new_widget_title">Home-screen widget</string>
     <string name="whats_new_widget_body_pin">See the shows you are watching and your next episode without opening the app.</string>
     <string name="whats_new_widget_body_manual">See the shows you are watching and your next episode without opening the app. Touch and hold your home screen, tap Widgets, and choose WatchPilot.</string>
     <string name="whats_new_widget_button">Add to home screen</string>
     <string name="whats_new_done">Done</string>
+    <!-- Episodes that have not come out yet. %1$s a date such as "Wed, 16 Dec". -->
+    <string name="ui_episode_out_on">Out %1$s</string>
+    <string name="ui_episode_not_out_yet">Not out yet</string>
+    <string name="ui_episode_not_out_yet_detail">This episode comes out %1$s. You can watch and mark it once it is out.</string>
 </resources>

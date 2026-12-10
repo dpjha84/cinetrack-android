@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.clickable
@@ -87,7 +91,7 @@ fun OttMoneySaverSheet(
     effectiveRegionCode: String,
     onDismiss: () -> Unit,
     onToggleProvider: (String) -> Unit,
-    onSetPrice: (String, Float?, Boolean) -> Unit,
+    onSetPrice: (String, Float?, Int) -> Unit,
     onToggleStreamOnMyAppsOnly: (Boolean) -> Unit,
     onUpgradePro: () -> Unit,
     providerLogos: Map<String, String> = emptyMap()
@@ -98,6 +102,12 @@ fun OttMoneySaverSheet(
     val services = OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode)
     val isPro = monetizationState.isPro
     val headline = OttAdviceRules.headline(summary)
+
+    var editingApps by remember { mutableStateOf(monetizationState.subscribedProviders.isEmpty()) }
+    val myApps = services.filter { it.canonicalName in monetizationState.subscribedProviders }
+        .map { appPrice(monetizationState, effectiveRegionCode, it.canonicalName) }
+    val auditByApp = summary.items.associateBy { it.providerName }
+    fun money(v: Float) = OttMoneySaverCalculator.formatAmount(v, effectiveRegionCode, forceWholeUnits = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -111,7 +121,7 @@ fun OttMoneySaverSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // 1. Title
             Row(
@@ -136,54 +146,70 @@ fun OttMoneySaverSheet(
                 }
             }
 
-            // 2. The suggestion, first, so the answer is the first thing seen
+            // 2. The answer first: what you spend and what you could save. One unlock for Free.
             if (summary.subscribedCount > 0) {
                 val hasSavings = summary.potentialMonthlySavingsUsd > 0f
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = if (hasSavings) ottColors.greenChipContainer else MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    border = BorderStroke(1.dp, if (hasSavings) ottColors.greenChipBorder else ottColors.goldChipBorder),
                     shape = WpShapes.large,
                     modifier = Modifier.fillMaxWidth().testTag("money_saver_hero")
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.money_saver_you_spend),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = summary.estimatedMonthlySpendLabel,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = " /mo",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 3.dp)
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                text = stringResource(R.string.money_saver_spend_year, money(summary.estimatedMonthlySpendUsd * 12f)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                        }
+                        // Savings line: green when there is something to save.
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(WpShapes.small)
+                                .background(if (hasSavings) ottColors.greenChipContainer else ottColors.neutralChipContainer)
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
                             Icon(
                                 Icons.Filled.Savings,
                                 contentDescription = null,
-                                tint = if (hasSavings) ottColors.greenAccent else ottColors.goldAccent
+                                tint = if (hasSavings) ottColors.greenAccent else ottColors.goldAccent,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = stringResource(R.string.money_saver_our_advice),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Text(
-                            text = if (isPro) {
-                                headline.orEmpty()
-                            } else if (hasSavings) {
-                                stringResource(R.string.money_saver_teaser, summary.potentialMonthlySavingsLabel)
-                            } else {
-                                stringResource(R.string.money_saver_teaser_none)
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.testTag("money_saver_headline")
-                        )
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            StatBlock(
-                                label = stringResource(R.string.ui_est_monthly_spend),
-                                value = stringResource(R.string.ui_mo, summary.estimatedMonthlySpendLabel),
-                                modifier = Modifier.weight(1f)
-                            )
-                            StatBlock(
-                                label = stringResource(R.string.ui_potential_savings),
-                                value = stringResource(R.string.ui_mo, summary.potentialMonthlySavingsLabel),
-                                valueColor = if (hasSavings) ottColors.greenAccent else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
+                                text = if (isPro) {
+                                    headline.orEmpty()
+                                } else if (hasSavings) {
+                                    stringResource(R.string.money_saver_teaser, summary.potentialMonthlySavingsLabel)
+                                } else {
+                                    stringResource(R.string.money_saver_teaser_none)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.testTag("money_saver_headline")
                             )
                         }
                         Text(
@@ -222,79 +248,83 @@ fun OttMoneySaverSheet(
                 }
             }
 
-            // 3. Pick your apps
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.money_saver_your_apps),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.money_saver_pick_apps),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    services.forEach { svc ->
-                        val selected = svc.canonicalName in monetizationState.subscribedProviders
-                        val custom = monetizationState.customMonthlyPrices[
-                            OttMoneySaverCalculator.priceKey(effectiveRegionCode, svc.canonicalName)
-                        ]
-                        val price = custom ?: OttMoneySaverCalculator.monthlyPriceForRegion(svc, effectiveRegionCode)
-                        ProviderTile(
-                            name = OttMoneySaverCalculator.displayLabelForRegion(svc, effectiveRegionCode),
-                            logoUrl = providerLogos[svc.canonicalName],
-                            caption = if (price > 0f) {
-                                (if (custom == null) "~" else "") + OttMoneySaverCalculator.formatAmount(price, effectiveRegionCode, forceWholeUnits = true)
-                            } else "",
-                            selected = selected,
-                            onClick = { onToggleProvider(svc.canonicalName) },
-                            testTag = "tile_${svc.canonicalName}"
-                        )
+            // 3. Your apps: one row each (tap to set the price). Pro sees the advice on each row.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.money_saver_your_apps),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (myApps.isNotEmpty()) {
+                        TextButton(
+                            onClick = { editingApps = !editingApps },
+                            modifier = Modifier.testTag("money_saver_edit_apps")
+                        ) {
+                            Text(
+                                stringResource(if (editingApps) R.string.money_saver_done else R.string.money_saver_edit_apps),
+                                color = ottColors.goldAccent,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
-            }
-
-            if (summary.subscribedCount == 0) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = WpShapes.medium
-                ) {
+                if (myApps.isEmpty()) {
                     Text(
                         text = stringResource(R.string.money_saver_empty, summary.totalAuditedWatchlistCount.toString()),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    AppPriceList(
+                        prices = myApps,
+                        regionCode = effectiveRegionCode,
+                        logos = providerLogos,
+                        onEdit = { editingProvider = it },
+                        trailing = { price ->
+                            val audit = auditByApp[price.canonicalName]
+                            if (isPro && audit != null) AdviceBadge(audit.recommendation)
+                        },
+                        below = { price ->
+                            val audit = auditByApp[price.canonicalName]
+                            if (isPro && audit != null && audit.recommendation != OttRecommendation.KEEP_ACTIVE) {
+                                val label = OttMoneySaverCalculator.formatAmount(price.monthly, effectiveRegionCode)
+                                Text(
+                                    text = OttAdviceRules.reason(audit, label, effectiveRegionCode),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 64.dp, end = 16.dp, bottom = 12.dp)
+                                )
+                            }
+                        }
                     )
                 }
-            } else {
-                // 4. One card per app
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = stringResource(R.string.money_saver_app_by_app),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    summary.items.forEach { audit ->
-                        AppAdviceCard(
-                            audit = audit,
-                            logoUrl = providerLogos[audit.providerName],
+                // Picking apps: open when there are none yet, otherwise behind "Edit apps".
+                AnimatedVisibility(visible = editingApps || myApps.isEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        Text(
+                            text = stringResource(R.string.money_saver_pick_apps),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        StreamingAppPicker(
                             regionCode = effectiveRegionCode,
-                            isPro = isPro,
-                            onEditPrice = { editingProvider = audit.providerName },
-                            onUpgrade = onUpgradePro
+                            selected = monetizationState.subscribedProviders,
+                            logos = providerLogos,
+                            onToggle = onToggleProvider,
+                            tagPrefix = "tile_"
                         )
                     }
                 }
             }
 
-            // 5. Library filter
+            // 4. Library filter
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 shape = WpShapes.medium
             ) {
                 Row(
@@ -331,7 +361,7 @@ fun OttMoneySaverSheet(
                 }
             }
 
-            // 6. Honest footnote
+            // 5. Honest footnote
             Text(
                 text = stringResource(R.string.money_saver_footnote),
                 style = MaterialTheme.typography.bodySmall,
@@ -341,43 +371,71 @@ fun OttMoneySaverSheet(
     }
 
     editingProvider?.let { provider ->
-        val key = OttMoneySaverCalculator.priceKey(effectiveRegionCode, provider)
-        val saved = monetizationState.customMonthlyPrices[key]
-        var amount by remember(provider) { mutableStateOf<Float?>(null) }
-        var annual by remember(provider) { mutableStateOf(key in monetizationState.annualBillingKeys) }
-        val name = OttMoneySaverCalculator.displayProviderNameForRegion(provider, effectiveRegionCode)
-        val symbol = OttMoneySaverCalculator.currencySpecForRegion(effectiveRegionCode).symbol
-
-        AlertDialog(
-            onDismissRequest = { editingProvider = null },
-            title = { Text(name) },
-            text = {
-                SubscriptionPriceInput(
-                    key = provider,
-                    currencySymbol = symbol.toString(),
-                    savedMonthly = saved,
-                    savedAnnual = key in monetizationState.annualBillingKeys,
-                    onValueChange = { a, isAnnual -> amount = a; annual = isAnnual }
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = amount != null,
-                    onClick = {
-                        onSetPrice(provider, amount, annual)
-                        editingProvider = null
-                    }
-                ) { Text(stringResource(R.string.ui_save), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        onSetPrice(provider, null, false)
-                        editingProvider = null
-                    }
-                ) { Text(stringResource(R.string.ui_use_estimate), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
+        AppPriceEditorDialog(
+            price = appPrice(monetizationState, effectiveRegionCode, provider),
+            regionCode = effectiveRegionCode,
+            onSave = { amount, months -> onSetPrice(provider, amount, months); editingProvider = null },
+            onUseEstimate = { onSetPrice(provider, null, 1); editingProvider = null },
+            onDismiss = { editingProvider = null }
         )
+    }
+}
+
+/** Keep / Rotate / Pause, coloured by the advice. */
+@Composable
+private fun AdviceBadge(recommendation: OttRecommendation) {
+    val c = WatchPilotColors.current
+    val (container, border, text) = when (recommendation) {
+        OttRecommendation.PAUSE_AND_SAVE -> Triple(c.redChipContainer, c.redChipBorder, c.redAccent)
+        OttRecommendation.CONSIDER_ROTATING -> Triple(c.goldChipContainer, c.goldChipBorder, c.goldAccent)
+        OttRecommendation.KEEP_ACTIVE -> Triple(c.greenChipContainer, c.greenChipBorder, c.greenAccent)
+        OttRecommendation.NOT_CHECKED -> Triple(c.neutralChipContainer, c.neutralChipBorder, MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Text(
+        text = OttAdviceRules.action(recommendation),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = text,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .clip(WpShapes.small)
+            .background(container)
+            .border(1.dp, border, WpShapes.small)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
+}
+
+/** The grid of apps to pick from, 4 per row. Shared by onboarding and Money saver. */
+@Composable
+internal fun StreamingAppPicker(
+    regionCode: String,
+    selected: Set<String>,
+    logos: Map<String, String>,
+    onToggle: (String) -> Unit,
+    tagPrefix: String,
+    modifier: Modifier = Modifier
+) {
+    val services = OttMoneySaverCalculator.servicesForRegion(regionCode)
+    val perRow = 4
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
+        services.chunked(perRow).forEach { rowServices ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                rowServices.forEach { svc ->
+                    ProviderTile(
+                        name = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
+                        logoUrl = logos[svc.canonicalName],
+                        caption = "",
+                        selected = svc.canonicalName in selected,
+                        onClick = { onToggle(svc.canonicalName) },
+                        testTag = "$tagPrefix${svc.canonicalName}",
+                        modifier = Modifier.weight(1f),
+                        logoSize = 56.dp
+                    )
+                }
+                repeat(perRow - rowServices.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -479,7 +537,7 @@ private fun StatBlock(
 
 /** The app's logo, or its initials when no logo is available. */
 @Composable
-private fun ProviderLogo(name: String, logoUrl: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+internal fun ProviderLogo(name: String, logoUrl: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(size / 4)
     Box(
         modifier = modifier
@@ -525,28 +583,28 @@ internal fun ProviderTile(
             .testTag(testTag)
             .semantics { this.selected = selected }
     ) {
+        // Selected: a gold ring with a small gap around the logo, so the ring never blends into
+        // the logo's own artwork, and a green tick ("I pay for this") cut out of the corner with
+        // the sheet colour. Gold ring and green tick stay distinct in light and dark themes.
+        val logoShape = RoundedCornerShape(logoSize / 4 + 4.dp)
         Box {
-            ProviderLogo(
-                name = name,
-                logoUrl = logoUrl,
-                size = logoSize,
-                modifier = Modifier.border(
-                    width = if (selected) 3.dp else 1.dp,
-                    color = if (selected) ottColors.goldSolidBg else ottColors.neutralChipBorder,
-                    shape = RoundedCornerShape(14.dp)
+            Box(
+                modifier = Modifier
+                    .border(
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) ottColors.goldSolidBg else ottColors.neutralChipBorder,
+                        shape = logoShape
+                    )
+                    .padding(if (selected) 4.dp else 0.dp)
+            ) {
+                ProviderLogo(
+                    name = name,
+                    logoUrl = logoUrl,
+                    size = if (selected) logoSize - 8.dp else logoSize
                 )
-            )
+            }
             if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .background(ottColors.goldSolidBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = ottColors.onGoldSolid, modifier = Modifier.size(14.dp))
-                }
+                SelectedTickBadge(modifier = Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp))
             }
         }
         Text(
@@ -566,101 +624,6 @@ internal fun ProviderTile(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
-        }
-    }
-}
-
-@Composable
-private fun AppAdviceCard(
-    audit: OttAuditItem,
-    logoUrl: String?,
-    regionCode: String,
-    isPro: Boolean,
-    onEditPrice: () -> Unit,
-    onUpgrade: () -> Unit
-) {
-    val ottColors = WatchPilotColors.current
-    val (badgeContainer, badgeBorder, badgeText) = when (audit.recommendation) {
-        OttRecommendation.PAUSE_AND_SAVE -> Triple(ottColors.redChipContainer, ottColors.redChipBorder, ottColors.redAccent)
-        OttRecommendation.CONSIDER_ROTATING -> Triple(ottColors.goldChipContainer, ottColors.goldChipBorder, ottColors.goldAccent)
-        OttRecommendation.KEEP_ACTIVE -> Triple(ottColors.greenChipContainer, ottColors.greenChipBorder, ottColors.greenAccent)
-        OttRecommendation.NOT_CHECKED -> Triple(ottColors.neutralChipContainer, ottColors.neutralChipBorder, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    val priceLabel = audit.monthlyCostLabel.ifBlank {
-        OttMoneySaverCalculator.formatAmount(audit.monthlyCostEstimateUsd, regionCode)
-    }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = WpShapes.medium,
-        modifier = Modifier.fillMaxWidth().testTag("advice_${audit.providerName}")
-    ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ProviderLogo(name = audit.displayName, logoUrl = logoUrl, size = 44.dp)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = audit.displayName,
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (audit.monthlyCostEstimateUsd > 0f) {
-                        Text(
-                            text = stringResource(R.string.ui_mo, priceLabel),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                IconButton(onClick = onEditPrice, modifier = Modifier.testTag("btn_edit_price_${audit.providerName}")) {
-                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.money_saver_edit_price, audit.displayName))
-                }
-                if (isPro) {
-                    Box(
-                        modifier = Modifier
-                            .clip(WpShapes.small)
-                            .background(badgeContainer)
-                            .border(1.dp, badgeBorder, WpShapes.small)
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = OttAdviceRules.action(audit.recommendation),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeText,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-            }
-            if (isPro) {
-                Text(
-                    text = OttAdviceRules.reason(audit, priceLabel, regionCode),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(WpShapes.small)
-                        .clickable(onClick = onUpgrade)
-                        .background(ottColors.goldChipContainer)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Icon(Icons.Filled.Lock, contentDescription = null, tint = ottColors.goldAccent, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.money_saver_locked),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
         }
     }
 }
