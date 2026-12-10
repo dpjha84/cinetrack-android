@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,15 +74,28 @@ internal fun SwipeDeckCard(
     val scope = rememberCoroutineScope()
     val offset = remember(cardKey) { Animatable(0f) }
     var widthPx by remember { mutableIntStateOf(0) }
-    var decided by remember(cardKey) { mutableStateOf(false) }
+    val decidedState = remember(cardKey) { mutableStateOf(false) }
+    var decided by decidedState
 
-    fun decide(liked: Boolean) {
-        if (decided) return
-        decided = true
-        scope.launch {
-            val out = (if (widthPx > 0) widthPx else 1000) * 1.4f
-            offset.animateTo(if (liked) out else -out, tween(220))
-            onDecision(liked)
+    // One lasting decide() that always acts on the current card. Compose can reuse the buttons'
+    // click handlers from an earlier card, so a decide() made per card would leave them stuck
+    // on a card that was already decided (taps then did nothing).
+    val latestOffset by rememberUpdatedState(offset)
+    val latestDecided by rememberUpdatedState(decidedState)
+    val latestOnDecision by rememberUpdatedState(onDecision)
+    val decide: (Boolean) -> Unit = remember {
+        { liked ->
+            val cardDecided = latestDecided
+            if (!cardDecided.value) {
+                cardDecided.value = true
+                val cardOffset = latestOffset
+                val onCardDecision = latestOnDecision
+                scope.launch {
+                    val out = (if (widthPx > 0) widthPx else 1000) * 1.4f
+                    cardOffset.animateTo(if (liked) out else -out, tween(220))
+                    onCardDecision(liked)
+                }
+            }
         }
     }
 
@@ -126,7 +140,7 @@ internal fun SwipeDeckCard(
             }
             .testTag("swipe_deck_card")
     ) {
-        content(::decide)
+        content(decide)
         // Stamps fade in as the card moves: green on the left edge for a like, red on the right for a pass.
         if (progress > 0.05f) {
             SwipeStamp(
