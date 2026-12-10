@@ -18,7 +18,7 @@ android {
     applicationId = "com.dpjha.moviebuddy"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1019
+    versionCode = 1020
     versionName = "5.6.0"
     // Firebase Analytics and Crashlytics collection; debug turns it off.
     manifestPlaceholders["firebaseCollectionEnabled"] = "true"

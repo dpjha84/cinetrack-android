@@ -123,21 +123,21 @@ fun PersonDetailScreen(
     val profileUrl = detailDto?.profilePath?.let { "https://image.tmdb.org/t/p/w500$it" } ?: person.profileUrl
 
     val allCredits = remember(person.knownFor, detailDto) {
-        val creditEntities = detailDto?.combinedCredits?.cast
-            .orEmpty()
-            .filter {
-                (it.mediaType == "movie" || it.mediaType == "tv") &&
-                    (!it.title.isNullOrBlank() || !it.name.isNullOrBlank())
-            }
-            .sortedWith(
-                compareByDescending<TmdbKnownForDto> { !it.posterPath.isNullOrBlank() }
-                    .thenByDescending { it.voteAverage ?: 0.0 }
-            )
+        // The work they are known for (an actor's roles, a director's films), newest first.
+        val credits = com.example.util.FollowedPersonCredits.creditsFor(
+            department,
+            detailDto?.combinedCredits?.cast.orEmpty(),
+            detailDto?.combinedCredits?.crew.orEmpty()
+        ).filter {
+            (it.mediaType == "movie" || it.mediaType == "tv") &&
+                (!it.title.isNullOrBlank() || !it.name.isNullOrBlank())
+        }
+        val creditEntities = com.example.util.PersonCredits.newestFirst(credits)
             .map { TmdbClient.knownForToEntity(it) }
-
-        (person.knownFor + creditEntities)
             .distinctBy { it.id }
-            .take(30)
+            .take(60)
+        // Until the full credits load (or if TMDB has none), show the few titles already known.
+        creditEntities.ifEmpty { person.knownFor }
     }
 
     val hasMovies = remember(allCredits) { allCredits.any { it.getMediaTypeEnum() == MediaType.MOVIE } }

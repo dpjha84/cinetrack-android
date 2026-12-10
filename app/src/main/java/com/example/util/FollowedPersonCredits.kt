@@ -31,3 +31,17 @@ object FollowedPersonCredits {
         }
     }
 }
+
+/** A person's page lists their titles newest first (unit tested). */
+object PersonCredits {
+    /** Release date (films) or first air date (shows), newest first; titles with no date go last. */
+    fun newestFirst(credits: List<TmdbKnownForDto>): List<TmdbKnownForDto> =
+        credits.sortedWith(
+            compareByDescending<TmdbKnownForDto> { date(it).isNotBlank() }
+                .thenByDescending { date(it) }
+                .thenBy { it.id }
+        )
+
+    private fun date(credit: TmdbKnownForDto): String =
+        (credit.releaseDate?.takeIf { it.isNotBlank() } ?: credit.firstAirDate).orEmpty()
+}
