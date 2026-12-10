@@ -191,6 +191,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The evening pick stays quiet on days the app was already opened.
         com.example.util.TonightNudgeWorker.noteAppOpened(this)
+        viewModel.refreshHomeIfStale()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

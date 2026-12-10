@@ -1378,6 +1378,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     fetchPopularMedia()
                     fetchTrendingNow()
                     fetchTrailers()
+                    homeContentLoadedAt = System.currentTimeMillis()
                     if (!_hasCompletedOnboarding.value) {
                         loadOnboardingCatalog()
                     }
@@ -3543,6 +3544,26 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var homeRowsJob: Job? = null
 
     /** Rows for the user's own apps, or the region's first three apps when none are chosen. Cached 12 hours. */
+    /** When Home's lists were last fetched; 0 until the first load. */
+    @Volatile private var homeContentLoadedAt = 0L
+
+    /**
+     * Called when the app comes back to the front. If Home's lists are more than 6 hours old
+     * (the phone sat in the background overnight), fetch them again so Home is never stale.
+     */
+    fun refreshHomeIfStale(nowMs: Long = System.currentTimeMillis()) {
+        if (!com.example.util.HomeFreshness.isStale(homeContentLoadedAt, nowMs)) return
+        homeContentLoadedAt = nowMs
+        synchronized(sectionOrderedIdsCache) { sectionOrderedIdsCache.clear() }
+        sectionPageStateMap.value = emptyMap()
+        fetchPopularMedia()
+        fetchTrendingNow()
+        fetchTrailers()
+        homeRowsLoadedAt = 0L
+        loadHomeProviderRows()
+        refreshToday()
+    }
+
     fun loadHomeProviderRows() {
         val region = effectiveRegionCode.value.uppercase()
         val prefs = userPreferences.value
@@ -3798,7 +3819,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         if (added) AnalyticsTracker.logEvent("episode_alert_enabled")
         Toast.makeText(
             getApplication<Application>(),
-            if (added) "New episode alerts on" else "New episode alerts off",
+            getApplication<Application>().getString(if (added) R.string.toast_episode_alerts_on else R.string.toast_episode_alerts_off),
             Toast.LENGTH_SHORT
         ).show()
         if (added) {
@@ -4114,7 +4135,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 WrappedCardExporter.createShareableWrappedIntent(context, userName, yearStats, year)
             }
             if (res == null) {
-                Toast.makeText(context, "Mark something watched to build your $year Wrapped", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.toast_wrapped_empty, year), Toast.LENGTH_LONG).show()
                 return@launch
             }
             res.fold(

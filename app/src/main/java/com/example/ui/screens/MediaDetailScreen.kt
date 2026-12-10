@@ -172,7 +172,7 @@ fun MediaDetailScreen(
         if (granted) {
             viewModel.toggleEpisodeAlert(media.id)
         } else {
-            Toast.makeText(context, "Allow notifications to get episode alerts", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
         }
     }
     var showRatingDialog by remember { mutableStateOf(false) }

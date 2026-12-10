@@ -364,6 +364,18 @@
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
+    <!-- Toasts -->
+    <string name="toast_alerts_in_app_only">In-app alerts are on. Allow notifications in Settings to get them on your lock screen.</string>
+    <string name="toast_welcome">Welcome to WatchPilot!</string>
+    <string name="toast_welcome_name">Welcome, %1$s!</string>
+    <string name="toast_trailer_unavailable">Trailer not available</string>
+    <string name="toast_video_player_failed">Could not open the video player</string>
+    <string name="toast_episode_alerts_on">New episode alerts on</string>
+    <string name="toast_episode_alerts_off">New episode alerts off</string>
+    <string name="toast_wrapped_empty">Mark something watched to build your %1$d Wrapped</string>
+    <string name="toast_choose_episode_in_app">Choose Season %1$d, Episode %2$d in %3$s</string>
+    <string name="toast_no_browser">No browser available to open this page</string>
+    <string name="toast_choose_app_on_page">Choose %1$s on this page to watch</string>
     <!-- Home Today strip -->
     <string name="today_title">Today</string>
     <string name="today_new_episode">NEW EPISODE</string>
@@ -421,7 +433,7 @@
     <string name="filters_rating_option">★ %1$s+</string>
     <string name="filters_apps_capped">Home shows your first %1$s apps</string>
     <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
-    <string name="whats_new_title">What\'s new in WatchPilot 5.5</string>
+    <string name="whats_new_title">What\'s new in WatchPilot 5.6</string>
     <string name="whats_new_tonight_title">Tonight picker</string>
     <string name="whats_new_tonight_body">Pick a mood and how long you have. Every pick is checked to be on your streaming apps in your country.</string>
     <string name="whats_new_tonight_button">Try it now</string>
@@ -429,8 +441,16 @@
     <string name="whats_new_languages_body">Pick up to four, including Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati. Lists now follow your languages.</string>
     <string name="whats_new_languages_button">Choose languages</string>
     <string name="whats_new_reminder_title">Evening pick</string>
-    <string name="whats_new_reminder_body">One idea a day for tonight, at 7 pm. Turn it off any time in Profile.</string>
-    <string name="whats_new_reminder_button">Turn on</string>
+    <string name="whats_new_reminder_body">One idea a day for tonight at 7 pm: the next episode you left, or a watchlist title on your apps. Nothing on days you open the app. Change the time or turn it off in Profile.</string>
+    <string name="whats_new_reminder_button">Allow notifications</string>
+    <string name="whats_new_today_title">Today, on Home</string>
+    <string name="whats_new_today_body">New episodes of the shows you watch, and watchlist titles that just reached your apps, at the top of Home.</string>
+    <string name="whats_new_buttons_title">Watched it? Tap ✓</string>
+    <string name="whats_new_buttons_body">Episode notifications have ✓ Watched and Remind me tonight buttons, so you can log an episode without opening the app.</string>
+    <string name="whats_new_guest_title">No account needed</string>
+    <string name="whats_new_guest_body">Save to your watchlist, rate and track episodes without signing in. Sign in any time to back it up.</string>
+    <string name="whats_new_ads_title">Fewer ads</string>
+    <string name="whats_new_ads_body">No ads in your Library, none in your first week, and at most one full-screen ad a day.</string>
     <string name="whats_new_reminder_on">Turned on</string>
     <string name="whats_new_widget_title">Home-screen widget</string>
     <string name="whats_new_widget_body_pin">See the shows you are watching and your next episode without opening the app.</string>

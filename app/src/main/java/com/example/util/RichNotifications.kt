@@ -66,6 +66,7 @@ object RichNotifications {
             PackageManager.PERMISSION_GRANTED
 
     /** Builds and posts. Loads images first, so call it from a background coroutine. */
+    @android.annotation.SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS first
     suspend fun post(
         context: Context,
         channelId: String,

@@ -274,7 +274,7 @@ fun ProfileScreen(
         if (!granted) {
             Toast.makeText(
                 context,
-                "In-app alerts enabled. Allow notifications in Settings for lock-screen push alerts.",
+                context.getString(R.string.toast_alerts_in_app_only),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -329,7 +329,7 @@ fun ProfileScreen(
                             viewModel.signInWithGoogle(
                                 activity = activity,
                                 onSuccess = { user ->
-                                    Toast.makeText(context, "Welcome, ${user.displayName ?: "cinephile"}!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, user.displayName?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.toast_welcome_name, it) } ?: context.getString(R.string.toast_welcome), Toast.LENGTH_SHORT).show()
                                 },
                                 onError = { error -> Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
                             )

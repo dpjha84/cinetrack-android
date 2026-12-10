@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -83,7 +84,7 @@ object WatchProviderLauncher {
                 if (!direct.exact) {
                     Toast.makeText(
                         appContext,
-                        "Choose Season $seasonNumber, Episode $episodeNumber in $providerName",
+                        appContext.getString(R.string.toast_choose_episode_in_app, seasonNumber, episodeNumber, providerName),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -95,9 +96,9 @@ object WatchProviderLauncher {
             val url = watchPage ?: buildGoogleWatchSearchUrl(providerName, title, releaseYear)
             Log.d(TAG, "route=fallback provider=$providerName mediaId=$mediaId url=$url")
             if (!open(appContext, url)) {
-                Toast.makeText(appContext, "No browser available to open this page", Toast.LENGTH_SHORT).show()
+                Toast.makeText(appContext, R.string.toast_no_browser, Toast.LENGTH_SHORT).show()
             } else if (watchPage != null && providerName.isNotBlank()) {
-                Toast.makeText(appContext, "Choose $providerName on this page to watch", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, appContext.getString(R.string.toast_choose_app_on_page, providerName), Toast.LENGTH_LONG).show()
             }
             delay(HANDOVER_MS)
         }.also { job ->
