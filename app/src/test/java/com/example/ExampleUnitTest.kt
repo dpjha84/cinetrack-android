@@ -75,17 +75,17 @@ class ExampleUnitTest {
     val startMs = 1_700_000_000_000L
     // First-ever trailer playback is eligible once loaded
     assertTrue(com.example.util.TrailerInterstitialAdManager.shouldShowInterstitialNow(startMs, 0L))
-    // Just under 6 hours later is still inside the cooldown
+    // Just under 24 hours later is still inside the cooldown
     assertFalse(
         com.example.util.TrailerInterstitialAdManager.shouldShowInterstitialNow(
-            nowEpochMs = startMs + 21_599_999L,
+            nowEpochMs = startMs + 86_399_999L,
             lastShownEpochMs = startMs
         )
     )
-    // Exactly 6 hours (21,600,000 ms) later becomes eligible again
+    // Exactly 24 hours later becomes eligible again
     assertTrue(
         com.example.util.TrailerInterstitialAdManager.shouldShowInterstitialNow(
-            nowEpochMs = startMs + 21_600_000L,
+            nowEpochMs = startMs + 86_400_000L,
             lastShownEpochMs = startMs
         )
     )
