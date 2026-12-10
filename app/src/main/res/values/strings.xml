@@ -372,7 +372,7 @@
     <string name="money_saver_empty">Choose the apps you pay for above. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
     <string name="money_saver_app_by_app">App by app</string>
     <string name="money_saver_edit_price">Edit price for %1$s</string>
-    <string name="money_saver_locked">Keep, rotate or pause? Unlock with Pro</string>
+    <string name="money_saver_locked">Keep, rotate or pause?</string>
     <string name="money_saver_footnote">Prices are estimates. Tap the pencil to enter what you really pay, and divide yearly plans by 12. Availability and logos: JustWatch, via TMDB.</string>
     <string name="onboarding_restoring">Syncing your data…</string>
     <string name="ui_region_and_language">Region and language</string>

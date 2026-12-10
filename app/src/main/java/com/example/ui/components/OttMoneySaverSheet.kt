@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.clickable
@@ -525,27 +528,40 @@ internal fun ProviderTile(
             .testTag(testTag)
             .semantics { this.selected = selected }
     ) {
+        // Selected: a gold ring with a small gap around the logo, so the ring never blends into
+        // the logo's own artwork, and a green tick ("I pay for this") cut out of the corner with
+        // the sheet colour. Gold ring and green tick stay distinct in light and dark themes.
+        val logoShape = RoundedCornerShape(logoSize / 4 + 4.dp)
         Box {
-            ProviderLogo(
-                name = name,
-                logoUrl = logoUrl,
-                size = logoSize,
-                modifier = Modifier.border(
-                    width = if (selected) 3.dp else 1.dp,
-                    color = if (selected) ottColors.goldSolidBg else ottColors.neutralChipBorder,
-                    shape = RoundedCornerShape(14.dp)
+            Box(
+                modifier = Modifier
+                    .border(
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) ottColors.goldSolidBg else ottColors.neutralChipBorder,
+                        shape = logoShape
+                    )
+                    .padding(if (selected) 4.dp else 0.dp)
+            ) {
+                ProviderLogo(
+                    name = name,
+                    logoUrl = logoUrl,
+                    size = if (selected) logoSize - 8.dp else logoSize
                 )
-            )
+            }
             if (selected) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(20.dp)
+                        .offset(x = 5.dp, y = (-5).dp)
+                        .size(22.dp)
                         .clip(CircleShape)
-                        .background(ottColors.goldSolidBg),
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(ottColors.greenSolidBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = ottColors.onGoldSolid, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Filled.Check, contentDescription = null, tint = ottColors.onGreenSolid, modifier = Modifier.size(13.dp))
                 }
             }
         }
@@ -590,7 +606,12 @@ private fun AppAdviceCard(
         OttMoneySaverCalculator.formatAmount(audit.monthlyCostEstimateUsd, regionCode)
     }
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        // Explicit content colour: in the dark theme surfaceVariant equals secondaryContainer, so
+        // the default would turn every title and icon on this card cyan.
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         shape = WpShapes.medium,
         modifier = Modifier.fillMaxWidth().testTag("advice_${audit.providerName}")
     ) {
@@ -643,21 +664,47 @@ private fun AppAdviceCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             } else {
+                // Locked advice: one tappable row. Light theme keeps the soft gold tint; in the dark
+                // theme a gold tint over slate turns muddy brown, so it uses a raised slate panel
+                // with a thin gold outline instead. The PRO pill carries the gold accent.
+                val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(WpShapes.small)
+                        .background(if (dark) MaterialTheme.colorScheme.surfaceContainerHigh else ottColors.goldChipContainer)
+                        .border(1.dp, ottColors.goldChipBorder.copy(alpha = if (dark) 0.45f else 0.6f), WpShapes.small)
                         .clickable(onClick = onUpgrade)
-                        .background(ottColors.goldChipContainer)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("locked_advice_${audit.providerName}")
                 ) {
                     Icon(Icons.Filled.Lock, contentDescription = null, tint = ottColors.goldAccent, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.money_saver_locked),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.ui_pro),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ottColors.onGoldSolid,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(ottColors.goldSolidBg)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
