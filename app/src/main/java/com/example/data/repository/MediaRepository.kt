@@ -3994,26 +3994,34 @@ class MediaRepository(
                         async {
                             runCatching {
                                 val detail = TmdbClient.api.getPersonDetails(person.personId, apiKey)
-                                val combinedCredits = (detail.combinedCredits?.cast.orEmpty() + detail.combinedCredits?.crew.orEmpty())
+                                // Only the work the person is known for: an actor's roles, a director's films.
+                                val knownFor = detail.knownForDepartment?.takeIf { it.isNotBlank() } ?: person.department
+                                val combinedCredits = com.example.util.FollowedPersonCredits.creditsFor(
+                                    knownFor,
+                                    detail.combinedCredits?.cast.orEmpty(),
+                                    detail.combinedCredits?.crew.orEmpty()
+                                )
+                                    .distinctBy { it.id to it.mediaType }
                                     .filter { !it.posterPath.isNullOrBlank() }
                                     .sortedByDescending { it.voteAverage ?: 0.0 }
                                     .take(8)
                                 val creditEntities = combinedCredits.map { dto ->
-                                    TmdbClient.knownForToEntity(dto).let { entity ->
-                                        if (entity.cast.isBlank()) entity.copy(cast = person.name) else entity
-                                    }
+                                    com.example.util.FollowedPersonCredits.tag(TmdbClient.knownForToEntity(dto), person.name, knownFor)
                                 }
-                                val discoveredByPerson = runCatching {
+                                val isActor = knownFor.equals(com.example.util.FollowedPersonCredits.ACTING, ignoreCase = true)
+                                val isDirector = knownFor.equals(com.example.util.FollowedPersonCredits.DIRECTING, ignoreCase = true)
+                                val discoveredByPerson = if (!isActor && !isDirector) emptyList() else runCatching {
                                     TmdbClient.api.discoverMovies(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
-                                        withPeople = person.personId.toString(),
+                                        withCast = person.personId.toString().takeIf { isActor },
+                                        withCrew = person.personId.toString().takeIf { isDirector },
                                         sortBy = "popularity.desc"
                                     ).results.take(6).map {
-                                        TmdbClient.toMediaEntity(it.copy(mediaType = "movie")).let { entity ->
-                                            if (entity.cast.isBlank()) entity.copy(cast = person.name) else entity
-                                        }
+                                        com.example.util.FollowedPersonCredits.tag(
+                                            TmdbClient.toMediaEntity(it.copy(mediaType = "movie")), person.name, knownFor
+                                        )
                                     }
                                 }.getOrDefault(emptyList())
                                 (creditEntities + discoveredByPerson).distinctBy { it.id }
