@@ -81,18 +81,20 @@ object NotificationActions {
         )
     }
 
-    internal fun handle(context: Context, intent: Intent) {
+    /** [done] is called once any background work started here has finished. */
+    internal fun handle(context: Context, intent: Intent, done: () -> Unit = {}) {
         val id = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
         NotificationManagerCompat.from(context).cancel(id)
         val ref = EpisodeRef(
-            intent.getStringExtra(EXTRA_SHOW) ?: return,
+            intent.getStringExtra(EXTRA_SHOW) ?: return done(),
             intent.getIntExtra(EXTRA_SEASON, 0),
             intent.getIntExtra(EXTRA_EPISODE, 0)
         )
         when (intent.action) {
             ACTION_WATCHED -> {
                 AnalyticsTracker.logEvent("notif_action_watched")
-                markWatched(context, ref)
+                markWatched(context, ref, done)
+                return
             }
             ACTION_REMIND -> {
                 AnalyticsTracker.logEvent("notif_action_remind")
@@ -115,6 +117,7 @@ object NotificationActions {
                 }
             }
         }
+        done()
     }
 
     private suspend fun markWatchedNow(context: Context, ref: EpisodeRef) {
@@ -128,15 +131,30 @@ object NotificationActions {
         NextEpisodeWidget.requestUpdate(context)
     }
 
-    private fun markWatched(context: Context, ref: EpisodeRef) {
-        CoroutineScope(Dispatchers.IO).launch { runCatching { markWatchedNow(context, ref) } }
+    private fun markWatched(context: Context, ref: EpisodeRef, done: () -> Unit) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                runCatching { markWatchedNow(context, ref) }
+            } finally {
+                done()
+            }
+        }
     }
+
+    /** True when the episode is already marked watched, so a reminder about it is not needed. */
+    private suspend fun isWatched(context: Context, ref: EpisodeRef): Boolean = runCatching {
+        AppDatabase.getDatabase(context).tvProgressDao().getProgressForMediaDirect(ref.showId).any {
+            it.seasonNumber == ref.season && it.episodeNumber == ref.episode && it.status == TvWatchStatus.WATCHED.name
+        }
+    }.getOrDefault(false)
 
     /** Posts the same notification again, buttons included. */
     class RemindWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val d = inputData
             val ref = EpisodeRef(d.getString(EXTRA_SHOW) ?: return Result.success(), d.getInt(EXTRA_SEASON, 0), d.getInt(EXTRA_EPISODE, 0))
+            // Watched in the meantime: no reminder.
+            if (isWatched(applicationContext, ref)) return Result.success()
             RichNotifications.post(
                 context = applicationContext,
                 channelId = d.getString(EXTRA_CHANNEL) ?: "watchpilot_tonight_nudge",
@@ -159,6 +177,8 @@ object NotificationActions {
 
 class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        NotificationActions.handle(context.applicationContext, intent)
+        // goAsync keeps the process alive until the episode is saved.
+        val pending = goAsync()
+        NotificationActions.handle(context.applicationContext, intent) { pending.finish() }
     }
 }

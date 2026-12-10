@@ -3735,17 +3735,21 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val cacheKey = today + "|" + shows.joinToString(",") { it.id }
             if (todayEpisodesDay != cacheKey) {
                 val apiKey = getActiveTmdbApiKey()
+                var failed = false
                 todayEpisodes = withContext(Dispatchers.IO) {
                     shows.mapNotNull { show ->
                         val id = show.id.removePrefix(EpisodeAlerts.SHOW_ID_PREFIX).toLongOrNull() ?: return@mapNotNull null
-                        val latest = runCatching { com.example.data.remote.tmdb.TmdbClient.api.getTvDetails(id, apiKey) }
-                            .getOrNull()?.lastEpisodeToAir ?: return@mapNotNull null
+                        val details = runCatching { com.example.data.remote.tmdb.TmdbClient.api.getTvDetails(id, apiKey) }
+                            .getOrNull()
+                        if (details == null) failed = true
+                        val latest = details?.lastEpisodeToAir ?: return@mapNotNull null
                         if (!TodayRules.isFreshEpisode(latest.airDate.orEmpty(), today, yesterday)) return@mapNotNull null
                         TodayItem(show.id, show.title, show.posterUrl, TodayItem.Kind.NEW_EPISODE,
                             "S${latest.seasonNumber} E${latest.episodeNumber}")
                     }
                 }
-                todayEpisodesDay = cacheKey
+                // A failed lookup (offline, no key) is tried again on the next refresh, not cached for the day.
+                todayEpisodesDay = if (failed) "" else cacheKey
             }
 
             // Watchlist titles that showed up on the person's apps this week.

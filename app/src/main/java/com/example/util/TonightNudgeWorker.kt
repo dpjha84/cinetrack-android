@@ -2,8 +2,8 @@ package com.example.util
 
 import android.content.Context
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.BuildConfig
@@ -26,6 +26,10 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
     override suspend fun doWork(): Result {
         val context = applicationContext
         if (!isEnabled(context)) return Result.success()
+        // Queue tomorrow's run first, anchored to the chosen hour, so a late run never shifts the time.
+        scheduleNext(context)
+        // Nothing is marked as sent while notifications are blocked.
+        if (!RichNotifications.canPost(context)) return Result.success()
         val now = System.currentTimeMillis()
         if (EveningPickRules.openedToday(lastOpened(context), now)) return Result.success()
         runCatching { notify(context, now) }
@@ -107,8 +111,13 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         val details = runCatching { TmdbClient.api.getTvDetails(tmdbId, apiKey) }.getOrNull() ?: return null
         val counts = details.seasons.orEmpty().associate { (it.seasonNumber ?: -1) to it.episodeCount }
         val next = EveningPickRules.nextEpisode(last) { counts[it] }
-        val aired = details.lastEpisodeToAir?.let { it.seasonNumber to it.episodeNumber }
-        return next.takeIf { EveningPickRules.hasAired(it, aired) }
+        val latest = details.lastEpisodeToAir
+        val aired = latest?.let { it.seasonNumber to it.episodeNumber }
+        if (!EveningPickRules.hasAired(next, aired)) return null
+        // TMDB dates follow the show's own country; the latest episode must be out here too.
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        if (next == aired && !com.example.data.repository.SeasonProgressRules.hasAired(latest?.airDate.orEmpty(), today)) return null
+        return next
     }
 
     private suspend fun post(
@@ -147,6 +156,7 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         private const val KEY_WRAPPED_SENT = "wrapped_sent_year"
         private const val KEY_NUDGED_PREFIX = "nudged_"
         private const val KEY_SUGGESTED_PREFIX = "suggested_"
+        private const val KEY_ONE_TIME_SCHEDULE = "one_time_schedule_v3"
         private const val WORK_NAME = "watchpilot_tonight_nudge"
         private const val CHANNEL_ID = "watchpilot_tonight_nudge"
         private const val NOTIFICATION_ID = 5402
@@ -170,32 +180,44 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
             AnalyticsTracker.logEvent(if (enabled) "tonight_nudge_on" else "tonight_nudge_off")
             AlertChoices.markChangedNow(context)
             AlertChoices.onLocalChange?.invoke()
-            schedule(context, ExistingPeriodicWorkPolicy.UPDATE)
+            schedule(context, ExistingWorkPolicy.REPLACE)
         }
 
         fun setHour(context: Context, hour: Int) {
             prefs(context).edit().putInt(KEY_HOUR, hour).apply()
-            schedule(context, ExistingPeriodicWorkPolicy.UPDATE)
+            schedule(context, ExistingWorkPolicy.REPLACE)
         }
 
         /** Makes sure the daily run exists (app start); keeps an existing schedule as it is. */
-        fun ensureScheduled(context: Context) = schedule(context, ExistingPeriodicWorkPolicy.KEEP)
+        fun ensureScheduled(context: Context) = schedule(context, ExistingWorkPolicy.KEEP)
 
-        private fun schedule(context: Context, policy: ExistingPeriodicWorkPolicy) {
+        private fun request(context: Context) = OneTimeWorkRequestBuilder<TonightNudgeWorker>()
+            .setInitialDelay(EveningPickRules.delayUntil(hour(context), Calendar.getInstance()), TimeUnit.MILLISECONDS)
+            .build()
+
+        /**
+         * One run at a time, each queueing the next for the chosen hour. A daily periodic job would
+         * drift later after every delayed run and would not move when the hour changes.
+         */
+        private fun schedule(context: Context, policy: ExistingWorkPolicy) {
             runCatching {
                 val workManager = WorkManager.getInstance(context.applicationContext)
                 if (isEnabled(context)) {
-                    val request = PeriodicWorkRequestBuilder<TonightNudgeWorker>(1, TimeUnit.DAYS)
-                        .setInitialDelay(EveningPickRules.delayUntil(hour(context), Calendar.getInstance()), TimeUnit.MILLISECONDS)
-                        .build()
-                    // The old Friday-only job had the same name and a 7-day period; replace it once.
-                    val migrated = prefs(context).getBoolean("daily_v2", false)
-                    val effective = if (migrated) policy else ExistingPeriodicWorkPolicy.UPDATE
-                    workManager.enqueueUniquePeriodicWork(WORK_NAME, effective, request)
-                    if (!migrated) prefs(context).edit().putBoolean("daily_v2", true).apply()
+                    // Earlier versions used a periodic job with this name; replace it once.
+                    val migrated = prefs(context).getBoolean(KEY_ONE_TIME_SCHEDULE, false)
+                    workManager.enqueueUniqueWork(WORK_NAME, if (migrated) policy else ExistingWorkPolicy.REPLACE, request(context))
+                    if (!migrated) prefs(context).edit().putBoolean(KEY_ONE_TIME_SCHEDULE, true).apply()
                 } else {
                     workManager.cancelUniqueWork(WORK_NAME)
                 }
+            }
+        }
+
+        /** From a running job: the next run waits for this one to finish, then for the chosen hour. */
+        private fun scheduleNext(context: Context) {
+            runCatching {
+                WorkManager.getInstance(context.applicationContext)
+                    .enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request(context))
             }
         }
     }
