@@ -364,6 +364,11 @@
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
+    <!-- Home Today strip -->
+    <string name="today_title">Today</string>
+    <string name="today_new_episode">NEW EPISODE</string>
+    <string name="today_on_your_apps">NOW ON YOUR APPS</string>
+    <string name="today_new_season">NEW SEASON</string>
     <!-- Profile header -->
     <string name="profile_title">Profile</string>
     <string name="profile_backed_up">Backed up to your Google account</string>

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import com.example.ui.components.FinishSetupCardPrefs
+import com.example.ui.components.TodayStrip
 import com.example.ui.components.FinishSetupCard
 import com.example.util.SetupChecklist
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -169,6 +170,7 @@ fun HomeScreen(
     val isLoadingPickedForYou by viewModel.isLoadingPickedForYou.collectAsStateWithLifecycle()
     val onboardingSelectedGenres by viewModel.onboardingSelectedGenres.collectAsStateWithLifecycle()
     val trackedMediaList by viewModel.trackedMedia.collectAsStateWithLifecycle()
+    val todayItems by viewModel.todayItems.collectAsStateWithLifecycle()
     // Empty until the database has been read, so the first-titles card does not flash.
     val libraryLoaded = viewModel.allMedia.collectAsStateWithLifecycle().value.isNotEmpty()
     val favoritePeopleList by viewModel.favoritePeople.collectAsStateWithLifecycle()
@@ -372,6 +374,13 @@ fun HomeScreen(
                         },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
+                }
+            }
+
+            // Today: new episodes of your shows and watchlist titles that just reached your apps.
+            if (todayItems.isNotEmpty()) {
+                item(key = "home_today", span = { GridItemSpan(gridColumns) }) {
+                    TodayStrip(items = todayItems, onOpen = onMediaClick)
                 }
             }
 

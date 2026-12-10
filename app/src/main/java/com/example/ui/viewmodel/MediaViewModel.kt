@@ -96,6 +96,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import com.example.util.TodayItem
+import com.example.data.model.WatchAlertType
+import com.example.util.TodayRules
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.debounce
@@ -1510,6 +1513,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 .filterNotNull()
                 .first()
                 .let { autoEnableAlertsForWatchingShowsOnce(it) }
+        }
+
+        // Home's Today strip follows the library (debounced) and the person's apps.
+        viewModelScope.launch {
+            combine(trackedMedia, monetizationState.map { it.subscribedProviders }.distinctUntilChanged()) { m, _ -> m.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING || it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }.map { it.id to it.status } }
+                .distinctUntilChanged()
+                .debounce(800)
+                .collect { refreshToday() }
         }
 
         // Run the daily background check while Pro alerts or any episode alert is on.
@@ -3674,6 +3685,79 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         monetizationManager.setProAlertsEnabled(enabled)
         if (enabled) {
             refreshWatchAlertsNow()
+        }
+    }
+
+    // ---- Home "Today" strip ----
+
+    private val _todayItems = MutableStateFlow<List<TodayItem>>(emptyList())
+    val todayItems: StateFlow<List<TodayItem>> = _todayItems.asStateFlow()
+
+    /** Fresh episodes found today; looked up once a day. */
+    private var todayEpisodes: List<TodayItem> = emptyList()
+    private var todayEpisodesDay: String = ""
+    private var todayJob: kotlinx.coroutines.Job? = null
+
+    /** Rebuilds the strip. Episode lookups run once a day; arrivals are recomputed each time. */
+    fun refreshToday() {
+        todayJob?.cancel()
+        todayJob = viewModelScope.launch {
+            val media = trackedMedia.value
+            val now = System.currentTimeMillis()
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            val today = fmt.format(java.util.Date(now))
+            val yesterday = fmt.format(java.util.Date(now - 24L * 60 * 60 * 1000))
+            val shows = media.filter {
+                it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id)
+            }.sortedByDescending { it.lastWatchedDate ?: 0L }.take(10)
+            // Looked up again on a new day or when the shows being watched change.
+            val cacheKey = today + "|" + shows.joinToString(",") { it.id }
+            if (todayEpisodesDay != cacheKey) {
+                val apiKey = getActiveTmdbApiKey()
+                todayEpisodes = withContext(Dispatchers.IO) {
+                    shows.mapNotNull { show ->
+                        val id = show.id.removePrefix(EpisodeAlerts.SHOW_ID_PREFIX).toLongOrNull() ?: return@mapNotNull null
+                        val latest = runCatching { com.example.data.remote.tmdb.TmdbClient.api.getTvDetails(id, apiKey) }
+                            .getOrNull()?.lastEpisodeToAir ?: return@mapNotNull null
+                        if (!TodayRules.isFreshEpisode(latest.airDate.orEmpty(), today, yesterday)) return@mapNotNull null
+                        TodayItem(show.id, show.title, show.posterUrl, TodayItem.Kind.NEW_EPISODE,
+                            "S${latest.seasonNumber} E${latest.episodeNumber}")
+                    }
+                }
+                todayEpisodesDay = cacheKey
+            }
+
+            // Watchlist titles that showed up on the person's apps this week.
+            val region = effectiveRegionCode.value
+            val apps = monetizationState.value.subscribedProviders
+                .map { OttMoneySaverCalculator.canonicalizeProvider(it) }.filter { it.isNotBlank() }.toSet()
+            val arrivals = if (apps.isEmpty()) emptyList() else {
+                val prefs = getApplication<Application>().getSharedPreferences("watchpilot_today", Context.MODE_PRIVATE)
+                val raw = prefs.getString("arrivals", null)
+                val seen = raw.orEmpty().split(",").filter { it.contains("=") }
+                    .associate { it.substringBefore("=") to (it.substringAfter("=").toLongOrNull() ?: 0L) }
+                val onApps = TodayRules.watchlistOnApps(media) {
+                    OttMoneySaverCalculator.matchesAnySubscribedApp(it, region, apps)
+                }
+                val updated = TodayRules.updateArrivals(seen, onApps, now, firstRun = raw == null)
+                prefs.edit().putString("arrivals", updated.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+                val byId = media.associateBy { it.id }
+                TodayRules.recentArrivals(updated, now).mapNotNull { id ->
+                    val m = byId[id] ?: return@mapNotNull null
+                    val app = m.getProvidersForRegion(region)
+                        .firstOrNull { OttMoneySaverCalculator.canonicalizeProvider(it) in apps }.orEmpty()
+                    TodayItem(m.id, m.title, m.posterUrl, TodayItem.Kind.ON_MY_APPS, app)
+                }
+            }
+
+            // Pro: new seasons spotted this week.
+            val seasons = _watchAlerts.value.filter {
+                it.alertType == WatchAlertType.NEW_SEASON && now - it.detectedAtMs <= 7L * 24 * 60 * 60 * 1000
+            }.map {
+                TodayItem(it.mediaId, it.title, it.posterUrl, TodayItem.Kind.NEW_SEASON,
+                    if (it.seasonNumber > 0) "Season ${it.seasonNumber}" else "")
+            }
+            _todayItems.value = TodayRules.merge(todayEpisodes, arrivals, seasons)
         }
     }
 
