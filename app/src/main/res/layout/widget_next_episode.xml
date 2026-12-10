@@ -15,11 +15,14 @@
         android:scaleType="centerCrop"
         android:visibility="gone" />
 
-    <View
+    <!-- Widgets only allow certain view classes: a plain View fails to load, so this is an ImageView. -->
+    <ImageView
         android:id="@+id/widget_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/widget_scrim"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_scrim"
         android:visibility="gone" />
 
     <LinearLayout
