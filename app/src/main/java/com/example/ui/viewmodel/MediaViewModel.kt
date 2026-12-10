@@ -3964,6 +3964,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** True when this year has something to show in Wrapped (a title or episode finished). */
+    suspend fun hasWrappedActivity(): Boolean = withContext(Dispatchers.IO) {
+        val year = YearWrapped.wrappedYear()
+        YearWrapped.hasActivity(YearWrapped.statsFor(year, trackedMedia.value, repository.allTvProgress()))
+    }
+
     fun shareWrappedCard(
         context: Context,
         onShareIntentReady: (Intent) -> Unit

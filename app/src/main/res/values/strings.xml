@@ -362,6 +362,18 @@
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
+    <!-- Profile header -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_backed_up">Backed up to your Google account</string>
+    <string name="profile_guest_hint">Your list stays on this phone</string>
+    <plurals name="profile_guest_titles_on_phone">
+        <item quantity="one">%d title on this phone, not backed up</item>
+        <item quantity="other">%d titles on this phone, not backed up</item>
+    </plurals>
+    <string name="profile_sign_in">Sign in</string>
+    <string name="profile_pro_title">WatchPilot Pro</string>
+    <string name="profile_pro_benefits">No ads, every alert, full Money saver</string>
+    <string name="profile_manage">Manage</string>
     <string name="next_episode_not_aired">The next episode has not aired yet</string>
     <string name="swipe_not_saved">Your swipe was not saved. Check your connection and swipe again.</string>
     <string name="money_saver_subtitle">Find out which streaming apps are worth paying for</string>
