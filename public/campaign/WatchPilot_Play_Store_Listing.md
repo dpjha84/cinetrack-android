@@ -1,7 +1,7 @@
-# WatchPilot (v5.5.1 • Build 1018) — Google Play Store Listing Pack
+# WatchPilot (v5.6.0 • Build 1019) — Google Play Store Listing Pack
 
 **Package ID:** `com.dpjha.moviebuddy`  
-**Version:** `5.5.1` (`versionCode: 1018`)  
+**Version:** `5.6.0` (`versionCode: 1019`)  
 **App Category:** Entertainment  
 **Pricing Model:** Free with In-App Purchases (`pro_monthly`, `pro_annual`, `pro_lifetime`) & Ads (Ad-Free on Pro)
 
@@ -23,8 +23,9 @@ WHAT TO WATCH TONIGHT
 • Tonight picker: choose a mood, how long you have and who you are watching with, and get 3 picks that are streaming on your apps in your country. Tap the app to start watching.
 • Lists for your country: trending, in cinemas, new episodes and upcoming, plus what is popular on each of your streaming apps
 • Choose up to 4 languages, including Hindi, Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati. Lists follow your languages.
+• Today on Home: new episodes of the shows you watch, and watchlist titles that just reached your apps
+• Evening pick: one idea a day for tonight, like the next episode of a show you paused. Change the time or turn it off.
 • Swipe Match: swipe with a partner or friends to find a movie you all like. Joining a room is free.
-• Optional Friday evening reminder to pick something for the weekend
 
 WHERE TO WATCH
 • Streaming, rent and buy options for your country
@@ -33,13 +34,15 @@ WHERE TO WATCH
 MOVIE & TV SHOW TRACKER
 • Build your watchlist and mark titles as Watching, Completed, On Hold or Dropped
 • Episode tracker with season progress and one-tap +1 Ep
+• Mark an episode watched, or get reminded later, straight from the notification
 • Home-screen widget with the shows you are watching and your next episode
 • Rate titles from 1 to 10, write reviews, and save favorite titles and actors
 • Title pages with trailers, photos, public reviews, cast and More like this
 • Wrapped: share a card of your year in movies and TV
 
 YOUR ACCOUNT
-• Sign in with Google to save your library and sync it across your Android devices. Without an account you can browse lists and see where titles stream.
+• No account needed: your watchlist, ratings and episode progress are saved on your phone
+• Sign in with Google to back up your library and sync it across your Android devices
 • See your saved library and progress offline
 • Light, dark or system theme
 
@@ -56,7 +59,109 @@ WatchPilot does not stream movies or TV shows. This product uses the TMDB API bu
 Monthly and annual Pro subscriptions renew automatically through Google Play unless cancelled before renewal. A one-time lifetime purchase is also available.
 ```
 
-### Release Notes / What's New (`v5.5.1` — max 500 characters)
+### Release Notes / What's New (`v5.6.0` — max 500 characters)
+```
+What's new in 5.6
+• Today on Home: new episodes of your shows, and watchlist titles that just reached your apps
+• Evening pick: one idea a day for tonight at 7 pm. Change the time or turn it off in Profile
+• Mark an episode watched, or get reminded later, right from the notification
+• No account needed to save your watchlist, ratings and episode progress
+• Fewer ads: none in Library and none in your first week
+• A tidier Profile, and fixes
+```
+
+#### 5.6.0 release notes for Play Console, all languages (paste as is)
+The app is in English only, so the screen and feature names (Home, Today, Evening pick, Library, Profile) are kept in English. Every language is under 500 characters (longest: 486).
+```
+<en-GB>
+What's new in 5.6
+• Today on Home: new episodes of your shows, and watchlist titles that just reached your apps
+• Evening pick: one idea a day for tonight at 7 pm. Change the time or turn it off in Profile
+• Mark an episode watched, or get reminded later, right from the notification
+• No account needed to save your watchlist, ratings and episode progress
+• Fewer ads: none in Library and none in your first week
+• A tidier Profile, and fixes
+</en-GB>
+<de-DE>
+Neu in 5.6
+• Today auf Home: neue Folgen deiner Serien und Titel aus deiner Watchlist, die neu in deinen Apps sind
+• Evening pick: eine Idee pro Tag für heute Abend um 19 Uhr. Uhrzeit ändern oder ausschalten unter Profile
+• Folge direkt in der Benachrichtigung als gesehen markieren oder später erinnern lassen
+• Kein Konto nötig für Watchlist, Bewertungen und Fortschritt
+• Weniger Werbung: keine in der Library und keine in der ersten Woche
+• Aufgeräumtes Profile und Fehlerbehebungen
+</de-DE>
+<fr-FR>
+Nouveautés de la 5.6
+• Today sur Home : nouveaux épisodes de vos séries et titres de votre watchlist arrivés sur vos apps
+• Evening pick : une idée par jour pour ce soir à 19 h. Changez l'heure ou désactivez-la dans Profile
+• Marquez un épisode comme vu, ou demandez un rappel, depuis la notification
+• Plus besoin de compte pour enregistrer watchlist, notes et progression
+• Moins de pubs : aucune dans Library ni pendant votre première semaine
+• Profile plus clair et corrections
+</fr-FR>
+<id>
+Yang baru di 5.6
+• Today di Home: episode baru dari serial Anda, dan judul watchlist yang baru tersedia di aplikasi Anda
+• Evening pick: satu ide per hari untuk malam ini pukul 19.00. Ubah jam atau matikan di Profile
+• Tandai episode sudah ditonton, atau minta diingatkan nanti, langsung dari notifikasi
+• Tanpa akun pun bisa menyimpan watchlist, rating, dan progres episode
+• Iklan lebih sedikit: tidak ada di Library dan tidak ada di minggu pertama
+• Profile lebih rapi, dan perbaikan
+</id>
+<it-IT>
+Novità della 5.6
+• Today su Home: nuovi episodi delle tue serie e titoli della watchlist appena arrivati sulle tue app
+• Evening pick: un'idea al giorno per stasera alle 19. Cambia l'orario o disattivala in Profile
+• Segna un episodio come visto, o fatti ricordare più tardi, direttamente dalla notifica
+• Nessun account necessario per salvare watchlist, voti e progressi
+• Meno pubblicità: nessuna in Library e nessuna nella prima settimana
+• Profile più ordinato e correzioni
+</it-IT>
+<ja-JP>
+5.6 の新機能
+• Home に Today：視聴中の番組の新しいエピソードと、ご利用のアプリで配信が始まったウォッチリストの作品
+• Evening pick：毎日19時に今夜のおすすめを1つ。時間の変更やオフは Profile から
+• 通知から直接、エピソードを視聴済みにしたり、あとでリマインドしたりできます
+• アカウントなしでもウォッチリスト、評価、視聴の進み具合を保存できます
+• 広告を削減：Library では表示せず、最初の1週間は広告なし
+• Profile を整理し、不具合を修正
+</ja-JP>
+<pt-BR>
+Novidades da 5.6
+• Today na Home: novos episódios das suas séries e títulos da watchlist que acabaram de chegar aos seus apps
+• Evening pick: uma ideia por dia para hoje à noite, às 19h. Mude o horário ou desative em Profile
+• Marque um episódio como visto, ou peça um lembrete, direto na notificação
+• Não precisa de conta para salvar watchlist, notas e progresso
+• Menos anúncios: nenhum na Library e nenhum na primeira semana
+• Profile mais organizado e correções
+</pt-BR>
+<th>
+มีอะไรใหม่ใน 5.6
+• Today บน Home: ตอนใหม่ของซีรีส์ที่คุณดู และเรื่องในวอตช์ลิสต์ที่เพิ่งมีในแอปของคุณ
+• Evening pick: ไอเดียวันละเรื่องสำหรับคืนนี้ เวลา 19:00 น. เปลี่ยนเวลาหรือปิดได้ใน Profile
+• ทำเครื่องหมายว่าดูตอนนั้นแล้ว หรือให้เตือนอีกครั้งภายหลัง ได้จากการแจ้งเตือนเลย
+• ไม่ต้องมีบัญชีก็บันทึกวอตช์ลิสต์ คะแนน และความคืบหน้าได้
+• โฆษณาน้อยลง: ไม่มีใน Library และไม่มีในสัปดาห์แรก
+• Profile ดูง่ายขึ้น และแก้ไขข้อผิดพลาด
+</th>
+<zh-CN>
+5.6 新功能
+• Home 上的 Today：你在看的剧集的新一集，以及刚上线到你的应用的待看影片
+• Evening pick：每天晚上 7 点推荐一部今晚看的内容。可在 Profile 中更改时间或关闭
+• 直接在通知中将一集标记为已看，或稍后提醒
+• 无需账号即可保存待看列表、评分和观看进度
+• 广告更少：Library 中不再有广告，安装后第一周也没有广告
+• Profile 更简洁，并修复了一些问题
+</zh-CN>
+```
+
+### Changed in the 5.6 listing
+- Removed "Optional Friday evening reminder…": replaced by the Evening pick, which is daily and on by default.
+- Replaced "Without an account you can browse lists and see where titles stream" — guests now save their library on the phone.
+- Added the Today strip and the notification buttons.
+
+### Release Notes / What's New (`v5.5.1`, released — max 500 characters)
 ```
 Fixes in 5.5.1
 • Money saver waits until it has checked where your saved titles stream before suggesting an app to pause
@@ -187,9 +292,9 @@ Prices are set in Play Console (live listing shows ₹79–₹699 per item). The
 
 | Section | Declaration summary |
 |---|---|
-| **App access** | Guests can browse lists and see where titles stream. Saving, the Tonight picker and Swipe Match need Google Sign-In; reviewers can sign in with any Google account. |
-| **Ads declaration** | Yes, the app contains ads (AdMob banners, trailer interstitials capped at one per 24 hours, optional rewarded trial ads; removed for Pro). |
-| **Data collected** | Name & email (Google Sign-In), app activity (watchlist, ratings, searches, chosen languages, completed dates; analytics if enabled), device/other IDs (AdMob advertising ID, Firebase installation/App Check ID). No new data types in 5.5. |
+| **App access** | No login needed for the main features: guests can browse, see where titles stream, and save a watchlist, ratings, favourites and episode progress on the device. The Tonight picker, Swipe Match, streaming apps, lists and new-episode alerts need Google Sign-In; reviewers can sign in with any Google account. |
+| **Ads declaration** | Yes, the app contains ads (AdMob banners, not shown in Library; trailer interstitials capped at one per 24 hours; optional rewarded trial ads). No ads in the first 7 days after install; none for Pro. |
+| **Data collected** | Name & email (Google Sign-In), app activity (watchlist, ratings, searches, chosen languages, completed dates; analytics if enabled), device/other IDs (AdMob advertising ID, Firebase installation/App Check ID). No new data types in 5.6 (a guest's library stays on the device and is not collected). |
 | **Data security** | Encrypted in transit. Account and cloud data deletion in-app (**Profile → Delete Account**) and via `/account-deletion.html`. |
 | **Target audience** | 13+ (not directed at children). |
 | **Privacy policy URL** | `/public/privacy.html` on your HTTPS domain. |
@@ -199,6 +304,8 @@ Prices are set in Play Console (live listing shows ₹79–₹699 per item). The
 ---
 
 ## 4. Store Screenshots (5.5)
+
+Still accurate for 5.6; nothing shown in them has changed. A new screenshot of the Today strip is optional.
 
 Phone screenshots, 1080×1920 (9:16) JPEG, captured from a 5.5 build on an emulator set to India (Hindi + English, Netflix, Prime Video and JioHotstar), dark theme. Files are in `public/campaign/screenshots-5.5/`, in upload order:
 
