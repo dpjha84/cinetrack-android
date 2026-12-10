@@ -68,6 +68,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -185,8 +186,9 @@ fun HomeScreen(
     var wrappedDismissed by remember {
         mutableStateOf(OnboardingPreferences.getDismissedWrappedYear(context) == wrappedYear)
     }
-    val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } &&
-        trackedMediaList.any { it.watchedEpisodes > 0 || it.status == "COMPLETED" }
+    // Same rule as Profile: only when this year has a finished title or episode.
+    val wrappedHasActivity by produceState(false, trackedMediaList.size) { value = viewModel.hasWrappedActivity() }
+    val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } && wrappedHasActivity
 
     val adaptive = LocalAdaptiveLayoutInfo.current
     val gridColumns = adaptive.posterGridColumns

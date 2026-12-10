@@ -39,6 +39,22 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         val preferences = db.preferencesDao().getPreferencesDirect()
         val apiKey = preferences?.customTmdbApiKey?.trim().orEmpty().ifBlank { BuildConfig.TMDB_API_KEY.trim() }
 
+        // Once a year in December: Wrapped takes the evening slot.
+        if (YearWrapped.isNotificationWindow(now)) {
+            val year = YearWrapped.wrappedYear(now)
+            if (store.getInt(KEY_WRAPPED_SENT, 0) != year) {
+                val stats = YearWrapped.statsFor(year, media, db.tvProgressDao().getAllProgressList())
+                if (YearWrapped.hasActivity(stats)) {
+                    store.edit().putInt(KEY_WRAPPED_SENT, year).apply()
+                    AnalyticsTracker.logEvent("wrapped_notification")
+                    val mood = media.filter { it.backdropUrl.isNotBlank() && it.getWatchStatusEnum() == com.example.data.model.WatchStatus.COMPLETED }
+                        .maxByOrNull { it.lastWatchedDate ?: 0L }
+                    post(context, YearWrapped.notificationTitle(year), YearWrapped.notificationBody(stats), mood)
+                    return
+                }
+            }
+        }
+
         // 1. Pick up where you left off.
         val candidates = EveningPickRules.pickUpCandidates(media, now) { store.getLong(KEY_NUDGED_PREFIX + it, 0L) }
         for (show in candidates.take(3)) {
@@ -128,6 +144,7 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         private const val KEY_ENABLED = "enabled"
         private const val KEY_HOUR = "hour"
         private const val KEY_LAST_OPENED = "last_opened"
+        private const val KEY_WRAPPED_SENT = "wrapped_sent_year"
         private const val KEY_NUDGED_PREFIX = "nudged_"
         private const val KEY_SUGGESTED_PREFIX = "suggested_"
         private const val WORK_NAME = "watchpilot_tonight_nudge"
