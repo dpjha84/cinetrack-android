@@ -1,18 +1,6 @@
 package com.example.util
 
-import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.example.MainActivity
-import com.example.R
 import com.example.data.remote.tmdb.TmdbClient
 import com.example.data.repository.SeasonProgressRules
 import java.text.SimpleDateFormat
@@ -40,15 +28,11 @@ object EpisodeAlerts {
         val firstEpisode: Int,
         val lastEpisode: Int,
         val lastEpisodeName: String,
-        val airDate: String
-    ) {
-        val count: Int get() = lastEpisode - firstEpisode + 1
-
-        /** "S1 E16 · Mr. Brain" for one episode, "S1 E13–E16" for several. */
-        fun episodes(): String =
-            if (count == 1) "S$season E$lastEpisode" + lastEpisodeName.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-            else "S$season E$firstEpisode–E$lastEpisode"
-    }
+        val airDate: String,
+        /** The episode still, or the show backdrop when TMDB has no still. */
+        val pictureUrl: String,
+        val posterUrl: String
+    )
 
     /** Intent extra holding the show to open when an alert is tapped. */
     const val EXTRA_OPEN_MEDIA_ID = "open_media_id"
@@ -93,7 +77,10 @@ object EpisodeAlerts {
                         firstEpisode = EpisodeAlertRules.firstNewEpisode(previous, latest.seasonNumber, latest.episodeNumber),
                         lastEpisode = latest.episodeNumber,
                         lastEpisodeName = latest.name.orEmpty(),
-                        airDate = latest.airDate.orEmpty()
+                        airDate = latest.airDate.orEmpty(),
+                        pictureUrl = RichNotifications.wide(latest.stillPath)
+                            .ifBlank { RichNotifications.wide(details.backdropPath) },
+                        posterUrl = RichNotifications.poster(details.posterPath)
                     )
                 }
                 if (previous == null || key > previous) {
@@ -108,57 +95,43 @@ object EpisodeAlerts {
         if (found.isNotEmpty()) notify(context.applicationContext, found)
     }
 
-    private fun notify(context: Context, episodes: List<NewEpisode>) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            manager?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "New episodes", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Tells you when a new episode of a show you follow has aired." }
-            )
-        }
-
+    private suspend fun notify(context: Context, episodes: List<NewEpisode>) {
         val first = episodes.first()
-        // Say plainly that these episodes have come out, and when, so it doesn't read like "next to watch".
-        fun line(ep: NewEpisode): String {
-            val date = shortDate(ep.airDate)
-            return if (date == null) ep.episodes()
-            else context.getString(R.string.alert_episode_released_on, ep.episodes(), date)
-        }
-        val title = when {
-            episodes.size > 1 -> context.getString(R.string.alert_new_episodes_many_shows_title, episodes.size)
-            first.count > 1 -> context.getString(R.string.alert_new_episodes_title, first.show, first.count)
-            else -> context.getString(R.string.alert_new_episode_title, first.show)
-        }
-        val body = if (episodes.size == 1) line(first) else episodes.joinToString("\n") { "${it.show}: ${line(it)}" }
-        val open = PendingIntent.getActivity(
-            context,
-            NOTIFICATION_ID,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP
-                // One show: open it. Several: open the app.
-                if (episodes.size == 1) putExtra(EXTRA_OPEN_MEDIA_ID, first.showId)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        runCatching {
-            NotificationManagerCompat.from(context).notify(
-                NOTIFICATION_ID,
-                NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_watchpilot_alert)
-                    .setContentTitle(title)
-                    .setContentText(body)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                    .setAutoCancel(true)
-                    .setContentIntent(open)
-                    .build()
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val text = if (episodes.size == 1) {
+            NotificationCopy.newEpisodes(
+                show = first.show,
+                season = first.season,
+                first = first.firstEpisode,
+                last = first.lastEpisode,
+                lastEpisodeName = first.lastEpisodeName,
+                dateLabel = shortDate(first.airDate),
+                isToday = first.airDate == today
+            )
+        } else {
+            NotificationCopy.newEpisodesManyShows(
+                episodes.map {
+                    val range = if (it.firstEpisode == it.lastEpisode) "S${it.season} E${it.lastEpisode}"
+                    else "S${it.season} E${it.firstEpisode}–E${it.lastEpisode}"
+                    "${it.show}: $range"
+                }
             )
         }
+        RichNotifications.post(
+            context = context,
+            channelId = CHANNEL_ID,
+            channelName = "New episodes",
+            channelDescription = "Tells you when a new episode of a show you follow has aired.",
+            notificationId = NOTIFICATION_ID,
+            content = RichNotifications.Content(
+                title = text.title,
+                body = text.body,
+                pictureUrl = first.pictureUrl,
+                thumbnailUrl = first.posterUrl,
+                // One show: open it. Several: open the app.
+                openMediaId = first.showId.takeIf { episodes.size == 1 }
+            )
+        )
     }
 
     /** "2026-12-09" -> "9 Dec" in the phone's language, or null when the date is unknown. */

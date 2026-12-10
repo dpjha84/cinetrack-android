@@ -1,18 +1,6 @@
 package com.example.util
 
-import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.example.MainActivity
-import com.example.R
 import com.example.data.local.MediaEntity
 import com.example.data.model.MediaType
 import com.example.data.model.WatchAlertEvent
@@ -79,15 +67,16 @@ object WatchAlertsManager {
             if (prev != null) {
                 val alreadyFinished = item.getWatchStatusEnum() == WatchStatus.COMPLETED && !item.isFavorite
                 if (!prev.wasOnMyApps && isNowOnMyApps && !alreadyFinished) {
-                    val appNames = matchingApps.take(2).joinToString(" & ")
                     newAlerts += WatchAlertEvent(
                         id = "stream_${item.id}_${nowMs}",
                         mediaId = item.id,
                         title = item.title,
                         posterUrl = item.posterUrl,
                         alertType = WatchAlertType.NOW_ON_MY_APPS,
-                        detailMessage = "Now streaming on $appNames ($regionCode)",
-                        detectedAtMs = nowMs
+                        detailMessage = NotificationCopy.feedNowOnMyApps(matchingApps),
+                        detectedAtMs = nowMs,
+                        backdropUrl = item.backdropUrl,
+                        apps = matchingApps
                     )
                 }
 
@@ -102,8 +91,10 @@ object WatchAlertsManager {
                         title = item.title,
                         posterUrl = item.posterUrl,
                         alertType = WatchAlertType.NEW_SEASON,
-                        detailMessage = "Season ${item.totalSeasons} detected (${item.totalEpisodes} total eps)",
-                        detectedAtMs = nowMs
+                        detailMessage = NotificationCopy.feedNewSeason(item.totalSeasons),
+                        detectedAtMs = nowMs,
+                        backdropUrl = item.backdropUrl,
+                        seasonNumber = item.totalSeasons
                     )
                 }
             }
@@ -186,12 +177,17 @@ object WatchAlertsManager {
         }.getOrDefault(emptyList())
     }
 
-    fun evaluateAndDispatch(
+    /**
+     * [episodeAlertShows] already get new-episode alerts, which announce a new season themselves
+     * (episode 1), so their season alerts stay in the feed but do not notify a second time.
+     */
+    suspend fun evaluateAndDispatch(
         context: Context,
         trackedMedia: List<MediaEntity>,
         subscribedProviders: Set<String>,
         regionCode: String,
-        alertsEnabled: Boolean
+        alertsEnabled: Boolean,
+        episodeAlertShows: Set<String> = emptySet()
     ): List<WatchAlertEvent> {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -215,8 +211,11 @@ object WatchAlertsManager {
         }
         saveRecentAlerts(prefs, combined)
 
-        if (alertsEnabled && newlyDetected.isNotEmpty()) {
-            dispatchSystemNotification(appContext, newlyDetected)
+        val toNotify = newlyDetected.filterNot {
+            it.alertType == WatchAlertType.NEW_SEASON && it.mediaId in episodeAlertShows
+        }
+        if (alertsEnabled && toNotify.isNotEmpty()) {
+            dispatchSystemNotification(appContext, toNotify)
         }
         return combined
     }
@@ -227,7 +226,8 @@ object WatchAlertsManager {
         repository: MediaRepository,
         subscribedProviders: Set<String>,
         regionCode: String,
-        apiKey: String
+        apiKey: String,
+        episodeAlertShows: Set<String> = emptySet()
     ): List<WatchAlertEvent> {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -235,7 +235,10 @@ object WatchAlertsManager {
         val fresh = repository.fetchFreshAlertCandidates(regionCode, apiKey, startIndex = cursor)
         if (fresh.isEmpty()) return loadRecentAlerts(appContext)
         prefs.edit().putInt(KEY_CHECK_CURSOR, cursor + fresh.size).apply()
-        return evaluateAndDispatch(appContext, fresh, subscribedProviders, regionCode, alertsEnabled = true)
+        return evaluateAndDispatch(
+            appContext, fresh, subscribedProviders, regionCode,
+            alertsEnabled = true, episodeAlertShows = episodeAlertShows
+        )
     }
 
     fun dismissAlert(context: Context, alertId: String): List<WatchAlertEvent> {
@@ -251,66 +254,29 @@ object WatchAlertsManager {
         prefs.edit().remove(KEY_RECENT_ALERTS_JSON).apply()
     }
 
-    private fun dispatchSystemNotification(context: Context, alerts: List<WatchAlertEvent>) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
-        }
-
-        ensureChannel(context)
+    private suspend fun dispatchSystemNotification(context: Context, alerts: List<WatchAlertEvent>) {
         val first = alerts.firstOrNull() ?: return
-        val title = if (alerts.size == 1) {
-            "${first.title} • ${first.alertType.badgeLabel}"
-        } else {
-            "${alerts.size} Watchlist Updates"
+        fun textFor(a: WatchAlertEvent) = when (a.alertType) {
+            WatchAlertType.NOW_ON_MY_APPS -> NotificationCopy.nowOnMyApps(a.title, a.apps)
+            WatchAlertType.NEW_SEASON -> NotificationCopy.newSeason(a.title, a.seasonNumber)
         }
-        val body = if (alerts.size == 1) {
-            first.detailMessage
-        } else {
-            alerts.take(2).joinToString(" • ") { "${it.title}: ${it.detailMessage}" }
-        }
-
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            5101,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val text = if (alerts.size == 1) textFor(first)
+        else NotificationCopy.manyWatchlistUpdates(alerts.take(4).map { "${it.title}: ${it.detailMessage}" })
+        RichNotifications.post(
+            context = context,
+            channelId = CHANNEL_ID,
+            channelName = "WatchPilot Streaming & Season Alerts",
+            channelDescription = "Notifies you when tracked titles arrive on your streaming apps or release new seasons.",
+            notificationId = 5101,
+            content = RichNotifications.Content(
+                title = text.title,
+                body = text.body,
+                pictureUrl = first.backdropUrl,
+                thumbnailUrl = first.posterUrl,
+                // One title: open it. Several: open the app.
+                openMediaId = first.mediaId.takeIf { alerts.size == 1 }
+            )
         )
-
-        runCatching {
-            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_watchpilot_alert)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .setAutoCancel(true)
-                .setContentIntent(pendingIntent)
-                .build()
-
-            NotificationManagerCompat.from(context).notify(5101, notification)
-        }
-    }
-
-    private fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "WatchPilot Streaming & Season Alerts",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Notifies you when tracked titles arrive on your streaming apps or release new seasons."
-            }
-            nm.createNotificationChannel(channel)
-        }
     }
 
     private fun loadSnapshots(raw: String): Map<String, WatchAlertSnapshot> {

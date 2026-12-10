@@ -3622,7 +3622,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 repository = repository,
                 subscribedProviders = mon.subscribedProviders,
                 regionCode = effectiveRegionCode.value,
-                apiKey = getActiveTmdbApiKey()
+                apiKey = getActiveTmdbApiKey(),
+                episodeAlertShows = EpisodeAlertRules.showsToCheck(
+                    selected = _episodeAlertShows.value,
+                    watching = allMedia.value.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING }.map { it.id },
+                    isPro = true,
+                    proAlertsOn = mon.proAlertsEnabled
+                ).toSet()
             )
         }
     }

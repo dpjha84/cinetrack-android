@@ -3,7 +3,8 @@ package com.example.util
 import java.util.Calendar
 
 object TonightNudgeRules {
-    const val MESSAGE = "It's Friday evening. Get a pick that is streaming on your apps tonight."
+    const val TITLE = "🍿 Friday night is sorted"
+    const val MESSAGE = "Tap for one pick that's streaming on your apps tonight. No endless scrolling."
 
     /** Milliseconds from [now] until the next Friday at 18:00 on the device clock. */
     fun delayUntilFridayEvening(now: Calendar): Long {

@@ -1,23 +1,13 @@
 package com.example.util
 
-import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.MainActivity
-import com.example.R
+import com.example.data.local.AppDatabase
+import com.example.data.model.WatchStatus
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -31,38 +21,26 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         return Result.success()
     }
 
-    private fun notify(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            manager?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Friday night pick", NotificationManager.IMPORTANCE_DEFAULT)
+    private suspend fun notify(context: Context) {
+        // A backdrop from the person's own watchlist sets the mood; the text names no title.
+        val mood = runCatching {
+            AppDatabase.getDatabase(context).mediaDao().getAllMediaList()
+                .filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH && it.backdropUrl.isNotBlank() }
+                .maxByOrNull { it.createdAt }
+        }.getOrNull()
+        RichNotifications.post(
+            context = context,
+            channelId = CHANNEL_ID,
+            channelName = "Friday night pick",
+            channelDescription = "A Friday evening nudge to pick something to watch.",
+            notificationId = NOTIFICATION_ID,
+            content = RichNotifications.Content(
+                title = TonightNudgeRules.TITLE,
+                body = TonightNudgeRules.MESSAGE,
+                pictureUrl = mood?.backdropUrl.orEmpty(),
+                openExtra = EXTRA_OPEN_TONIGHT
             )
-        }
-        val open = PendingIntent.getActivity(
-            context,
-            NOTIFICATION_ID,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(EXTRA_OPEN_TONIGHT, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        runCatching {
-            NotificationManagerCompat.from(context).notify(
-                NOTIFICATION_ID,
-                NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_watchpilot_alert)
-                    .setContentTitle("What to watch tonight?")
-                    .setContentText(TonightNudgeRules.MESSAGE)
-                    .setAutoCancel(true)
-                    .setContentIntent(open)
-                    .build()
-            )
-        }
     }
 
     companion object {

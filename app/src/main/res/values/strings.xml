@@ -416,12 +416,6 @@
     <string name="whats_new_widget_body_manual">See the shows you are watching and your next episode without opening the app. Touch and hold your home screen, tap Widgets, and choose WatchPilot.</string>
     <string name="whats_new_widget_button">Add to home screen</string>
     <string name="whats_new_done">Done</string>
-    <!-- New episode alerts. %1$s show name, %2$d episode count. -->
-    <string name="alert_new_episode_title">New episode out: %1$s</string>
-    <string name="alert_new_episodes_title">%2$d new episodes out: %1$s</string>
-    <string name="alert_new_episodes_many_shows_title">New episodes out for %1$d shows</string>
-    <!-- %1$s an episode or range such as "S1 E13–E16", %2$s a date such as "9 Dec". -->
-    <string name="alert_episode_released_on">%1$s · released %2$s</string>
     <!-- Episodes that have not come out yet. %1$s a date such as "Wed, 16 Dec". -->
     <string name="ui_episode_out_on">Out %1$s</string>
     <string name="ui_episode_not_out_yet">Not out yet</string>

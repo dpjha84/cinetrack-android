@@ -4,6 +4,7 @@ import java.util.Calendar
 
 /** Pure rules for the weekly summary notification (unit tested). */
 object WeeklySummaryRules {
+    const val TITLE = "📺 Your week in shows & movies"
     const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 
     /** The message to show, or null when there is nothing worth saying. */
