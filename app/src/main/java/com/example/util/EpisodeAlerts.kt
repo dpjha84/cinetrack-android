@@ -14,6 +14,10 @@ import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.remote.tmdb.TmdbClient
+import com.example.data.repository.SeasonProgressRules
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,7 +32,23 @@ object EpisodeAlerts {
     private const val MAX_SHOWS_PER_CHECK = 100
     private const val SHOW_ID_PREFIX = "tmdb_tv_"
 
-    private data class NewEpisode(val showId: String, val show: String, val detail: String)
+    /** Episodes [firstEpisode]..[lastEpisode] of [season] came out (several when a show drops a batch). */
+    private data class NewEpisode(
+        val showId: String,
+        val show: String,
+        val season: Int,
+        val firstEpisode: Int,
+        val lastEpisode: Int,
+        val lastEpisodeName: String,
+        val airDate: String
+    ) {
+        val count: Int get() = lastEpisode - firstEpisode + 1
+
+        /** "S1 E16 · Mr. Brain" for one episode, "S1 E13–E16" for several. */
+        fun episodes(): String =
+            if (count == 1) "S$season E$lastEpisode" + lastEpisodeName.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+            else "S$season E$firstEpisode–E$lastEpisode"
+    }
 
     /** Intent extra holding the show to open when an alert is tapped. */
     const val EXTRA_OPEN_MEDIA_ID = "open_media_id"
@@ -55,16 +75,26 @@ object EpisodeAlerts {
         if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext
         val store = prefs(context)
         val found = mutableListOf<NewEpisode>()
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         for (showId in showIds.filter(::supports).take(MAX_SHOWS_PER_CHECK)) {
             val tmdbId = showId.removePrefix(SHOW_ID_PREFIX).toLongOrNull() ?: continue
             try {
                 val details = TmdbClient.api.getTvDetails(tmdbId, apiKey)
                 val latest = details.lastEpisodeToAir ?: continue
+                // TMDB dates follow the show's own country; wait until it is that day here too.
+                if (!SeasonProgressRules.hasAired(latest.airDate.orEmpty(), today)) continue
                 val key = EpisodeAlertRules.episodeKey(latest.seasonNumber, latest.episodeNumber)
                 val previous = store.getLong(KEY_LAST_PREFIX + showId, -1L).takeIf { it >= 0 }
-                if (EpisodeAlertRules.isNewEpisode(previous, key)) {
-                    val name = latest.name?.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
-                    found += NewEpisode(showId, details.name, "S${latest.seasonNumber} E${latest.episodeNumber}$name")
+                if (previous != null && EpisodeAlertRules.isNewEpisode(previous, key)) {
+                    found += NewEpisode(
+                        showId = showId,
+                        show = details.name,
+                        season = latest.seasonNumber,
+                        firstEpisode = EpisodeAlertRules.firstNewEpisode(previous, latest.seasonNumber, latest.episodeNumber),
+                        lastEpisode = latest.episodeNumber,
+                        lastEpisodeName = latest.name.orEmpty(),
+                        airDate = latest.airDate.orEmpty()
+                    )
                 }
                 if (previous == null || key > previous) {
                     store.edit().putLong(KEY_LAST_PREFIX + showId, key).apply()
@@ -93,8 +123,18 @@ object EpisodeAlerts {
         }
 
         val first = episodes.first()
-        val title = if (episodes.size == 1) "New episode: ${first.show}" else "${episodes.size} shows have new episodes"
-        val body = if (episodes.size == 1) first.detail else episodes.joinToString("\n") { "${it.show}: ${it.detail}" }
+        // Say plainly that these episodes have come out, and when, so it doesn't read like "next to watch".
+        fun line(ep: NewEpisode): String {
+            val date = shortDate(ep.airDate)
+            return if (date == null) ep.episodes()
+            else context.getString(R.string.alert_episode_released_on, ep.episodes(), date)
+        }
+        val title = when {
+            episodes.size > 1 -> context.getString(R.string.alert_new_episodes_many_shows_title, episodes.size)
+            first.count > 1 -> context.getString(R.string.alert_new_episodes_title, first.show, first.count)
+            else -> context.getString(R.string.alert_new_episode_title, first.show)
+        }
+        val body = if (episodes.size == 1) line(first) else episodes.joinToString("\n") { "${it.show}: ${line(it)}" }
         val open = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,
@@ -120,4 +160,10 @@ object EpisodeAlerts {
             )
         }
     }
+
+    /** "2026-12-09" -> "9 Dec" in the phone's language, or null when the date is unknown. */
+    private fun shortDate(isoDate: String): String? = runCatching {
+        val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(isoDate)
+        parsed?.let { SimpleDateFormat("d MMM", Locale.getDefault()).format(it) }
+    }.getOrNull()
 }

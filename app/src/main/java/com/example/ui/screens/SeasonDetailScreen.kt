@@ -93,6 +93,10 @@ import com.example.data.local.MediaEntity
 import com.example.data.model.EpisodeItem
 import com.example.data.model.SeasonItem
 import com.example.data.model.TvWatchStatus
+import com.example.data.repository.SeasonProgressRules
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.ui.theme.CinemaGold
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.util.LocalAdaptiveLayoutInfo
@@ -897,6 +901,7 @@ fun EpisodeCard(
     onPlayClick: (com.example.data.model.WatchProviderItem?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val aired = remember(episode.airDate) { SeasonProgressRules.hasAired(episode.airDate, todayIsoDate()) }
     Card(
         shape = WpShapes.medium,
         colors = CardDefaults.cardColors(
@@ -978,8 +983,25 @@ fun EpisodeCard(
                     }
                 }
 
-                // Consolidated Play / Stream Button Overlay
-                if (showStreamOverlay) {
+                // Consolidated Play / Stream Button Overlay. An episode that is not out yet has
+                // nothing to play, so it says when it comes out instead.
+                if (!aired) {
+                    Surface(
+                        shape = WpShapes.small,
+                        color = Color.Black.copy(alpha = 0.8f),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .testTag("badge_not_out_ep_${episode.episodeNumber}")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_episode_out_on, friendlyAirDate(episode.airDate)),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = CinemaGold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                } else if (showStreamOverlay) {
                     Surface(
                         shape = CircleShape,
                         color = CinemaGold.copy(alpha = 0.92f),
@@ -1051,7 +1073,8 @@ fun EpisodeCard(
                         TvWatchStatus.WATCHED to "Watched",
                         TvWatchStatus.WATCHING to "Watching",
                         TvWatchStatus.PLAN_TO_WATCH to "Plan to watch"
-                    ).forEach { (status, label) ->
+                    ).filter { (status, _) -> episodeStatusOffered(status, aired, episode.watchStatus) }
+                        .forEach { (status, label) ->
                         val isSelected = episode.watchStatus == status
                         val selectedBg = when (status) {
                             TvWatchStatus.WATCHED -> epCardColors.greenSolidBg
@@ -1124,6 +1147,7 @@ fun EpisodeDetailDialog(
     onStatusChange: (TvWatchStatus) -> Unit,
     onPlayClick: (com.example.data.model.WatchProviderItem?) -> Unit
 ) {
+    val aired = remember(episode.airDate) { SeasonProgressRules.hasAired(episode.airDate, todayIsoDate()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = null,
@@ -1264,7 +1288,8 @@ fun EpisodeDetailDialog(
                         TvWatchStatus.WATCHED to "Watched",
                         TvWatchStatus.WATCHING to "Watching",
                         TvWatchStatus.PLAN_TO_WATCH to "Plan to watch"
-                    ).forEach { (status, label) ->
+                    ).filter { (status, _) -> episodeStatusOffered(status, aired, episode.watchStatus) }
+                        .forEach { (status, label) ->
                         val isSelected = episode.watchStatus == status
                         val selectedFg = when (status) {
                             TvWatchStatus.WATCHED -> epChipColors.onGreenSolid
@@ -1315,7 +1340,20 @@ fun EpisodeDetailDialog(
                     }
                 }
 
-                if (streamProviders.isNotEmpty()) {
+                if (!aired) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.ui_episode_not_out_yet),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.ui_episode_not_out_yet_detail, friendlyAirDate(episode.airDate)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (streamProviders.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.ui_stream_this_episode),
@@ -1362,3 +1400,19 @@ fun EpisodeDetailDialog(
         }
     )
 }
+
+/** Today as yyyy-MM-dd, the format TMDB air dates use. */
+private fun todayIsoDate(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+/** "2026-12-16" -> "Wed, 16 Dec" in the phone's language; anything else is shown as it is. */
+private fun friendlyAirDate(isoDate: String): String = runCatching {
+    val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(isoDate)
+    parsed?.let { SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(it) }
+}.getOrNull() ?: isoDate
+
+/**
+ * An episode that is not out yet can only be planned. A status it already has stays visible so
+ * it can still be cleared.
+ */
+private fun episodeStatusOffered(status: TvWatchStatus, aired: Boolean, current: TvWatchStatus): Boolean =
+    aired || status == TvWatchStatus.PLAN_TO_WATCH || status == current

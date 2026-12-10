@@ -32,4 +32,16 @@ object EpisodeAlertRules {
     /** The first look at a show only records where it is; later episodes notify. */
     fun isNewEpisode(previousKey: Long?, latestKey: Long): Boolean =
         previousKey != null && latestKey > previousKey
+
+    /**
+     * First episode number, in [season], that came out since [previousKey]. Shows that drop several
+     * episodes at once (E13 to E16 on one day) are reported as one range, not just the last one.
+     * A new season counts from its first episode.
+     */
+    fun firstNewEpisode(previousKey: Long, season: Int, episode: Int): Int {
+        val previousSeason = (previousKey / 100_000L).toInt()
+        val previousEpisode = (previousKey % 100_000L).toInt()
+        val first = if (previousSeason == season) previousEpisode + 1 else 1
+        return first.coerceIn(1, episode.coerceAtLeast(1))
+    }
 }
