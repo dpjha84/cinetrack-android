@@ -557,7 +557,14 @@ fun SwipeToMatchSheet(
                                 }
                             }
                         } else {
-                            // Interactive Deck Card
+                            // Interactive deck card: swipe right for Watch tonight, left to Pass, or use the buttons.
+                            SwipeHint()
+                            SwipeDeckCard(
+                                cardKey = nextCandidate.id,
+                                // Wiggle the very first card once so people see it can be swiped.
+                                nudge = myLikes.isEmpty() && skippedIds.isEmpty(),
+                                onDecision = { liked -> onSwipeCandidate(nextCandidate, liked) }
+                            ) { decide ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                                 shape = WpShapes.large
@@ -609,7 +616,7 @@ fun SwipeToMatchSheet(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         OutlinedButton(
-                                            onClick = { onSwipeCandidate(nextCandidate, false) },
+                                            onClick = { decide(false) },
                                             shape = CircleShape,
                                             colors = ButtonDefaults.outlinedButtonColors(
                                                 containerColor = matchColors.redChipContainer,
@@ -632,7 +639,7 @@ fun SwipeToMatchSheet(
                                         }
 
                                         Button(
-                                            onClick = { onSwipeCandidate(nextCandidate, true) },
+                                            onClick = { decide(true) },
                                             shape = CircleShape,
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = matchColors.greenSolidBg,
@@ -653,6 +660,7 @@ fun SwipeToMatchSheet(
                                         }
                                     }
                                 }
+                            }
                             }
                         }
                     }

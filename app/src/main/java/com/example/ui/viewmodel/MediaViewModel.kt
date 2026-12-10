@@ -3830,6 +3830,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
             return
         }
+        // Move on to the next card at once (the swiped card has already flown off screen);
+        // if saving fails it is put back below.
+        skippedMatchCandidateIds.value = skippedMatchCandidateIds.value + candidate.id
         viewModelScope.launch {
             matchRoomRepo.recordRightSwipe(active.roomCode, candidate).fold(
                 onSuccess = { updatedRoom ->

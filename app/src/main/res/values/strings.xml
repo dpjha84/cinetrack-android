@@ -136,6 +136,8 @@
     <string name="ui_leave_room">Leave room %1$s</string>
     <string name="ui_watch_tonight">Watch tonight</string>
     <string name="ui_pass">Pass</string>
+    <!-- Between "Pass" and "Watch tonight" in the hint above the Swipe to Match card. -->
+    <string name="swipe_hint_middle">swipe</string>
     <string name="ui_you_ve_swiped_through_all_titles">You\'ve swiped through all %1$s titles!</string>
     <string name="ui_view_details">View details</string>
     <string name="ui_it_s_a_mutual_match">IT\'S A MUTUAL MATCH!</string>
