@@ -18,7 +18,7 @@ object EpisodeAlerts {
     private const val CHANNEL_ID = "watchpilot_new_episodes"
     private const val NOTIFICATION_ID = 5102
     private const val MAX_SHOWS_PER_CHECK = 100
-    private const val SHOW_ID_PREFIX = "tmdb_tv_"
+    const val SHOW_ID_PREFIX = "tmdb_tv_"
 
     /** Episodes [firstEpisode]..[lastEpisode] of [season] came out (several when a show drops a batch). */
     private data class NewEpisode(

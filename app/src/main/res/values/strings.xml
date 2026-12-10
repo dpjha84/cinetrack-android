@@ -293,7 +293,7 @@
     <string name="ui_cinema_dna_insights">Cinema DNA Insights</string>
     <string name="ui_cinema_dna">Cinema DNA</string>
     <string name="ui_check_now">Check now</string>
-    <string name="ui_streaming_season_alerts">Episode alerts</string>
+    <string name="ui_streaming_season_alerts">New seasons &amp; arrivals</string>
     <string name="ui_save_mo">Save %1$s/mo</string>
     <string name="ui_my_streaming_apps">My streaming apps</string>
     <string name="ui_sign_in_for_cloud_backup_live">Sign in for cloud backup &amp; live rooms.</string>
@@ -350,6 +350,8 @@
     <string name="opening_provider_generic">Opening…</string>
     <string name="status_added_to_watchlist">Added to Watchlist</string>
     <string name="status_marked_as">Marked as %1$s</string>
+    <!-- %1$s is "Marked as Watching". -->
+    <string name="status_alerts_turned_on">%1$s. New-episode alerts on</string>
     <string name="status_view_in_library">View</string>
     <string name="favorite_title_added">Added to favorites</string>
     <string name="favorite_person_added">Added %1$s to Favorites</string>
@@ -357,8 +359,8 @@
     <string name="alert_me_action">Alert me</string>
     <string name="alert_permission_needed">Allow notifications to get episode alerts</string>
     <string name="weekly_summary_title">Weekly summary</string>
-    <string name="tonight_nudge_title">Friday night pick</string>
-    <string name="tonight_nudge_desc">A Friday 6pm reminder that opens the Tonight picker</string>
+    <string name="tonight_nudge_title">Evening pick</string>
+    <string name="tonight_nudge_desc">One idea a day for tonight: the next episode you left, or a watchlist title on your apps. Skipped on days you open the app.</string>
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
@@ -421,8 +423,8 @@
     <string name="whats_new_languages_title">Choose your languages</string>
     <string name="whats_new_languages_body">Pick up to four, including Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati. Lists now follow your languages.</string>
     <string name="whats_new_languages_button">Choose languages</string>
-    <string name="whats_new_reminder_title">Friday evening reminder</string>
-    <string name="whats_new_reminder_body">An optional nudge on Friday at 6 pm to pick something for the weekend.</string>
+    <string name="whats_new_reminder_title">Evening pick</string>
+    <string name="whats_new_reminder_body">One idea a day for tonight, at 7 pm. Turn it off any time in Profile.</string>
     <string name="whats_new_reminder_button">Turn on</string>
     <string name="whats_new_reminder_on">Turned on</string>
     <string name="whats_new_widget_title">Home-screen widget</string>

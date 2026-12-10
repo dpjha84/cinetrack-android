@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
-import com.example.ui.components.TonightNudgeCard
-import com.example.ui.components.WeeklySummaryCard
+import com.example.ui.components.NotificationSettingsCard
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
@@ -476,15 +475,8 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         // Streaming & New-Season Alerts (Pro)
-                        Card(
-                            shape = WpShapes.large,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                .testTag("card_pro_alerts")
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                        NotificationSettingsCard {
+                            Column(modifier = Modifier.testTag("card_pro_alerts")) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -541,7 +533,7 @@ fun ProfileScreen(
                                                 text = if (monetizationState.proAlertsEnabled) {
                                                     "Watching for new episodes, seasons and titles on your apps"
                                                 } else {
-                                                    "Get alerted when new episodes and seasons land on your apps"
+                                                    "Know when new seasons and watchlist titles land on your apps"
                                                 },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -653,10 +645,6 @@ fun ProfileScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        WeeklySummaryCard()
-                        TonightNudgeCard()
 
                 }
                 }

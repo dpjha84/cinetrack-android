@@ -14,6 +14,7 @@ class WatchPilotApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         AnalyticsTracker.init(this)
+        com.example.util.TonightNudgeWorker.ensureScheduled(this)
     }
 
     private var cachedImageLoader: ImageLoader? = null

@@ -96,6 +96,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -491,10 +493,47 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val libraryNotices: SharedFlow<LibraryNotice> = _libraryNotices.asSharedFlow()
 
     private fun announceStatus(status: WatchStatus, showId: String? = null) {
-        val alertShowId = showId?.takeIf {
+        var alertShowId = showId?.takeIf {
             status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
         }
-        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it, alertShowId)) }
+        // A show someone starts watching gets new-episode alerts by itself when notifications are
+        // already allowed and there is room (3 on Free). Otherwise the notice offers "Alert me".
+        var turnedOn = false
+        if (alertShowId != null && autoEnableEpisodeAlert(alertShowId)) {
+            alertShowId = null
+            turnedOn = true
+        }
+        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it, alertShowId, turnedOn)) }
+    }
+
+    private fun notificationsAllowed(): Boolean =
+        androidx.core.app.NotificationManagerCompat.from(getApplication<Application>()).areNotificationsEnabled()
+
+    /** Switches on alerts for [showId] without asking, when allowed. Returns true when it did. */
+    fun autoEnableEpisodeAlert(showId: String): Boolean {
+        if (currentUser.value == null || !notificationsAllowed()) return false
+        val (next, result) = EpisodeAlertRules.toggle(_episodeAlertShows.value, showId, monetizationState.value.isPro)
+        if (result != EpisodeAlertRules.ToggleResult.ADDED) return false
+        EpisodeAlerts.save(getApplication(), next)
+        _episodeAlertShows.value = next
+        AnalyticsTracker.logEvent("episode_alert_auto_enabled")
+        viewModelScope.launch { EpisodeAlerts.check(getApplication(), listOf(showId), getActiveTmdbApiKey()) }
+        return true
+    }
+
+    /**
+     * Once per install, for signed-in people who already allow notifications: give their most
+     * recently watched shows new-episode alerts (up to the Free three), so the app is not silent.
+     */
+    private fun autoEnableAlertsForWatchingShowsOnce(media: List<MediaEntity>) {
+        val prefs = getApplication<Application>().getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("auto_alerts_done", false)) return
+        if (currentUser.value == null || !notificationsAllowed()) return
+        prefs.edit().putBoolean("auto_alerts_done", true).apply()
+        media.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }
+            .sortedByDescending { it.lastWatchedDate ?: 0L }
+            .take(EpisodeAlertRules.FREE_SHOW_LIMIT)
+            .forEach { autoEnableEpisodeAlert(it.id) }
     }
 
     /** Leaves any open title or person and selects the given Library tab. */
@@ -1464,6 +1503,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 .collect { query ->
                     performMultiSearch(query)
                 }
+        }
+
+        viewModelScope.launch {
+            combine(currentUser, allMedia) { user, media -> if (user != null && media.isNotEmpty()) media else null }
+                .filterNotNull()
+                .first()
+                .let { autoEnableAlertsForWatchingShowsOnce(it) }
         }
 
         // Run the daily background check while Pro alerts or any episode alert is on.

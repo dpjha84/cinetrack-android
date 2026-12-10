@@ -52,6 +52,15 @@ class MonetizationManager(
                 .getBoolean(KEY_IS_PRO, false)
 
         /** The user's apps when Pro alerts are on, else null. Readable without a ViewModel. */
+        /** The streaming apps the person picked (canonical names), Pro or not. For background work. */
+        fun subscribedProviders(context: Context): Set<String> =
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_SUBSCRIBED_PROVIDERS, "").orEmpty()
+                .split(",")
+                .map { OttMoneySaverCalculator.canonicalizeProvider(it) }
+                .filter { it.isNotBlank() }
+                .toSet()
+
         fun alertProviders(context: Context): Set<String>? {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             if (!prefs.getBoolean(KEY_IS_PRO, false) || !prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)) return null

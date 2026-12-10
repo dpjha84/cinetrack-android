@@ -6,39 +6,115 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.example.BuildConfig
+import com.example.data.billing.MonetizationManager
 import com.example.data.local.AppDatabase
-import com.example.data.model.WatchStatus
+import com.example.data.local.MediaEntity
+import com.example.data.model.RegionalDefaults
+import com.example.data.remote.tmdb.TmdbClient
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
-/** Opt-in Friday 6pm reminder that opens the Tonight picker. It names no title, so it states nothing unverified. */
+/**
+ * The evening pick: at most one notification a day, on by default with one switch to turn it off.
+ * It prefers a show the person stopped watching whose next episode is out, then a watchlist title
+ * on their apps, then (Fridays and Saturdays, signed in) a plain "what's on tonight".
+ * Nothing is sent on a day the app was already opened.
+ */
 class TonightNudgeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val context = applicationContext
         if (!isEnabled(context)) return Result.success()
-        notify(context)
+        val now = System.currentTimeMillis()
+        if (EveningPickRules.openedToday(lastOpened(context), now)) return Result.success()
+        runCatching { notify(context, now) }
         return Result.success()
     }
 
-    private suspend fun notify(context: Context) {
-        // A backdrop from the person's own watchlist sets the mood; the text names no title.
-        val mood = runCatching {
-            AppDatabase.getDatabase(context).mediaDao().getAllMediaList()
-                .filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH && it.backdropUrl.isNotBlank() }
-                .maxByOrNull { it.createdAt }
-        }.getOrNull()
+    private suspend fun notify(context: Context, now: Long) {
+        val db = AppDatabase.getDatabase(context)
+        val media = db.mediaDao().getAllMediaList()
+        val store = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val preferences = db.preferencesDao().getPreferencesDirect()
+        val apiKey = preferences?.customTmdbApiKey?.trim().orEmpty().ifBlank { BuildConfig.TMDB_API_KEY.trim() }
+
+        // 1. Pick up where you left off.
+        val candidates = EveningPickRules.pickUpCandidates(media, now) { store.getLong(KEY_NUDGED_PREFIX + it, 0L) }
+        for (show in candidates.take(3)) {
+            val next = nextAiredEpisode(db, show, apiKey) ?: continue
+            store.edit().putLong(KEY_NUDGED_PREFIX + show.id, now).apply()
+            AnalyticsTracker.logEvent("evening_pick_pickup")
+            post(
+                context,
+                EveningPickRules.pickUpTitle(show.title, next.first, next.second),
+                EveningPickRules.pickUpBody(EveningPickRules.idleDays(show, now)),
+                show,
+                openMediaId = show.id
+            )
+            return
+        }
+
+        // 2. Something from the watchlist that streams on their apps.
+        val region = if (preferences == null || preferences.autoDetect || preferences.regionCode.equals("AUTO", true)) {
+            RegionalDefaults.detectDeviceRegion().code
+        } else preferences.regionCode
+        val apps = MonetizationManager.subscribedProviders(context)
+        val pick = EveningPickRules.watchlistPick(
+            media,
+            onMyApps = { apps.isNotEmpty() && OttMoneySaverCalculator.matchesAnySubscribedApp(it, region, apps) },
+            nowMs = now,
+            lastSuggestedMs = { store.getLong(KEY_SUGGESTED_PREFIX + it, 0L) }
+        )
+        if (pick != null) {
+            store.edit().putLong(KEY_SUGGESTED_PREFIX + pick.id, now).apply()
+            AnalyticsTracker.logEvent("evening_pick_watchlist")
+            post(context, EveningPickRules.watchlistTitle(pick.title), EveningPickRules.WATCHLIST_BODY, pick, openMediaId = pick.id)
+            return
+        }
+
+        // 3. Weekend evenings only: open the Tonight picker (it needs an account).
+        val signedIn = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+        if (signedIn && EveningPickRules.isWeekendEvening(Calendar.getInstance())) {
+            val mood = media.filter { it.backdropUrl.isNotBlank() }.maxByOrNull { it.createdAt }
+            AnalyticsTracker.logEvent("evening_pick_generic")
+            post(context, TonightNudgeRules.TITLE, TonightNudgeRules.MESSAGE, mood, openExtra = EXTRA_OPEN_TONIGHT)
+        }
+    }
+
+    /** The next episode after the last one watched, if it has aired. */
+    private suspend fun nextAiredEpisode(db: AppDatabase, show: MediaEntity, apiKey: String): Pair<Int, Int>? {
+        if (apiKey.isBlank() || !EpisodeAlerts.supports(show.id)) return null
+        val last = EveningPickRules.lastWatched(db.tvProgressDao().getProgressForMediaDirect(show.id)) ?: return null
+        val tmdbId = show.id.removePrefix(EpisodeAlerts.SHOW_ID_PREFIX).toLongOrNull() ?: return null
+        val details = runCatching { TmdbClient.api.getTvDetails(tmdbId, apiKey) }.getOrNull() ?: return null
+        val counts = details.seasons.orEmpty().associate { (it.seasonNumber ?: -1) to it.episodeCount }
+        val next = EveningPickRules.nextEpisode(last) { counts[it] }
+        val aired = details.lastEpisodeToAir?.let { it.seasonNumber to it.episodeNumber }
+        return next.takeIf { EveningPickRules.hasAired(it, aired) }
+    }
+
+    private suspend fun post(
+        context: Context,
+        title: String,
+        body: String,
+        media: MediaEntity?,
+        openMediaId: String? = null,
+        openExtra: String? = null
+    ) {
         RichNotifications.post(
             context = context,
             channelId = CHANNEL_ID,
-            channelName = "Friday night pick",
-            channelDescription = "A Friday evening nudge to pick something to watch.",
+            channelName = "Evening pick",
+            channelDescription = "One idea a day for what to watch tonight.",
             notificationId = NOTIFICATION_ID,
             content = RichNotifications.Content(
-                title = TonightNudgeRules.TITLE,
-                body = TonightNudgeRules.MESSAGE,
-                pictureUrl = mood?.backdropUrl.orEmpty(),
-                openExtra = EXTRA_OPEN_TONIGHT
+                title = title,
+                body = body,
+                pictureUrl = media?.backdropUrl.orEmpty(),
+                thumbnailUrl = media?.posterUrl.orEmpty(),
+                openMediaId = openMediaId,
+                openExtra = openExtra
             )
         )
     }
@@ -47,29 +123,56 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         const val EXTRA_OPEN_TONIGHT = "watchpilot_open_tonight"
         private const val PREFS = "watchpilot_tonight_nudge"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_HOUR = "hour"
+        private const val KEY_LAST_OPENED = "last_opened"
+        private const val KEY_NUDGED_PREFIX = "nudged_"
+        private const val KEY_SUGGESTED_PREFIX = "suggested_"
         private const val WORK_NAME = "watchpilot_tonight_nudge"
         private const val CHANNEL_ID = "watchpilot_tonight_nudge"
         private const val NOTIFICATION_ID = 5402
 
-        fun isEnabled(context: Context): Boolean =
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+        private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+        /** On unless the person switched it off. */
+        fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, true)
+
+        fun hour(context: Context): Int = prefs(context).getInt(KEY_HOUR, EveningPickRules.DEFAULT_HOUR)
+
+        fun lastOpened(context: Context): Long = prefs(context).getLong(KEY_LAST_OPENED, 0L)
+
+        /** Called when the app comes to the front, so no reminder is sent that day. */
+        fun noteAppOpened(context: Context) {
+            prefs(context).edit().putLong(KEY_LAST_OPENED, System.currentTimeMillis()).apply()
+        }
 
         fun setEnabled(context: Context, enabled: Boolean) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean(KEY_ENABLED, enabled).apply()
+            prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
             AnalyticsTracker.logEvent(if (enabled) "tonight_nudge_on" else "tonight_nudge_off")
             AlertChoices.markChangedNow(context)
             AlertChoices.onLocalChange?.invoke()
+            schedule(context, ExistingPeriodicWorkPolicy.UPDATE)
+        }
+
+        fun setHour(context: Context, hour: Int) {
+            prefs(context).edit().putInt(KEY_HOUR, hour).apply()
+            schedule(context, ExistingPeriodicWorkPolicy.UPDATE)
+        }
+
+        /** Makes sure the daily run exists (app start); keeps an existing schedule as it is. */
+        fun ensureScheduled(context: Context) = schedule(context, ExistingPeriodicWorkPolicy.KEEP)
+
+        private fun schedule(context: Context, policy: ExistingPeriodicWorkPolicy) {
             runCatching {
                 val workManager = WorkManager.getInstance(context.applicationContext)
-                if (enabled) {
-                    val request = PeriodicWorkRequestBuilder<TonightNudgeWorker>(7, TimeUnit.DAYS)
-                        .setInitialDelay(
-                            TonightNudgeRules.delayUntilFridayEvening(Calendar.getInstance()),
-                            TimeUnit.MILLISECONDS
-                        )
+                if (isEnabled(context)) {
+                    val request = PeriodicWorkRequestBuilder<TonightNudgeWorker>(1, TimeUnit.DAYS)
+                        .setInitialDelay(EveningPickRules.delayUntil(hour(context), Calendar.getInstance()), TimeUnit.MILLISECONDS)
                         .build()
-                    workManager.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+                    // The old Friday-only job had the same name and a 7-day period; replace it once.
+                    val migrated = prefs(context).getBoolean("daily_v2", false)
+                    val effective = if (migrated) policy else ExistingPeriodicWorkPolicy.UPDATE
+                    workManager.enqueueUniquePeriodicWork(WORK_NAME, effective, request)
+                    if (!migrated) prefs(context).edit().putBoolean("daily_v2", true).apply()
                 } else {
                     workManager.cancelUniqueWork(WORK_NAME)
                 }
