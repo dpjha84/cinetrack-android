@@ -3659,9 +3659,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         _watchAlerts.value = WatchAlertsManager.dismissAlert(getApplication(), alertId)
     }
 
-    fun setSubscriptionPrice(providerName: String, price: Float?, annual: Boolean = false) {
+    fun setSubscriptionPrice(providerName: String, price: Float?, billingMonths: Int = 1) {
         if (!requireAccount("Sign in to save your streaming apps.")) return
-        monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, annual)
+        monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, billingMonths)
     }
 
     fun toggleSubscribedProvider(providerName: String) {

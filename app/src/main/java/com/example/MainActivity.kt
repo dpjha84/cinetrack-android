@@ -929,7 +929,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 effectiveRegionCode = effectiveRegion,
                 onDismiss = { viewModel.closeOttMoneySaver() },
                 onToggleProvider = { name -> viewModel.toggleSubscribedProvider(name) },
-                onSetPrice = { name, price, annual -> viewModel.setSubscriptionPrice(name, price, annual) },
+                onSetPrice = { name, price, months -> viewModel.setSubscriptionPrice(name, price, months) },
                 onToggleStreamOnMyAppsOnly = { enabled -> viewModel.setStreamOnMyAppsOnly(enabled) },
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()

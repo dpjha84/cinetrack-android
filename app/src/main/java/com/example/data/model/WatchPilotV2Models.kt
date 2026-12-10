@@ -31,8 +31,11 @@ data class MonetizationState(
     val subscribedProviders: Set<String> = emptySet(),
     /** Monthly prices the user entered, keyed by OttMoneySaverCalculator.priceKey (per country). */
     val customMonthlyPrices: Map<String, Float> = emptyMap(),
-    /** Price keys the user entered as a yearly amount. The stored monthly price is that amount divided by 12. */
-    val annualBillingKeys: Set<String> = emptySet(),
+    /**
+     * How often the user pays for each app, in months (3, 6 or 12), keyed like customMonthlyPrices.
+     * Missing means monthly. The stored price is always the monthly amount.
+     */
+    val billingMonths: Map<String, Int> = emptyMap(),
     val streamOnMyAppsOnly: Boolean = false,
     val proAlertsEnabled: Boolean = false,
     val billingStatusMessage: String? = null
