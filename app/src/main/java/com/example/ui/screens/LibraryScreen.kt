@@ -469,7 +469,7 @@ if (com.example.util.LibraryImport.ENABLED) {
                             } else if (pageTab == LibraryTab.FAVORITES) {
                                 "Heart titles or people to save them here."
                             } else {
-                                "Explore titles or import a CSV watchlist."
+                                "Find something on Home or Search and tap Watchlist."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
