@@ -39,6 +39,7 @@ import com.example.data.remote.tmdb.TmdbClient
 import com.example.data.remote.tmdb.TmdbMediaDto
 import com.example.data.remote.tmdb.TmdbPersonDetailDto
 import com.example.data.remote.tmdb.TmdbVideoDto
+import com.example.data.remote.tmdb.TmdbWatchProvidersResponse
 import com.example.data.local.SampleTvEpisodeData
 import com.example.data.local.TvProgressDao
 import com.example.data.local.TvProgressEntity
@@ -1723,12 +1724,16 @@ class MediaRepository(
         }
     }
 
+    /** Watch providers from the last details fetch per title, used when the providers endpoint lags. */
+    private val detailProviders = java.util.concurrent.ConcurrentHashMap<String, TmdbWatchProvidersResponse>()
+
     suspend fun fetchDetailsFromTmdb(id: String, apiKey: String): List<CastMemberItem> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
         try {
             if (id.startsWith("tmdb_m_")) {
                 val tmdbId = id.removePrefix("tmdb_m_").toLongOrNull() ?: return@withContext emptyList()
                 val detail = TmdbClient.api.getMovieDetails(tmdbId, apiKey)
+                detail.watchProviders?.let { detailProviders[id] = it }
                 val latestExisting = mediaDao.getMediaByIdDirect(id)
                 val updated = TmdbClient.movieDetailToEntity(detail, latestExisting)
                 mediaDao.insertOrUpdate(updated)
@@ -1743,6 +1748,7 @@ class MediaRepository(
             } else if (id.startsWith("tmdb_tv_")) {
                 val tmdbId = id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@withContext emptyList()
                 val detail = TmdbClient.api.getTvDetails(tmdbId, apiKey)
+                detail.watchProviders?.let { detailProviders[id] = it }
                 val latestExisting = mediaDao.getMediaByIdDirect(id)
                 val updated = TmdbClient.tvDetailToEntity(detail, latestExisting)
                 mediaDao.insertOrUpdate(updated)
@@ -1802,7 +1808,12 @@ class MediaRepository(
 
             // Only the person's own region. Showing another country's apps as if they were
             // available here sends people to services they cannot use.
+            // TMDB caches this endpoint apart from the title's details, and it can lag by hours
+            // (an empty result while the details already list the app). Fall back to the details' copy.
             val regionData = response.results?.get(regionCode.uppercase())
+                ?.takeIf { it.flatrate.orEmpty().isNotEmpty() || it.free.orEmpty().isNotEmpty() || it.ads.orEmpty().isNotEmpty() }
+                ?: detailProviders[mediaId]?.results?.get(regionCode.uppercase())
+                ?: response.results?.get(regionCode.uppercase())
                 ?: return@withContext null
 
             val regionLabel = RegionalDefaults.getRegionLabel(regionCode)
