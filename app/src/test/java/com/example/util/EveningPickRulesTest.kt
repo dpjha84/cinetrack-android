@@ -26,6 +26,8 @@ class EveningPickRulesTest {
         assertEquals(10L * 60 * 60 * 1000, EveningPickRules.delayUntil(19, morning))
         val late = at(2026, Calendar.DECEMBER, 10, 20)
         assertEquals(23L * 60 * 60 * 1000, EveningPickRules.delayUntil(19, late))
+        // A run that starts right on the hour queues tomorrow, not another run straight away.
+        assertEquals(24L * 60 * 60 * 1000, EveningPickRules.delayUntil(19, at(2026, Calendar.DECEMBER, 10, 19)))
     }
 
     @Test fun pickUpNeedsThreeIdleDaysAndAWeekBetweenNudges() {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -29,7 +30,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,13 +46,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.theme.WpShapes
 import com.example.util.EveningPickRules
+import com.example.util.RichNotifications
 import com.example.util.TonightNudgeWorker
 import com.example.util.WeeklySummaryWorker
+import com.example.util.findActivity
 
 /**
  * Every notification switch in one card, with one row layout: the evening pick (with its time),
@@ -63,26 +72,59 @@ fun NotificationSettingsCard(proAlerts: @Composable ColumnScope.() -> Unit) {
     var eveningHour by remember { mutableStateOf(TonightNudgeWorker.hour(context)) }
     var weeklyOn by remember { mutableStateOf(WeeklySummaryWorker.isEnabled(context)) }
     var pending by remember { mutableStateOf<String?>(null) }
+    // A switch can be on while the system hides its notifications (permission denied, app or channel off).
+    var eveningBlocked by remember { mutableStateOf(!TonightNudgeWorker.canDeliver(context)) }
+    var weeklyBlocked by remember { mutableStateOf(!WeeklySummaryWorker.canDeliver(context)) }
+    fun refreshBlocked() {
+        eveningBlocked = !TonightNudgeWorker.canDeliver(context)
+        weeklyBlocked = !WeeklySummaryWorker.canDeliver(context)
+    }
+    // Checked again on return from system settings.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refreshBlocked() }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    fun openSystemSettings() {
+        runCatching { context.startActivity(RichNotifications.settingsIntent(context)) }
+    }
 
     fun applyOn(which: String) {
         when (which) {
             "evening" -> { TonightNudgeWorker.setEnabled(context, true); eveningOn = true }
             "weekly" -> { WeeklySummaryWorker.setEnabled(context, true); weeklyOn = true }
         }
+        refreshBlocked()
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val which = pending
         pending = null
-        if (granted && which != null) applyOn(which)
-        else if (!granted) Toast.makeText(context, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
+        if (granted) {
+            if (which != null && which != FIX) applyOn(which)
+        } else {
+            Toast.makeText(context, R.string.notif_blocked_toast, Toast.LENGTH_LONG).show()
+            // After "Don't allow" twice Android stops showing the prompt; only system settings can help.
+            val activity = context.findActivity()
+            val askable = activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+            if (which == FIX || !askable) openSystemSettings()
+        }
+        refreshBlocked()
     }
+    fun needsPermission() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     fun turnOn(which: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (needsPermission()) {
             pending = which
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else applyOn(which)
+    }
+    fun fixBlocked() {
+        if (needsPermission()) {
+            pending = FIX
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else openSystemSettings()
     }
 
     Card(
@@ -96,6 +138,9 @@ fun NotificationSettingsCard(proAlerts: @Composable ColumnScope.() -> Unit) {
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .testTag("card_notifications")
     ) {
+        if ((eveningOn && eveningBlocked) || (weeklyOn && weeklyBlocked)) {
+            BlockedBanner(onFix = { fixBlocked() })
+        }
         Column(modifier = Modifier.padding(16.dp), content = proAlerts)
         Divider()
         NotificationRow(
@@ -136,6 +181,34 @@ fun NotificationSettingsCard(proAlerts: @Composable ColumnScope.() -> Unit) {
             onChange = { if (it) turnOn("weekly") else { WeeklySummaryWorker.setEnabled(context, false); weeklyOn = false } },
             switchTag = "switch_weekly_summary"
         )
+    }
+}
+
+private const val FIX = "fix"
+
+@Composable
+private fun BlockedBanner(onFix: () -> Unit) {
+    Surface(
+        shape = WpShapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp)
+            .testTag("banner_notifications_blocked")
+    ) {
+        Row(modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.NotificationsOff, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(R.string.notif_blocked_banner),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onFix, modifier = Modifier.testTag("btn_notifications_turn_on")) {
+                Text(stringResource(R.string.notif_blocked_action), fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 

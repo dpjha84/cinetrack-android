@@ -384,6 +384,9 @@
     <string name="tonight_nudge_title">Evening pick</string>
     <string name="tonight_nudge_desc">One idea a day for tonight: the next episode you left, or a watchlist title on your apps. Skipped on days you open the app.</string>
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
+    <string name="notif_blocked_banner">Notifications for WatchPilot are turned off in system settings, so these reminders can\'t arrive.</string>
+    <string name="notif_blocked_action">Turn on</string>
+    <string name="notif_blocked_toast">Allow notifications to get these reminders</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
     <!-- Toasts -->

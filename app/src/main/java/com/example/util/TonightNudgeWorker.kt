@@ -30,8 +30,8 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         if (!isEnabled(context)) return Result.success()
         // Queue tomorrow's run first, anchored to the chosen hour, so a late run never shifts the time.
         scheduleNext(context)
-        // Nothing is marked as sent while notifications are blocked.
-        if (!RichNotifications.canPost(context)) return Result.success()
+        // Nothing is marked as sent while notifications are blocked (permission, app or channel).
+        if (!canDeliver(context)) return Result.success()
         val now = System.currentTimeMillis()
         if (EveningPickRules.openedToday(lastOpened(context), now)) return Result.success()
         runCatching { notify(context, now) }
@@ -226,6 +226,9 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         fun hour(context: Context): Int = prefs(context).getInt(KEY_HOUR, EveningPickRules.DEFAULT_HOUR)
 
         fun lastOpened(context: Context): Long = prefs(context).getLong(KEY_LAST_OPENED, 0L)
+
+        /** False when the system would hide the evening pick (permission, app or channel switched off). */
+        fun canDeliver(context: Context): Boolean = RichNotifications.canPost(context, CHANNEL_ID)
 
         /** Called when the app comes to the front, so no reminder is sent that day. */
         fun noteAppOpened(context: Context) {

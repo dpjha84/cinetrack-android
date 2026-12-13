@@ -65,10 +65,32 @@ object RichNotifications {
         }.getOrNull()
     }
 
-    fun canPost(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+    /**
+     * True when a notification would actually be shown: the permission is granted (Android 13+),
+     * the app's notifications are on in system settings, and [channelId] (when given) is not blocked.
+     */
+    fun canPost(context: Context, channelId: String? = null): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return false
+        if (!runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(true)) return false
+        if (channelId != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+                ?.getNotificationChannel(channelId)
+            if (channel?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return true
+    }
+
+    /** The system screen where the person can turn WatchPilot's notifications back on. */
+    fun settingsIntent(context: Context): Intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.fromParts("package", context.packageName, null))
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** Builds and posts. Loads images first, so call it from a background coroutine. */
     @android.annotation.SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS first
