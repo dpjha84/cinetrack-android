@@ -132,7 +132,8 @@ object EpisodeAlerts {
                 openMediaId = first.showId.takeIf { episodes.size == 1 },
                 // Buttons only when the notification is about exactly one episode.
                 episode = EpisodeRef(first.showId, first.season, first.lastEpisode)
-                    .takeIf { episodes.size == 1 && first.firstEpisode == first.lastEpisode }
+                    .takeIf { episodes.size == 1 && first.firstEpisode == first.lastEpisode },
+                type = "new_episode"
             )
         )
     }

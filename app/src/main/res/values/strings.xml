@@ -433,7 +433,12 @@
     <string name="filters_rating_option">★ %1$s+</string>
     <string name="filters_apps_capped">Home shows your first %1$s apps</string>
     <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
-    <string name="whats_new_title">What\'s new in WatchPilot 5.6</string>
+    <string name="whats_new_title">What\'s new in WatchPilot 5.7</string>
+    <string name="whats_new_calendar_title">Coming up</string>
+    <string name="whats_new_calendar_body">Every new episode and release date for the titles in your library, day by day. Find it on Home under Your week ahead.</string>
+    <string name="whats_new_calendar_button">See what\'s coming</string>
+    <string name="whats_new_pro_title">Pro, side by side</string>
+    <string name="whats_new_pro_body">See exactly what Free and Pro include, with prices from Google Play for your country.</string>
     <string name="whats_new_tonight_title">Tonight picker</string>
     <string name="whats_new_tonight_body">Pick a mood and how long you have. Every pick is checked to be on your streaming apps in your country.</string>
     <string name="whats_new_tonight_button">Try it now</string>
@@ -461,4 +466,51 @@
     <string name="ui_episode_out_on">Out %1$s</string>
     <string name="ui_episode_not_out_yet">Not out yet</string>
     <string name="ui_episode_not_out_yet_detail">This episode comes out %1$s. You can watch and mark it once it is out.</string>
+    <!-- Onboarding: last step asks for a few titles. %1$d is the goal, such as 3. -->
+    <string name="onboarding_title_goal">Add %1$d titles to build your Home</string>
+    <string name="onboarding_title_goal_done">Your Home is ready. Add more or tap Finish.</string>
+    <string name="onboarding_title_watching_now">Watching now</string>
+    <!-- 5.7 Upcoming calendar: next episodes and release dates of library titles. -->
+    <string name="calendar_title">Coming up</string>
+    <string name="calendar_subtitle">New episodes and release dates for the titles in your library.</string>
+    <string name="calendar_empty">Nothing coming up yet. Add shows you watch or movies you are waiting for, and their dates appear here.</string>
+    <string name="calendar_find_shows">Find shows</string>
+    <string name="calendar_home_title">Your week ahead</string>
+    <string name="calendar_home_loading">Checking dates…</string>
+    <string name="calendar_home_none">See what comes out next</string>
+    <plurals name="calendar_home_count">
+        <item quantity="one">%1$d new episode or release this week</item>
+        <item quantity="other">%1$d new episodes or releases this week</item>
+    </plurals>
+    <!-- 5.7 Paywall: Free vs Pro table, savings and a line about the person's own shows. -->
+    <string name="paywall_compare_title">Free vs Pro</string>
+    <string name="paywall_compare_free">Free</string>
+    <string name="paywall_compare_pro">Pro</string>
+    <string name="paywall_compare_no">—</string>
+    <string name="paywall_compare_yes">✓</string>
+    <string name="paywall_compare_unlimited">Unlimited</string>
+    <string name="paywall_row_episode_alerts">New episode alerts</string>
+    <string name="paywall_row_episode_alerts_free">%1$d shows</string>
+    <string name="paywall_row_episode_alerts_pro">Every show</string>
+    <string name="paywall_row_season_alerts">New season &amp; streaming alerts</string>
+    <string name="paywall_row_collections">Custom collections</string>
+    <string name="paywall_row_match_rooms">Host Match Rooms</string>
+    <string name="paywall_row_match_rooms_free">%1$d a month</string>
+    <string name="paywall_row_my_apps">\'My apps\' filter &amp; full Money saver</string>
+    <string name="paywall_row_cinema_dna">Cinema DNA insights</string>
+    <string name="paywall_row_backup">CSV &amp; JSON backup</string>
+    <string name="paywall_row_ads">Ads</string>
+    <string name="paywall_row_ads_free">Yes</string>
+    <string name="paywall_row_ads_pro">None</string>
+    <string name="paywall_badge_best_value">BEST VALUE</string>
+    <!-- %1$d is a whole percent, such as 58. -->
+    <string name="paywall_badge_best_value_save">BEST VALUE • SAVE %1$d%%</string>
+    <string name="paywall_annual_subtitle">One payment a year. Pays for itself by pausing one streaming app you are not using.</string>
+    <!-- %1$d is a number of months, such as 6. -->
+    <string name="paywall_annual_subtitle_months">A year of Pro for the price of %1$d months of Monthly. Pays for itself by pausing one unused streaming app.</string>
+    <!-- %1$d shows the person tracks, %2$d the free alert limit. -->
+    <plurals name="paywall_tracked_shows">
+        <item quantity="one">You are watching %1$d show. Free alerts cover %2$d. Pro covers every show, every time.</item>
+        <item quantity="other">You are watching %1$d shows. Free alerts cover %2$d. Pro covers all of them.</item>
+    </plurals>
 </resources>

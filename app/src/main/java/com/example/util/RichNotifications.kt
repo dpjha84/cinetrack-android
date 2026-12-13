@@ -49,8 +49,13 @@ object RichNotifications {
         /** Extra intent flag, e.g. open the Tonight picker. */
         val openExtra: String? = null,
         /** One episode: adds "✓ Watched" and "Remind me tonight" buttons. */
-        val episode: EpisodeRef? = null
+        val episode: EpisodeRef? = null,
+        /** Analytics label, e.g. "new_episode" or "lifecycle_day1"; sent again when tapped. */
+        val type: String = ""
     )
+
+    /** Intent extra carrying [Content.type] to MainActivity. */
+    const val EXTRA_NOTIF_TYPE = "watchpilot_notif_type"
 
     suspend fun loadBitmap(context: Context, url: String, width: Int, height: Int): Bitmap? {
         if (url.isBlank()) return null
@@ -93,6 +98,7 @@ object RichNotifications {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 content.openMediaId?.let { putExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID, it) }
                 content.openExtra?.let { putExtra(it, true) }
+                putExtra(EXTRA_NOTIF_TYPE, content.type.ifBlank { "other" })
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -117,6 +123,9 @@ object RichNotifications {
         } else {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(content.body))
         }
-        runCatching { NotificationManagerCompat.from(app).notify(notificationId, builder.build()) }
+        runCatching {
+            NotificationManagerCompat.from(app).notify(notificationId, builder.build())
+            AnalyticsTracker.logNotificationPosted(content.type)
+        }
     }
 }

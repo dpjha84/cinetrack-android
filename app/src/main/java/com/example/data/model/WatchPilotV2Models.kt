@@ -20,6 +20,11 @@ data class MonetizationState(
     val monthlyPriceLabel: String = "$1.99 / mo",
     val annualPriceLabel: String = "$9.99 / yr",
     val lifetimePriceLabel: String = "$24.99 once",
+    /** Amounts behind the labels above (micros, ISO currency); the defaults match the default labels. */
+    val monthlyPriceMicros: Long = 1_990_000L,
+    val monthlyPriceCurrency: String = "USD",
+    val annualPriceMicros: Long = 9_990_000L,
+    val annualPriceCurrency: String = "USD",
     val isPlayBillingConnected: Boolean = false,
     val matchRoomsHosted: Int = 0,
     val quotaYearMonth: String = "",

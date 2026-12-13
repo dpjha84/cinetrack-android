@@ -137,15 +137,15 @@ private class PlayBillingClientGateway(
                 productDetailsCache[details.productId] = details
             }
 
-            val monthlyFormatted = productDetailsCache[MonetizationManager.SKU_PRO_MONTHLY]
+            val monthlyPhase = productDetailsCache[MonetizationManager.SKU_PRO_MONTHLY]
                 ?.subscriptionOfferDetails?.firstOrNull()
-                ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
-                ?.let { "$it / mo" }
+                ?.pricingPhases?.pricingPhaseList?.lastOrNull()
+            val monthlyFormatted = monthlyPhase?.formattedPrice?.let { "$it / mo" }
 
-            val annualFormatted = productDetailsCache[MonetizationManager.SKU_PRO_ANNUAL]
+            val annualPhase = productDetailsCache[MonetizationManager.SKU_PRO_ANNUAL]
                 ?.subscriptionOfferDetails?.firstOrNull()
-                ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
-                ?.let { "$it / yr" }
+                ?.pricingPhases?.pricingPhaseList?.lastOrNull()
+            val annualFormatted = annualPhase?.formattedPrice?.let { "$it / yr" }
 
             val lifetimeFormatted = productDetailsCache[MonetizationManager.SKU_PRO_LIFETIME]
                 ?.oneTimePurchaseOfferDetails?.formattedPrice
@@ -155,7 +155,11 @@ private class PlayBillingClientGateway(
                 PlayBillingCatalogPrices(
                     monthlyLabel = monthlyFormatted,
                     annualLabel = annualFormatted,
-                    lifetimeLabel = lifetimeFormatted
+                    lifetimeLabel = lifetimeFormatted,
+                    monthlyMicros = monthlyPhase?.priceAmountMicros ?: 0L,
+                    annualMicros = annualPhase?.priceAmountMicros ?: 0L,
+                    monthlyCurrency = monthlyPhase?.priceCurrencyCode.orEmpty(),
+                    annualCurrency = annualPhase?.priceCurrencyCode.orEmpty()
                 )
             )
 

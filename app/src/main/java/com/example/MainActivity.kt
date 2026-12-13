@@ -169,8 +169,17 @@ class MainActivity : ComponentActivity() {
         openShowFromNotification(intent)
     }
 
-    /** A tapped new episode alert opens that show. */
+    /** A tapped notification: open the show, the Tonight picker or the calendar it points to. */
     private fun openShowFromNotification(intent: Intent?) {
+        intent?.getStringExtra(com.example.util.RichNotifications.EXTRA_NOTIF_TYPE)?.takeIf { it.isNotBlank() }?.let { type ->
+            intent.removeExtra(com.example.util.RichNotifications.EXTRA_NOTIF_TYPE)
+            AnalyticsTracker.logNotificationOpened(type)
+        }
+        if (intent?.getBooleanExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_CALENDAR, false) == true) {
+            intent.removeExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_CALENDAR)
+            viewModel.openUpcomingCalendar("notification")
+            return
+        }
         if (intent?.getBooleanExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT, false) == true) {
             intent.removeExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT)
             viewModel.openTonightPicker(watchlistOnly = false)
@@ -191,6 +200,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The evening pick stays quiet on days the app was already opened.
         com.example.util.TonightNudgeWorker.noteAppOpened(this)
+        AnalyticsTracker.trackAppOpen(this, com.example.util.AdPolicy.firstInstallMs(this))
         viewModel.refreshHomeIfStale()
     }
 
@@ -509,6 +519,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val showLegalDialog by viewModel.showLegalComplianceDialog.collectAsStateWithLifecycle()
     val reviewRequested by viewModel.reviewRequested.collectAsStateWithLifecycle()
     val showWhatsNew by viewModel.showWhatsNew.collectAsStateWithLifecycle()
+    val showUpcomingCalendar by viewModel.upcomingCalendarOpen.collectAsStateWithLifecycle()
+    val upcomingCalendar by viewModel.upcomingCalendar.collectAsStateWithLifecycle()
 
     val selectedMedia = remember(
         selectedMediaId,
@@ -551,12 +563,14 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         selectedSeasonForDetail,
         showPaywall,
         showSwipeMatch,
-        showOttMoneySaver
+        showOttMoneySaver,
+        showUpcomingCalendar
     ) {
         when {
             showPaywall -> "sheet_paywall"
             showSwipeMatch -> "sheet_swipe_match"
             showOttMoneySaver -> "sheet_ott_money_saver"
+            showUpcomingCalendar -> "sheet_upcoming_calendar"
             selectedPerson != null -> "person_detail"
             selectedMedia != null && selectedSeasonForDetail != null -> "season_detail"
             selectedMedia != null -> "media_detail"
@@ -612,6 +626,21 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         prefs.edit().putBoolean("notif_first_ask_done", true).apply()
         firstAskShowId = showId
         firstAskPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    // After onboarding, offer alerts for the shows just added (once ever; see maybeAskForNotificationsOnce).
+    val onboardingJustCompleted by viewModel.onboardingJustCompleted.collectAsStateWithLifecycle()
+    LaunchedEffect(onboardingJustCompleted) {
+        if (!onboardingJustCompleted) return@LaunchedEffect
+        viewModel.consumeOnboardingJustCompleted()
+        val library = viewModel.allMedia.value
+        val active = library.filter {
+            val status = it.getWatchStatusEnum()
+            status == WatchStatus.WATCHING || status == WatchStatus.PLAN_TO_WATCH
+        }
+        if (active.isNotEmpty()) {
+            val showId = active.firstOrNull { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }?.id
+            maybeAskForNotificationsOnce(showId)
+        }
     }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
@@ -905,6 +934,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
 
         // WatchPilot Global Modal Bottom Sheets
         if (showPaywall) {
+            val watchingShows = remember(allMedia) {
+                allMedia.count { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }
+            }
             WatchPilotProPaywallSheet(
                 monetizationState = monetizationState,
                 triggerReason = paywallReason,
@@ -913,7 +945,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onRestorePurchases = { viewModel.restorePurchases() },
                 onActivateSandboxPro = { viewModel.activateSandboxPro() },
                 onDeactivateSandboxPro = { viewModel.deactivateSandboxPro() },
-                onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("paywall") }
+                onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("paywall") },
+                trackedShows = watchingShows,
+                onPlanSelected = { viewModel.onPaywallPlanSelected(it) }
             )
         }
 
@@ -993,6 +1027,23 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             )
         }
 
+        if (showUpcomingCalendar) {
+            com.example.ui.components.UpcomingCalendarSheet(
+                loading = upcomingCalendar.loading,
+                today = upcomingCalendar.today,
+                days = upcomingCalendar.days,
+                onOpenTitle = { id ->
+                    viewModel.closeUpcomingCalendar()
+                    viewModel.selectMedia(id)
+                },
+                onFindShows = {
+                    viewModel.closeUpcomingCalendar()
+                    currentNav = MainNavDestination.SEARCH
+                },
+                onDismiss = { viewModel.closeUpcomingCalendar() }
+            )
+        }
+
         if (showWhatsNew && selectedMedia == null && selectedPerson == null) {
             com.example.ui.components.WhatsNewSheet(
                 onDismiss = { viewModel.dismissWhatsNew() },
@@ -1003,6 +1054,11 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onChooseLanguages = {
                     currentNav = MainNavDestination.PROFILE
                     viewModel.openRegionLanguageRequest.value = true
+                },
+                onOpenCalendar = {
+                    viewModel.dismissWhatsNew()
+                    currentNav = MainNavDestination.HOME
+                    viewModel.openUpcomingCalendar("whats_new")
                 }
             )
         }

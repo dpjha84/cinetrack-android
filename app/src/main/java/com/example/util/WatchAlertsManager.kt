@@ -274,7 +274,8 @@ object WatchAlertsManager {
                 pictureUrl = first.backdropUrl,
                 thumbnailUrl = first.posterUrl,
                 // One title: open it. Several: open the app.
-                openMediaId = first.mediaId.takeIf { alerts.size == 1 }
+                openMediaId = first.mediaId.takeIf { alerts.size == 1 },
+                type = if (alerts.size == 1 && first.alertType == WatchAlertType.NEW_SEASON) "new_season" else "watch_alert"
             )
         )
     }

@@ -1,6 +1,8 @@
 package com.example.ui.viewmodel
 
 import com.example.util.AlertChoices
+import com.example.util.OnboardingTitleGoal
+import com.example.util.UpcomingCalendarRules
 import com.example.util.WhatsNewRules
 import com.example.util.LanguageSelection
 import com.example.util.TonightNudgeWorker
@@ -2661,7 +2663,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Set once onboarding finishes; MainActivity uses it to offer alerts for the shows just added. */
+    private val _onboardingJustCompleted = MutableStateFlow(false)
+    val onboardingJustCompleted: StateFlow<Boolean> = _onboardingJustCompleted.asStateFlow()
+
+    fun consumeOnboardingJustCompleted() {
+        _onboardingJustCompleted.value = false
+    }
+
     fun completeOnboarding() {
+        val wasRetune = onboardingIsRetune.value
         onboardingIsRetune.value = false
         OnboardingPreferences.setCompletedOnboarding(getApplication(), true)
         _hasCompletedOnboarding.value = true
@@ -2677,6 +2688,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             starsCount = currentPeople.size,
             authMode = if (currentUser.value != null) "google" else "guest"
         )
+        val libraryNow = allMedia.value
+        AnalyticsTracker.logOnboardingTitlesAdded(
+            addedCount = OnboardingTitleGoal.addedCount(libraryNow),
+            watchingCount = libraryNow.count { it.getWatchStatusEnum() == WatchStatus.WATCHING },
+            watchlistCount = libraryNow.count { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH },
+            isRetune = wasRetune
+        )
+        if (!wasRetune) _onboardingJustCompleted.value = true
         val region = effectiveRegionCode.value
         if (currentTracked.isNotEmpty() || currentPeople.isNotEmpty() || currentGenres.isNotEmpty()) {
             viewModelScope.launch {
@@ -3451,6 +3470,70 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         paywallTriggerReason.value = null
         monetizationManager.clearBillingMessage()
     }
+
+    fun onPaywallPlanSelected(productId: String) {
+        AnalyticsTracker.logPaywallPlanSelected(productId, paywallTriggerReason.value)
+    }
+
+    // ---- 5.7 Upcoming calendar: next episodes and releases for library titles ----
+
+    data class UpcomingCalendarState(
+        val loading: Boolean = false,
+        val loaded: Boolean = false,
+        val today: String = "",
+        val days: List<UpcomingCalendarRules.Day> = emptyList()
+    )
+
+    val upcomingCalendarOpen = MutableStateFlow(false)
+    private val _upcomingCalendar = MutableStateFlow(UpcomingCalendarState())
+    val upcomingCalendar: StateFlow<UpcomingCalendarState> = _upcomingCalendar.asStateFlow()
+    private var upcomingCalendarJob: Job? = null
+
+    fun openUpcomingCalendar(source: String) {
+        upcomingCalendarOpen.value = true
+        loadUpcomingCalendar(force = false) { count ->
+            AnalyticsTracker.logCalendarOpened(source, count)
+        }
+    }
+
+    fun closeUpcomingCalendar() {
+        upcomingCalendarOpen.value = false
+    }
+
+    /** Loads the calendar (also used by the Home card). Results are reused for 30 minutes. */
+    fun loadUpcomingCalendar(force: Boolean = false, onLoaded: ((Int) -> Unit)? = null) {
+        val today = UpcomingCalendarRules.todayString()
+        val current = _upcomingCalendar.value
+        if (!force && current.loaded && current.today == today &&
+            System.currentTimeMillis() - upcomingCalendarLoadedAt < 30L * 60 * 1000
+        ) {
+            onLoaded?.invoke(current.days.sumOf { it.entries.size })
+            return
+        }
+        if (upcomingCalendarJob?.isActive == true) {
+            if (onLoaded != null) {
+                upcomingCalendarJob?.invokeOnCompletion {
+                    onLoaded(_upcomingCalendar.value.days.sumOf { it.entries.size })
+                }
+            }
+            return
+        }
+        _upcomingCalendar.value = current.copy(loading = true)
+        upcomingCalendarJob = viewModelScope.launch {
+            val library = allMedia.value
+            val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            val titles = UpcomingCalendarRules.candidates(library, year)
+            val entries = runCatching {
+                repository.upcomingCalendarEntries(getActiveTmdbApiKey(), titles, today)
+            }.getOrElse { if (it is CancellationException) throw it else emptyList() }
+            val days = UpcomingCalendarRules.group(entries, today)
+            upcomingCalendarLoadedAt = System.currentTimeMillis()
+            _upcomingCalendar.value = UpcomingCalendarState(loading = false, loaded = true, today = today, days = days)
+            onLoaded?.invoke(days.sumOf { it.entries.size })
+        }
+    }
+
+    private var upcomingCalendarLoadedAt = 0L
 
     fun openSwipeMatch() {
         if (!requireAccount("Sign in to swipe and match with friends.")) return

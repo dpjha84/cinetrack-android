@@ -944,6 +944,65 @@ class MediaRepository(
         )
     }
 
+    private val calendarCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, com.example.util.UpcomingCalendarRules.Entry?>>()
+
+    /**
+     * The next episode (shows) or release date (movies) for each library title, from TMDB. Each
+     * answer is cached for 6 hours; a few lookups run at a time. Titles that fail are skipped.
+     */
+    suspend fun upcomingCalendarEntries(
+        apiKey: String,
+        titles: List<MediaEntity>,
+        today: String
+    ): List<com.example.util.UpcomingCalendarRules.Entry> = coroutineScope {
+        if (apiKey.isBlank()) return@coroutineScope emptyList()
+        val now = System.currentTimeMillis()
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        titles.map { item ->
+            async(Dispatchers.IO) {
+                val cached = calendarCache[item.id]
+                if (cached != null && now - cached.first < 6L * 60 * 60 * 1000) return@async cached.second
+                val entry = gate.withPermit {
+                    runCatching {
+                        when {
+                            item.id.startsWith("tmdb_tv_") -> {
+                                val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching null
+                                val next = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "").nextEpisodeToAir
+                                    ?: return@runCatching null
+                                com.example.util.UpcomingCalendarRules.Entry(
+                                    mediaId = item.id,
+                                    title = item.title,
+                                    posterUrl = item.posterUrl,
+                                    airDate = next.airDate.orEmpty(),
+                                    isMovie = false,
+                                    season = next.seasonNumber,
+                                    episode = next.episodeNumber,
+                                    episodeName = next.name
+                                )
+                            }
+                            item.id.startsWith("tmdb_m_") -> {
+                                val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
+                                val date = TmdbClient.api.getMovieDetails(id, apiKey, appendToResponse = "").releaseDate.orEmpty()
+                                if (date < today) return@runCatching null
+                                com.example.util.UpcomingCalendarRules.Entry(
+                                    mediaId = item.id,
+                                    title = item.title,
+                                    posterUrl = item.posterUrl,
+                                    airDate = date,
+                                    isMovie = true
+                                )
+                            }
+                            else -> null
+                        }
+                    }
+                }
+                // Network failures are not cached, so the next visit tries again.
+                if (entry.isSuccess) calendarCache[item.id] = now to entry.getOrNull()
+                entry.getOrNull()
+            }
+        }.mapNotNull { it.await() }
+    }
+
     private val upcomingSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
 
     /** Keeps series whose next episode is ahead and that are not already airing weekly. Cached 12 hours. */

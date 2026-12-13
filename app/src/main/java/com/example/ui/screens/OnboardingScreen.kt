@@ -23,6 +23,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import com.example.ui.components.ProviderTile
 import com.example.util.OttMoneySaverCalculator
+import com.example.util.OnboardingTitleGoal
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -415,6 +416,9 @@ fun OnboardingScreen(
                                 .widthIn(max = containerMaxWidth)
                                 .fillMaxSize()
                         ) {
+                            val rankedPopularTitles = remember(popularTitles, selectedGenres) {
+                                OnboardingTitleGoal.rankForTaste(popularTitles, selectedGenres)
+                            }
                             OnboardingWatchedTitlesStep(
                                 syncNotice = syncNotice,
                                 onDismissSyncNotice = { viewModel.dismissOnboardingSyncNotice() },
@@ -422,7 +426,7 @@ fun OnboardingScreen(
                                 onRegionClick = { showLocalizationDialog = true },
                                 query = titleQuery,
                                 onQueryChange = { viewModel.updateOnboardingTitleQuery(it) },
-                                titles = if (titleQuery.isNotBlank()) titleSearchResults else popularTitles,
+                                titles = if (titleQuery.isNotBlank()) titleSearchResults else rankedPopularTitles,
                                 allMedia = allMedia,
                                 hasAnyTasteSignal = hasAnyPersonalizationSignal,
                                 isLoading = isLoadingTitles,
@@ -1949,6 +1953,7 @@ internal fun OnboardingWatchedTitlesStep(
     val watchlistCount = remember(allMedia) {
         allMedia.count { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
     }
+    val goalCount = remember(allMedia) { OnboardingTitleGoal.addedCount(allMedia) }
 
     val displayedTitles = remember(titles, selectedType) {
         if (selectedType == null) titles
@@ -2000,6 +2005,8 @@ internal fun OnboardingWatchedTitlesStep(
                     testTag = "onboarding_region_chip_titles"
                 )
             }
+
+            OnboardingTitleGoalRow(count = goalCount)
 
             val colors = WatchPilotColors.current
             OutlinedTextField(
@@ -2154,6 +2161,7 @@ internal fun OnboardingWatchedTitlesStep(
                             currentStatus = status,
                             isFavorite = isFav,
                             onToggleFavorite = { onToggleFavorite(media) },
+                            onMarkWatching = { onToggleStatus(media, WatchStatus.WATCHING) },
                             onMarkWatched = { onToggleStatus(media, WatchStatus.COMPLETED) },
                             onMarkWatchlist = { onToggleStatus(media, WatchStatus.PLAN_TO_WATCH) }
                         )
@@ -2173,17 +2181,70 @@ internal fun OnboardingWatchedTitlesStep(
 }
 
 @Composable
+private fun OnboardingTitleGoalRow(count: Int) {
+    val colors = WatchPilotColors.current
+    val reached = OnboardingTitleGoal.reached(count)
+    val progress by animateFloatAsState(
+        targetValue = OnboardingTitleGoal.progress(count),
+        animationSpec = tween(durationMillis = 320),
+        label = "onboardingTitleGoal"
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("onboarding_title_goal"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (reached) {
+                    stringResource(R.string.onboarding_title_goal_done)
+                } else {
+                    stringResource(R.string.onboarding_title_goal, OnboardingTitleGoal.TARGET)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (reached) colors.greenAccent else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { progress },
+                drawStopIndicator = {},
+                color = if (reached) colors.greenAccent else colors.goldAccent,
+                trackColor = colors.neutralChipContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+            )
+        }
+        Text(
+            text = "${count.coerceAtMost(OnboardingTitleGoal.TARGET)}/${OnboardingTitleGoal.TARGET}",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (reached) colors.greenAccent else colors.goldAccent
+        )
+    }
+}
+
+@Composable
 private fun OnboardingTitlePickerCard(
     media: MediaEntity,
     currentStatus: WatchStatus,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onMarkWatching: () -> Unit,
     onMarkWatched: () -> Unit,
     onMarkWatchlist: () -> Unit
 ) {
     val context = LocalContext.current
+    val isWatching = currentStatus == WatchStatus.WATCHING
     val isWatched = currentStatus == WatchStatus.COMPLETED
     val isWatchlist = currentStatus == WatchStatus.PLAN_TO_WATCH
+    val isShow = media.getMediaTypeEnum() == MediaType.TV_SHOW
     val heartScale by animateFloatAsState(
         targetValue = if (isFavorite) 1.12f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
@@ -2198,6 +2259,7 @@ private fun OnboardingTitlePickerCard(
         ),
         border = when {
             isFavorite -> BorderStroke(1.5.dp, colors.redAccent)
+            isWatching -> BorderStroke(1.5.dp, colors.goldAccent)
             isWatched -> BorderStroke(1.5.dp, colors.greenAccent)
             isWatchlist -> BorderStroke(1.5.dp, colors.cyanAccent)
             else -> BorderStroke(1.dp, if (colors.isDark) Color.White.copy(alpha = 0.09f) else MaterialTheme.colorScheme.outlineVariant)
@@ -2364,6 +2426,43 @@ private fun OnboardingTitlePickerCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+            }
+
+            // Shows can be marked Watching: that is what fills Continue Watching, Today and new-episode alerts.
+            if (isShow) {
+                Surface(
+                    onClick = onMarkWatching,
+                    shape = WpShapes.small,
+                    color = if (isWatching) colors.goldSolidBg else colors.neutralChipContainer,
+                    border = BorderStroke(1.dp, if (isWatching) colors.goldChipBorder else colors.neutralChipBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 8.dp)
+                        .heightIn(min = 48.dp)
+                        .testTag("onboarding_title_watching_${media.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LiveTv,
+                            contentDescription = "Mark ${media.title} as watching",
+                            tint = if (isWatching) colors.onGoldSolid else colors.goldAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.onboarding_title_watching_now),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isWatching) colors.onGoldSolid else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 

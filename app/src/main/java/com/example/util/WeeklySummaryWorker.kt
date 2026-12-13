@@ -45,7 +45,8 @@ class WeeklySummaryWorker(context: Context, params: WorkerParameters) : Coroutin
                 title = WeeklySummaryRules.TITLE,
                 body = body,
                 pictureUrl = highlight?.backdropUrl.orEmpty(),
-                thumbnailUrl = highlight?.posterUrl.orEmpty()
+                thumbnailUrl = highlight?.posterUrl.orEmpty(),
+                type = "weekly_summary"
             )
         )
     }

@@ -189,7 +189,8 @@ object NotificationActions {
                     pictureUrl = d.getString(EXTRA_PICTURE).orEmpty(),
                     thumbnailUrl = d.getString(EXTRA_THUMB).orEmpty(),
                     openMediaId = ref.showId,
-                    episode = ref
+                    episode = ref,
+                    type = "reminder"
                 )
             )
             return Result.success()

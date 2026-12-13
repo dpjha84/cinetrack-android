@@ -4,6 +4,8 @@ import com.example.ui.components.FinishSetupCardPrefs
 import com.example.ui.components.TodayStrip
 import com.example.ui.components.FinishSetupCard
 import com.example.util.SetupChecklist
+import com.example.util.AnalyticsTracker
+import com.example.util.UpcomingCalendarRules
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import android.content.Intent
 import com.example.util.YearWrapped
@@ -235,6 +237,25 @@ fun HomeScreen(
         pickedGenresOrPeople = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
         titlesAdded = titlesAdded
     )
+    val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() &&
+        !SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
+    LaunchedEffect(showSetupCard, setupProgress.done) {
+        if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
+    }
+
+    val upcomingCalendar by viewModel.upcomingCalendar.collectAsStateWithLifecycle()
+    val hasCalendarTitles = remember(trackedMediaList) {
+        trackedMediaList.any {
+            val status = it.getWatchStatusEnum()
+            status == WatchStatus.WATCHING || status == WatchStatus.PLAN_TO_WATCH
+        }
+    }
+    LaunchedEffect(hasCalendarTitles) {
+        if (hasCalendarTitles) viewModel.loadUpcomingCalendar()
+    }
+    val calendarThisWeek = remember(upcomingCalendar) {
+        UpcomingCalendarRules.countWithin(upcomingCalendar.days, upcomingCalendar.today, 7)
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -339,14 +360,13 @@ fun HomeScreen(
                 }
             }
 
-            if (libraryLoaded && setupProgress.missing.isNotEmpty() &&
-                !SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
-            ) {
+            if (showSetupCard) {
                 item(key = "home_finish_setup", span = { GridItemSpan(gridColumns) }) {
                     FinishSetupCard(
                         progress = setupProgress,
                         titlesAdded = titlesAdded,
                         onStep = { step ->
+                            AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
                             when (step) {
                                 SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
                                 SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
@@ -355,6 +375,7 @@ fun HomeScreen(
                             }
                         },
                         onDismiss = {
+                            AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done)
                             FinishSetupCardPrefs.dismiss(context)
                             setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
                         }
@@ -376,6 +397,17 @@ fun HomeScreen(
                             wrappedDismissed = true
                         },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            // 5.7: next episodes and releases for the library ("Your week ahead").
+            if (hasCalendarTitles) {
+                item(key = "home_calendar", span = { GridItemSpan(gridColumns) }) {
+                    com.example.ui.components.UpcomingCalendarHomeCard(
+                        countThisWeek = calendarThisWeek,
+                        loaded = upcomingCalendar.loaded,
+                        onOpen = { viewModel.openUpcomingCalendar("home") }
                     )
                 }
             }

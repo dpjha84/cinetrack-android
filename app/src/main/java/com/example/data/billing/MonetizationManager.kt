@@ -91,7 +91,12 @@ class MonetizationManager(
                     curr.copy(
                         monthlyPriceLabel = prices.monthlyLabel ?: curr.monthlyPriceLabel,
                         annualPriceLabel = prices.annualLabel ?: curr.annualPriceLabel,
-                        lifetimePriceLabel = prices.lifetimeLabel ?: curr.lifetimePriceLabel
+                        lifetimePriceLabel = prices.lifetimeLabel ?: curr.lifetimePriceLabel,
+                        // Amounts move with their labels, so a label and its amount always match.
+                        monthlyPriceMicros = if (prices.monthlyLabel != null) prices.monthlyMicros else curr.monthlyPriceMicros,
+                        monthlyPriceCurrency = if (prices.monthlyLabel != null) prices.monthlyCurrency else curr.monthlyPriceCurrency,
+                        annualPriceMicros = if (prices.annualLabel != null) prices.annualMicros else curr.annualPriceMicros,
+                        annualPriceCurrency = if (prices.annualLabel != null) prices.annualCurrency else curr.annualPriceCurrency
                     )
                 }
             }

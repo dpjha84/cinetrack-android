@@ -366,6 +366,89 @@ object AnalyticsTracker {
     }
 
     // =========================================================================
+    // 6. Retention: first library, return visits, nudges and upgrade steps
+    // =========================================================================
+
+    /** How many titles the onboarding title step left in the library. */
+    fun logOnboardingTitlesAdded(addedCount: Int, watchingCount: Int, watchlistCount: Int, isRetune: Boolean) {
+        logEvent(
+            name = "onboarding_titles_added",
+            params = mapOf(
+                "count" to addedCount.toString(),
+                "watching" to watchingCount.toString(),
+                "watchlist" to watchlistCount.toString(),
+                "reached_goal" to OnboardingTitleGoal.reached(addedCount).toString(),
+                "retune" to isRetune.toString()
+            )
+        )
+    }
+
+    /**
+     * Once per calendar day: logs the return visit with days since install and since the last
+     * visit, plus each retention milestone (day 1, 3, 7, 14, 30) the first time it is passed.
+     */
+    fun trackAppOpen(context: Context, installMs: Long, nowMs: Long = System.currentTimeMillis()) {
+        if (!analyticsEnabled) return
+        runCatching {
+            val prefs = context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE)
+            val today = AppOpenRules.epochDay(nowMs)
+            val lastDay = prefs.getLong(KEY_LAST_OPEN_DAY, -1L)
+            if (!AppOpenRules.isNewDay(lastDay, today)) return
+            val dayIndex = AppOpenRules.dayIndex(installMs, nowMs)
+            val logged = prefs.getStringSet(KEY_MILESTONES, emptySet()).orEmpty()
+                .mapNotNull { it.toIntOrNull() }.toSet()
+            val reached = AppOpenRules.newMilestones(dayIndex, logged)
+            prefs.edit()
+                .putLong(KEY_LAST_OPEN_DAY, today)
+                .putStringSet(KEY_MILESTONES, (logged + reached).map { it.toString() }.toSet())
+                .apply()
+            logEvent(
+                name = "app_open_day",
+                params = mapOf(
+                    "day_index" to dayIndex.toString(),
+                    "gap_days" to AppOpenRules.gapDays(lastDay, today).toString()
+                )
+            )
+            reached.forEach { logEvent("retained_day", mapOf("day" to it.toString())) }
+        }
+    }
+
+    /** The Home setup checklist: [action] is "shown", "tapped" or "dismissed". */
+    fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null) {
+        val params = mutableMapOf("action" to action)
+        step?.let { params["step"] = it }
+        doneCount?.let { params["done_count"] = it.toString() }
+        logEvent("setup_checklist", params)
+    }
+
+    fun logNotificationPosted(type: String) {
+        logEvent("notif_posted", mapOf("notif_type" to type.ifBlank { "other" }))
+    }
+
+    fun logNotificationOpened(type: String) {
+        logEvent("notif_opened", mapOf("notif_type" to type.ifBlank { "other" }))
+    }
+
+    fun logCalendarOpened(source: String, itemCount: Int? = null) {
+        val params = mutableMapOf("source" to source)
+        itemCount?.let { params["items"] = it.toString() }
+        logEvent("calendar_opened", params)
+    }
+
+    fun logPaywallPlanSelected(productId: String, triggerReason: String?) {
+        logEvent(
+            name = "paywall_plan_selected",
+            params = mapOf(
+                FirebaseAnalytics.Param.ITEM_ID to productId,
+                "trigger_reason" to (triggerReason?.takeIf { it.isNotBlank() } ?: "direct")
+            )
+        )
+    }
+
+    private const val KEY_LAST_OPEN_DAY = "last_open_epoch_day"
+    private const val KEY_MILESTONES = "retention_milestones"
+
+    // =========================================================================
     // Internal Dispatcher & Parameter Sanitization
     // =========================================================================
 
