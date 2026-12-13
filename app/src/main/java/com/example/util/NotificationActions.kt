@@ -1,9 +1,11 @@
 package com.example.util
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
@@ -14,6 +16,8 @@ import androidx.work.workDataOf
 import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.model.TvWatchStatus
+import com.example.data.remote.firebase.FirestoreSyncManager
+import com.example.data.repository.EarlierStatusStore
 import com.example.data.repository.MediaRepository
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -40,6 +44,11 @@ object NotificationActions {
 
     /** Shortest wait for a reminder when the evening has already started. */
     private const val LATER_MS = 2L * 60 * 60 * 1000
+
+    /** Ids 6,000,000–6,999,999 are reminders, one per episode, clear of the fixed alert ids (51xx/54xx). */
+    private const val REMINDER_ID_BASE = 6_000_000
+
+    fun reminderNotificationId(ref: EpisodeRef): Int = REMINDER_ID_BASE + Math.floorMod(ref.hashCode(), 1_000_000)
 
     /** "Remind me tonight" before the evening pick hour; "Remind me later" after it. */
     fun remindLabel(nowHour: Int, eveningHour: Int): String =
@@ -122,9 +131,13 @@ object NotificationActions {
 
     private suspend fun markWatchedNow(context: Context, ref: EpisodeRef) {
         val db = AppDatabase.getDatabase(context)
+        // Same wiring as the app, so the tick is uploaded for signed-in users and the earlier status is kept.
         val repository = MediaRepository(
             db.mediaDao(), db.preferencesDao(), db.searchHistoryDao(),
-            db.customCollectionDao(), db.tvProgressDao(), db.favoritePersonDao()
+            db.customCollectionDao(), db.tvProgressDao(), db.favoritePersonDao(),
+            firestoreSyncManager = FirestoreSyncManager(context),
+            tvEpisodeCacheDao = db.tvEpisodeCacheDao(),
+            earlierStatusStore = EarlierStatusStore(context)
         )
         val media = repository.getMediaByIdDirect(ref.showId) ?: return
         repository.setEpisodeWatchStatus(media, ref.season, ref.episode, TvWatchStatus.WATCHED)
@@ -155,12 +168,21 @@ object NotificationActions {
             val ref = EpisodeRef(d.getString(EXTRA_SHOW) ?: return Result.success(), d.getInt(EXTRA_SEASON, 0), d.getInt(EXTRA_EPISODE, 0))
             // Watched in the meantime: no reminder.
             if (isWatched(applicationContext, ref)) return Result.success()
+            val channelId = d.getString(EXTRA_CHANNEL) ?: "watchpilot_tonight_nudge"
+            // Re-posting recreates the channel; keep the name the person already sees in Settings.
+            val existing = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching {
+                    (applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+                        ?.getNotificationChannel(channelId)
+                }.getOrNull()
+            } else null
             RichNotifications.post(
                 context = applicationContext,
-                channelId = d.getString(EXTRA_CHANNEL) ?: "watchpilot_tonight_nudge",
-                channelName = "Reminders",
-                channelDescription = "Reminders you asked for from a notification.",
-                notificationId = d.getInt(EXTRA_NOTIFICATION_ID, 5410),
+                channelId = channelId,
+                channelName = existing?.name?.toString()?.takeIf { it.isNotBlank() } ?: "Reminders",
+                channelDescription = existing?.description ?: "Reminders you asked for from a notification.",
+                // Its own id: a newer alert or nudge reusing the original id must not replace it.
+                notificationId = reminderNotificationId(ref),
                 content = RichNotifications.Content(
                     title = d.getString(EXTRA_TITLE).orEmpty(),
                     body = d.getString(EXTRA_BODY).orEmpty(),

@@ -327,9 +327,25 @@ object OttMoneySaverCalculator {
             price?.let { entry.substringBeforeLast('=') to it }
         }.toMap()
 
-    /** Accepts "199", "17.99" or "17,99". */
-    fun parsePriceInput(input: String): Float? =
-        input.trim().replace(',', '.').toFloatOrNull()?.takeIf { it >= 0f && it <= 1_000_000f }
+    /**
+     * Accepts "199", "17.99", "17,99" and grouped amounts like "1,499", "1,49,900", "1,499.00" or
+     * "1.499,00". A single comma followed by one or two digits is a decimal comma.
+     */
+    fun parsePriceInput(input: String): Float? {
+        val s = input.filterNot { it.isWhitespace() }
+        val lastComma = s.lastIndexOf(',')
+        val lastDot = s.lastIndexOf('.')
+        val normalized = when {
+            lastComma >= 0 && lastDot >= 0 ->
+                if (lastComma > lastDot) s.replace(".", "").replace(',', '.') else s.replace(",", "")
+            lastComma >= 0 ->
+                if (s.count { it == ',' } == 1 && s.length - lastComma - 1 in 1..2) s.replace(',', '.')
+                else s.replace(",", "")
+            s.count { it == '.' } > 1 -> s.replace(".", "")
+            else -> s
+        }
+        return normalized.toFloatOrNull()?.takeIf { it >= 0f && it <= 1_000_000f }
+    }
 
     /** Chip text. "~" marks a built-in estimate; a zero estimate means no separate plan. */
     fun chipLabel(

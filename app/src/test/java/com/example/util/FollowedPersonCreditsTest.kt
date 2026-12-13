@@ -10,10 +10,13 @@ class FollowedPersonCreditsTest {
         TmdbKnownForDto(id = id, title = "t$id", mediaType = "movie", department = department, job = job)
 
     private val cast = listOf(credit(1), credit(2))
-    private val crew = listOf(credit(3, "Production", "Producer"), credit(4, "Directing", "Director"), credit(5, "Sound", "Playback Singer"))
+    private val crew = listOf(
+        credit(3, "Production", "Producer"), credit(4, "Directing", "Director"), credit(5, "Sound", "Playback Singer"),
+        credit(6, "Directing", "Assistant Director")
+    )
 
-    private fun entity(cast: String = "", director: String = "") = MediaEntity(
-        id = "m", title = "m", mediaType = "MOVIE", releaseYear = 2024, genres = "", posterUrl = "", backdropUrl = "",
+    private fun entity(cast: String = "", director: String = "", mediaType: String = "MOVIE") = MediaEntity(
+        id = "m", title = "m", mediaType = mediaType, releaseYear = 2024, genres = "", posterUrl = "", backdropUrl = "",
         overview = "", directorOrCreator = director, cast = cast, communityRating = 7f, runtimeMinutes = 100
     )
 
@@ -22,7 +25,8 @@ class FollowedPersonCreditsTest {
         assertEquals(listOf(1L, 2L), FollowedPersonCredits.creditsFor("Acting", cast, crew).map { it.id })
     }
 
-    @Test fun aDirectorCountsOnlyForDirecting() {
+    @Test fun aDirectorCountsOnlyForTitlesTheyDirected() {
+        // An assistant-director credit is in the Directing department but isn't "Directed by".
         assertEquals(listOf(4L), FollowedPersonCredits.creditsFor("Directing", cast, crew).map { it.id })
     }
 
@@ -44,5 +48,9 @@ class FollowedPersonCreditsTest {
         assertEquals(entity(), FollowedPersonCredits.tag(entity(), "Someone", "Production"))
         // Known cast is kept.
         assertEquals("A, B", FollowedPersonCredits.tag(entity(cast = "A, B"), "Nazriya Nazim", "Acting").cast)
+        // A show's directorOrCreator is "Created by", so an episode director isn't named there.
+        val show = entity(mediaType = "TV_SHOW")
+        assertEquals(show, FollowedPersonCredits.tag(show, "Dileesh Pothan", "Directing"))
+        assertEquals("Nazriya Nazim", FollowedPersonCredits.tag(show, "Nazriya Nazim", "Acting").cast)
     }
 }

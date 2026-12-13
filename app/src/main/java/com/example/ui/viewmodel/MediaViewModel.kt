@@ -231,6 +231,10 @@ internal fun filterAndSortLibraryForTab(
 @OptIn(FlowPreview::class)
 class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
+    private companion object {
+        const val TODAY_PREFS = "watchpilot_today"
+    }
+
     val firestoreSyncManager = FirestoreSyncManager(application)
 
     private val connectivityMonitor = NetworkConnectivityMonitor(application)
@@ -1516,9 +1520,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 .let { autoEnableAlertsForWatchingShowsOnce(it) }
         }
 
-        // Home's Today strip follows the library (debounced) and the person's apps.
+        // Home's Today strip follows the library (debounced), the person's apps and new-season alerts.
         viewModelScope.launch {
-            combine(trackedMedia, monetizationState.map { it.subscribedProviders }.distinctUntilChanged()) { m, _ -> m.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING || it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }.map { it.id to it.status } }
+            combine(
+                trackedMedia,
+                monetizationState.map { it.subscribedProviders }.distinctUntilChanged(),
+                _watchAlerts
+            ) { m, _, alerts ->
+                m.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING || it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }.map { it.id to it.status } to alerts
+            }
                 .distinctUntilChanged()
                 .debounce(800)
                 .collect { refreshToday() }
@@ -2751,7 +2761,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             syncStatusMessage.value = "Signed out — device library cleared"
         }
         signOutJob = viewModelScope.launch {
-            repository.clearAllUserData()
+            clearAllUserData()
         }
     }
 
@@ -2787,7 +2797,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     return@deleteAccount
                 }
                 viewModelScope.launch {
-                    repository.clearAllUserData()
+                    clearAllUserData()
                     monetizationManager.resetOnSignOut()
                     finish(true, "Account and cloud data deleted")
                 }
@@ -2797,10 +2807,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetLocalLibrary(onComplete: () -> Unit) {
         viewModelScope.launch {
-            repository.clearAllUserData()
+            clearAllUserData()
             syncStatusMessage.value = "Local data cleared"
             onComplete()
         }
+    }
+
+    /** Clears the library plus device-only state derived from it (Today's arrival tracking). */
+    private suspend fun clearAllUserData() {
+        repository.clearAllUserData()
+        getApplication<Application>().getSharedPreferences(TODAY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        todayJob?.cancel()
+        todayEpisodes = emptyList()
+        todayEpisodesDay = ""
+        _todayItems.value = emptyList()
     }
 
     private fun findKnownMedia(id: String): MediaEntity? {
@@ -3757,15 +3777,25 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val apps = monetizationState.value.subscribedProviders
                 .map { OttMoneySaverCalculator.canonicalizeProvider(it) }.filter { it.isNotBlank() }.toSet()
             val arrivals = if (apps.isEmpty()) emptyList() else {
-                val prefs = getApplication<Application>().getSharedPreferences("watchpilot_today", Context.MODE_PRIVATE)
+                val prefs = getApplication<Application>().getSharedPreferences(TODAY_PREFS, Context.MODE_PRIVATE)
                 val raw = prefs.getString("arrivals", null)
                 val seen = raw.orEmpty().split(",").filter { it.contains("=") }
                     .associate { it.substringBefore("=") to (it.substringAfter("=").toLongOrNull() ?: 0L) }
-                val onApps = TodayRules.watchlistOnApps(media) {
+                val appsKey = apps.sorted().joinToString(",")
+                val savedAppsKey = prefs.getString("arrivals_apps", null)
+                val onApps = TodayRules.watchlistOnApps(
+                    media,
+                    isKnown = { it.hasAvailabilityFor(region) || it.getProvidersForRegion(region).isNotEmpty() }
+                ) {
                     OttMoneySaverCalculator.matchesAnySubscribedApp(it, region, apps)
                 }
-                val updated = TodayRules.updateArrivals(seen, onApps, now, firstRun = raw == null)
-                prefs.edit().putString("arrivals", updated.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+                val updated = TodayRules.updateArrivals(
+                    seen, onApps, now, appsChanged = savedAppsKey != null && savedAppsKey != appsKey
+                )
+                prefs.edit()
+                    .putString("arrivals", updated.entries.joinToString(",") { "${it.key}=${it.value}" })
+                    .putString("arrivals_apps", appsKey)
+                    .apply()
                 val byId = media.associateBy { it.id }
                 TodayRules.recentArrivals(updated, now).mapNotNull { id ->
                     val m = byId[id] ?: return@mapNotNull null

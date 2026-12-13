@@ -4020,14 +4020,14 @@ class MediaRepository(
                                     com.example.util.FollowedPersonCredits.tag(TmdbClient.knownForToEntity(dto), person.name, knownFor)
                                 }
                                 val isActor = knownFor.equals(com.example.util.FollowedPersonCredits.ACTING, ignoreCase = true)
-                                val isDirector = knownFor.equals(com.example.util.FollowedPersonCredits.DIRECTING, ignoreCase = true)
-                                val discoveredByPerson = if (!isActor && !isDirector) emptyList() else runCatching {
+                                // Only actors: TMDB's with_crew matches any crew job (producer, writer…), so
+                                // a director's films already come from their Director credits above.
+                                val discoveredByPerson = if (!isActor) emptyList() else runCatching {
                                     TmdbClient.api.discoverMovies(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
-                                        withCast = person.personId.toString().takeIf { isActor },
-                                        withCrew = person.personId.toString().takeIf { isDirector },
+                                        withCast = person.personId.toString(),
                                         sortBy = "popularity.desc"
                                     ).results.take(6).map {
                                         com.example.util.FollowedPersonCredits.tag(

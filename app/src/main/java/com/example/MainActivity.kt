@@ -217,7 +217,19 @@ class MainActivity : ComponentActivity() {
                 com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(contentProblem)
             }
             if (!intent.getBooleanExtra(EXTRA_CONTENT_RETRY, false)) {
-                runCatching { startActivity(Intent(intent).putExtra(EXTRA_CONTENT_RETRY, true)) }
+                // A copy of the launcher intent (NEW_TASK, matching this task's root) only brings
+                // this closing task to the front, so start a fresh instance in a cleared task.
+                runCatching {
+                    val restart = Intent(this, MainActivity::class.java).apply {
+                        action = intent.action
+                        data = intent.data
+                        intent.categories?.forEach { addCategory(it) }
+                        intent.extras?.let { putExtras(it) }
+                        putExtra(EXTRA_CONTENT_RETRY, true)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    }
+                    startActivity(restart)
+                }
             }
             finish()
             return

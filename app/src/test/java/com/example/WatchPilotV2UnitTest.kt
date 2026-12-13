@@ -694,6 +694,12 @@ class WatchPilotV2UnitTest {
         assertEquals(prices, OttMoneySaverCalculator.decodeCustomPrices(OttMoneySaverCalculator.encodeCustomPrices(prices)))
         assertEquals(17.99f, OttMoneySaverCalculator.parsePriceInput("17,99"))
         assertEquals(null, OttMoneySaverCalculator.parsePriceInput("-1"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput("1,499"))
+        assertEquals(149900f, OttMoneySaverCalculator.parsePriceInput("1,49,900"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput("1,499.00"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput("1.499,00"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput(" 1 499 "))
+        assertEquals(9.5f, OttMoneySaverCalculator.parsePriceInput("9,5"))
 
         val netflix = OttMoneySaverCalculator.supportedServices.first { it.canonicalName == "Netflix" }
         assertEquals("Netflix (€13.99)", OttMoneySaverCalculator.chipLabel(netflix, "DE", prices))

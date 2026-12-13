@@ -133,7 +133,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Off in debug builds so testing never reaches Google Analytics or Crashlytics. -->
+        <!-- Off at first launch in every build, so test devices (Play pre-launch, Test Lab) and debug
+             builds never reach Google Analytics or Crashlytics; AnalyticsTracker turns it on at runtime. -->
         <meta-data
             android:name="firebase_analytics_collection_enabled"
             android:value="${firebaseCollectionEnabled}" />

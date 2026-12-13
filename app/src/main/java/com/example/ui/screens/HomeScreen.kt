@@ -187,7 +187,8 @@ fun HomeScreen(
         mutableStateOf(OnboardingPreferences.getDismissedWrappedYear(context) == wrappedYear)
     }
     // Same rule as Profile: only when this year has a finished title or episode.
-    val wrappedHasActivity by produceState(false, trackedMediaList.size) { value = viewModel.hasWrappedActivity() }
+    // Re-checked whenever the library changes (an episode tick updates its show), not only its size.
+    val wrappedHasActivity by produceState(false, trackedMediaList) { value = viewModel.hasWrappedActivity() }
     val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } && wrappedHasActivity
 
     val adaptive = LocalAdaptiveLayoutInfo.current

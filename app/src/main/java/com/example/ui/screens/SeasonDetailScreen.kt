@@ -843,8 +843,9 @@ private fun SeasonWatchStatusCard(
                     )
                 }
 
-                // Play S{x}:E1 Direct Streaming Button
-                if (streamAndFree.isNotEmpty()) {
+                // Play S{x}:E1 Direct Streaming Button — only once the season has started airing.
+                val seasonAired = remember(season.airDate) { SeasonProgressRules.hasAired(season.airDate, todayIsoDate()) }
+                if (streamAndFree.isNotEmpty() && seasonAired) {
                     val provider = streamAndFree.first()
                     Button(
                         onClick = {
