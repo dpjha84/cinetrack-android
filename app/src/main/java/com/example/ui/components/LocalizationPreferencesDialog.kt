@@ -22,9 +22,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -68,7 +72,8 @@ import com.example.util.LanguageSelection
 
 /**
  * Region & language settings as a full-screen page. Choosing a country opens a searchable
- * full-screen list instead of a short scrolling box. Used from Profile and from onboarding.
+ * full-screen list instead of a short scrolling box; so does adding a language. Only TMDB-supported
+ * countries and languages are offered. Used from Profile and from onboarding.
  */
 @Composable
 fun LocalizationPreferencesDialog(
@@ -85,7 +90,8 @@ fun LocalizationPreferencesDialog(
         mutableStateOf(
             currentPreferences.regionCode
                 .takeUnless { currentPreferences.autoDetect || it.isBlank() || it.equals("AUTO", ignoreCase = true) }
-                ?: detected.code
+                ?: detected.code.takeIf { RegionalDefaults.isSupportedRegion(it) }
+                ?: RegionalDefaults.supportedRegions.first().code
         )
     }
     val selectedLanguages = remember {
@@ -93,9 +99,24 @@ fun LocalizationPreferencesDialog(
     }
     var filterOnlyLanguage by remember { mutableStateOf(currentPreferences.filterCatalogByLanguage) }
     var pickingCountry by remember { mutableStateOf(false) }
+    var pickingLanguages by remember { mutableStateOf(false) }
+    val languageRegionCode = if (autoDetect) effectiveRegionCode else selectedRegion
+    val onLanguagesChange: (List<String>) -> Unit = { new ->
+        // The first language picked turns the filter on; clearing the list turns it off.
+        if (selectedLanguages.isEmpty() && new.isNotEmpty()) filterOnlyLanguage = true
+        if (new.isEmpty()) filterOnlyLanguage = false
+        selectedLanguages.clear()
+        selectedLanguages.addAll(new)
+    }
 
     Dialog(
-        onDismissRequest = { if (pickingCountry) pickingCountry = false else onDismiss() },
+        onDismissRequest = {
+            when {
+                pickingCountry -> pickingCountry = false
+                pickingLanguages -> pickingLanguages = false
+                else -> onDismiss()
+            }
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
@@ -104,7 +125,14 @@ fun LocalizationPreferencesDialog(
                 .testTag("localization_dialog"),
             color = MaterialTheme.colorScheme.background
         ) {
-            if (pickingCountry) {
+            if (pickingLanguages) {
+                LanguagePickerPage(
+                    selected = selectedLanguages.toList(),
+                    regionCode = languageRegionCode,
+                    onSelectionChange = onLanguagesChange,
+                    onDone = { pickingLanguages = false }
+                )
+            } else if (pickingCountry) {
                 CountryPickerPage(
                     selectedCode = selectedRegion,
                     detected = detected,
@@ -122,14 +150,8 @@ fun LocalizationPreferencesDialog(
                     selectedRegion = regionFor(selectedRegion, detected),
                     onChangeCountry = { pickingCountry = true },
                     selectedLanguages = selectedLanguages.toList(),
-                    languageRegionCode = if (autoDetect) effectiveRegionCode else selectedRegion,
-                    onLanguagesChange = { new ->
-                        // The first language picked turns the filter on; clearing the list turns it off.
-                        if (selectedLanguages.isEmpty() && new.isNotEmpty()) filterOnlyLanguage = true
-                        if (new.isEmpty()) filterOnlyLanguage = false
-                        selectedLanguages.clear()
-                        selectedLanguages.addAll(new)
-                    },
+                    onAddLanguage = { pickingLanguages = true },
+                    onLanguagesChange = onLanguagesChange,
                     filterOnlyLanguage = filterOnlyLanguage,
                     onFilterOnlyChange = { filterOnlyLanguage = it },
                     onDismiss = onDismiss,
@@ -150,7 +172,7 @@ fun LocalizationPreferencesDialog(
 }
 
 private fun regionFor(code: String, detected: RegionOption): RegionOption =
-    RegionalDefaults.supportedRegions.find { it.code.equals(code, ignoreCase = true) }
+    RegionalDefaults.regionFor(code)
         ?: detected.takeIf { it.code.equals(code, ignoreCase = true) }
         ?: RegionOption(code.uppercase(), code.uppercase(), RegionalDefaults.flagFor(code))
 
@@ -162,7 +184,7 @@ private fun RegionLanguagePage(
     selectedRegion: RegionOption,
     onChangeCountry: () -> Unit,
     selectedLanguages: List<String>,
-    languageRegionCode: String,
+    onAddLanguage: () -> Unit,
     onLanguagesChange: (List<String>) -> Unit,
     filterOnlyLanguage: Boolean,
     onFilterOnlyChange: (Boolean) -> Unit,
@@ -171,6 +193,7 @@ private fun RegionLanguagePage(
 ) {
     val colors = WatchPilotColors.current
     val noLanguageChosen = selectedLanguages.isEmpty()
+    val phoneCountry = remember { RegionalDefaults.deviceCountryName() }
     Column(modifier = Modifier.fillMaxSize()) {
         PageTopBar(
             title = stringResource(R.string.ui_region_language),
@@ -198,7 +221,11 @@ private fun RegionLanguagePage(
             SettingsCard {
                 SwitchRow(
                     title = stringResource(R.string.region_use_phone_country),
-                    subtitle = "${detected.flag}  ${detected.name}",
+                    subtitle = if (detected.code == RegionalDefaults.globalRegion.code && phoneCountry.isNotBlank()) {
+                        stringResource(R.string.region_phone_country_unsupported, phoneCountry)
+                    } else {
+                        "${detected.flag}  ${detected.name}"
+                    },
                     checked = autoDetect,
                     onCheckedChange = onAutoDetectChange,
                     testTag = "localization_auto_detect"
@@ -244,12 +271,87 @@ private fun RegionLanguagePage(
                 hint = stringResource(R.string.region_section_languages_hint, LanguageSelection.MAX_LANGUAGES)
             )
             SettingsCard {
-                LanguageChoiceChips(
-                    selected = selectedLanguages,
-                    regionCode = languageRegionCode,
-                    onSelectionChange = onLanguagesChange,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
-                )
+                if (noLanguageChosen) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 64.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("localization_all_languages"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = RegionalDefaults.allLanguagesOption.flag, fontSize = 24.sp)
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.region_languages_all_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.region_languages_all_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    selectedLanguages.forEachIndexed { index, code ->
+                        if (index > 0) HorizontalDivider(color = colors.neutralChipBorder, modifier = Modifier.padding(start = 16.dp))
+                        SelectedLanguageRow(
+                            code = code,
+                            isMain = index == 0,
+                            onMakeMain = { onLanguagesChange(listOf(code) + (selectedLanguages - code)) },
+                            onRemove = { onLanguagesChange(selectedLanguages - code) }
+                        )
+                    }
+                }
+                HorizontalDivider(color = colors.neutralChipBorder)
+                val canAdd = selectedLanguages.size < LanguageSelection.MAX_LANGUAGES
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable(onClick = onAddLanguage)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .testTag("localization_add_language"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (canAdd) Icons.Default.Add else Icons.Default.Edit,
+                        contentDescription = null,
+                        tint = colors.goldAccent
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(if (canAdd) R.string.region_language_add else R.string.region_language_change),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.goldAccent
+                        )
+                        if (!canAdd) {
+                            Text(
+                                text = stringResource(R.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                languageTextNote(selectedLanguages)?.let { note ->
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    )
+                }
                 HorizontalDivider(color = colors.neutralChipBorder)
                 SwitchRow(
                     title = stringResource(R.string.region_strict_title),
@@ -316,7 +418,9 @@ private fun CountryPickerPage(
     val results = remember(query) { RegionalDefaults.searchRegions(query) }
     val selected = remember(selectedCode) { regionFor(selectedCode, detected) }
     val suggested = remember(selected, detected) {
-        listOf(selected, detected).distinctBy { it.code.uppercase() }
+        listOf(selected, detected)
+            .filter { RegionalDefaults.isSupportedRegion(it.code) }
+            .distinctBy { it.code.uppercase() }
     }
     val currentLabel = stringResource(R.string.region_picker_current)
     val detectedLabel = stringResource(R.string.region_picker_detected)
@@ -389,6 +493,66 @@ private fun CountryPickerPage(
                     onClick = { onPick(region.code) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SelectedLanguageRow(code: String, isMain: Boolean, onMakeMain: () -> Unit, onRemove: () -> Unit) {
+    val colors = WatchPilotColors.current
+    val lang = RegionalDefaults.languageFor(code)
+    val nativeName = lang?.nativeName ?: code.uppercase()
+    val englishName = lang?.name?.takeUnless { it.equals(nativeName, ignoreCase = true) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+            .testTag("localization_language_$code"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = nativeName,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val subtitle = listOfNotNull(englishName, if (isMain) stringResource(R.string.region_language_main) else null)
+                .joinToString(" · ")
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isMain) colors.goldAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (isMain) {
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = null,
+                tint = colors.goldAccent,
+                modifier = Modifier.padding(12.dp).size(24.dp)
+            )
+        } else {
+            IconButton(onClick = onMakeMain, modifier = Modifier.testTag("localization_make_main_$code")) {
+                Icon(
+                    imageVector = Icons.Outlined.StarOutline,
+                    contentDescription = stringResource(R.string.region_language_make_main, nativeName),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        IconButton(onClick = onRemove, modifier = Modifier.testTag("localization_remove_$code")) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(R.string.region_language_remove, nativeName),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -130,8 +130,8 @@ data class MediaEntity(
     }
 
     fun getOriginFlag(): String {
-        val region = RegionalDefaults.supportedRegions.find { it.code.equals(originCountry, ignoreCase = true) }
-        return region?.flag ?: "🌐"
+        // Any country a title comes from, not only the ones with where-to-watch data.
+        return RegionalDefaults.flagFor(originCountry)
     }
 
     fun getUserRatingInStars(): Float {

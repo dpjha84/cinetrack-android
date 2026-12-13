@@ -542,7 +542,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     }
 
     val regionDisplayName = remember(effectiveRegion) {
-        RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegion, ignoreCase = true) }?.name
+        RegionalDefaults.regionFor(effectiveRegion)?.name
             ?: RegionalDefaults.detectDeviceRegion().name
     }
 

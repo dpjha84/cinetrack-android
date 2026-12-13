@@ -19,6 +19,12 @@ class TmdbTextLanguageTest {
     }
 
     @Test
+    fun languagesTmdbHasNoTranslationsForAskForEnglishText() {
+        listOf("cn", "yo").forEach { assertEquals(it, "en", TmdbTextLanguage.forRequest(it)) }
+        listOf("sw", "th", "zh", "all").forEach { assertEquals(it, TmdbTextLanguage.forRequest(it)) }
+    }
+
+    @Test
     fun nullStaysNull() {
         assertNull(TmdbTextLanguage.forRequest(null))
     }

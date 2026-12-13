@@ -213,7 +213,7 @@ fun OnboardingScreen(
 
     var showLocalizationDialog by remember { mutableStateOf(false) }
     val detectedRegionOption = remember(effectiveRegion) {
-        RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegion, ignoreCase = true) }
+        RegionalDefaults.regionFor(effectiveRegion)
             ?: RegionalDefaults.detectDeviceRegion()
     }
 

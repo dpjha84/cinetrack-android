@@ -197,7 +197,7 @@ fun HomeScreen(
     val gridColumns = adaptive.posterGridColumns
 
     val regionOption = remember(effectiveRegion) {
-        RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegion, ignoreCase = true) }
+        RegionalDefaults.regionFor(effectiveRegion)
             ?: RegionalDefaults.detectDeviceRegion()
     }
 
