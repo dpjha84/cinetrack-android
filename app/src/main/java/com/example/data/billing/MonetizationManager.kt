@@ -220,9 +220,20 @@ class MonetizationManager(
         return true
     }
 
-    fun recordMatchRoomHosted() {
+    /** Uses up one hosted room before the room is created; pass the result to [refundMatchRoomHost] on failure. */
+    fun recordMatchRoomHosted(): MatchRoomHostCharge {
+        val charge = MonetizationQuotaPolicy.matchRoomHostCharge(_state.value)
+        val monthKey = MonetizationQuotaPolicy.currentMonthKey()
         updateAndPersist(syncCloud = false) { curr ->
             MonetizationQuotaPolicy.consumeFeatureUse(curr, ProFeatureQuotaType.MATCH_ROOM_HOST)
+        }
+        return MatchRoomHostCharge(charge, monthKey)
+    }
+
+    fun refundMatchRoomHost(charge: MatchRoomHostCharge) {
+        if (charge.charge == QuotaCharge.NONE) return
+        updateAndPersist(syncCloud = false) { curr ->
+            MonetizationQuotaPolicy.refundMatchRoomHost(curr, charge.charge, charge.monthKey)
         }
     }
 
@@ -402,3 +413,5 @@ internal fun shouldRevokePlayEntitlementOnEmptyQuery(
     if (isDebugBuild && state.planType == PlanType.PRO_SANDBOX) return false
     return true
 }
+
+data class MatchRoomHostCharge(val charge: QuotaCharge, val monthKey: String)

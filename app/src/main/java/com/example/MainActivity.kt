@@ -998,6 +998,12 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             )
         }
 
+        val pendingMatchInviteCode by viewModel.pendingMatchInviteCode.collectAsStateWithLifecycle()
+        // MovieverseApp only renders after onboarding, so an invite never interrupts it.
+        LaunchedEffect(pendingMatchInviteCode) {
+            if (pendingMatchInviteCode != null) viewModel.openMatchInvite()
+        }
+
         if (showSwipeMatch) {
             SwipeToMatchSheet(
                 currentUser = currentUser,
@@ -1019,7 +1025,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     viewModel.openMatchedMediaFromRoom(id, title, yr, type)
                 },
                 onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("swipe_match") },
-                effectiveRegionCode = effectiveRegion
+                effectiveRegionCode = effectiveRegion,
+                prefillJoinCode = pendingMatchInviteCode,
+                onAddMatchedToWatchlist = { id, title, yr, type ->
+                    viewModel.addMatchedTitleToWatchlist(id, title, yr, type)
+                },
+                onPickResult = { candidateId -> viewModel.pickMatchRoomResult(candidateId) },
+                onGuestUpgrade = { viewModel.onMatchGuestUpgradeTap() }
             )
         }
 

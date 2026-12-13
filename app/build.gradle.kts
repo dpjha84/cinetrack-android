@@ -146,6 +146,7 @@ dependencies {
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   implementation(libs.billing.ktx)
+  implementation(libs.installreferrer)
   implementation(libs.play.review.ktx)
   implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)

@@ -62,7 +62,9 @@ import com.example.data.model.TvWatchStatus
 import com.example.data.remote.firebase.CloudSyncPolicy
 import com.example.data.remote.firebase.FirebaseAuthHelper
 import com.example.data.remote.firebase.FirestoreSyncManager
+import com.example.data.remote.firebase.MatchRoomException
 import com.example.data.remote.firebase.MatchRoomRepository
+import com.example.util.InstallReferrerReader
 import com.example.data.remote.tmdb.TmdbPersonDetailDto
 import com.example.data.repository.MediaRepository
 import com.example.data.repository.TrackingRules
@@ -3846,6 +3848,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeSwipeMatch() {
         showSwipeMatchSheet.value = false
+        clearPendingMatchInvite()
     }
 
     fun reportMatchRoomAuthError(message: String) {
@@ -4346,6 +4349,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val hostName = currentUser.value?.displayName?.takeIf { it.isNotBlank() } ?: "WatchPilot Host"
+            // Charge before creating so leaving the screen mid-request cannot give a free room; refunded on failure.
+            val charge = monetizationManager.recordMatchRoomHosted()
             val res = matchRoomRepo.createRoom(
                 hostName = hostName,
                 regionCode = region,
@@ -4354,12 +4359,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
             res.fold(
                 onSuccess = { room ->
-                    monetizationManager.recordMatchRoomHosted()
                     AnalyticsTracker.logMatchRoomCreated(providersCount = canonicalSelected.size)
                     _matchRoomState.value = MatchRoomUiState.Active(room)
                     startObservingMatchRoom(room.roomCode)
                 },
                 onFailure = { err ->
+                    monetizationManager.refundMatchRoomHost(charge)
                     _matchRoomState.value = MatchRoomUiState.Error(
                         err.localizedMessage ?: "Could not create room."
                     )
@@ -4379,6 +4384,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val res = matchRoomRepo.joinRoom(rawCode)
             res.fold(
                 onSuccess = { room ->
+                    clearPendingMatchInvite()
                     AnalyticsTracker.logMatchRoomJoined()
                     _matchRoomState.value = MatchRoomUiState.Active(room)
                     startObservingMatchRoom(room.roomCode)
@@ -4441,10 +4447,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     _matchRoomState.value = MatchRoomUiState.Active(updatedRoom)
                 },
-                onFailure = {
+                onFailure = { err ->
                     // Stay in the room. The card was not saved, so it comes back to be swiped again.
                     skippedMatchCandidateIds.value = skippedMatchCandidateIds.value - candidate.id
-                    Toast.makeText(getApplication(), R.string.swipe_not_saved, Toast.LENGTH_SHORT).show()
+                    val app = getApplication<Application>()
+                    val message = (err as? MatchRoomException)?.message ?: app.getString(R.string.swipe_not_saved)
+                    Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
                 }
             )
         }
@@ -4465,23 +4473,95 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun openMatchedMediaFromRoom(mediaId: String, title: String, year: Int, mediaTypeStr: String) {
         showSwipeMatchSheet.value = false
         viewModelScope.launch {
-            val existing = findKnownMedia(mediaId) ?: repository.getMediaByIdDirect(mediaId)
-            if (existing != null) {
-                repository.ensureMediaCached(existing)
-                selectMedia(existing.id)
-            } else {
-                val resolved = repository.resolveTitleToMediaEntity(
-                    rawTitle = title,
-                    releaseYear = year,
-                    preferredType = if (mediaTypeStr.equals("TV_SHOW", ignoreCase = true)) MediaType.TV_SHOW else MediaType.MOVIE,
-                    apiKey = getActiveTmdbApiKey(),
-                    regionCode = effectiveRegionCode.value
-                )
-                if (resolved != null) {
-                    selectMedia(resolved.id)
-                }
-            }
+            resolveMatchMedia(mediaId, title, year, mediaTypeStr)?.let { selectMedia(it.id) }
         }
+    }
+
+    private suspend fun resolveMatchMedia(mediaId: String, title: String, year: Int, mediaTypeStr: String): MediaEntity? {
+        val existing = findKnownMedia(mediaId) ?: repository.getMediaByIdDirect(mediaId)
+        if (existing != null) {
+            repository.ensureMediaCached(existing)
+            return existing
+        }
+        return repository.resolveTitleToMediaEntity(
+            rawTitle = title,
+            releaseYear = year,
+            preferredType = if (mediaTypeStr.equals("TV_SHOW", ignoreCase = true)) MediaType.TV_SHOW else MediaType.MOVIE,
+            apiKey = getActiveTmdbApiKey(),
+            regionCode = effectiveRegionCode.value
+        )
+    }
+
+    /** Saves the room's result to the watchlist without leaving the room. Returns false if it could not be found. */
+    suspend fun addMatchedTitleToWatchlist(mediaId: String, title: String, year: Int, mediaTypeStr: String): Boolean {
+        val app = getApplication<Application>()
+        val entity = resolveMatchMedia(mediaId, title, year, mediaTypeStr)
+        if (entity == null) {
+            Toast.makeText(app, R.string.match_add_failed, Toast.LENGTH_SHORT).show()
+            return false
+        }
+        val saved = allMedia.value.find { it.id == entity.id }
+        if (saved != null && saved.getWatchStatusEnum() != WatchStatus.NONE) {
+            Toast.makeText(app, R.string.match_already_in_library, Toast.LENGTH_SHORT).show()
+            return true
+        }
+        toggleWatchlistQuick(saved ?: entity)
+        AnalyticsTracker.logEvent("match_result_watchlisted")
+        Toast.makeText(app, app.getString(R.string.match_added_to_watchlist, entity.title), Toast.LENGTH_SHORT).show()
+        return true
+    }
+
+    /** The host settles on one of the room's most-liked titles when the deck ran out without a match. */
+    fun pickMatchRoomResult(candidateId: String) {
+        val active = (_matchRoomState.value as? MatchRoomUiState.Active)?.room ?: return
+        viewModelScope.launch {
+            matchRoomRepo.pickResult(active.roomCode, candidateId).fold(
+                onSuccess = { room ->
+                    AnalyticsTracker.logEvent("match_host_pick")
+                    _matchRoomState.value = MatchRoomUiState.Active(room)
+                },
+                onFailure = { err ->
+                    val app = getApplication<Application>()
+                    val message = (err as? MatchRoomException)?.message ?: app.getString(R.string.match_pick_failed)
+                    Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+    }
+
+    /** A guest liked Swipe Match and wants to host their own rooms. */
+    fun onMatchGuestUpgradeTap() {
+        AnalyticsTracker.logEvent("match_guest_upgrade_tap")
+        showSwipeMatchSheet.value = false
+        openPaywall("Host unlimited Swipe Match rooms for your own movie nights with WatchPilot Pro.")
+    }
+
+    /** A room code from the Play Store invite link this app was installed from, until it is used or dismissed. */
+    val pendingMatchInviteCode = MutableStateFlow(InstallReferrerReader.pendingCode(getApplication()))
+
+    init {
+        readMatchInviteFromInstallReferrer()
+    }
+
+    private fun readMatchInviteFromInstallReferrer() {
+        if (InstallReferrerReader.wasChecked(getApplication())) return
+        InstallReferrerReader.readOnce(getApplication()) { code ->
+            if (code != null) pendingMatchInviteCode.value = code
+        }
+    }
+
+    /** Opens Swipe Match with the invite code filled in. Signed-out people see the sign-in card first. */
+    fun openMatchInvite() {
+        if (pendingMatchInviteCode.value == null) return
+        AnalyticsTracker.logEvent("match_invite_opened")
+        monetizationManager.refreshQuotasIfRolledOver()
+        showSwipeMatchSheet.value = true
+    }
+
+    fun clearPendingMatchInvite() {
+        if (pendingMatchInviteCode.value == null) return
+        pendingMatchInviteCode.value = null
+        InstallReferrerReader.clearPendingCode(getApplication())
     }
 
     fun importLibraryFromUri(context: Context, uri: Uri) {

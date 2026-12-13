@@ -177,7 +177,9 @@ data class MatchRoomState(
     val matchedMediaId: String?,
     val matchedTitle: String?,
     val matchedPosterUrl: String?,
-    val createdAt: Long
+    val createdAt: Long,
+    /** Server time of the last write to the room; rooms idle for a day expire. */
+    val lastActivityAt: Long = 0L
 )
 
 sealed interface MatchRoomUiState {
