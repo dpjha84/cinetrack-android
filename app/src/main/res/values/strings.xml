@@ -357,6 +357,18 @@
     <string name="favorite_person_added">Added %1$s to Favorites</string>
     <string name="ui_rate">Rate</string>
     <string name="alert_me_action">Alert me</string>
+    <string name="undo_action">Undo</string>
+    <string name="episodes_already_watched">Those episodes are already marked watched</string>
+    <string name="mark_up_to_title">Mark watched up to here?</string>
+    <string name="mark_up_to_message">Every aired episode up to S%1$d E%2$d will be marked watched, including earlier seasons.</string>
+    <string name="mark_up_to_confirm">Mark watched</string>
+    <string name="mark_up_to_hint">Tip: long-press an episode to mark everything up to it watched</string>
+    <string name="status_removed">Removed from your Library</string>
+    <!-- %1$d episodes, up to season %2$d episode %3$d. -->
+    <plurals name="episodes_marked_up_to">
+        <item quantity="one">Marked %1$d episode watched, up to S%2$d E%3$d</item>
+        <item quantity="other">Marked %1$d episodes watched, up to S%2$d E%3$d</item>
+    </plurals>
     <string name="alert_permission_needed">Allow notifications to get episode alerts</string>
     <string name="weekly_summary_title">Weekly summary</string>
     <string name="tonight_nudge_title">Evening pick</string>
@@ -496,7 +508,7 @@
     <string name="paywall_row_collections">Custom collections</string>
     <string name="paywall_row_match_rooms">Host Match Rooms</string>
     <string name="paywall_row_match_rooms_free">%1$d a month</string>
-    <string name="paywall_row_my_apps">\'My apps\' filter &amp; full Money saver</string>
+    <string name="paywall_row_my_apps">Money saver: keep, pause or cancel advice</string>
     <string name="paywall_row_cinema_dna">Cinema DNA insights</string>
     <string name="paywall_row_backup">CSV &amp; JSON backup</string>
     <string name="paywall_row_ads">Ads</string>

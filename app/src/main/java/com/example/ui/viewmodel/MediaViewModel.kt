@@ -501,7 +501,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     val libraryNotices: SharedFlow<LibraryNotice> = _libraryNotices.asSharedFlow()
 
-    private fun announceStatus(status: WatchStatus, showId: String? = null) {
+    private fun announceStatus(status: WatchStatus, showId: String? = null, undoToken: Long? = null) {
         var alertShowId = showId?.takeIf {
             status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
         }
@@ -509,10 +509,50 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         // already allowed and there is room (3 on Free). Otherwise the notice offers "Alert me".
         var turnedOn = false
         if (alertShowId != null && autoEnableEpisodeAlert(alertShowId)) {
+            pendingUndo?.takeIf { it.token == undoToken }?.let { pendingUndo = it.copy(alertTurnedOn = alertShowId) }
             alertShowId = null
             turnedOn = true
         }
-        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it, alertShowId, turnedOn)) }
+        val tab = libraryTabFor(status)
+        if (tab != null) {
+            _libraryNotices.tryEmit(LibraryNotice.Status(status, tab, alertShowId, turnedOn, undoToken))
+        } else if (undoToken != null) {
+            _libraryNotices.tryEmit(LibraryNotice.Removed(undoToken))
+        }
+    }
+
+    private data class PendingUndo(
+        val token: Long,
+        val snapshot: MediaRepository.UndoSnapshot,
+        /** A show whose episode alert this change switched on, to switch off again on undo. */
+        val alertTurnedOn: String? = null
+    )
+
+    /** Only the latest change can be undone: the message for an older one has been replaced. */
+    @Volatile
+    private var pendingUndo: PendingUndo? = null
+
+    private suspend fun rememberForUndo(id: String): Long {
+        val token = System.nanoTime()
+        pendingUndo = PendingUndo(token, repository.snapshotForUndo(id))
+        return token
+    }
+
+    fun undoLastChange(token: Long) {
+        val pending = pendingUndo?.takeIf { it.token == token } ?: return
+        pendingUndo = null
+        viewModelScope.launch {
+            repository.restoreUndoSnapshot(pending.snapshot)
+            pending.alertTurnedOn?.let { showId ->
+                if (showId in _episodeAlertShows.value) {
+                    val next = _episodeAlertShows.value - showId
+                    EpisodeAlerts.save(getApplication(), next)
+                    _episodeAlertShows.value = next
+                }
+            }
+            refreshActiveTvSeasonsIfSelected(pending.snapshot.id)
+            AnalyticsTracker.logEvent("library_change_undone")
+        }
     }
 
     private fun notificationsAllowed(): Boolean =
@@ -2245,8 +2285,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 status = nextStatus,
                 source = "quick_toggle"
             )
+            val undoToken = rememberForUndo(entity.id)
             repository.toggleWatchlistForEntity(entity)
-            announceStatus(nextStatus)
+            announceStatus(nextStatus, undoToken = undoToken)
             if (nextStatus != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(entity.id)
             }
@@ -2270,8 +2311,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     status = nextStatus,
                     source = "quick_toggle"
                 )
+                val undoToken = rememberForUndo(mediaId)
                 repository.updateStatus(mediaId, nextStatus)
-                announceStatus(nextStatus)
+                announceStatus(nextStatus, undoToken = undoToken)
                 if (nextStatus != WatchStatus.NONE) {
                     triggerOfflineHydrationIfOnline(mediaId)
                 }
@@ -3067,6 +3109,34 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Long-press on an episode: tick everything aired up to and including it, with undo. */
+    fun markEpisodesWatchedUpTo(media: MediaEntity, seasonNumber: Int, episodeNumber: Int) {
+        noteGuestSave()
+        viewModelScope.launch {
+            ensureMediaInDb(media.id)
+            val undoToken = rememberForUndo(media.id)
+            val count = repository.markEpisodesWatchedUpTo(media, seasonNumber, episodeNumber, getActiveTmdbApiKey())
+            refreshActiveTvSeasonsIfSelected(media.id)
+            if (count == 0) {
+                if (pendingUndo?.token == undoToken) pendingUndo = null
+                Toast.makeText(getApplication(), R.string.episodes_already_watched, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            AnalyticsTracker.logEpisodeLogged(
+                mediaId = media.id,
+                seasonNumber = seasonNumber,
+                episodeNumber = episodeNumber,
+                watched = true,
+                source = "mark_up_to",
+                count = count
+            )
+            recordWatchedMilestone(count)
+            val tab = repository.getMediaByIdDirect(media.id)?.getWatchStatusEnum()?.let(::libraryTabFor)
+                ?: LibraryTab.WATCHING
+            _libraryNotices.tryEmit(LibraryNotice.EpisodesMarked(count, seasonNumber, episodeNumber, tab, undoToken))
+        }
+    }
+
     fun refreshWatchProviders(mediaId: String) {
         val region = effectiveRegionCode.value
         val media = allMedia.value.find { it.id == mediaId }
@@ -3117,8 +3187,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 status = status,
                 source = "status_action"
             )
+            val undoToken = rememberForUndo(id)
             repository.updateStatus(id, status, getActiveTmdbApiKey())
-            if (status != prevStatus) announceStatus(status, id)
+            if (status != prevStatus) announceStatus(status, id, undoToken)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
             }
@@ -3962,11 +4033,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         refreshOttAuditProviders()
     }
 
+    /** Free for everyone since 5.7; Pro keeps the full Money saver advice. */
     fun setStreamOnMyAppsOnly(enabled: Boolean) {
-        if (enabled && !monetizationState.value.isPro) {
-            openPaywall("Filter your entire Library to 'My apps' with WatchPilot Pro.")
-            return
-        }
         if (enabled && monetizationState.value.subscribedProviders.isEmpty()) {
             openOttMoneySaver()
             return

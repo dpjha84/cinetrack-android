@@ -2737,6 +2737,46 @@ class MediaRepository(
         }
     }
 
+    /** A title and its episode ticks as they were, so a change can be undone. */
+    data class UndoSnapshot(val id: String, val media: MediaEntity?, val progress: List<TvProgressEntity>)
+
+    suspend fun snapshotForUndo(id: String): UndoSnapshot = withContext(Dispatchers.IO) {
+        UndoSnapshot(id, mediaDao.getMediaByIdDirect(id), tvProgressDao.getProgressForMediaDirect(id))
+    }
+
+    /**
+     * Puts a title back the way [snapshot] saw it. Every row written gets a fresh timestamp so the
+     * next cloud sync keeps the restored state instead of bringing the change back.
+     */
+    suspend fun restoreUndoSnapshot(snapshot: UndoSnapshot) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val id = snapshot.id
+        val keep = snapshot.progress.map { it.seasonNumber to it.episodeNumber }.toSet()
+        // Ticks added by the change can't simply be deleted: the cloud copy would come back on sync.
+        val cleared = tvProgressDao.getProgressForMediaDirect(id)
+            .filter { (it.seasonNumber to it.episodeNumber) !in keep }
+            .map { it.copy(status = TvWatchStatus.UNWATCHED.name, updatedAt = now) }
+        val restoredProgress = snapshot.progress.map { it.copy(updatedAt = now) }
+        tvProgressDao.insertAll(cleared + restoredProgress)
+
+        val before = snapshot.media
+        val wasTracked = before != null && isMediaTracked(before)
+        val uid = currentAuthenticatedUserId()
+        if (before == null) {
+            mediaDao.deleteById(id)
+        } else {
+            mediaDao.insertOrUpdate(if (wasTracked) before.copy(lastWatchedDate = now) else before)
+        }
+        if (!uid.isNullOrBlank()) {
+            if (wasTracked) {
+                mediaDao.getMediaByIdDirect(id)?.let { firestoreSyncManager?.uploadTrackedMedia(uid, it) }
+            } else {
+                firestoreSyncManager?.deleteTrackedMedia(uid, id)
+            }
+            firestoreSyncManager?.uploadTvProgressList(uid, cleared + restoredProgress)
+        }
+    }
+
     fun getTvProgress(mediaId: String): Flow<List<TvProgressEntity>> = tvProgressDao.getProgressForMedia(mediaId)
 
     private suspend fun fetchBaseSeasons(media: MediaEntity, apiKey: String): List<SeasonItem> {
@@ -3135,6 +3175,73 @@ class MediaRepository(
             val progressBatch = listOfNotNull(epProgress, updatedSeasonProgress)
             firestoreSyncManager?.uploadTvProgressList(uid, progressBatch)
         }
+    }
+
+    /**
+     * Ticks every aired episode from the start of the show up to [seasonNumber] x [episodeNumber],
+     * for people catching up on a show they have partly seen. Returns how many were newly ticked.
+     */
+    suspend fun markEpisodesWatchedUpTo(
+        media: MediaEntity,
+        seasonNumber: Int,
+        episodeNumber: Int,
+        apiKey: String
+    ): Int = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val before = mediaDao.getMediaByIdDirect(media.id) ?: media
+        val seasonSizes = fetchBaseSeasons(before, apiKey)
+            .filter { it.seasonNumber in 1..seasonNumber }
+            .associate { it.seasonNumber to it.episodeCount }
+        val episodesBySeason = (seasonSizes.keys + seasonNumber).associateWith { season ->
+            val known = seasonSizes[season] ?: 0
+            getEpisodesForSeason(before, season, apiKey)
+                // Seasons with a known size never get episodes beyond it.
+                .filter { known <= 0 || it.episodeNumber <= known || (season == seasonNumber && it.episodeNumber == episodeNumber) }
+                .map { SeasonProgressRules.EpisodeRef(it.episodeNumber, it.airDate) }
+        }
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+        val targets = SeasonProgressRules.episodesUpTo(episodesBySeason, seasonNumber, episodeNumber, today)
+
+        val existing = tvProgressDao.getProgressForMediaDirect(media.id)
+        val alreadyWatched = existing
+            .filter { it.episodeNumber > 0 && it.status == TvWatchStatus.WATCHED.name }
+            .map { it.seasonNumber to it.episodeNumber }
+            .toSet()
+        val newRows = targets.filter { it !in alreadyWatched }.map { (s, e) ->
+            TvProgressEntity(media.id, s, e, TvWatchStatus.WATCHED.name, now)
+        }
+        if (newRows.isEmpty()) return@withContext 0
+        tvProgressDao.insertAll(newRows)
+
+        val watchedNow = alreadyWatched + newRows.map { it.seasonNumber to it.episodeNumber }
+        val seasonRows = newRows.map { it.seasonNumber }.distinct().map { season ->
+            val all = episodesBySeason[season].orEmpty().map { it.episodeNumber }.filter { it > 0 }
+            val complete = all.isNotEmpty() && all.all { (season to it) in watchedNow }
+            TvProgressEntity(
+                media.id, season, 0,
+                if (complete) TvWatchStatus.WATCHED.name else TvWatchStatus.WATCHING.name,
+                now
+            )
+        }
+        tvProgressDao.insertAll(seasonRows)
+
+        val watchedCount = tvProgressDao.getProgressForMediaDirect(media.id)
+            .count { it.episodeNumber > 0 && it.status == TvWatchStatus.WATCHED.name }
+        mediaDao.updateWatchedEpisodes(media.id, watchedCount, now)
+        val newStatus = if (before.totalEpisodes > 0 && watchedCount >= before.totalEpisodes) {
+            WatchStatus.COMPLETED
+        } else {
+            WatchStatus.WATCHING
+        }
+        rememberEarlierStatus(before, watchedCount)
+        mediaDao.updateStatus(media.id, newStatus.name, now)
+
+        val uid = currentAuthenticatedUserId()
+        if (!uid.isNullOrBlank()) {
+            mediaDao.getMediaByIdDirect(media.id)?.let { firestoreSyncManager?.uploadTrackedMedia(uid, it) }
+            firestoreSyncManager?.uploadTvProgressList(uid, newRows + seasonRows)
+        }
+        newRows.size
     }
 
     /** Notes the status a show had when its first episode was ticked. */

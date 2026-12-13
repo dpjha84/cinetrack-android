@@ -129,7 +129,6 @@ class MonetizationManager(
                         state.copy(
                             isPro = false,
                             planType = PlanType.FREE,
-                            streamOnMyAppsOnly = false,
                             proAlertsEnabled = false
                         )
                     }
@@ -189,7 +188,6 @@ class MonetizationManager(
             curr.copy(
                 isPro = false,
                 planType = PlanType.FREE,
-                streamOnMyAppsOnly = false,
                 proAlertsEnabled = false,
                 billingStatusMessage = "Switched back to WatchPilot Free tier."
             )

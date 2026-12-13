@@ -383,7 +383,6 @@ if (com.example.util.LibraryImport.ENABLED) {
         Spacer(modifier = Modifier.height(8.dp))
 
         LibraryToolbar(
-            isPro = monetizationState.isPro,
             onMyAppsOnly = monetizationState.streamOnMyAppsOnly,
             onToggleMyApps = { viewModel.setStreamOnMyAppsOnly(!monetizationState.streamOnMyAppsOnly) },
             sortOption = sortOption,

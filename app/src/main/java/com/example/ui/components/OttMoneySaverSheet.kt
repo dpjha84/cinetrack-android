@@ -341,11 +341,7 @@ fun OttMoneySaverSheet(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            text = if (isPro) {
-                                "Only show Watchlist & Library items included on your selected apps."
-                            } else {
-                                "WatchPilot Pro • Hide rentals & services you don't pay for in Library."
-                            },
+                            text = "Only show Watchlist & Library items included on your selected apps.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

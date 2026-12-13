@@ -102,6 +102,36 @@ class TrackingRulesTest {
     }
 
     @Test
+    fun undoPutsBackStatusAndClearsTicksAddedSince() = runBlocking {
+        db.mediaDao().insertOrUpdate(show(watched = 2))
+        db.tvProgressDao().insertAll((1..2).map { TvProgressEntity("custom_show", 1, it, "WATCHED", 1L) })
+        val snapshot = repository.snapshotForUndo("custom_show")
+
+        db.tvProgressDao().insertAll((3..10).map { TvProgressEntity("custom_show", 1, it, "WATCHED", 2L) })
+        repository.updateStatus("custom_show", WatchStatus.COMPLETED)
+        repository.restoreUndoSnapshot(snapshot)
+
+        val result = db.mediaDao().getMediaByIdDirect("custom_show")!!
+        assertEquals(WatchStatus.WATCHING, result.getWatchStatusEnum())
+        assertEquals(2, result.watchedEpisodes)
+        val progress = db.tvProgressDao().getProgressForMediaDirect("custom_show")
+        assertEquals(listOf(1, 2), progress.filter { it.status == "WATCHED" }.map { it.episodeNumber }.sorted())
+        // Later ticks stay as newer "not watched" rows so a cloud sync can't bring them back.
+        assertEquals(8, progress.count { it.status == "UNWATCHED" && it.updatedAt > 2L })
+    }
+
+    @Test
+    fun undoOfAnAddRemovesTheTitleAgain() = runBlocking {
+        val item = show(watched = 0, status = WatchStatus.NONE)
+        val snapshot = repository.snapshotForUndo(item.id)
+
+        repository.toggleWatchlistForEntity(item)
+        repository.restoreUndoSnapshot(snapshot)
+
+        assertEquals(null, db.mediaDao().getMediaByIdDirect(item.id))
+    }
+
+    @Test
     fun onlyAiredRegularSeasonsAreCounted() {
         val seasons = listOf(0 to "2019-01-01", 1 to "2020-01-01", 2 to "2026-11-30", 3 to "2027-05-01", 4 to null)
         assertEquals(2, TrackingRules.airedSeasonCount(seasons, "2026-11-30"))

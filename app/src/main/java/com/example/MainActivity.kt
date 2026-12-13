@@ -659,11 +659,15 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
                 is LibraryNotice.FavoritePerson ->
                     resources.getString(R.string.favorite_person_added, notice.name)
+                is LibraryNotice.Removed -> resources.getString(R.string.status_removed)
+                is LibraryNotice.EpisodesMarked -> resources.getQuantityString(
+                    R.plurals.episodes_marked_up_to, notice.count, notice.count, notice.season, notice.episode
+                )
             }
-            val viewLabel = resources.getString(R.string.status_view_in_library)
+            val viewLabel = notice.tab?.let { resources.getString(R.string.status_view_in_library) }
             val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId
-            val result = if (alertShowId != null) {
-                snackbarHostState.showSnackbar(AlertSnackbarVisuals(message, viewLabel, alertShowId))
+            val result = if (alertShowId != null || notice.undoToken != null) {
+                snackbarHostState.showSnackbar(NoticeSnackbarVisuals(message, viewLabel, alertShowId, notice.undoToken))
             } else {
                 snackbarHostState.showSnackbar(
                     message = message,
@@ -671,8 +675,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     duration = SnackbarDuration.Short
                 )
             }
-            if (result == SnackbarResult.ActionPerformed) {
-                viewModel.showInLibrary(notice.tab)
+            val tab = notice.tab
+            if (result == SnackbarResult.ActionPerformed && tab != null) {
+                viewModel.showInLibrary(tab)
                 currentNav = MainNavDestination.LIBRARY
             }
         }
@@ -703,36 +708,42 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             },
             snackbarHost = {
                 SnackbarHost(snackbarHostState) { data ->
-                    val alert = data.visuals as? AlertSnackbarVisuals
-                    if (alert == null) {
+                    val notice = data.visuals as? NoticeSnackbarVisuals
+                    if (notice == null) {
                         Snackbar(data)
                     } else {
+                        val buttonColor = MaterialTheme.colorScheme.inversePrimary
                         Snackbar(
                             modifier = Modifier.padding(12.dp),
                             actionOnNewLine = true,
                             action = {
                                 Row {
-                                    TextButton(
-                                        onClick = {
-                                            onAlertMe(alert.showId)
-                                            data.dismiss()
-                                        },
-                                        modifier = Modifier.testTag("snackbar_alert_me")
-                                    ) {
-                                        Text(
-                                            stringResource(R.string.alert_me_action),
-                                            color = MaterialTheme.colorScheme.inversePrimary
-                                        )
+                                    notice.alertShowId?.let { showId ->
+                                        TextButton(
+                                            onClick = {
+                                                onAlertMe(showId)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("snackbar_alert_me")
+                                        ) { Text(stringResource(R.string.alert_me_action), color = buttonColor) }
                                     }
-                                    TextButton(onClick = { data.performAction() }) {
-                                        Text(
-                                            alert.actionLabel,
-                                            color = MaterialTheme.colorScheme.inversePrimary
-                                        )
+                                    notice.undoToken?.let { token ->
+                                        TextButton(
+                                            onClick = {
+                                                viewModel.undoLastChange(token)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("snackbar_undo")
+                                        ) { Text(stringResource(R.string.undo_action), color = buttonColor) }
+                                    }
+                                    notice.actionLabel?.let { label ->
+                                        TextButton(onClick = { data.performAction() }) {
+                                            Text(label, color = buttonColor)
+                                        }
                                     }
                                 }
                             }
-                        ) { Text(alert.message) }
+                        ) { Text(notice.message) }
                     }
                 }
             },
@@ -1022,7 +1033,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onToggleStreamOnMyAppsOnly = { enabled -> viewModel.setStreamOnMyAppsOnly(enabled) },
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()
-                    viewModel.openPaywall("Unlock the full Money saver & 'My apps' Library filter with WatchPilot Pro.")
+                    viewModel.openPaywall("Unlock the full Money saver with WatchPilot Pro: see which apps to keep, pause or cancel.")
                 }
             )
         }
@@ -1181,10 +1192,13 @@ internal fun AdaptiveTabletNavigationRail(
 }
 
 /** A status message that also offers to turn on new episode alerts for the show. */
-private class AlertSnackbarVisuals(
+private class NoticeSnackbarVisuals(
     override val message: String,
-    override val actionLabel: String,
-    val showId: String
+    override val actionLabel: String?,
+    /** Set to offer "Alert me" for this show. */
+    val alertShowId: String?,
+    /** Set to offer "Undo" for the change. */
+    val undoToken: Long?
 ) : SnackbarVisuals {
     override val withDismissAction: Boolean = false
     override val duration: SnackbarDuration = SnackbarDuration.Long
