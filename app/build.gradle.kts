@@ -18,8 +18,8 @@ android {
     applicationId = "com.dpjha.moviebuddy"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1022
-    versionName = "5.6.1"
+    versionCode = 1023
+    versionName = "5.7.0"
     // Firebase Analytics and Crashlytics collection starts off in every build; AnalyticsTracker
     // turns it on at runtime only for release builds, opted-in users and real (non-test-lab) devices.
     manifestPlaceholders["firebaseCollectionEnabled"] = "false"
