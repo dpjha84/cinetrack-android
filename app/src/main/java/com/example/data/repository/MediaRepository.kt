@@ -966,18 +966,17 @@ class MediaRepository(
                     runCatching {
                         when {
                             item.id.startsWith("tmdb_tv_") -> {
-                                val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching null
-                                val next = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "").nextEpisodeToAir
-                                    ?: return@runCatching null
+                                val airing = fetchAiring(apiKey, item) ?: return@runCatching null
+                                val nextDate = airing.nextAirDate?.takeIf { it.isNotBlank() } ?: return@runCatching null
                                 com.example.util.UpcomingCalendarRules.Entry(
                                     mediaId = item.id,
                                     title = item.title,
                                     posterUrl = item.posterUrl,
-                                    airDate = next.airDate.orEmpty(),
+                                    airDate = nextDate,
                                     isMovie = false,
-                                    season = next.seasonNumber,
-                                    episode = next.episodeNumber,
-                                    episodeName = next.name
+                                    season = airing.nextSeason,
+                                    episode = airing.nextEpisode,
+                                    episodeName = airing.nextEpisodeName
                                 )
                             }
                             item.id.startsWith("tmdb_m_") -> {
@@ -1001,6 +1000,41 @@ class MediaRepository(
                 entry.getOrNull()
             }
         }.mapNotNull { it.await() }
+    }
+
+    private val airingCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, com.example.util.CaughtUpRules.Airing>>()
+
+    /** Latest and next episode of a TMDB series, cached for 6 hours. Throws on network failure (not cached). */
+    private suspend fun fetchAiring(apiKey: String, item: MediaEntity): com.example.util.CaughtUpRules.Airing? {
+        val now = System.currentTimeMillis()
+        airingCache[item.id]?.let { (at, airing) -> if (now - at < 6L * 60 * 60 * 1000) return airing }
+        val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return null
+        val d = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "")
+        val next = d.nextEpisodeToAir
+        val airing = com.example.util.CaughtUpRules.Airing(
+            lastSeason = d.lastEpisodeToAir?.seasonNumber ?: 0,
+            lastEpisode = d.lastEpisodeToAir?.episodeNumber ?: 0,
+            nextAirDate = next?.airDate,
+            nextSeason = next?.seasonNumber,
+            nextEpisode = next?.episodeNumber,
+            nextEpisodeName = next?.name
+        )
+        airingCache[item.id] = now to airing
+        return airing
+    }
+
+    /** Airing info for TMDB series, a few lookups at a time. Titles that fail are left out. */
+    suspend fun airingFor(
+        apiKey: String,
+        shows: List<MediaEntity>
+    ): Map<String, com.example.util.CaughtUpRules.Airing> = coroutineScope {
+        if (apiKey.isBlank()) return@coroutineScope emptyMap()
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        shows.filter { it.id.startsWith("tmdb_tv_") }.take(60).map { show ->
+            async(Dispatchers.IO) {
+                gate.withPermit { runCatching { fetchAiring(apiKey, show) }.getOrNull() }?.let { show.id to it }
+            }
+        }.mapNotNull { it.await() }.toMap()
     }
 
     private val upcomingSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()

@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import com.example.util.AlertChoices
 import com.example.util.OnboardingTitleGoal
+import com.example.util.CaughtUpRules
 import com.example.util.UpcomingCalendarRules
 import com.example.util.WhatsNewRules
 import com.example.util.LanguageSelection
@@ -125,6 +126,7 @@ enum class LibraryTab(val label: String) {
 
 enum class SortOption(val label: String) {
     RECENT("Recently Active"),
+    NEXT_EPISODE("Next Episode"),
     TITLE("Title (A-Z)"),
     RATING("Highest Rated"),
     YEAR("Release Year")
@@ -194,7 +196,8 @@ internal fun filterAndSortLibraryForTab(
     sort: SortOption,
     collection: String?,
     monState: MonetizationState,
-    regionCode: String
+    regionCode: String,
+    caughtUp: Map<String, CaughtUpRules.State> = emptyMap()
 ): List<MediaEntity> {
     val filtered = items.filter { item ->
         val matchesTab = when (tab) {
@@ -222,6 +225,7 @@ internal fun filterAndSortLibraryForTab(
 
     return when (sort) {
         SortOption.RECENT -> filtered.sortedByDescending { it.lastWatchedDate ?: it.createdAt }
+        SortOption.NEXT_EPISODE -> CaughtUpRules.sortByNextEpisode(filtered, caughtUp)
         SortOption.TITLE -> filtered.sortedBy { it.title.lowercase() }
         SortOption.RATING -> filtered.sortedByDescending {
             if (it.userRating > 0) it.userRating else it.communityRating
@@ -1040,6 +1044,30 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val collection: String?
     )
 
+    private val _caughtUpStates = MutableStateFlow<Map<String, CaughtUpRules.State>>(emptyMap())
+    val caughtUpStates: StateFlow<Map<String, CaughtUpRules.State>> = _caughtUpStates.asStateFlow()
+    private val trackedWithCaughtUp = combine(trackedMedia, _caughtUpStates) { items, states -> items to states }
+    private var caughtUpJob: Job? = null
+
+    /** Works out which Watching series are caught up. TMDB answers are cached for 6 hours. */
+    fun refreshCaughtUp() {
+        caughtUpJob?.cancel()
+        caughtUpJob = viewModelScope.launch {
+            val shows = trackedMedia.value.filter(CaughtUpRules::isWatchingSeries)
+            if (shows.isEmpty()) {
+                _caughtUpStates.value = emptyMap()
+                return@launch
+            }
+            val airing = runCatching { repository.airingFor(getActiveTmdbApiKey(), shows) }
+                .getOrElse { if (it is CancellationException) throw it else emptyMap() }
+            val progress = repository.allTvProgress().groupBy { it.mediaId }
+            _caughtUpStates.value = shows.mapNotNull { show ->
+                CaughtUpRules.stateFor(airing[show.id], CaughtUpRules.watchedEpisodes(progress[show.id].orEmpty()))
+                    ?.let { show.id to it }
+            }.toMap()
+        }
+    }
+
     private val libraryFilterInputs = combine(
         selectedLibraryTab,
         librarySortOption,
@@ -1050,29 +1078,30 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     // Filtered Library list for currently active tab (including Pro "On My Apps" OTT filter)
     val filteredLibrary: StateFlow<List<MediaEntity>> = combine(
-        trackedMedia,
+        trackedWithCaughtUp,
         libraryFilterInputs,
         monetizationState,
         effectiveRegionCode
-    ) { items, inputs, monState, regionCode ->
+    ) { (items, caughtUp), inputs, monState, regionCode ->
         filterAndSortLibraryForTab(
             items = items,
             tab = inputs.tab,
             sort = inputs.sort,
             collection = inputs.collection,
             monState = monState,
-            regionCode = regionCode
+            regionCode = regionCode,
+            caughtUp = caughtUp
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Per-tab filtered Library map so HorizontalPager can render adjacent pages cleanly while swiping
     val libraryItemsByTab: StateFlow<Map<LibraryTab, List<MediaEntity>>> = combine(
-        trackedMedia,
+        trackedWithCaughtUp,
         librarySortOption,
         selectedCollectionFilter,
         monetizationState,
         effectiveRegionCode
-    ) { items, sort, collection, monState, regionCode ->
+    ) { (items, caughtUp), sort, collection, monState, regionCode ->
         LibraryTab.entries.associateWith { tab ->
             filterAndSortLibraryForTab(
                 items = items,
@@ -1080,7 +1109,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 sort = sort,
                 collection = collection,
                 monState = monState,
-                regionCode = regionCode
+                regionCode = regionCode,
+                caughtUp = caughtUp
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
@@ -1098,7 +1128,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         sort = sort,
         collection = collection,
         monState = monState,
-        regionCode = regionCode
+        regionCode = regionCode,
+        caughtUp = _caughtUpStates.value
     )
 
     val availableGenres: StateFlow<List<String>> = allMedia.combine(MutableStateFlow(Unit)) { items, _ ->

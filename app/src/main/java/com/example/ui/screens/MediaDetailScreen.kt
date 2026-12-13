@@ -132,6 +132,7 @@ import com.example.data.model.TvWatchStatus
 import com.example.ui.components.RewardedTrialPassBanner
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.MediaViewModel
+import com.example.util.AppStoreActions
 import com.example.util.EpisodeAlerts
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -882,7 +883,7 @@ private fun MediaWhereToWatchCard(
                             ) {
                                 Text(
                                     // getRegionLabel already starts with the flag; unknown codes get a globe.
-                                    text = RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegionCode, ignoreCase = true) }
+                                    text = RegionalDefaults.regionFor(effectiveRegionCode)
                                         ?.let { RegionalDefaults.getRegionLabel(effectiveRegionCode) } ?: "🌐 ${effectiveRegionCode.uppercase()}",
                                     color = whereColors.goldAccent,
                                     style = MaterialTheme.typography.bodySmall,
@@ -1214,6 +1215,66 @@ private fun MediaWhereToWatchCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
+                        var showReportDialog by remember { mutableStateOf(false) }
+                        TextButton(
+                            onClick = { showReportDialog = true },
+                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_report_title_problem")
+                        ) {
+                            Text(
+                                stringResource(R.string.report_title_action),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                        if (showReportDialog) {
+                            val regionForReport = providersInfo.regionCode.ifBlank { effectiveRegionCode }
+                            val shown = providersInfo.allProviders.joinToString(", ") { it.name }
+                            val choices = listOf(
+                                R.string.report_title_where_to_watch,
+                                R.string.report_title_details,
+                                R.string.report_title_other
+                            )
+                            AlertDialog(
+                                onDismissRequest = { showReportDialog = false },
+                                title = { Text(stringResource(R.string.report_title_dialog_title)) },
+                                text = {
+                                    Column {
+                                        choices.forEach { choice ->
+                                            val label = stringResource(choice)
+                                            TextButton(
+                                                onClick = {
+                                                    showReportDialog = false
+                                                    AppStoreActions.reportTitleProblem(
+                                                        context = context,
+                                                        problem = label,
+                                                        title = media.title,
+                                                        releaseYear = media.releaseYear,
+                                                        mediaId = media.id,
+                                                        regionCode = regionForReport,
+                                                        shownProviders = shown
+                                                    )
+                                                },
+                                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                            ) {
+                                                Text(label, modifier = Modifier.fillMaxWidth())
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            stringResource(R.string.report_title_note),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                confirmButton = {},
+                                dismissButton = {
+                                    TextButton(onClick = { showReportDialog = false }) {
+                                        Text(stringResource(android.R.string.cancel))
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
 }
