@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import com.example.ui.components.FinishSetupCardPrefs
+import com.example.ui.components.TodayStrip
 import com.example.ui.components.FinishSetupCard
 import com.example.util.SetupChecklist
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -67,6 +68,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -169,6 +171,7 @@ fun HomeScreen(
     val isLoadingPickedForYou by viewModel.isLoadingPickedForYou.collectAsStateWithLifecycle()
     val onboardingSelectedGenres by viewModel.onboardingSelectedGenres.collectAsStateWithLifecycle()
     val trackedMediaList by viewModel.trackedMedia.collectAsStateWithLifecycle()
+    val todayItems by viewModel.todayItems.collectAsStateWithLifecycle()
     // Empty until the database has been read, so the first-titles card does not flash.
     val libraryLoaded = viewModel.allMedia.collectAsStateWithLifecycle().value.isNotEmpty()
     val favoritePeopleList by viewModel.favoritePeople.collectAsStateWithLifecycle()
@@ -183,8 +186,9 @@ fun HomeScreen(
     var wrappedDismissed by remember {
         mutableStateOf(OnboardingPreferences.getDismissedWrappedYear(context) == wrappedYear)
     }
-    val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } &&
-        trackedMediaList.any { it.watchedEpisodes > 0 || it.status == "COMPLETED" }
+    // Same rule as Profile: only when this year has a finished title or episode.
+    val wrappedHasActivity by produceState(false, trackedMediaList.size) { value = viewModel.hasWrappedActivity() }
+    val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } && wrappedHasActivity
 
     val adaptive = LocalAdaptiveLayoutInfo.current
     val gridColumns = adaptive.posterGridColumns
@@ -346,7 +350,7 @@ fun HomeScreen(
                                 SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
                                 SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
                                 SetupChecklist.Step.TITLES -> onNavigateToSearch()
-                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn("Sign in to save your library and get picks for your apps.")
+                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn("Sign in to back up your library and get picks for your apps.")
                             }
                         },
                         onDismiss = {
@@ -372,6 +376,13 @@ fun HomeScreen(
                         },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
+                }
+            }
+
+            // Today: new episodes of your shows and watchlist titles that just reached your apps.
+            if (todayItems.isNotEmpty()) {
+                item(key = "home_today", span = { GridItemSpan(gridColumns) }) {
+                    TodayStrip(items = todayItems, onOpen = onMediaClick)
                 }
             }
 

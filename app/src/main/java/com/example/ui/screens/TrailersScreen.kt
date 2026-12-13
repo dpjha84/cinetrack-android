@@ -744,7 +744,7 @@ fun TrailerCard(
 
 private fun playYouTubeVideo(context: Context, videoKey: String) {
     if (videoKey.isBlank()) {
-        Toast.makeText(context, "Trailer not available", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, R.string.toast_trailer_unavailable, Toast.LENGTH_SHORT).show()
         return
     }
     val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:$videoKey")).apply {
@@ -760,13 +760,13 @@ private fun playYouTubeVideo(context: Context, videoKey: String) {
         try {
             context.startActivity(webIntent)
         } catch (_: Exception) {
-            Toast.makeText(context, "Could not open video player", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.toast_video_player_failed, Toast.LENGTH_SHORT).show()
         }
     } catch (_: Exception) {
         try {
             context.startActivity(webIntent)
         } catch (_: Exception) {
-            Toast.makeText(context, "Could not open video player", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.toast_video_player_failed, Toast.LENGTH_SHORT).show()
         }
     }
 }

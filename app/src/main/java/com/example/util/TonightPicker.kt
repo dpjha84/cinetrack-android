@@ -181,8 +181,11 @@ object TonightPicker {
                 val likedGenre = genres.firstOrNull { g -> liked.any { g.contains(it) || it.contains(g) } }
                 val tasteHits = genres.count { g -> liked.any { g.contains(it) || it.contains(g) } }
                 if (tasteHits > 0) score += 1.5f * minOf(tasteHits, 2)
-                val followed = if (favs.isEmpty()) null else (m.cast + "," + m.directorOrCreator).split(",")
+                val followedActor = if (favs.isEmpty()) null else m.cast.split(",")
                     .map { it.trim() }.firstOrNull { it.lowercase() in favs }
+                val followedDirector = if (favs.isEmpty() || followedActor != null) null else m.directorOrCreator.split(",")
+                    .map { it.trim() }.firstOrNull { it.lowercase() in favs }
+                val followed = followedActor ?: followedDirector
                 if (followed != null) score += 2f
 
                 // Where it is available. This ranks titles but is shown on the "Watch on" line, not as the reason.
@@ -205,7 +208,8 @@ object TonightPicker {
 
                 // Why it fits, strongest signal first.
                 val reason = when {
-                    followed != null -> "With $followed, who you follow"
+                    followedActor != null -> "With $followedActor, who you follow"
+                    followedDirector != null -> if (m.getMediaTypeEnum() == com.example.data.model.MediaType.MOVIE) "Directed by $followedDirector, who you follow" else "Created by $followedDirector, who you follow"
                     inWatchlist -> "From your watchlist"
                     likedGenre != null -> "You like ${likedGenre.replaceFirstChar { it.uppercase() }}"
                     strict && m.communityRating >= 7.5f -> "Highly rated by viewers"

@@ -39,7 +39,7 @@ import com.example.R
 import com.example.util.NextEpisodeWidget
 import com.example.util.TonightNudgeWorker
 
-/** Shown once after an update: what is new and a button to try each part. */
+/** Shown once after an update: what is new in this version. [onTryTonight] and [onChooseLanguages] are kept for callers; 5.6 has no item for them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WhatsNewSheet(
@@ -49,11 +49,16 @@ fun WhatsNewSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var reminderOn by remember { mutableStateOf(TonightNudgeWorker.isEnabled(context)) }
+    var notificationsAllowed by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        )
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            TonightNudgeWorker.setEnabled(context, true)
-            reminderOn = true
+            if (!TonightNudgeWorker.isEnabled(context)) TonightNudgeWorker.setEnabled(context, true)
+            notificationsAllowed = true
         } else {
             Toast.makeText(context, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
         }
@@ -78,33 +83,20 @@ fun WhatsNewSheet(
         ) {
             Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
-            item(
-                stringResource(R.string.whats_new_tonight_title),
-                stringResource(R.string.whats_new_tonight_body),
-                stringResource(R.string.whats_new_tonight_button)
-            ) { onDismiss(); onTryTonight() }
+            item(stringResource(R.string.whats_new_today_title), stringResource(R.string.whats_new_today_body), null)
 
-            item(
-                stringResource(R.string.whats_new_languages_title),
-                stringResource(R.string.whats_new_languages_body),
-                stringResource(R.string.whats_new_languages_button)
-            ) { onDismiss(); onChooseLanguages() }
-
+            // On by default now; the button only appears while notifications are not allowed.
             item(
                 stringResource(R.string.whats_new_reminder_title),
                 stringResource(R.string.whats_new_reminder_body),
-                if (reminderOn) stringResource(R.string.whats_new_reminder_on) else stringResource(R.string.whats_new_reminder_button),
-                enabled = !reminderOn
+                if (notificationsAllowed) null else stringResource(R.string.whats_new_reminder_button)
             ) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    TonightNudgeWorker.setEnabled(context, true)
-                    reminderOn = true
-                }
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
+
+            item(stringResource(R.string.whats_new_buttons_title), stringResource(R.string.whats_new_buttons_body), null)
+            item(stringResource(R.string.whats_new_guest_title), stringResource(R.string.whats_new_guest_body), null)
+            item(stringResource(R.string.whats_new_ads_title), stringResource(R.string.whats_new_ads_body), null)
 
             val manager = remember { AppWidgetManager.getInstance(context) }
             val canPin = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported
@@ -113,7 +105,9 @@ fun WhatsNewSheet(
                 stringResource(if (canPin) R.string.whats_new_widget_body_pin else R.string.whats_new_widget_body_manual),
                 if (canPin) stringResource(R.string.whats_new_widget_button) else null
             ) {
-                manager.requestPinAppWidget(ComponentName(context, NextEpisodeWidget::class.java), null, null)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    manager.requestPinAppWidget(ComponentName(context, NextEpisodeWidget::class.java), null, null)
+                }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {

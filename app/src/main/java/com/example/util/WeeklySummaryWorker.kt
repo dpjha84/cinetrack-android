@@ -1,24 +1,13 @@
 package com.example.util
 
-import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.MainActivity
-import com.example.R
 import com.example.data.local.AppDatabase
+import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -37,42 +26,28 @@ class WeeklySummaryWorker(context: Context, params: WorkerParameters) : Coroutin
             watching = tracked.count { it.getWatchStatusEnum() == WatchStatus.WATCHING },
             onWatchlist = tracked.count { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
         ) ?: return Result.success()
-        notify(context, body)
+        // The title watched most recently this week leads the picture.
+        val highlight = tracked
+            .filter { (it.lastWatchedDate ?: 0L) >= since && it.backdropUrl.isNotBlank() }
+            .maxByOrNull { it.lastWatchedDate ?: 0L }
+        notify(context, body, highlight)
         return Result.success()
     }
 
-    private fun notify(context: Context, body: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            manager?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Weekly summary", NotificationManager.IMPORTANCE_DEFAULT)
+    private suspend fun notify(context: Context, body: String, highlight: MediaEntity?) {
+        RichNotifications.post(
+            context = context,
+            channelId = CHANNEL_ID,
+            channelName = "Weekly summary",
+            channelDescription = "A short recap of your week every Sunday.",
+            notificationId = NOTIFICATION_ID,
+            content = RichNotifications.Content(
+                title = WeeklySummaryRules.TITLE,
+                body = body,
+                pictureUrl = highlight?.backdropUrl.orEmpty(),
+                thumbnailUrl = highlight?.posterUrl.orEmpty()
             )
-        }
-        val open = PendingIntent.getActivity(
-            context,
-            NOTIFICATION_ID,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        runCatching {
-            NotificationManagerCompat.from(context).notify(
-                NOTIFICATION_ID,
-                NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_watchpilot_alert)
-                    .setContentTitle("Your week on WatchPilot")
-                    .setContentText(body)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                    .setAutoCancel(true)
-                    .setContentIntent(open)
-                    .build()
-            )
-        }
     }
 
     companion object {

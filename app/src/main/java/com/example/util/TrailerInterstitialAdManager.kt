@@ -25,7 +25,7 @@ object TrailerInterstitialAdManager {
     private const val PREFS_NAME = "watchpilot_ad_prefs"
     private const val KEY_LAST_SHOWN_MS = "trailer_interstitial_last_shown_ms"
 
-    const val INTERSTITIAL_COOLDOWN_MS: Long = 6L * 60L * 60L * 1000L // 6 hours
+    const val INTERSTITIAL_COOLDOWN_MS: Long = AdPolicy.INTERSTITIAL_COOLDOWN_MS // 24 hours
 
     @Volatile
     private var loadedInterstitial: InterstitialAd? = null
@@ -135,7 +135,9 @@ object TrailerInterstitialAdManager {
         nowEpochMs: Long = System.currentTimeMillis(),
         onContinuePlayback: () -> Unit
     ) {
-        if (isPro || activity == null || activity.isFinishing || activity.isDestroyed) {
+        if (isPro || activity == null || activity.isFinishing || activity.isDestroyed ||
+            !AdPolicy.adsAllowed(activity.applicationContext, nowEpochMs)
+        ) {
             onContinuePlayback()
             return
         }

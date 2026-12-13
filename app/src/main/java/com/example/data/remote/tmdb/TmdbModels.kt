@@ -46,7 +46,10 @@ data class TmdbKnownForDto(
     @Json(name = "vote_average") val voteAverage: Double? = null,
     @Json(name = "genre_ids") val genreIds: List<Int>? = null,
     @Json(name = "original_language") val originalLanguage: String? = null,
-    @Json(name = "origin_country") val originCountry: List<String>? = null
+    @Json(name = "origin_country") val originCountry: List<String>? = null,
+    /** Person credits only: the crew department ("Directing", "Production"…); null for acting roles. */
+    val department: String? = null,
+    val job: String? = null
 )
 
 @JsonClass(generateAdapter = true)

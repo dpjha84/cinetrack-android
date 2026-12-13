@@ -158,6 +158,8 @@ enum class MainNavDestination(
     PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
 }
 
+private const val EXTRA_CONTENT_RETRY = "com.example.extra.CONTENT_RETRY"
+
 class MainActivity : ComponentActivity() {
     private val viewModel: MediaViewModel by viewModels()
 
@@ -185,13 +187,45 @@ class MainActivity : ComponentActivity() {
         com.example.util.NextEpisodeWidget.requestUpdate(applicationContext)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The evening pick stays quiet on days the app was already opened.
+        com.example.util.TonightNudgeWorker.noteAppOpened(this)
+        viewModel.refreshHomeIfStale()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // CRITICAL: Configure Firebase App Check with launch intent BEFORE ViewModels, Firebase calls, or setContent
         configureAppCheck(this, intent)
+
+        // Rarely the window cannot build its content container: findViewById returns null, or
+        // (Android 12 on some Xiaomi, Motorola and Samsung phones) throws "Window couldn't find
+        // content container view". setContent would crash either way, so restart the activity
+        // once instead; give up after that. It has not repeated for the same user.
+        val contentProblem = try {
+            if (findViewById<android.view.ViewGroup?>(android.R.id.content) == null) {
+                IllegalStateException("android.R.id.content missing in onCreate")
+            } else {
+                null
+            }
+        } catch (e: RuntimeException) {
+            e
+        }
+        if (contentProblem != null) {
+            runCatching {
+                com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(contentProblem)
+            }
+            if (!intent.getBooleanExtra(EXTRA_CONTENT_RETRY, false)) {
+                runCatching { startActivity(Intent(intent).putExtra(EXTRA_CONTENT_RETRY, true)) }
+            }
+            finish()
+            return
+        }
         if (savedInstanceState == null) openShowFromNotification(intent)
 
-        // Pro users see no ads, so they are not asked for ad consent.
+        // Pro users see no ads, so they are not asked for ad consent. Asked only once the window
+        // is usable, so a consent dialog is never shown on an activity that is closing.
         if (!viewModel.monetizationState.value.isPro) {
             AdsConsentManager.gather(this) {
                 lifecycleScope.launch(Dispatchers.IO) {
@@ -549,14 +583,37 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             viewModel.toggleEpisodeAlert(showId)
         }
     }
+    // Ask for notifications once, right after the first title is saved: the moment alerts make sense.
+    var firstAskShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    val firstAskPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        com.example.util.AnalyticsTracker.logEvent(if (granted) "notif_permission_granted" else "notif_permission_denied")
+        firstAskShowId?.let { if (granted) viewModel.autoEnableEpisodeAlert(it) }
+        firstAskShowId = null
+    }
+    fun maybeAskForNotificationsOnce(showId: String?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(alertContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = alertContext.getSharedPreferences("watchpilot_guest", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean("notif_first_ask_done", false)) return
+        prefs.edit().putBoolean("notif_first_ask_done", true).apply()
+        firstAskShowId = showId
+        firstAskPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
         viewModel.libraryNotices.collectLatest { notice ->
+            (notice as? LibraryNotice.Status)?.let { st ->
+                if (st.status == WatchStatus.WATCHING || st.status == WatchStatus.PLAN_TO_WATCH) maybeAskForNotificationsOnce(st.alertShowId)
+            }
             val message = when (notice) {
                 is LibraryNotice.Status -> if (notice.status == WatchStatus.PLAN_TO_WATCH) {
                     resources.getString(R.string.status_added_to_watchlist)
                 } else {
                     resources.getString(R.string.status_marked_as, notice.status.label)
+                }.let { base ->
+                    if (notice.alertsTurnedOn) resources.getString(R.string.status_alerts_turned_on, base) else base
                 }
                 LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
                 is LibraryNotice.FavoritePerson ->
@@ -915,7 +972,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 effectiveRegionCode = effectiveRegion,
                 onDismiss = { viewModel.closeOttMoneySaver() },
                 onToggleProvider = { name -> viewModel.toggleSubscribedProvider(name) },
-                onSetPrice = { name, price, annual -> viewModel.setSubscriptionPrice(name, price, annual) },
+                onSetPrice = { name, price, months -> viewModel.setSubscriptionPrice(name, price, months) },
                 onToggleStreamOnMyAppsOnly = { enabled -> viewModel.setStreamOnMyAppsOnly(enabled) },
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()

@@ -1,0 +1,3 @@
+# Large media kept locally, not in git
+*.mp4
+*.wav

@@ -172,7 +172,7 @@ fun MediaDetailScreen(
         if (granted) {
             viewModel.toggleEpisodeAlert(media.id)
         } else {
-            Toast.makeText(context, "Allow notifications to get episode alerts", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
         }
     }
     var showRatingDialog by remember { mutableStateOf(false) }
@@ -510,7 +510,7 @@ fun MediaDetailScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         MediaRatingAndReviewCard(
                             media = media,
-                            onEditRating = { if (viewModel.requireAccount("Sign in to save your ratings and reviews.")) showRatingDialog = true }
+                            onEditRating = { showRatingDialog = true }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         MediaCustomCollectionCard(
@@ -521,8 +521,14 @@ fun MediaDetailScreen(
                         TitleExtrasSections(media = media, viewModel = viewModel)
                     }
 
-                    // Right Pane: Where to Watch, Watch Status, Episode Progress, Seasons
+                    // Right Pane: Watch Status, Where to Watch, Episode Progress, Seasons
                     Column(modifier = Modifier.weight(0.94f)) {
+                        MediaWatchStatusSelectorSection(
+                            media = media,
+                            isTablet = true,
+                            onUpdateStatus = requestStatus
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
                         if (showStreamingProviders) {
                             MediaWhereToWatchCard(
                                 media = media,
@@ -548,11 +554,6 @@ fun MediaDetailScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                         }
 
-                        MediaWatchStatusSelectorSection(
-                            media = media,
-                            isTablet = true,
-                            onUpdateStatus = requestStatus
-                        )
 
                         if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                             Spacer(modifier = Modifier.height(16.dp))
@@ -599,6 +600,15 @@ fun MediaDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    // Saving is the main action, so the status buttons sit right under the title.
+                    MediaWatchStatusSelectorSection(
+                        media = media,
+                        isTablet = adaptive.isTabletOrWide,
+                        onUpdateStatus = requestStatus
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     if (showStreamingProviders) {
                         MediaWhereToWatchCard(
                             media = media,
@@ -630,13 +640,6 @@ fun MediaDetailScreen(
                         onCastClick = { viewModel.openCastMember(it) }
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    MediaWatchStatusSelectorSection(
-                        media = media,
-                        isTablet = adaptive.isTabletOrWide,
-                        onUpdateStatus = requestStatus
-                    )
 
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -674,7 +677,7 @@ fun MediaDetailScreen(
 
                     MediaRatingAndReviewCard(
                         media = media,
-                        onEditRating = { if (viewModel.requireAccount("Sign in to save your ratings and reviews.")) showRatingDialog = true }
+                        onEditRating = { showRatingDialog = true }
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))

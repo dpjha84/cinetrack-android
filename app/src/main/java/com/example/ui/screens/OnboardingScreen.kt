@@ -389,7 +389,7 @@ fun OnboardingScreen(
                                 logos = appLogos,
                                 onToggle = { viewModel.toggleSubscribedProvider(it) },
                                 monetization = appsMonetization,
-                                onSetPrice = { name, price, annual -> viewModel.setSubscriptionPrice(name, price, annual) },
+                                onSetPrice = { name, price, months -> viewModel.setSubscriptionPrice(name, price, months) },
                                 languageCodes = userPreferences.languageCode,
                                 onLanguagesChange = { codes ->
                                     val chosen = com.example.util.LanguageSelection.parse(codes)
@@ -1889,21 +1889,7 @@ private fun OnboardingPersonCard(
             }
 
             if (isSelected) {
-                Surface(
-                    shape = CircleShape,
-                    color = colors.goldSolidBg,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.size(22.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Selected",
-                            tint = colors.onGoldSolid,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+                com.example.ui.components.SelectedTickBadge(size = 24.dp)
             }
         }
 
@@ -2576,7 +2562,7 @@ internal fun OnboardingStreamingAppsStep(
     logos: Map<String, String>,
     onToggle: (String) -> Unit,
     monetization: com.example.data.model.MonetizationState,
-    onSetPrice: (String, Float?, Boolean) -> Unit,
+    onSetPrice: (String, Float?, Int) -> Unit,
     languageCodes: String,
     onLanguagesChange: (String) -> Unit,
     onBack: () -> Unit,
@@ -2618,28 +2604,16 @@ internal fun OnboardingStreamingAppsStep(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            // 3 per row so long names like "Disney+ Hotstar" stay on two lines
-            val perRow = 3
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-                services.chunked(perRow).forEach { rowServices ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        rowServices.forEach { svc ->
-                            ProviderTile(
-                                name = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
-                                logoUrl = logos[svc.canonicalName],
-                                caption = "",
-                                selected = svc.canonicalName in selected,
-                                onClick = { onToggle(svc.canonicalName) },
-                                testTag = "onboarding_app_${svc.canonicalName}",
-                                modifier = Modifier.weight(1f),
-                                logoSize = 72.dp
-                            )
-                        }
-                        repeat(perRow - rowServices.size) { Spacer(modifier = Modifier.weight(1f)) }
-                    }
-                }
-            }
+            com.example.ui.components.StreamingAppPicker(
+                regionCode = regionCode,
+                selected = selected,
+                logos = logos,
+                onToggle = onToggle,
+                tagPrefix = "onboarding_app_"
+            )
             if (selected.isNotEmpty()) {
+                // Same rows and editor as Money saver, so both always agree on what each app costs.
+                var editing by remember { mutableStateOf<String?>(null) }
                 Text(
                     text = "What do you pay? (optional)",
                     style = MaterialTheme.typography.titleMedium,
@@ -2647,24 +2621,24 @@ internal fun OnboardingStreamingAppsStep(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Used for Money saver. Stays on this phone. Skip any you like.",
+                    text = "Tap an app to enter your price, monthly or for 3, 6 or 12 months. Stays on this phone.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                val symbol = OttMoneySaverCalculator.currencySpecForRegion(regionCode).symbol.toString()
-                services.filter { it.canonicalName in selected }.forEach { svc ->
-                    val priceKey = OttMoneySaverCalculator.priceKey(regionCode, svc.canonicalName)
-                    Text(
-                        text = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    com.example.ui.components.SubscriptionPriceInput(
-                        key = priceKey,
-                        currencySymbol = symbol,
-                        savedMonthly = monetization.customMonthlyPrices[priceKey],
-                        savedAnnual = priceKey in monetization.annualBillingKeys,
-                        onValueChange = { amount, annual -> onSetPrice(svc.canonicalName, amount, annual) }
+                com.example.ui.components.AppPriceList(
+                    prices = services.filter { it.canonicalName in selected }
+                        .map { com.example.ui.components.appPrice(monetization, regionCode, it.canonicalName) },
+                    regionCode = regionCode,
+                    logos = logos,
+                    onEdit = { editing = it }
+                )
+                editing?.let { provider ->
+                    com.example.ui.components.AppPriceEditorDialog(
+                        price = com.example.ui.components.appPrice(monetization, regionCode, provider),
+                        regionCode = regionCode,
+                        onSave = { amount, months -> onSetPrice(provider, amount, months); editing = null },
+                        onUseEstimate = { onSetPrice(provider, null, 1); editing = null },
+                        onDismiss = { editing = null }
                     )
                 }
             }

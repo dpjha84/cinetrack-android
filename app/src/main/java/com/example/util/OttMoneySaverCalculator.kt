@@ -282,7 +282,8 @@ object OttMoneySaverCalculator {
 
     fun displayProviderNameForRegion(canonicalName: String, regionCode: String): String {
         val upper = regionCode.trim().uppercase(Locale.US)
-        if (upper != "IN") return canonicalName
+        // Hotstar is the India brand; everywhere else the app is just Disney+.
+        if (upper != "IN") return if (canonicalName == "Disney+ / Hotstar") "Disney+" else canonicalName
         return when (canonicalName) {
             "Disney+ / Hotstar" -> "JioHotstar"
             "Max" -> "HBO Max (JioHotstar add-on)"

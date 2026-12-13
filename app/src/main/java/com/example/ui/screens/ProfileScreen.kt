@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
-import com.example.ui.components.TonightNudgeCard
-import com.example.ui.components.WeeklySummaryCard
+import com.example.ui.components.NotificationSettingsCard
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
@@ -123,6 +122,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.produceState
+import com.example.ui.components.ProfileAccount
+import com.example.ui.components.ProfileAccountHeader
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.RegionalDefaults
@@ -149,47 +152,6 @@ private fun ProfileSubPageHeader(title: String, onBack: () -> Unit) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
         }
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun ProfileProRow(
-    state: MonetizationState,
-    onUpgrade: () -> Unit,
-    onManage: (String) -> Unit
-) {
-    val colors = WatchPilotColors.current
-    Spacer(modifier = Modifier.height(12.dp))
-    if (!state.isPro) {
-        Button(
-            onClick = onUpgrade,
-            colors = ButtonDefaults.buttonColors(containerColor = colors.goldSolidBg, contentColor = colors.onGoldSolid),
-            shape = WpShapes.medium,
-            modifier = Modifier.heightIn(min = 48.dp)
-                .fillMaxWidth()
-                .testTag("btn_upgrade_pro_profile")
-        ) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.ui_get_pro), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        return
-    }
-    Text(
-        text = stringResource(R.string.ui_active_2, (state.planType.displayLabel).toString()),
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = colors.goldAccent
-    )
-    val sku = when (state.planType) {
-        PlanType.PRO_MONTHLY -> MonetizationManager.SKU_PRO_MONTHLY
-        PlanType.PRO_ANNUAL -> MonetizationManager.SKU_PRO_ANNUAL
-        else -> null
-    }
-    if (sku != null) {
-        TextButton(onClick = { onManage(sku) }, modifier = Modifier.testTag("btn_manage_subscription_profile")) {
-            Text(stringResource(R.string.ui_manage_subscription), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 
@@ -266,33 +228,6 @@ private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit
 }
 
 @Composable
-private fun ProfileSettingsEntry(onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        shape = WpShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .testTag("btn_profile_settings")
-    ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.ui_settings), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    stringResource(R.string.ui_theme_region_backup_privacy_and_account),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp))
-        }
-    }
-}
-
-@Composable
 fun ProfileScreen(
     viewModel: MediaViewModel,
     modifier: Modifier = Modifier
@@ -308,6 +243,8 @@ fun ProfileScreen(
     val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val wrappedReady by produceState(false, stats) { value = viewModel.hasWrappedActivity() }
+    val trackedCount by remember { viewModel.trackedMedia.map { it.size } }.collectAsStateWithLifecycle(0)
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val ottSummary by viewModel.ottMoneySaverSummary.collectAsStateWithLifecycle()
     val watchAlerts by viewModel.watchAlerts.collectAsStateWithLifecycle()
@@ -337,7 +274,7 @@ fun ProfileScreen(
         if (!granted) {
             Toast.makeText(
                 context,
-                "In-app alerts enabled. Allow notifications in Settings for lock-screen push alerts.",
+                context.getString(R.string.toast_alerts_in_app_only),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -367,260 +304,46 @@ fun ProfileScreen(
         contentPadding = PaddingValues(bottom = 96.dp)
     ) {
         if (page == ProfilePage.MAIN) {
-            // Top Header
+            // One compact header: title + Settings, then the person and a slim Pro row.
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surfaceVariant,
-                                    MaterialTheme.colorScheme.background
-                                )
-                            )
-                        )
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(sectionWidthMod)
-                            .align(Alignment.Center)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                ScreenTitle(text = "Profile")
-                            }
-
-                            Surface(
-                                shape = CircleShape,
-                                color = if (currentUser != null) profileColors.greenChipContainer else profileColors.goldChipContainer,
-                                border = BorderStroke(1.dp, if (currentUser != null) profileColors.greenChipBorder else profileColors.goldChipBorder),
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (currentUser != null) Icons.Default.CloudDone else Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = if (currentUser != null) profileColors.greenAccent else profileColors.goldAccent,
-                                    modifier = Modifier
-                                        .padding(12.dp)
-                                        .fillMaxSize()
-                                )
-                            }
-                        }
-                    }
+                val sku = when (monetizationState.planType) {
+                    PlanType.PRO_MONTHLY -> MonetizationManager.SKU_PRO_MONTHLY
+                    PlanType.PRO_ANNUAL -> MonetizationManager.SKU_PRO_ANNUAL
+                    else -> null
                 }
-            }
-
-            // Account Status Card
-            item {
-                Card(
-                    shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(sectionWidthMod)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .testTag("card_account_status")
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        if (currentUser != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = profileColors.goldSolidBg,
-                                    modifier = Modifier.size(54.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = currentUser?.displayName?.firstOrNull()?.uppercase()
-                                                ?: currentUser?.email?.firstOrNull()?.uppercase()
-                                                ?: "U",
-                                            fontWeight = FontWeight.Bold,
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            color = profileColors.onGoldSolid
-                                        )
-                                        currentUser?.photoUrl?.let { photo ->
-                                            AsyncImage(
-                                                model = photo,
-                                                contentDescription = stringResource(R.string.profile_photo),
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(CircleShape)
-                                                    .testTag("img_profile_photo")
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = currentUser?.displayName ?: "WatchPilot Member",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = currentUser?.email ?: "",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            tint = profileColors.greenAccent,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = stringResource(R.string.ui_cloud_sync_active),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = profileColors.greenAccent
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Button(
-                                    onClick = { viewModel.syncWithCloud() },
-                                    enabled = !isSyncing,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = profileColors.goldSolidBg,
-                                        contentColor = profileColors.onGoldSolid
-                                    ),
-                                    shape = WpShapes.medium,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                        .weight(1f)
-                                        .testTag("btn_sync_now")
-                                ) {
-                                    if (isSyncing) {
-                                        CircularProgressIndicator(modifier = Modifier.size(15.dp), color = profileColors.onGoldSolid, strokeWidth = 2.dp)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(stringResource(R.string.ui_syncing), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    } else {
-                                        Icon(imageVector = Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(stringResource(R.string.ui_sync_cloud), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-
-                            }
-                        } else {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surface,
-                                    modifier = Modifier.size(54.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .padding(12.dp)
-                                            .fillMaxSize()
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.ui_guest_mode),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.ui_saved_on_device),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = profileColors.cyanAccent,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Text(
-                                text = stringResource(R.string.ui_sign_in_for_cloud_backup_live),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Button(
-                                onClick = {
-                                    if (activity != null) {
-                                        viewModel.signInWithGoogle(
-                                            activity = activity,
-                                            onSuccess = { user ->
-                                                Toast.makeText(context, "Welcome, ${user.displayName ?: "cinephile"}!", Toast.LENGTH_SHORT).show()
-                                            },
-                                            onError = { error ->
-                                                Toast.makeText(context, error, Toast.LENGTH_LONG).show()
-                                            }
-                                        )
-                                    }
+                ProfileAccountHeader(
+                    account = ProfileAccount(
+                        signedIn = currentUser != null,
+                        name = currentUser?.displayName,
+                        email = currentUser?.email,
+                        photoUrl = currentUser?.photoUrl?.toString(),
+                        librarySize = trackedCount
+                    ),
+                    isSyncing = isSyncing,
+                    isPro = monetizationState.isPro,
+                    proPlanLabel = monetizationState.planType.displayLabel,
+                    syncMessage = syncMessage,
+                    onOpenSettings = { page = ProfilePage.SETTINGS },
+                    onSignIn = {
+                        if (activity != null) {
+                            viewModel.signInWithGoogle(
+                                activity = activity,
+                                onSuccess = { user ->
+                                    Toast.makeText(context, user.displayName?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.toast_welcome_name, it) } ?: context.getString(R.string.toast_welcome), Toast.LENGTH_SHORT).show()
                                 },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = profileColors.goldSolidBg,
-                                    contentColor = profileColors.onGoldSolid
-                                ),
-                                shape = WpShapes.medium,
-                                modifier = Modifier.heightIn(min = 48.dp)
-                                    .fillMaxWidth()
-                                    .testTag("btn_google_signin")
-                            ) {
-                                GoogleSignInIcon(modifier = Modifier.testTag("icon_google_signin"))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.ui_sign_in_with_google), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-
-                        ProfileProRow(
-                            state = monetizationState,
-                            onUpgrade = { viewModel.openPaywall() },
-                            onManage = { sku -> AppStoreActions.openPlayStoreSubscriptions(context, sku) }
-                        )
-
-                        if (!syncMessage.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = syncMessage!!,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = profileColors.greenAccent,
-                                fontWeight = FontWeight.Medium
+                                onError = { error -> Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
                             )
                         }
-                    }
-                }
+                    },
+                    onSync = { viewModel.syncWithCloud() },
+                    onGetPro = { viewModel.openPaywall() },
+                    onManagePro = sku?.let { { AppStoreActions.openPlayStoreSubscriptions(context, it) } },
+                    modifier = Modifier.then(sectionWidthMod)
+                )
             }
 
-            item {
+            // Wrapped only appears once there is something to share (a guest or new user has nothing).
+            if (wrappedReady) item {
                 Box(modifier = Modifier.fillMaxWidth().then(sectionWidthMod)) {
                     WrappedCard(
                         year = com.example.util.YearWrapped.wrappedYear(),
@@ -752,15 +475,8 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         // Streaming & New-Season Alerts (Pro)
-                        Card(
-                            shape = WpShapes.large,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                .testTag("card_pro_alerts")
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                        NotificationSettingsCard {
+                            Column(modifier = Modifier.testTag("card_pro_alerts")) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -817,7 +533,7 @@ fun ProfileScreen(
                                                 text = if (monetizationState.proAlertsEnabled) {
                                                     "Watching for new episodes, seasons and titles on your apps"
                                                 } else {
-                                                    "Get alerted when new episodes and seasons land on your apps"
+                                                    "Know when new seasons and watchlist titles land on your apps"
                                                 },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -929,19 +645,10 @@ fun ProfileScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        WeeklySummaryCard()
-                        TonightNudgeCard()
 
                 }
                 }
 
-            item {
-                Box(modifier = Modifier.fillMaxWidth().then(sectionWidthMod)) {
-                    ProfileSettingsEntry(onClick = { page = ProfilePage.SETTINGS })
-                }
-            }
 
             item {
                 Column(

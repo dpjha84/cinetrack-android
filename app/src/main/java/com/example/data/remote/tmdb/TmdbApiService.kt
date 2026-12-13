@@ -121,6 +121,8 @@ interface TmdbApiService {
         @Query("with_original_language") withLanguage: String? = null,
         @Query("with_genres") withGenres: String? = null,
         @Query("with_people") withPeople: String? = null,
+        @Query("with_cast") withCast: String? = null,
+        @Query("with_crew") withCrew: String? = null,
         @Query("primary_release_date.gte") primaryReleaseDateGte: String? = null,
         @Query("primary_release_date.lte") primaryReleaseDateLte: String? = null,
         @Query("sort_by") sortBy: String = "popularity.desc",

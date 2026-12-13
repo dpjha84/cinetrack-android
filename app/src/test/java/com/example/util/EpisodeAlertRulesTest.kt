@@ -36,4 +36,15 @@ class EpisodeAlertRulesTest {
         assertFalse(EpisodeAlertRules.isNewEpisode(s2e1, s1e9))
         assertTrue(EpisodeAlertRules.isNewEpisode(s1e9, s2e1))
     }
+
+    @Test
+    fun batchDropIsReportedAsARange() {
+        val s1e12 = EpisodeAlertRules.episodeKey(1, 12)
+        // E13 to E16 all came out on the same day.
+        assertEquals(13, EpisodeAlertRules.firstNewEpisode(s1e12, season = 1, episode = 16))
+        // One new episode.
+        assertEquals(16, EpisodeAlertRules.firstNewEpisode(EpisodeAlertRules.episodeKey(1, 15), 1, 16))
+        // A new season counts from its first episode.
+        assertEquals(1, EpisodeAlertRules.firstNewEpisode(s1e12, season = 2, episode = 3))
+    }
 }

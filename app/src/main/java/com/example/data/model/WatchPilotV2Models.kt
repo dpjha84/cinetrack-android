@@ -31,8 +31,11 @@ data class MonetizationState(
     val subscribedProviders: Set<String> = emptySet(),
     /** Monthly prices the user entered, keyed by OttMoneySaverCalculator.priceKey (per country). */
     val customMonthlyPrices: Map<String, Float> = emptyMap(),
-    /** Price keys the user entered as a yearly amount. The stored monthly price is that amount divided by 12. */
-    val annualBillingKeys: Set<String> = emptySet(),
+    /**
+     * How often the user pays for each app, in months (3, 6 or 12), keyed like customMonthlyPrices.
+     * Missing means monthly. The stored price is always the monthly amount.
+     */
+    val billingMonths: Map<String, Int> = emptyMap(),
     val streamOnMyAppsOnly: Boolean = false,
     val proAlertsEnabled: Boolean = false,
     val billingStatusMessage: String? = null
@@ -132,7 +135,13 @@ data class WatchAlertEvent(
     val posterUrl: String,
     val alertType: WatchAlertType,
     val detailMessage: String,
-    val detectedAtMs: Long = System.currentTimeMillis()
+    val detectedAtMs: Long = System.currentTimeMillis(),
+    /** For the notification picture; not stored with the feed. */
+    val backdropUrl: String = "",
+    /** NEW_SEASON: the season that started. */
+    val seasonNumber: Int = 0,
+    /** NOW_ON_MY_APPS: the user's apps it streams on. */
+    val apps: List<String> = emptyList()
 )
 
 data class MatchCandidateCard(

@@ -56,7 +56,10 @@ class WatchAlertsWorker(context: Context, params: WorkerParameters) : CoroutineW
             )
             EpisodeAlerts.check(applicationContext, shows, apiKey)
             if (providers != null) {
-                WatchAlertsManager.checkNow(applicationContext, repository, providers, region, apiKey)
+                WatchAlertsManager.checkNow(
+                    applicationContext, repository, providers, region, apiKey,
+                    episodeAlertShows = shows.toSet()
+                )
             }
             Result.success()
         } catch (e: CancellationException) {

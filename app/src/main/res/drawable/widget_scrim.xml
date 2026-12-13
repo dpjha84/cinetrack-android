@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Darkens the widget backdrop: light at the top, near-solid behind the rows. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#991B1B24"
+        android:centerColor="#D91B1B24"
+        android:endColor="#F51B1B24" />
+    <corners android:radius="20dp" />
+</shape>

@@ -107,6 +107,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
         <receiver
+            android:name=".util.NotificationActionReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".util.NextEpisodeWidget"
             android:exported="false"
             android:label="Continue watching">

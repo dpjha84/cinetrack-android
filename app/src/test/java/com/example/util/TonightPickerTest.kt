@@ -15,6 +15,15 @@ class TonightPickerTest {
     private fun rank(c: List<MediaEntity>, mood: String = "Make Me Laugh", time: String = TonightOptions.budgets[1], aud: String = "Solo", subs: Set<String> = emptySet()) =
         TonightPicker.rank(c, mood, time, aud, emptySet(), emptySet(), subs, "IN")
 
+    @Test fun followedActorAndDirectorReasonsNameTheirRole() {
+        val acted = movie("acted", "Comedy").copy(cast = "Nazriya Nazim, Fahadh Faasil")
+        val directed = movie("directed", "Comedy").copy(directorOrCreator = "Dileesh Pothan")
+        val r = TonightPicker.rank(listOf(acted, directed), "Make Me Laugh", TonightOptions.budgets[1], "Solo",
+            emptySet(), setOf("Nazriya Nazim", "Dileesh Pothan"), emptySet(), "IN")
+        assertEquals("With Nazriya Nazim, who you follow", r.first { it.media.id == "acted" }.reason)
+        assertEquals("Directed by Dileesh Pothan, who you follow", r.first { it.media.id == "directed" }.reason)
+    }
+
     @Test fun moodGenreWins() {
         val r = rank(listOf(movie("a", "Horror"), movie("b", "Comedy")))
         assertEquals("b", r.first().media.id)
