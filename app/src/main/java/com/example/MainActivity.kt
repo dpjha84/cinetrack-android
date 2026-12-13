@@ -185,6 +185,11 @@ class MainActivity : ComponentActivity() {
             viewModel.openTonightPicker(watchlistOnly = false)
             return
         }
+        if (intent?.getBooleanExtra(com.example.util.RenewalReminderWorker.EXTRA_OPEN_MONEY_SAVER, false) == true) {
+            intent.removeExtra(com.example.util.RenewalReminderWorker.EXTRA_OPEN_MONEY_SAVER)
+            viewModel.openOttMoneySaver()
+            return
+        }
         val id = intent?.getStringExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID)?.takeIf { it.isNotBlank() } ?: return
         intent.removeExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID)
         viewModel.selectMedia(id)
@@ -1022,6 +1027,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         }
 
         if (showOttMoneySaver) {
+            val autopilot by viewModel.autopilotState.collectAsStateWithLifecycle()
             OttMoneySaverSheet(
                 monetizationState = monetizationState,
                 summary = ottMoneySaverSummary,
@@ -1034,7 +1040,16 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()
                     viewModel.openPaywall("Unlock the full Money saver with WatchPilot Pro: see which apps to keep, pause or cancel.")
-                }
+                },
+                autopilot = autopilot,
+                onSetAutopilotPace = { hours -> viewModel.setAutopilotPace(hours) },
+                onAutopilotShare = { viewModel.logAutopilotShare() },
+                onAutopilotUpgrade = {
+                    viewModel.logAutopilotUpgradeTap()
+                    viewModel.closeOttMoneySaver()
+                    viewModel.openPaywall("Turn on Streaming Autopilot with WatchPilot Pro: a 3-month plan of which apps to keep, start and pause, with a reminder before each renewal you don't need.")
+                },
+                onSetRenewalDay = { name, day -> viewModel.setRenewalDay(name, day) }
             )
         }
 
@@ -1070,6 +1085,10 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     viewModel.dismissWhatsNew()
                     currentNav = MainNavDestination.HOME
                     viewModel.openUpcomingCalendar("whats_new")
+                },
+                onOpenAutopilot = {
+                    viewModel.dismissWhatsNew()
+                    viewModel.openOttMoneySaver()
                 }
             )
         }

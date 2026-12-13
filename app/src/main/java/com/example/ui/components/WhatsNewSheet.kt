@@ -46,7 +46,8 @@ fun WhatsNewSheet(
     onDismiss: () -> Unit,
     onTryTonight: () -> Unit,
     onChooseLanguages: () -> Unit,
-    onOpenCalendar: () -> Unit = {}
+    onOpenCalendar: () -> Unit = {},
+    onOpenAutopilot: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -99,6 +100,14 @@ fun WhatsNewSheet(
                 if (notificationsAllowed) null else stringResource(R.string.whats_new_reminder_button)
             ) {
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+
+            item(
+                stringResource(R.string.whats_new_autopilot_title),
+                stringResource(R.string.whats_new_autopilot_body),
+                stringResource(R.string.whats_new_autopilot_button)
+            ) {
+                onOpenAutopilot()
             }
 
             item(stringResource(R.string.whats_new_pro_title), stringResource(R.string.whats_new_pro_body), null)

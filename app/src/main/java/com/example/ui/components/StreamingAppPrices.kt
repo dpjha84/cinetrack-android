@@ -181,6 +181,8 @@ internal fun AppPriceList(
 /**
  * Edit what one app costs. The amount is typed for the chosen period; [onSave] gets that amount
  * and the period in months. [onUseEstimate] is offered only when the user has their own price.
+ * When [onSaveRenewalDay] is set, monthly plans also ask which day of the month they renew, which
+ * Streaming Autopilot uses for its "cancel before it renews" reminder.
  */
 @Composable
 internal fun AppPriceEditorDialog(
@@ -188,7 +190,9 @@ internal fun AppPriceEditorDialog(
     regionCode: String,
     onSave: (amount: Float, months: Int) -> Unit,
     onUseEstimate: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    renewalDay: Int? = null,
+    onSaveRenewalDay: ((Int?) -> Unit)? = null
 ) {
     val colors = WatchPilotColors.current
     val symbol = OttMoneySaverCalculator.currencySpecForRegion(regionCode).symbol.toString()
@@ -202,6 +206,10 @@ internal fun AppPriceEditorDialog(
         )
     }
     val amount = OttMoneySaverCalculator.parsePriceInput(text)
+    var dayText by remember(price.canonicalName) { mutableStateOf(renewalDay?.toString().orEmpty()) }
+    val day = dayText.trim().toIntOrNull()?.takeIf { it in 1..31 }
+    val dayValid = dayText.isBlank() || day != null
+    val askDay = onSaveRenewalDay != null && months == BillingPeriods.MONTHLY
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -266,6 +274,20 @@ internal fun AppPriceEditorDialog(
                     else -> "Stays on this phone."
                 }
                 Text(helper, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (askDay) {
+                    OutlinedTextField(
+                        value = dayText,
+                        onValueChange = { v -> dayText = v.filter { it.isDigit() }.take(2) },
+                        label = { Text("Renews on day (1-31, optional)") },
+                        isError = !dayValid,
+                        supportingText = {
+                            Text(if (dayValid) "Autopilot reminds you before it renews if you don't need it." else "Enter a day from 1 to 31.")
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("price_renewal_day")
+                    )
+                }
                 // Kept in the body: a third dialog button does not fit beside Cancel and Save.
                 if (price.customMonthly != null && price.monthly > 0f) {
                     TextButton(
@@ -280,8 +302,13 @@ internal fun AppPriceEditorDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = amount != null,
-                onClick = { amount?.let { onSave(it, months) } },
+                enabled = amount != null && (!askDay || dayValid),
+                onClick = {
+                    amount?.let {
+                        if (onSaveRenewalDay != null) onSaveRenewalDay(if (months == BillingPeriods.MONTHLY) day else null)
+                        onSave(it, months)
+                    }
+                },
                 modifier = Modifier.testTag("price_save")
             ) { Text("Save", fontWeight = FontWeight.SemiBold, color = colors.goldAccent) }
         },

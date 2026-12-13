@@ -94,7 +94,12 @@ fun OttMoneySaverSheet(
     onSetPrice: (String, Float?, Int) -> Unit,
     onToggleStreamOnMyAppsOnly: (Boolean) -> Unit,
     onUpgradePro: () -> Unit,
-    providerLogos: Map<String, String> = emptyMap()
+    providerLogos: Map<String, String> = emptyMap(),
+    autopilot: com.example.ui.viewmodel.MediaViewModel.AutopilotUiState? = null,
+    onSetAutopilotPace: (Int) -> Unit = {},
+    onAutopilotShare: () -> Unit = {},
+    onAutopilotUpgrade: () -> Unit = onUpgradePro,
+    onSetRenewalDay: ((String, Int?) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ottColors = WatchPilotColors.current
@@ -248,6 +253,19 @@ fun OttMoneySaverSheet(
                 }
             }
 
+            // 2b. Streaming Autopilot: the month-by-month plan built from the apps below.
+            if (autopilot != null && summary.subscribedCount > 0) {
+                StreamingAutopilotSection(
+                    state = autopilot,
+                    isPro = isPro,
+                    annualPriceLabel = monetizationState.annualPriceLabel,
+                    providerLogos = providerLogos,
+                    onSetPace = onSetAutopilotPace,
+                    onShare = onAutopilotShare,
+                    onUpgradePro = onAutopilotUpgrade
+                )
+            }
+
             // 3. Your apps: one row each (tap to set the price). Pro sees the advice on each row.
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -372,7 +390,9 @@ fun OttMoneySaverSheet(
             regionCode = effectiveRegionCode,
             onSave = { amount, months -> onSetPrice(provider, amount, months); editingProvider = null },
             onUseEstimate = { onSetPrice(provider, null, 1); editingProvider = null },
-            onDismiss = { editingProvider = null }
+            onDismiss = { editingProvider = null },
+            renewalDay = monetizationState.renewalDays[OttMoneySaverCalculator.priceKey(effectiveRegionCode, provider)],
+            onSaveRenewalDay = onSetRenewalDay?.let { save -> { day: Int? -> save(provider, day) } }
         )
     }
 }

@@ -104,6 +104,7 @@ import com.example.data.model.WatchAlertType
 import com.example.util.TodayRules
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -1066,6 +1067,125 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     ?.let { show.id to it }
             }.toMap()
         }
+    }
+
+    /** Streaming Autopilot: what the plan shows, worked out when Money saver is open. */
+    data class AutopilotUiState(
+        val plan: com.example.util.StreamingPlanner.StreamingPlan? = null,
+        val paceHours: Int = 0,
+        val historyWeeklyMinutes: Int? = null,
+        val uncheckedTitles: Int = 0,
+        val regionCode: String = "US"
+    )
+
+    private val _historyWeeklyMinutes = MutableStateFlow<Int?>(null)
+
+    val autopilotState: StateFlow<AutopilotUiState> = combine(
+        trackedMedia,
+        effectiveRegionCode,
+        monetizationState,
+        _caughtUpStates,
+        _historyWeeklyMinutes
+    ) { items, region, monState, caughtUp, history ->
+        val services = autopilotServices(region, monState)
+        val (unchecked, checked) = items.partition { OttMoneySaverCalculator.needsAvailabilityCheck(it, region) }
+        val titles = com.example.util.StreamingPlanner.titlesFrom(
+            media = checked,
+            caughtUp = caughtUp,
+            providersOf = { media ->
+                media.getProvidersForRegion(region)
+                    .map { OttMoneySaverCalculator.canonicalizeProvider(it) }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+            },
+            now = System.currentTimeMillis()
+        )
+        val weekly = com.example.util.StreamingPlanner.effectiveWeeklyMinutes(monState.plannerWeeklyHours, history)
+        val plan = com.example.util.StreamingPlanner.plan(titles, services, weekly)
+        if (monState.isPro) saveRenewalSnapshot(region, monState, services, plan)
+        AutopilotUiState(
+            plan = plan,
+            paceHours = monState.plannerWeeklyHours,
+            historyWeeklyMinutes = history,
+            uncheckedTitles = unchecked.count {
+                val st = it.getWatchStatusEnum()
+                st == WatchStatus.WATCHING || st == WatchStatus.PLAN_TO_WATCH
+            },
+            regionCode = region
+        )
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AutopilotUiState())
+
+    private fun autopilotServices(region: String, monState: MonetizationState): List<com.example.util.StreamingPlanner.PlanService> {
+        fun service(canonical: String, catalogPrice: Float): com.example.util.StreamingPlanner.PlanService {
+            val key = OttMoneySaverCalculator.priceKey(region, canonical)
+            val subscribed = canonical in monState.subscribedProviders
+            return com.example.util.StreamingPlanner.PlanService(
+                canonical = canonical,
+                displayName = OttMoneySaverCalculator.displayProviderNameForRegion(canonical, region),
+                monthlyPrice = monState.customMonthlyPrices[key] ?: catalogPrice,
+                subscribed = subscribed,
+                lockedIn = subscribed && (monState.billingMonths[key] ?: 1) > 1
+            )
+        }
+        val catalog = OttMoneySaverCalculator.servicesForRegion(region)
+        val fromCatalog = catalog.map { service(it.canonicalName, OttMoneySaverCalculator.monthlyPriceForRegion(it, region)) }
+        val fallback = OttMoneySaverCalculator.currencySpecForRegion(region).fallbackMonthlyEstimate
+        val others = monState.subscribedProviders
+            .filter { name -> OttMoneySaverCalculator.supportedServices.none { it.canonicalName == name } }
+            .map { service(it, fallback) }
+        return fromCatalog + others
+    }
+
+    /** Keeps the renewal reminders in step with the plan the person last saw. */
+    private fun saveRenewalSnapshot(
+        region: String,
+        monState: MonetizationState,
+        services: List<com.example.util.StreamingPlanner.PlanService>,
+        plan: com.example.util.StreamingPlanner.StreamingPlan
+    ) {
+        val entries = services
+            .filter { it.subscribed && !it.freeToUse && it.monthlyPrice > 0f }
+            .mapNotNull { svc ->
+                val day = monState.renewalDays[OttMoneySaverCalculator.priceKey(region, svc.canonical)] ?: return@mapNotNull null
+                com.example.util.RenewalReminderRules.Entry(
+                    key = OttMoneySaverCalculator.priceKey(region, svc.canonical),
+                    displayName = svc.displayName,
+                    amountLabel = OttMoneySaverCalculator.formatAmount(svc.monthlyPrice, region),
+                    renewalDay = day,
+                    neededMonths = plan.months.filter { svc.canonical in it.paidCanonicals }.map { it.index }.toSet()
+                )
+            }
+        com.example.util.RenewalReminderWorker.update(
+            getApplication(),
+            com.example.util.RenewalReminderRules.Snapshot(System.currentTimeMillis(), entries)
+        )
+    }
+
+    private fun refreshAutopilotPace() {
+        viewModelScope.launch(Dispatchers.Default) {
+            val progress = runCatching { repository.allTvProgress() }
+                .getOrElse { if (it is CancellationException) throw it else emptyList() }
+            _historyWeeklyMinutes.value = com.example.util.StreamingPlanner.weeklyMinutesFromHistory(
+                progress,
+                trackedMedia.value,
+                System.currentTimeMillis()
+            )
+        }
+    }
+
+    fun setAutopilotPace(hours: Int) {
+        monetizationManager.setPlannerWeeklyHours(hours)
+        AnalyticsTracker.logEvent("autopilot_pace_set", mapOf("hours" to hours.toString()))
+    }
+
+    fun logAutopilotShare() = AnalyticsTracker.logEvent("autopilot_share", emptyMap())
+
+    fun logAutopilotUpgradeTap() = AnalyticsTracker.logEvent("autopilot_upgrade_tap", emptyMap())
+
+    fun setRenewalDay(providerName: String, day: Int?) {
+        if (!requireAccount("Sign in to save your streaming apps.")) return
+        monetizationManager.setRenewalDay(effectiveRegionCode.value, providerName, day)
     }
 
     private val libraryFilterInputs = combine(
@@ -3839,6 +3959,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         showOttMoneySaverSheet.value = true
         refreshOttAuditProviders()
         loadProviderLogos()
+        refreshCaughtUp()
+        refreshAutopilotPace()
+        AnalyticsTracker.logEvent("autopilot_viewed", mapOf("pro" to monetizationState.value.isPro.toString()))
     }
 
     fun closeOttMoneySaver() {

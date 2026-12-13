@@ -41,6 +41,10 @@ data class MonetizationState(
      * Missing means monthly. The stored price is always the monthly amount.
      */
     val billingMonths: Map<String, Int> = emptyMap(),
+    /** Day of the month (1–31) each monthly app renews on, keyed like customMonthlyPrices. For Autopilot reminders. */
+    val renewalDays: Map<String, Int> = emptyMap(),
+    /** Autopilot pace in hours a week; 0 works it out from what the person watched. */
+    val plannerWeeklyHours: Int = 0,
     val streamOnMyAppsOnly: Boolean = false,
     val proAlertsEnabled: Boolean = false,
     val billingStatusMessage: String? = null

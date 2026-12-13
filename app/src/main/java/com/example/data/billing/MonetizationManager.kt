@@ -45,6 +45,17 @@ class MonetizationManager(
         private const val KEY_BILLING_MONTHS = "billing_months_by_key"
         private const val KEY_STREAM_ON_MY_APPS = "stream_on_my_apps_only"
         private const val KEY_PRO_ALERTS_ENABLED = "pro_alerts_enabled"
+        private const val KEY_RENEWAL_DAYS = "renewal_days_by_key"
+        private const val KEY_PLANNER_HOURS = "planner_weekly_hours"
+
+        internal fun encodeRenewalDays(days: Map<String, Int>): String =
+            days.filterValues { it in 1..31 }.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+        internal fun decodeRenewalDays(encoded: String): Map<String, Int> =
+            encoded.split(";").mapNotNull { entry ->
+                val day = entry.substringAfterLast('=', "").toIntOrNull()?.takeIf { it in 1..31 }
+                day?.let { entry.substringBeforeLast('=') to it }
+            }.toMap()
 
         /** Cached entitlement, readable without a ViewModel. */
         fun isProCached(context: Context): Boolean =
@@ -247,6 +258,20 @@ class MonetizationManager(
         }
     }
 
+    /** Renewal day of the month for a monthly app (1–31), or null to forget it. Stored on this device only. */
+    fun setRenewalDay(regionCode: String, providerName: String, day: Int?) {
+        val key = OttMoneySaverCalculator.priceKey(regionCode, providerName)
+        updateAndPersist(syncCloud = false) { curr ->
+            curr.copy(
+                renewalDays = if (day == null || day !in 1..31) curr.renewalDays - key else curr.renewalDays + (key to day)
+            )
+        }
+    }
+
+    fun setPlannerWeeklyHours(hours: Int) {
+        updateAndPersist(syncCloud = false) { curr -> curr.copy(plannerWeeklyHours = hours.coerceIn(0, 30)) }
+    }
+
     fun setStreamOnMyAppsOnly(enabled: Boolean) {
         updateAndPersist { curr ->
             curr.copy(streamOnMyAppsOnly = enabled && curr.subscribedProviders.isNotEmpty())
@@ -280,6 +305,7 @@ class MonetizationManager(
 
     fun resetOnSignOut() {
         prefs.edit().clear().commit()
+        com.example.util.RenewalReminderWorker.clear(appContext)
         _state.value = MonetizationQuotaPolicy.normalizeForDate(MonetizationState())
         // Purchases belong to the Google Play account, so read them (and store prices) again.
         connectToGooglePlayBilling()
@@ -308,6 +334,8 @@ class MonetizationManager(
             .putString(KEY_ANNUAL_BILLING, updated.billingMonths.filterValues { it == 12 }.keys.joinToString(";"))
             .putBoolean(KEY_STREAM_ON_MY_APPS, updated.streamOnMyAppsOnly)
             .putBoolean(KEY_PRO_ALERTS_ENABLED, updated.proAlertsEnabled)
+            .putString(KEY_RENEWAL_DAYS, encodeRenewalDays(updated.renewalDays))
+            .putInt(KEY_PLANNER_HOURS, updated.plannerWeeklyHours)
             .apply()
 
         if (syncCloud && onSyncEntitlementToCloud != null) {
@@ -358,7 +386,9 @@ class MonetizationManager(
                 )
             },
             streamOnMyAppsOnly = prefs.getBoolean(KEY_STREAM_ON_MY_APPS, false) && providers.isNotEmpty(),
-            proAlertsEnabled = effectiveIsPro && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)
+            proAlertsEnabled = effectiveIsPro && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false),
+            renewalDays = decodeRenewalDays(prefs.getString(KEY_RENEWAL_DAYS, "").orEmpty()),
+            plannerWeeklyHours = prefs.getInt(KEY_PLANNER_HOURS, 0).coerceIn(0, 30)
         )
         return MonetizationQuotaPolicy.normalizeForDate(raw)
     }
