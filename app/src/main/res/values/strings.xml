@@ -513,4 +513,27 @@
         <item quantity="one">You are watching %1$d show. Free alerts cover %2$d. Pro covers every show, every time.</item>
         <item quantity="other">You are watching %1$d shows. Free alerts cover %2$d. Pro covers all of them.</item>
     </plurals>
+
+    <!-- 5.7 Region & language page -->
+    <string name="region_page_subtitle">Choose where you watch and which languages you like.</string>
+    <string name="region_section_country">Country</string>
+    <string name="region_section_country_hint">Used for where to watch, prices and local charts.</string>
+    <string name="region_use_phone_country">Use my phone\'s country</string>
+    <string name="region_country_row">Country</string>
+    <string name="region_change_country">Change country</string>
+    <string name="region_picker_title">Choose country</string>
+    <string name="region_picker_search">Search countries</string>
+    <string name="region_picker_clear_search">Clear search</string>
+    <string name="region_picker_suggested">Suggested</string>
+    <string name="region_picker_all">All countries</string>
+    <string name="region_picker_empty">No country matches \"%1$s\".</string>
+    <string name="region_picker_detected">Detected on this phone</string>
+    <string name="region_picker_current">Current</string>
+    <string name="region_section_languages">Languages</string>
+    <string name="region_section_languages_hint">Pick up to %1$d languages you watch in. The first one is your main language.</string>
+    <string name="region_strict_title">Only show my languages</string>
+    <string name="region_strict_on">Lists show only titles in your languages.</string>
+    <string name="region_strict_off">Your languages come first. Other titles still appear.</string>
+    <string name="region_strict_disabled">Pick a language to turn this on.</string>
+    <string name="region_back">Back</string>
 </resources>

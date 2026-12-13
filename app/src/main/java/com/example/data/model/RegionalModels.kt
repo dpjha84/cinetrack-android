@@ -16,7 +16,7 @@ data class LanguageOption(
 )
 
 object RegionalDefaults {
-    val supportedRegions = listOf(
+    private val featuredRegions = listOf(
         RegionOption("US", "United States", "🇺🇸"),
         RegionOption("GB", "United Kingdom", "🇬🇧"),
         RegionOption("IN", "India", "🇮🇳"),
@@ -29,9 +29,54 @@ object RegionalDefaults {
         RegionOption("AU", "Australia", "🇦🇺"),
         RegionOption("BR", "Brazil", "🇧🇷"),
         RegionOption("MX", "Mexico", "🇲🇽"),
-        RegionOption("IT", "Italy", "🇮🇹"),
-        RegionOption("GLOBAL", "Worldwide / Global", "🌐")
+        RegionOption("IT", "Italy", "🇮🇹")
     )
+
+    /** Countries TMDB has where-to-watch (JustWatch) data for, beyond [featuredRegions]. */
+    private val watchProviderCountryCodes = listOf(
+        "AD", "AE", "AG", "AL", "AO", "AR", "AT", "AZ", "BA", "BB", "BE", "BF", "BG", "BH", "BM",
+        "BO", "BS", "BY", "BZ", "CD", "CH", "CI", "CL", "CM", "CO", "CR", "CU", "CV", "CY", "CZ",
+        "DK", "DO", "DZ", "EC", "EE", "EG", "FI", "FJ", "GF", "GG", "GH", "GI", "GQ", "GR", "GT",
+        "GY", "HK", "HN", "HR", "HU", "ID", "IE", "IL", "IQ", "IS", "JM", "JO", "KE", "KW", "LB",
+        "LC", "LI", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MG", "MK", "ML", "MT", "MU",
+        "MW", "MY", "MZ", "NE", "NG", "NI", "NL", "NO", "NZ", "OM", "PA", "PE", "PF", "PG", "PH",
+        "PK", "PL", "PS", "PT", "PY", "QA", "RO", "RS", "RU", "SA", "SC", "SE", "SG", "SI", "SK",
+        "SM", "SN", "SV", "TC", "TD", "TH", "TN", "TR", "TT", "TW", "TZ", "UA", "UG", "UY", "VA",
+        "VE", "YE", "ZA", "ZM", "ZW"
+    )
+
+    val globalRegion = RegionOption("GLOBAL", "Worldwide / Global", "🌐")
+
+    val supportedRegions: List<RegionOption> =
+        featuredRegions +
+            watchProviderCountryCodes.map { code ->
+                RegionOption(code, Locale("", code).getDisplayCountry(Locale.ENGLISH).ifBlank { code }, flagFor(code))
+            } +
+            globalRegion
+
+    /** Flag emoji for a two-letter country code (regional indicator pair); a globe otherwise. */
+    fun flagFor(code: String): String {
+        val clean = code.trim().uppercase()
+        if (clean.length != 2 || !clean.all { it in 'A'..'Z' }) return "🌐"
+        return clean.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+    }
+
+    /**
+     * Countries for the picker, A to Z, matching [query] by name (accents ignored) or by code.
+     * Worldwide stays last.
+     */
+    fun searchRegions(query: String): List<RegionOption> {
+        val needle = foldForSearch(query)
+        val countries = supportedRegions.filter { it.code != globalRegion.code }.sortedBy { foldForSearch(it.name) }
+        val all = countries + globalRegion
+        if (needle.isEmpty()) return all
+        return all.filter { foldForSearch(it.name).contains(needle) || it.code.equals(query.trim(), ignoreCase = true) }
+    }
+
+    private fun foldForSearch(text: String): String =
+        java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase(Locale.ROOT)
 
     val supportedLanguages = listOf(
         LanguageOption("all", "All Languages", "All", "🌐"),
@@ -56,7 +101,11 @@ object RegionalDefaults {
     fun detectDeviceRegion(): RegionOption {
         val deviceCountry = Locale.getDefault().country.uppercase()
         return supportedRegions.find { it.code.equals(deviceCountry, ignoreCase = true) }
-            ?: RegionOption(deviceCountry.ifBlank { "US" }, Locale.getDefault().displayCountry.ifBlank { "United States" }, "📍")
+            ?: if (deviceCountry.isBlank()) {
+                featuredRegions.first()
+            } else {
+                RegionOption(deviceCountry, Locale.getDefault().displayCountry.ifBlank { deviceCountry }, flagFor(deviceCountry))
+            }
     }
 
     fun detectDeviceLanguage(): LanguageOption {
