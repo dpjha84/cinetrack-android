@@ -60,8 +60,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.data.local.UserPreferencesEntity
 import com.example.data.model.RegionOption
@@ -109,7 +107,7 @@ fun LocalizationPreferencesDialog(
         selectedLanguages.addAll(new)
     }
 
-    Dialog(
+    FullScreenDialog(
         onDismissRequest = {
             when {
                 pickingCountry -> pickingCountry = false
@@ -117,14 +115,9 @@ fun LocalizationPreferencesDialog(
                 else -> onDismiss()
             }
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        testTag = "localization_dialog"
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("localization_dialog"),
-            color = MaterialTheme.colorScheme.background
-        ) {
+        run {
             if (pickingLanguages) {
                 LanguagePickerPage(
                     selected = selectedLanguages.toList(),

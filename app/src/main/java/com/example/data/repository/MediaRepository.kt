@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import com.example.util.OttAdviceRules
+import com.example.util.OttMoneySaverCalculator
 import java.text.SimpleDateFormat
 import java.util.Locale
 import com.example.data.local.CachedPersonDao
@@ -598,6 +599,23 @@ class MediaRepository(
                                         apiKey = apiKey,
                                         region = null,
                                         language = safeLanguage,
+                                        page = page
+                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                }.getOrNull()?.let { list.addAll(it) }
+                            }
+                            // Now-playing lists ignore the strict language filter, so with it on most titles were
+                            // hidden and the row could show a single film. Ask for recent releases in those languages too.
+                            if (strictLanguage != null) {
+                                val recentStart = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -45) }.time)
+                                runCatching {
+                                    TmdbClient.api.discoverMovies(
+                                        apiKey = apiKey,
+                                        language = safeLanguage,
+                                        region = safeRegion,
+                                        withLanguage = strictLanguage,
+                                        primaryReleaseDateGte = recentStart,
+                                        primaryReleaseDateLte = todayStr,
+                                        sortBy = "popularity.desc",
                                         page = page
                                     ).results.map { TmdbClient.toMediaEntity(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
@@ -1978,7 +1996,10 @@ class MediaRepository(
         }
     }
 
-    /** TMDB ids and logos of the streaming apps we know, keyed by canonical name, for one region. */
+    /**
+     * TMDB ids and logos of the streaming apps we know, keyed by canonical name, for one region.
+     * Ordered by how popular each app is in that region (TMDB/JustWatch display priority).
+     */
     suspend fun fetchProviderCatalog(regionCode: String, apiKey: String): Map<String, Pair<Int, String?>> =
         withContext(Dispatchers.IO) {
             if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyMap()
@@ -1988,9 +2009,18 @@ class MediaRepository(
             val all = movie + tv
             val ids = OttAdviceRules.pickBest(all.mapNotNull { p -> p.providerId?.let { p.providerName to it } })
             val logos = OttAdviceRules.pickLogos(all.mapNotNull { p -> p.logoPath?.let { p.providerName to it } })
-            ids.mapValues { (canonical, id) ->
-                id to logos[canonical]?.let { "https://image.tmdb.org/t/p/w154$it" }
+            val order = OttAdviceRules.rankByPopularity(
+                priorities = all.mapNotNull { p ->
+                    (p.displayPriorities?.get(region) ?: p.displayPriority)?.let { p.providerName to it }
+                },
+                fallbackOrder = OttMoneySaverCalculator.servicesForRegion(region).map { it.canonicalName }
+            )
+            val ranked = LinkedHashMap<String, Pair<Int, String?>>()
+            (order + ids.keys).forEach { canonical ->
+                val id = ids[canonical] ?: return@forEach
+                if (canonical !in ranked) ranked[canonical] = id to logos[canonical]?.let { "https://image.tmdb.org/t/p/w154$it" }
             }
+            ranked
         }
 
     /** Recent titles streaming on one app in a region, newest and most popular first. */

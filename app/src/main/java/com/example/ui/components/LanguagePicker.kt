@@ -42,8 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.data.model.LanguageOption
 import com.example.data.model.RegionalDefaults
@@ -245,8 +243,8 @@ fun LanguagePickerDialog(
 ) {
     // Local copy so quick taps never read a stale selection while the caller saves.
     val local = remember { mutableStateListOf<String>().apply { addAll(selected) } }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    FullScreenDialog(onDismissRequest = onDismiss) {
+        run {
             LanguagePickerPage(
                 selected = local.toList(),
                 regionCode = regionCode,

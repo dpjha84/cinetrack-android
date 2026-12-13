@@ -838,10 +838,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     trackedMedia = allMedia,
                     onBack = { viewModel.selectPersonForDetail(null) },
                     onToggleFavorite = { viewModel.toggleFavoritePerson(activePerson, personDetail) },
-                    onMediaClick = { media ->
-                        viewModel.selectPersonForDetail(null)
-                        viewModel.openMediaFromSearch(media)
-                    },
+                    onMediaClick = { media -> viewModel.openMediaFromDetail(media) },
                     onToggleWatchlist = { media ->
                         viewModel.toggleWatchlistQuick(media)
                     }
@@ -861,7 +858,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         viewModel = viewModel,
                         availableCollections = customCollections,
                         effectiveRegionCode = effectiveRegion,
-                        onBack = { viewModel.selectMedia(null) }
+                        onBack = { viewModel.closeMediaDetail() }
                     )
                 }
             } else if (activeCollection != null && currentNav == MainNavDestination.HOME) {

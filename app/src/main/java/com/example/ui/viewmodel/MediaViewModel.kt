@@ -1612,6 +1612,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
                     }
+                    // Page 1 alone can leave a row with one or two titles once filtered; fill it up like a refresh does.
+                    launchHomeTopUp(key, lang, reg, typeFilter)
                     if (popularPeopleHomeItems.value.size < 12) {
                         launch {
                             try {
@@ -1632,11 +1634,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
         // Reset section pagination availability whenever genre filter changes so clearing a narrow genre re-enables infinite scroll
         viewModelScope.launch {
-            selectedGenreFilter.collect {
+            selectedGenreFilter.collect { genre ->
                 if (sectionPageStateMap.value.isNotEmpty()) {
                     sectionPageStateMap.value = sectionPageStateMap.value.mapValues { (_, state) ->
                         state.copy(visibleLimit = 24, hasMore = true)
                     }
+                }
+                // A genre chip on Home narrows every row; fetch more pages so rows don't drop to a title or two.
+                if (genre != null && activeHomeCatalogSection.value == null) {
+                    launchHomeTopUp(
+                        getActiveTmdbApiKey(),
+                        userPreferences.value.languageCode,
+                        effectiveRegionCode.value,
+                        selectedTypeFilter.value
+                    )
                 }
             }
         }
@@ -1773,12 +1784,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var homeTopUpJob: kotlinx.coroutines.Job? = null
+
     /**
-     * Home rows are filtered by language/region after loading, so page 1 alone can leave a row nearly empty
-     * (e.g. 2 upcoming titles). Keep fetching further pages, up to page 6, until each row has at least 12 titles.
+     * Home rows are filtered by type, genre, language and region after loading, so page 1 alone can leave a row
+     * with one or two titles while its See all page (which keeps paging) shows many. Keep fetching further pages,
+     * up to page 10, until each row has at least 12 titles or TMDB runs out. A new run replaces an older one.
      */
-    private suspend fun topUpHomeSections(key: String, lang: String, reg: String) = coroutineScope {
-        val type = selectedTypeFilter.value
+    private fun launchHomeTopUp(key: String, lang: String, reg: String, type: MediaType?) {
+        if (key.isBlank() || key == "YOUR_TMDB_API_KEY") return
+        homeTopUpJob?.cancel()
+        homeTopUpJob = viewModelScope.launch { topUpHomeSections(key, lang, reg, type) }
+    }
+
+    private suspend fun topUpHomeSections(key: String, lang: String, reg: String, type: MediaType?) = coroutineScope {
         fun count(section: HomeCatalogSection) = when (section) {
             HomeCatalogSection.POPULAR -> popularHomeItems.value.size
             HomeCatalogSection.NOW_PLAYING -> nowPlayingHomeItems.value.size
@@ -1789,14 +1808,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             launch {
                 delay(400) // let the first page settle into the database and the row lists
                 var page = 2
-                while (page <= 6 && count(section) < 12) {
-                    try {
+                while (page <= 10 && count(section) < 12) {
+                    val fetched = try {
                         repository.fetchHomeCatalogPage(section, key, type, lang, reg, page = page)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         break
                     }
+                    if (fetched.isEmpty()) break
                     delay(300)
                     page++
                 }
@@ -1819,7 +1839,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                                 language = lang,
                                 region = reg
                             )
-                            topUpHomeSections(key, lang, reg)
+                            launchHomeTopUp(key, lang, reg, selectedTypeFilter.value)
                         }
                     }
                     launch {
@@ -2967,6 +2987,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         activeSyncUid = null
         isSyncingCloud.value = false
         selectedCollectionFilter.value = null
+        detailBackStack.clear()
         selectedMediaId.value = null
         monetizationManager.resetOnSignOut()
         FirebaseAuthHelper.signOut(context, viewModelScope) {
@@ -3068,7 +3089,65 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** A title or person page that another detail page was opened from, so Back returns to it. */
+    private data class DetailBackEntry(
+        val mediaId: String?,
+        val person: TmdbSearchResultItem.Person?,
+        val personDetail: TmdbPersonDetailDto?
+    )
+
+    private val detailBackStack = mutableListOf<DetailBackEntry>()
+
+    /** Opens a title from a person page or "More like this", remembering the page it came from. */
+    fun openMediaFromDetail(entity: MediaEntity) {
+        val from = DetailBackEntry(selectedMediaId.value, selectedPersonForDetail.value, personDetailData.value)
+        viewModelScope.launch {
+            try {
+                repository.ensureMediaCached(entity)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+            if (from.mediaId != null || from.person != null) {
+                detailBackStack.add(from)
+                if (detailBackStack.size > 30) detailBackStack.removeAt(0)
+            }
+            if (from.person != null) {
+                personDetailJob?.cancel()
+                selectedPersonForDetail.value = null
+                personDetailData.value = null
+                isLoadingPersonDetail.value = false
+            }
+            showMedia(entity.id)
+        }
+    }
+
+    /** Back from a title page: returns to the title or person page it was opened from, if any. */
+    fun closeMediaDetail() {
+        val previous = detailBackStack.removeLastOrNull()
+        if (previous == null) {
+            selectMedia(null)
+            return
+        }
+        showMedia(previous.mediaId)
+        val person = previous.person ?: return
+        if (previous.personDetail != null) {
+            personDetailJob?.cancel()
+            selectedPersonForDetail.value = person
+            personDetailData.value = previous.personDetail
+            isLoadingPersonDetail.value = false
+        } else {
+            selectPersonForDetail(person)
+        }
+    }
+
     fun selectMedia(id: String?) {
+        detailBackStack.clear()
+        showMedia(id)
+    }
+
+    private fun showMedia(id: String?) {
         selectedMediaId.value = id
         activeWatchProviders.value = null
         currentMediaCast.value = emptyList()
@@ -3520,6 +3599,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deleteMedia(id)
             if (selectedMediaId.value == id) {
+                detailBackStack.clear()
                 selectedMediaId.value = null
             }
         }
@@ -3868,7 +3948,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var homeRowsLoadedAt = 0L
     private var homeRowsJob: Job? = null
 
-    /** Rows for the user's own apps, or the region's first three apps when none are chosen. Cached 12 hours. */
     /** When Home's lists were last fetched; 0 until the first load. */
     @Volatile private var homeContentLoadedAt = 0L
 
@@ -3889,6 +3968,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         refreshToday()
     }
 
+    /**
+     * "On your apps" from the user's own apps, plus rows for the region's three most popular apps
+     * (whether or not the user has them). Cached 12 hours.
+     */
     fun loadHomeProviderRows() {
         val region = effectiveRegionCode.value.uppercase()
         val prefs = userPreferences.value
@@ -3905,34 +3988,39 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             if (providerLogos.value.isEmpty()) {
                 providerLogos.value = catalog.mapNotNull { (n, v) -> v.second?.let { n to it } }.toMap()
             }
-            val services = OttMoneySaverCalculator.servicesForRegion(region)
-            val mine = services.filter { it.canonicalName in selected && it.canonicalName in catalog }.take(6)
-            val chosen = mine.ifEmpty { services.filter { it.canonicalName in catalog }.take(3) }
-            val allRows = chosen.map { svc ->
+            val services = OttMoneySaverCalculator.servicesForRegion(region).associateBy { it.canonicalName }
+            // The catalog comes ordered by how popular each app is in the region.
+            val ranked = catalog.keys.filter { it in services }
+            val mine = ranked.filter { it in selected }.take(6)
+            // The per-app rows are always the region's most popular apps, whether or not the user has them;
+            // a couple of extra candidates cover an app with too few recent titles to fill a row.
+            val top = ranked.take(5)
+            val loaded = (mine + top).distinct().map { name ->
                 async {
-                    val (id, logo) = catalog.getValue(svc.canonicalName)
+                    val (id, logo) = catalog.getValue(name)
                     HomeProviderRow(
-                        canonicalName = svc.canonicalName,
-                        displayName = OttMoneySaverCalculator.displayLabelForRegion(svc, region),
+                        canonicalName = name,
+                        displayName = OttMoneySaverCalculator.displayLabelForRegion(services.getValue(name), region),
                         logoUrl = logo,
                         items = repository.fetchTitlesOnProvider(id, region, apiKey, language)
                     )
                 }
-            }.awaitAll()
-            val rows = allRows.filter { it.items.size >= 6 }.take(3)
+            }.awaitAll().associateBy { it.canonicalName }
+            val rows = top.mapNotNull { loaded[it] }.filter { it.items.size >= 6 }.take(3)
+            val myRows = mine.mapNotNull { loaded[it] }
             // Round-robin across the user's apps so one busy app doesn't crowd out the rest
-            val merged = if (mine.isEmpty()) emptyList() else buildList {
+            val merged = buildList {
                 val seen = HashSet<String>()
-                val longest = allRows.maxOfOrNull { it.items.size } ?: 0
-                for (i in 0 until longest) allRows.forEach { r -> r.items.getOrNull(i)?.let { if (seen.add(it.id)) add(it) } }
+                val longest = myRows.maxOfOrNull { it.items.size } ?: 0
+                for (i in 0 until longest) myRows.forEach { r -> r.items.getOrNull(i)?.let { if (seen.add(it.id)) add(it) } }
             }
             val badges = HashMap<String, String>()
-            allRows.forEach { r -> r.items.forEach { badges.putIfAbsent(it.id, r.canonicalName) } }
+            myRows.forEach { r -> r.items.forEach { badges.putIfAbsent(it.id, r.canonicalName) } }
             homeMyApps.value = if (merged.size >= 6) HomeMyApps(
                 merged = merged,
-                byApp = allRows.associate { it.canonicalName to it.items },
-                appNames = allRows.associate { it.canonicalName to it.displayName },
-                logos = allRows.associate { it.canonicalName to it.logoUrl },
+                byApp = myRows.associate { it.canonicalName to it.items },
+                appNames = myRows.associate { it.canonicalName to it.displayName },
+                logos = myRows.associate { it.canonicalName to it.logoUrl },
                 badgeById = badges
             ) else null
             homeProviderRows.value = rows

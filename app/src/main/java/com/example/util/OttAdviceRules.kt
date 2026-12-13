@@ -28,6 +28,19 @@ object OttAdviceRules {
     fun pickLogos(providers: List<Pair<String, String>>): Map<String, String> =
         pickBest(providers.filter { it.second.isNotBlank() })
 
+    /**
+     * Supported services in order of popularity in a region, from TMDB's per-country display priority
+     * (lower is more popular). Services with no priority keep [fallbackOrder] and come after ranked ones.
+     */
+    fun rankByPopularity(priorities: List<Pair<String, Int>>, fallbackOrder: List<String>): List<String> {
+        val lowestPerName = priorities.groupBy({ it.first }, { it.second }).map { (name, p) -> name to p.min() }
+        val priority = pickBest(lowestPerName)
+        fun fallbackIndex(name: String) = fallbackOrder.indexOf(name).let { if (it < 0) Int.MAX_VALUE else it }
+        return (priority.keys + fallbackOrder).distinct().sortedWith(
+            compareBy<String>({ priority[it] ?: Int.MAX_VALUE }, { fallbackIndex(it) })
+        )
+    }
+
     private fun titles(count: Int) = if (count == 1) "1 title" else "$count titles"
 
     private fun joinNames(names: List<String>): String = when (names.size) {

@@ -559,25 +559,6 @@ fun HomeScreen(
                 }
             }
 
-            // "Streaming now" rows: the user's own apps, or the region's top apps
-            homeProviderRows.forEach { row ->
-                item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
-                    // With no apps chosen these are the country's top apps, not the user's, so say so.
-                    val rowTitle = stringResource(
-                        if (rowsMonetization.subscribedProviders.isEmpty()) R.string.home_popular_on else R.string.home_streaming_now_on,
-                        row.displayName
-                    )
-                    HomePosterRow(
-                        title = rowTitle,
-                        items = row.items.map { trackedById[it.id] ?: it },
-                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
-                        onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
-                        rowTag = "home_provider_row_${row.canonicalName}",
-                        headerLogoUrl = row.logoUrl
-                    )
-                }
-            }
-
             // Everything above this label plays on the user's apps; everything below is ideas from
             // anywhere in their country.
             item(key = "home_discover_label", span = { GridItemSpan(gridColumns) }) {
@@ -591,6 +572,21 @@ fun HomeScreen(
                         .padding(start = 16.dp, end = 16.dp, top = 20.dp)
                         .testTag("home_discover_label")
                 )
+            }
+
+            // The country's three most popular apps, whether or not the user has them
+            homeProviderRows.forEach { row ->
+                item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
+                    val rowTitle = stringResource(R.string.home_popular_on, row.displayName)
+                    HomePosterRow(
+                        title = rowTitle,
+                        items = row.items.map { trackedById[it.id] ?: it },
+                        onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
+                        onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
+                        rowTag = "home_provider_row_${row.canonicalName}",
+                        headerLogoUrl = row.logoUrl
+                    )
+                }
             }
 
             // Personalized "Top Picks For You" Carousel (populated from onboarding & library taste)
