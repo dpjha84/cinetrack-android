@@ -12,6 +12,7 @@ import com.example.data.repository.TrackingRules
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,7 +118,9 @@ class TrackingRulesTest {
         val progress = db.tvProgressDao().getProgressForMediaDirect("custom_show")
         assertEquals(listOf(1, 2), progress.filter { it.status == "WATCHED" }.map { it.episodeNumber }.sorted())
         // Later ticks stay as newer "not watched" rows so a cloud sync can't bring them back.
-        assertEquals(8, progress.count { it.status == "UNWATCHED" && it.updatedAt > 2L })
+        val later = progress.filterNot { it.seasonNumber == 1 && it.episodeNumber in 1..2 }
+        assertTrue(later.all { it.status == "UNWATCHED" && it.updatedAt > 2L })
+        assertTrue(later.filter { it.seasonNumber == 1 }.map { it.episodeNumber }.containsAll((3..10).toList()))
     }
 
     @Test
