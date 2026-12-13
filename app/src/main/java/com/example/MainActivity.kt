@@ -198,27 +198,40 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // CRITICAL: Configure Firebase App Check with launch intent BEFORE ViewModels, Firebase calls, or setContent
         configureAppCheck(this, intent)
+
+        // Rarely the window cannot build its content container: findViewById returns null, or
+        // (Android 12 on some Xiaomi, Motorola and Samsung phones) throws "Window couldn't find
+        // content container view". setContent would crash either way, so restart the activity
+        // once instead; give up after that. It has not repeated for the same user.
+        val contentProblem = try {
+            if (findViewById<android.view.ViewGroup?>(android.R.id.content) == null) {
+                IllegalStateException("android.R.id.content missing in onCreate")
+            } else {
+                null
+            }
+        } catch (e: RuntimeException) {
+            e
+        }
+        if (contentProblem != null) {
+            runCatching {
+                com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(contentProblem)
+            }
+            if (!intent.getBooleanExtra(EXTRA_CONTENT_RETRY, false)) {
+                runCatching { startActivity(Intent(intent).putExtra(EXTRA_CONTENT_RETRY, true)) }
+            }
+            finish()
+            return
+        }
         if (savedInstanceState == null) openShowFromNotification(intent)
 
-        // Pro users see no ads, so they are not asked for ad consent.
+        // Pro users see no ads, so they are not asked for ad consent. Asked only once the window
+        // is usable, so a consent dialog is never shown on an activity that is closing.
         if (!viewModel.monetizationState.value.isPro) {
             AdsConsentManager.gather(this) {
                 lifecycleScope.launch(Dispatchers.IO) {
                     TrailerInterstitialAdManager.initializeAdsSdk(applicationContext)
                 }
             }
-        }
-
-        // Rarely (seen on an Android 16 test emulator) the window has no content container yet,
-        // and setContent would crash. Restart the activity once instead; give up after that.
-        if (findViewById<android.view.ViewGroup?>(android.R.id.content) == null) {
-            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-                .recordException(IllegalStateException("android.R.id.content missing in onCreate"))
-            if (!intent.getBooleanExtra(EXTRA_CONTENT_RETRY, false)) {
-                startActivity(Intent(intent).putExtra(EXTRA_CONTENT_RETRY, true))
-            }
-            finish()
-            return
         }
 
         enableEdgeToEdge()
