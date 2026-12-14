@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import android.os.Build
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -42,8 +43,16 @@ internal fun FullScreenDialog(
             // screen height, which pushed the bottom buttons off screen. Cover the whole display instead
             // and let safeDrawingPadding keep the content clear of the bars.
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                window.attributes = window.attributes.apply { fitInsetsTypes = 0 }
+            // On phones with a camera cutout, a dialog is also kept out of the cutout band at the
+            // top (as tall as the status bar), which left it full height but shifted down, with the
+            // bottom buttons under the screen edge. Let it into the cutout like the activity.
+            window.attributes = window.attributes.apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    fitInsetsTypes = 0
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
             }
             WindowCompat.setDecorFitsSystemWindows(window, false)
             window.setDimAmount(0f)
