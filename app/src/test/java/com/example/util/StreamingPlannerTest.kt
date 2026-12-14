@@ -172,6 +172,21 @@ class StreamingPlannerTest {
         assertFalse(titles.getValue("p").splittable)
     }
 
+    @Test fun aLongRunningShowDoesNotFillEveryMonth() {
+        // A daily show with thousands of episodes counts as at most MAX_PLANNED_EPISODES.
+        val daily = media("daily", "TV_SHOW", WatchStatus.PLAN_TO_WATCH, runtime = 22, total = 9681)
+        assertEquals(StreamingPlanner.MAX_PLANNED_EPISODES * 22, StreamingPlanner.minutesLeft(daily))
+        val titles = StreamingPlanner.titlesFrom(
+            listOf(daily, media("drama", "TV_SHOW", WatchStatus.PLAN_TO_WATCH, runtime = 30, total = 8)),
+            emptyMap(),
+            { if (it.id == "daily") setOf("A") else setOf("B") },
+            now
+        )
+        val plan = StreamingPlanner.plan(titles, listOf(svc("A", 8f, false), svc("B", 9f, true)), weeklyMinutes = 120)
+        val watched = plan.months.flatMap { m -> m.picks.flatMap { p -> p.slots.map { it.titleId } } }.toSet()
+        assertTrue("drama" in watched)
+    }
+
     @Test fun caughtUpShowsCountOnlyForEpisodesAiringInThePlan() {
         val items = listOf(
             media("soon", "TV_SHOW", WatchStatus.WATCHING),

@@ -38,6 +38,11 @@ object StreamingPlanner {
     const val DEFAULT_SEASON_EPISODES = 8
     const val NEW_SEASON_EPISODES = 8
     const val CONTINUING_EPISODES = 4
+    /**
+     * At most this many episodes of one show count toward the plan. A long-running or daily show
+     * (thousands of episodes) would otherwise fill every month and keep an app running just for it.
+     */
+    const val MAX_PLANNED_EPISODES = 20
 
     private const val HISTORY_DAYS = 56
     private const val MAX_EPISODES_PER_DAY = 8
@@ -272,7 +277,7 @@ object StreamingPlanner {
             media.runtimeMinutes.takeIf { it > 0 } ?: DEFAULT_MOVIE_MINUTES
         } else {
             val episodes = if (media.totalEpisodes <= 1) DEFAULT_SEASON_EPISODES else media.totalEpisodes
-            val left = (episodes - media.watchedEpisodes).coerceAtLeast(1)
+            val left = (episodes - media.watchedEpisodes).coerceIn(1, MAX_PLANNED_EPISODES)
             left * episodeMinutes(media)
         }
     }
