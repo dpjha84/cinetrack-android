@@ -12,8 +12,10 @@ import com.example.util.OttMoneySaverCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,7 +60,7 @@ class MonetizationManager(
             }.toMap()
 
         /** Cached entitlement, readable without a ViewModel. */
-        fun isProCached(context: Context): Boolean =
+        fun isProCached(context: Context): Boolean = ProAccess.FREE_FOR_EVERYONE ||
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(KEY_IS_PRO, false)
 
@@ -87,7 +89,10 @@ class MonetizationManager(
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _state = MutableStateFlow(loadPersistedState())
-    val state: StateFlow<MonetizationState> = _state.asStateFlow()
+    /** What the app shows. [_state] keeps the real entitlement, which is what gets saved; see [ProAccess]. */
+    val state: StateFlow<MonetizationState> = _state
+        .map { ProAccess.effective(it) }
+        .stateIn(scope, SharingStarted.Eagerly, ProAccess.effective(_state.value))
 
     private val billingGateway: PlayBillingGateway = EditionBillingProvider.createGateway(
         context = appContext,
@@ -233,8 +238,9 @@ class MonetizationManager(
 
     /** Uses up one hosted room before the room is created; pass the result to [refundMatchRoomHost] on failure. */
     fun recordMatchRoomHosted(): MatchRoomHostCharge {
-        val charge = MonetizationQuotaPolicy.matchRoomHostCharge(_state.value)
+        val charge = MonetizationQuotaPolicy.matchRoomHostCharge(ProAccess.effective(_state.value))
         val monthKey = MonetizationQuotaPolicy.currentMonthKey()
+        if (charge == QuotaCharge.NONE) return MatchRoomHostCharge(charge, monthKey)
         updateAndPersist(syncCloud = false) { curr ->
             MonetizationQuotaPolicy.consumeFeatureUse(curr, ProFeatureQuotaType.MATCH_ROOM_HOST)
         }
@@ -302,7 +308,7 @@ class MonetizationManager(
 
     fun setProAlertsEnabled(enabled: Boolean) {
         updateAndPersist { curr ->
-            curr.copy(proAlertsEnabled = curr.isPro && enabled)
+            curr.copy(proAlertsEnabled = ProAccess.effective(curr).isPro && enabled)
         }
     }
 
@@ -408,7 +414,7 @@ class MonetizationManager(
                 )
             },
             streamOnMyAppsOnly = prefs.getBoolean(KEY_STREAM_ON_MY_APPS, false) && providers.isNotEmpty(),
-            proAlertsEnabled = effectiveIsPro && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false),
+            proAlertsEnabled = (effectiveIsPro || ProAccess.FREE_FOR_EVERYONE) && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false),
             renewalDays = decodeRenewalDays(prefs.getString(KEY_RENEWAL_DAYS, "").orEmpty()),
             plannerWeeklyHours = prefs.getInt(KEY_PLANNER_HOURS, 0).coerceIn(0, 30)
         )

@@ -31,6 +31,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.data.billing.MonetizationManager
+import com.example.data.billing.ProAccess
 import com.example.data.local.AppDatabase
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaEntity
@@ -3762,6 +3763,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     // =========================================================================
 
     fun openPaywall(reason: String? = null) {
+        // Pro is free for everyone for now, so there is nothing to sell (see ProAccess).
+        if (ProAccess.FREE_FOR_EVERYONE) return
         monetizationManager.refreshQuotasIfRolledOver()
         RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
         AnalyticsTracker.logPaywallViewed(reason)

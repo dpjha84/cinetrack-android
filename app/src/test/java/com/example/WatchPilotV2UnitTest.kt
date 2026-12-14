@@ -612,6 +612,20 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
+    fun proAccess_freeForNowUnlocksProWithoutChangingPaidPlans() {
+        val free = MonetizationState()
+        val shown = com.example.data.billing.ProAccess.effective(free, freeForEveryone = true)
+        assertTrue(shown.isPro)
+        assertEquals(com.example.data.model.PlanType.PRO_FREE_FOR_NOW, shown.planType)
+        assertEquals(com.example.data.billing.QuotaCharge.NONE, MonetizationQuotaPolicy.matchRoomHostCharge(shown))
+
+        val paid = MonetizationState(isPro = true, planType = com.example.data.model.PlanType.PRO_ANNUAL)
+        assertEquals(paid, com.example.data.billing.ProAccess.effective(paid, freeForEveryone = true))
+
+        assertEquals(free, com.example.data.billing.ProAccess.effective(free, freeForEveryone = false))
+    }
+
+    @Test
     fun analyticsTracker_testDeviceLabelsEveryEventInternal() {
         assertEquals(
             mapOf("traffic_type" to "internal"),

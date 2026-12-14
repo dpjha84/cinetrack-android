@@ -347,5 +347,5 @@ private fun planTierRank(plan: PlanType): Int = when (plan) {
     PlanType.PRO_ANNUAL -> 3
     PlanType.PRO_MONTHLY -> 2
     PlanType.PRO_SANDBOX -> 1
-    PlanType.FREE -> 0
+    PlanType.PRO_FREE_FOR_NOW, PlanType.FREE -> 0
 }
