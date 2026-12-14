@@ -23,6 +23,16 @@
     <string name="report_problem_subject">WatchPilot %1$s feedback</string>
     <string name="report_problem_body">What happened?\n\n\nWhat did you expect?\n\n\n---\nApp version: %1$s\nAndroid: %2$s\nDevice: %3$s</string>
     <string name="report_problem_no_email_app">No email app found. Write to %1$s</string>
+    <string name="report_title_action">Report wrong info</string>
+    <string name="report_title_dialog_title">What looks wrong?</string>
+    <string name="report_title_where_to_watch">Where to watch is wrong or missing</string>
+    <string name="report_title_details">Details are wrong (dates, cast, episodes)</string>
+    <string name="report_title_other">Something else</string>
+    <string name="report_title_subject">WatchPilot: %1$s - %2$s</string>
+    <string name="report_title_body">Tell us what you saw and what is right:\n\n\n---\nTitle: %1$s\nID: %2$s\nCountry: %3$s\nShown on: %4$s\nApp version: %5$s\nAndroid: %6$s\nDevice: %7$s</string>
+    <string name="report_title_note">Where-to-watch data comes from JustWatch and can lag a few days behind the services.</string>
+    <string name="library_caught_up_next">Caught up · Next episode %1$s</string>
+    <string name="library_caught_up_no_date">Caught up · Next episode not announced</string>
     <string name="share_app_title">Share WatchPilot</string>
     <string name="share_app_subtitle">Invite friends to track movies &amp; match tonight</string>
     <string name="share_app_subject">Track movies &amp; shows with WatchPilot</string>
@@ -41,8 +51,8 @@
     <string name="guest_save_benefit_ratings_desc">Never lose your movie scores, personal notes, or watch history if you switch or reset devices.</string>
     <string name="guest_save_benefit_rooms_title">Live Swipe Match rooms</string>
     <string name="guest_save_benefit_rooms_desc">Host and join real-time watch-night matching rooms with friends.</string>
-    <string name="guest_save_benefit_pro_title">Seamless Pro &amp; preference restore</string>
-    <string name="guest_save_benefit_pro_desc">Automatically restore your WatchPilot Pro status, region, and streaming apps.</string>
+    <string name="guest_save_benefit_pro_title">Seamless preference restore</string>
+    <string name="guest_save_benefit_pro_desc">Automatically restore your region and streaming apps on any device.</string>
     <string name="guest_save_dialog_cta_google">Continue with Google</string>
     <string name="guest_save_dialog_cta_later">Maybe later</string>
     <string name="guest_save_dialog_signing_in">Signing in…</string>
@@ -256,7 +266,10 @@
     <string name="ui_welcome_to_watchpilot">Welcome to WatchPilot</string>
     <string name="ui_step_of">STEP %1$s OF %2$s</string>
     <string name="ui_no_credits_available">No credits available.</string>
-    <string name="ui_titles">%1$s titles</string>
+    <plurals name="ui_titles">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
     <string name="ui_filmography">Filmography</string>
     <string name="ui_biography">Biography</string>
     <string name="ui_born">Born %1$s</string>
@@ -273,7 +286,7 @@
     <string name="ui_about_legal">About &amp; legal</string>
     <string name="ui_export_json">Export JSON</string>
     <string name="ui_export_csv">Export CSV</string>
-    <string name="ui_free_csv_import_csv_json_export">CSV/JSON export with Pro.</string>
+    <string name="ui_free_csv_import_csv_json_export">Export your library as CSV or JSON.</string>
     <string name="ui_import_backup">Backup</string>
     <string name="ui_update_genres_stars_watched_titles">Update genres, stars &amp; watched titles</string>
     <string name="ui_personalize_taste">Personalize taste</string>
@@ -303,7 +316,15 @@
     <string name="ui_syncing">Syncing...</string>
     <string name="ui_theme_region_backup_privacy_and_account">Theme, region, backup, privacy and account</string>
     <string name="ui_settings">Settings</string>
-    <string name="ui_watched_movies_episodes">%1$s watched • %2$s movies • %3$s episodes</string>
+    <string name="ui_watched_movies_episodes">%1$s watched • %2$s • %3$s</string>
+    <plurals name="ui_stats_movies">
+        <item quantity="one">%d movie</item>
+        <item quantity="other">%d movies</item>
+    </plurals>
+    <plurals name="ui_stats_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
     <string name="ui_see_all">See all</string>
     <string name="ui_your_stats">%1$s Your stats</string>
     <string name="ui_active_2">%1$s • Active</string>
@@ -357,16 +378,33 @@
     <string name="favorite_person_added">Added %1$s to Favorites</string>
     <string name="ui_rate">Rate</string>
     <string name="alert_me_action">Alert me</string>
+    <string name="undo_action">Undo</string>
+    <string name="episodes_already_watched">Those episodes are already marked watched</string>
+    <string name="mark_up_to_title">Mark watched up to here?</string>
+    <string name="mark_up_to_message">Every aired episode up to S%1$d E%2$d will be marked watched, including earlier seasons.</string>
+    <string name="mark_up_to_confirm">Mark watched</string>
+    <string name="mark_up_to_hint">Tip: long-press an episode to mark everything up to it watched</string>
+    <string name="status_removed">Removed from your Library</string>
+    <!-- %1$d episodes, up to season %2$d episode %3$d. -->
+    <plurals name="episodes_marked_up_to">
+        <item quantity="one">Marked %1$d episode watched, up to S%2$d E%3$d</item>
+        <item quantity="other">Marked %1$d episodes watched, up to S%2$d E%3$d</item>
+    </plurals>
     <string name="alert_permission_needed">Allow notifications to get episode alerts</string>
     <string name="weekly_summary_title">Weekly summary</string>
     <string name="tonight_nudge_title">Evening pick</string>
     <string name="tonight_nudge_desc">One idea a day for tonight: the next episode you left, or a watchlist title on your apps. Skipped on days you open the app.</string>
     <string name="weekly_summary_desc">A Sunday evening reminder of what you watched and what is waiting</string>
+    <string name="notif_blocked_banner">Notifications for WatchPilot are turned off in system settings, so these reminders can\'t arrive.</string>
+    <string name="notif_blocked_action">Turn on</string>
+    <string name="notif_blocked_toast">Allow notifications to get these reminders</string>
     <string name="season_not_aired">No episodes have aired yet</string>
     <string name="profile_photo">Your profile photo</string>
     <!-- Toasts -->
     <string name="toast_alerts_in_app_only">In-app alerts are on. Allow notifications in Settings to get them on your lock screen.</string>
     <string name="toast_welcome">Welcome to WatchPilot!</string>
+    <string name="toast_internal_test_device_on" translatable="false">Test device: analytics from this device are labelled internal</string>
+    <string name="toast_internal_test_device_off" translatable="false">Test device off: analytics from this device count as a real user</string>
     <string name="toast_welcome_name">Welcome, %1$s!</string>
     <string name="toast_trailer_unavailable">Trailer not available</string>
     <string name="toast_video_player_failed">Could not open the video player</string>
@@ -408,6 +446,33 @@
     <string name="money_saver_spend_year">About %1$s a year</string>
     <string name="money_saver_empty">Choose the apps you pay for below. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
     <string name="money_saver_footnote">Prices start as estimates. Tap an app to enter what you really pay, every month or every 3, 6 or 12 months. Availability and logos: JustWatch, via TMDB.</string>
+    <string name="autopilot_title">Streaming Autopilot</string>
+    <string name="autopilot_subtitle">A 3-month plan for which apps to keep, start and pause, so you watch your list for less.</string>
+    <string name="autopilot_empty">Add shows to Watching or titles to your watchlist to get a plan.</string>
+    <string name="autopilot_empty_no_apps">None of your Watching or watchlist titles stream on an app here yet. Add more apps below to get a plan.</string>
+    <string name="autopilot_savings">Save about %1$s over 3 months (about %2$s a year)</string>
+    <string name="autopilot_no_savings">This plan costs %1$s over 3 months and gets your list watched.</string>
+    <string name="autopilot_pace_label">How much you watch</string>
+    <string name="autopilot_pace_auto">Auto</string>
+    <string name="autopilot_pace_hours">%1$dh a week</string>
+    <string name="autopilot_pace_auto_history">From your history: about %1$s a week.</string>
+    <string name="autopilot_pace_auto_default">Not enough history yet, so we plan for %1$s a week.</string>
+    <string name="autopilot_month_0">This month</string>
+    <string name="autopilot_month_1">Next month</string>
+    <string name="autopilot_month_2">Month after</string>
+    <string name="autopilot_month_cost">%1$s · %2$s to watch</string>
+    <string name="autopilot_month_nothing">Nothing new to watch on a paid app. Catch up on your other titles.</string>
+    <string name="autopilot_keep">Keep</string>
+    <string name="autopilot_start">Start</string>
+    <string name="autopilot_included">Included</string>
+    <string name="autopilot_pause_line">Pause: %1$s</string>
+    <string name="autopilot_locked">Next month, the month after, your watching pace and renewal reminders are in Pro.</string>
+    <string name="autopilot_unlock">Turn on Autopilot (%1$s)</string>
+    <string name="autopilot_leftover">%1$d titles don\'t fit in 3 months at this pace.</string>
+    <string name="autopilot_not_streaming">%1$d titles aren\'t on any app we know of in your country.</string>
+    <string name="autopilot_unchecked">%1$d titles still need a where-to-watch check. Open them to include them.</string>
+    <string name="autopilot_renewal_hint">Tap an app in Your apps and add its renewal day. We\'ll remind you 3 days before a renewal you don\'t need.</string>
+    <string name="autopilot_share">Share my plan</string>
     <string name="onboarding_restoring">Syncing your data…</string>
     <string name="ui_region_and_language">Region and language</string>
     <string name="ui_region_and_language_hint">Where to watch, prices, and title language</string>
@@ -415,7 +480,6 @@
     <string name="onboarding_apps_body">We\'ll show what\'s new on your apps and tell you which ones are worth keeping. You can change this anytime.</string>
     <string name="onboarding_apps_skip">Skip</string>
     <string name="onboarding_apps_continue">Continue</string>
-    <string name="home_streaming_now_on">On %1$s</string>
     <string name="home_popular_on">Popular on %1$s</string>
     <string name="home_view_all">View all %1$s</string>
     <string name="home_from_my_apps">On your apps</string>
@@ -433,7 +497,15 @@
     <string name="filters_rating_option">★ %1$s+</string>
     <string name="filters_apps_capped">Home shows your first %1$s apps</string>
     <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
-    <string name="whats_new_title">What\'s new in WatchPilot 5.6</string>
+    <string name="whats_new_title">What\'s new in WatchPilot 5.7</string>
+    <string name="whats_new_calendar_title">Coming up</string>
+    <string name="whats_new_calendar_body">Every new episode and release date for the titles in your library, day by day. Find it on Home under Your week ahead.</string>
+    <string name="whats_new_calendar_button">See what\'s coming</string>
+    <string name="whats_new_autopilot_title">Streaming Autopilot</string>
+    <string name="whats_new_autopilot_body">A month-by-month plan of which streaming apps to keep, start and pause so you watch your list for less, with a reminder before a renewal you don\'t need. In Money saver.</string>
+    <string name="whats_new_autopilot_button">See my plan</string>
+    <string name="whats_new_pro_title">Everything is free</string>
+    <string name="whats_new_pro_body">Every feature, for everyone: Streaming Autopilot, the full Money saver, alerts for all your shows, unlimited Swipe Match rooms and backups.</string>
     <string name="whats_new_tonight_title">Tonight picker</string>
     <string name="whats_new_tonight_body">Pick a mood and how long you have. Every pick is checked to be on your streaming apps in your country.</string>
     <string name="whats_new_tonight_button">Try it now</string>
@@ -456,9 +528,126 @@
     <string name="whats_new_widget_body_pin">See the shows you are watching and your next episode without opening the app.</string>
     <string name="whats_new_widget_body_manual">See the shows you are watching and your next episode without opening the app. Touch and hold your home screen, tap Widgets, and choose WatchPilot.</string>
     <string name="whats_new_widget_button">Add to home screen</string>
+    <string name="whats_new_library_title">Easier Library changes</string>
+    <string name="whats_new_library_body">Undo any status change from the message that follows it. Long-press an episode to mark everything up to it watched. Filtering your Library to My apps is now free.</string>
     <string name="whats_new_done">Done</string>
     <!-- Episodes that have not come out yet. %1$s a date such as "Wed, 16 Dec". -->
     <string name="ui_episode_out_on">Out %1$s</string>
     <string name="ui_episode_not_out_yet">Not out yet</string>
     <string name="ui_episode_not_out_yet_detail">This episode comes out %1$s. You can watch and mark it once it is out.</string>
+    <!-- Onboarding: last step asks for a few titles. %1$d is the goal, such as 3. -->
+    <string name="onboarding_title_goal">Add %1$d titles to build your Home</string>
+    <string name="onboarding_title_goal_done">Your Home is ready. Add more or tap Finish.</string>
+    <string name="onboarding_title_watching_now">Watching now</string>
+    <!-- 5.7 Upcoming calendar: next episodes and release dates of library titles. -->
+    <string name="calendar_title">Coming up</string>
+    <string name="calendar_subtitle">New episodes and release dates for the titles in your library.</string>
+    <string name="calendar_empty">Nothing coming up yet. Add shows you watch or movies you are waiting for, and their dates appear here.</string>
+    <string name="calendar_find_shows">Find shows</string>
+    <string name="calendar_home_title">Your week ahead</string>
+    <string name="calendar_home_loading">Checking dates…</string>
+    <string name="calendar_home_none">See what comes out next</string>
+    <plurals name="calendar_home_count">
+        <item quantity="one">%1$d new episode or release this week</item>
+        <item quantity="other">%1$d new episodes or releases this week</item>
+    </plurals>
+    <!-- 5.7 Paywall: Free vs Pro table, savings and a line about the person's own shows. -->
+    <string name="paywall_compare_title">Free vs Pro</string>
+    <string name="paywall_compare_free">Free</string>
+    <string name="paywall_compare_pro">Pro</string>
+    <string name="paywall_compare_no">—</string>
+    <string name="paywall_compare_yes">✓</string>
+    <string name="paywall_compare_unlimited">Unlimited</string>
+    <string name="paywall_row_episode_alerts">New episode alerts</string>
+    <string name="paywall_row_episode_alerts_free">%1$d shows</string>
+    <string name="paywall_row_episode_alerts_pro">Every show</string>
+    <string name="paywall_row_season_alerts">New season &amp; streaming alerts</string>
+    <string name="paywall_row_collections">Custom collections</string>
+    <string name="paywall_row_match_rooms">Host Match Rooms</string>
+    <string name="paywall_row_match_rooms_free">%1$d a month</string>
+    <string name="paywall_row_my_apps">Money saver: keep, pause or cancel advice</string>
+    <string name="paywall_row_cinema_dna">Cinema DNA insights</string>
+    <string name="paywall_row_autopilot">Streaming Autopilot plan</string>
+    <string name="paywall_row_autopilot_free">This month</string>
+    <string name="paywall_row_autopilot_pro">3 months + reminders</string>
+    <string name="paywall_row_backup">CSV &amp; JSON backup</string>
+    <string name="paywall_row_ads">Ads</string>
+    <string name="paywall_row_ads_free">Yes</string>
+    <string name="paywall_row_ads_pro">None</string>
+    <string name="paywall_badge_best_value">BEST VALUE</string>
+    <!-- %1$d is a whole percent, such as 58. -->
+    <string name="paywall_badge_best_value_save">BEST VALUE • SAVE %1$d%%</string>
+    <string name="paywall_annual_subtitle">One payment a year. Pays for itself by pausing one streaming app you are not using.</string>
+    <!-- %1$d is a number of months, such as 6. -->
+    <string name="paywall_annual_subtitle_months">A year of Pro for the price of %1$d months of Monthly. Pays for itself by pausing one unused streaming app.</string>
+    <!-- %1$d shows the person tracks, %2$d the free alert limit. -->
+    <plurals name="paywall_tracked_shows">
+        <item quantity="one">You are watching %1$d show. Free alerts cover %2$d. Pro covers every show, every time.</item>
+        <item quantity="other">You are watching %1$d shows. Free alerts cover %2$d. Pro covers all of them.</item>
+    </plurals>
+
+    <!-- 5.7 Region & language page -->
+    <string name="region_page_subtitle">Choose where you watch and which languages you like.</string>
+    <string name="region_section_country">Country</string>
+    <string name="region_section_country_hint">Used for where to watch, prices and local charts.</string>
+    <string name="region_use_phone_country">Use my phone\'s country</string>
+    <string name="region_country_row">Country</string>
+    <string name="region_change_country">Change country</string>
+    <string name="region_picker_title">Choose country</string>
+    <string name="region_picker_search">Search countries</string>
+    <string name="region_picker_clear_search">Clear search</string>
+    <string name="region_picker_suggested">Suggested</string>
+    <string name="region_picker_all">All countries</string>
+    <string name="region_picker_empty">No country matches \"%1$s\".</string>
+    <string name="region_picker_detected">Detected on this phone</string>
+    <string name="region_picker_current">Current</string>
+    <string name="region_section_languages">Languages</string>
+    <string name="region_section_languages_hint">Pick up to %1$d languages you watch in. The first one is your main language.</string>
+    <string name="region_strict_title">Only show my languages</string>
+    <string name="region_strict_on">Lists show only titles in your languages.</string>
+    <string name="region_strict_off">Your languages come first. Other titles still appear.</string>
+    <string name="region_strict_disabled">Pick a language to turn this on.</string>
+    <string name="region_back">Back</string>
+    <string name="region_phone_country_unsupported">%1$s has no streaming data yet, so Worldwide is used.</string>
+    <string name="region_languages_all_title">All languages</string>
+    <string name="region_languages_all_subtitle">Lists show titles in every language.</string>
+    <string name="region_language_main">Main language</string>
+    <string name="region_language_make_main">Make %1$s the main language</string>
+    <string name="region_language_remove">Remove %1$s</string>
+    <string name="region_language_add">Add language</string>
+    <string name="region_language_change">Change languages</string>
+    <string name="region_language_max">You can pick up to %1$d languages. Remove one to add another.</string>
+    <string name="language_picker_title">Choose languages</string>
+    <string name="language_picker_search">Search languages</string>
+    <string name="language_picker_count">%1$d of %2$d selected</string>
+    <string name="language_picker_suggested_for">Suggested for %1$s</string>
+    <string name="language_picker_all">All languages</string>
+    <string name="language_picker_empty">No language matches \"%1$s\".</string>
+    <string name="language_more">More languages</string>
+    <string name="language_text_english">Lists show titles in your languages. Titles and descriptions stay in English.</string>
+    <string name="language_text_main">Titles and descriptions use %1$s where available.</string>
+    <string name="match_share_text">Join my WatchPilot Swipe Match room. Room code: %1$s\nOpen WatchPilot, tap Swipe Match and enter the code. New to WatchPilot? Get it here and the code fills in for you: %2$s</string>
+    <string name="match_share_chooser">Invite to room</string>
+    <string name="match_paste_code">Paste room code</string>
+    <string name="match_paste_none">No room code found in what you copied.</string>
+    <string name="match_invite_prefilled">You were invited to room %1$s. Tap Join to start swiping.</string>
+    <string name="match_where_to_watch">Where to watch</string>
+    <string name="match_add_to_watchlist">Add to watchlist</string>
+    <string name="match_added">On your watchlist</string>
+    <string name="match_add_failed">Could not find this title. Open it from search to add it.</string>
+    <string name="match_already_in_library">It\'s already in your library.</string>
+    <string name="match_added_to_watchlist">Added %1$s to your watchlist.</string>
+    <string name="match_pick_failed">Could not pick this title. Check your connection and try again.</string>
+    <string name="match_most_liked_title">Most liked so far</string>
+    <string name="match_likes_count">%1$d of %2$d liked</string>
+    <string name="match_pick_this">Pick this</string>
+    <string name="match_host_pick_hint">No unanimous match yet. As host, you can pick one of these for everyone.</string>
+    <string name="match_guest_pick_hint">No unanimous match yet. The host can pick one of these for everyone.</string>
+    <string name="match_no_likes_yet">Nobody has liked a title yet.</string>
+    <string name="match_expired_title">This room has expired</string>
+    <string name="match_expired_body">Rooms close after a day without swipes. Leave this one and start or join a new room.</string>
+    <string name="match_guest_pro_title">Host your own movie night</string>
+    <string name="match_guest_pro_free_left">Your free account can host %1$d room this month. WatchPilot Pro hosts as many as you like, with no ads.</string>
+    <string name="match_guest_pro_none_left">You\'ve used this month\'s free hosted room. WatchPilot Pro hosts as many as you like, with no ads.</string>
+    <string name="match_guest_pro_button">See Pro</string>
 </resources>

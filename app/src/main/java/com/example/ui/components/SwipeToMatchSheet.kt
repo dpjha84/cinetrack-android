@@ -5,7 +5,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Group
@@ -52,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,12 +72,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.model.MatchCandidateCard
+import com.example.data.model.MatchRoomState
 import com.example.data.model.MatchRoomUiState
 import com.example.data.model.MonetizationState
 import com.example.ui.theme.WatchPilotColors
+import com.example.util.MatchRoomRules
 import com.example.util.OttMoneySaverCalculator
 import com.example.util.findActivity
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -88,12 +97,17 @@ fun SwipeToMatchSheet(
     onLeaveOrCloseRoom: () -> Unit,
     onOpenMatchedMedia: (mediaId: String, title: String, year: Int, mediaType: String) -> Unit,
     onWatchRewardedTrialAd: () -> Unit = {},
-    effectiveRegionCode: String = "US"
+    effectiveRegionCode: String = "US",
+    prefillJoinCode: String? = null,
+    onAddMatchedToWatchlist: suspend (mediaId: String, title: String, year: Int, mediaType: String) -> Boolean = { _, _, _, _ -> false },
+    onPickResult: (candidateId: String) -> Unit = {},
+    onGuestUpgrade: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val matchColors = WatchPilotColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var joinCodeInput by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var joinCodeInput by remember(prefillJoinCode) { mutableStateOf(prefillJoinCode.orEmpty()) }
     val selectedProviders = remember {
         mutableStateListOf<String>().apply {
             addAll(monetizationState.subscribedProviders.take(4))
@@ -354,6 +368,13 @@ fun SwipeToMatchSheet(
                                     softWrap = false
                                 )
                             }
+                            if (!prefillJoinCode.isNullOrBlank()) {
+                                Text(
+                                    text = stringResource(R.string.match_invite_prefilled, prefillJoinCode),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = matchColors.cyanAccent
+                                )
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -361,9 +382,26 @@ fun SwipeToMatchSheet(
                             ) {
                                 OutlinedTextField(
                                     value = joinCodeInput,
-                                    onValueChange = { joinCodeInput = it.uppercase().take(6) },
+                                    // Pasting a whole invite message still finds the code in it.
+                                    onValueChange = { joinCodeInput = MatchRoomRules.extractRoomCode(it) ?: it.uppercase().filter { c -> c.isLetterOrDigit() }.take(6) },
                                     placeholder = { Text(stringResource(R.string.ui_enter_6_digit_code)) },
                                     singleLine = true,
+                                    trailingIcon = {
+                                        IconButton(onClick = {
+                                            val clip = runCatching {
+                                                context.getSystemService(ClipboardManager::class.java)
+                                                    ?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+                                            }.getOrNull()
+                                            val code = clip?.let { MatchRoomRules.extractRoomCode(it) }
+                                            if (code != null) {
+                                                joinCodeInput = code
+                                            } else {
+                                                Toast.makeText(context, R.string.match_paste_none, Toast.LENGTH_SHORT).show()
+                                            }
+                                        }) {
+                                            Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.match_paste_code))
+                                        }
+                                    },
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("join_room_code_input")
@@ -441,16 +479,17 @@ fun SwipeToMatchSheet(
                             Row {
                                 IconButton(
                                     onClick = {
+                                        val link = com.example.util.AppStoreActions.shareLink(
+                                            context.packageName, MatchRoomRules.INVITE_SOURCE, room.roomCode
+                                        )
                                         val share = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
-                                            putExtra(
-                                                Intent.EXTRA_TEXT,
-                                                "Join my WatchPilot Swipe-to-Match room! Enter code: ${room.roomCode}\n" +
-                                                    "Get the app: " + com.example.util.AppStoreActions.shareLink(context.packageName, "match_room")
-                                            )
+                                            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.match_share_text, room.roomCode, link))
                                         }
                                         com.example.util.AnalyticsTracker.logShare("match_room")
-                                        context.startActivity(Intent.createChooser(share, "Share Room Code"))
+                                        runCatching {
+                                            context.startActivity(Intent.createChooser(share, context.getString(R.string.match_share_chooser)))
+                                        }
                                     }
                                 ) {
                                     Icon(Icons.Filled.Share, contentDescription = "Share Room Code", tint = roomBannerColors.goldAccent)
@@ -517,8 +556,65 @@ fun SwipeToMatchSheet(
                                     shape = WpShapes.medium,
                                     modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
                                 ) {
-                                    Text(stringResource(R.string.ui_view_details), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(stringResource(R.string.match_where_to_watch), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                var adding by remember(room.matchedMediaId) { mutableStateOf(false) }
+                                var added by remember(room.matchedMediaId) { mutableStateOf(false) }
+                                OutlinedButton(
+                                    onClick = {
+                                        adding = true
+                                        scope.launch {
+                                            added = onAddMatchedToWatchlist(
+                                                room.matchedMediaId,
+                                                room.matchedTitle ?: "",
+                                                matchedCandidate?.releaseYear ?: 0,
+                                                matchedCandidate?.mediaType ?: "MOVIE"
+                                            )
+                                            adding = false
+                                        }
+                                    },
+                                    enabled = !adding && !added,
+                                    shape = WpShapes.medium,
+                                    modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
+                                ) {
+                                    Icon(
+                                        if (added) Icons.Filled.Check else Icons.Filled.BookmarkAdd,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(if (added) R.string.match_added else R.string.match_add_to_watchlist),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        if (room.hostUid != myUid && !monetizationState.isPro) {
+                            GuestHostUpsellCard(monetizationState.remainingFreeHostedRooms, onGuestUpgrade)
+                        }
+                    } else if (room.status == "OPEN" && MatchRoomRules.isExpired(room, System.currentTimeMillis())) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            shape = WpShapes.medium
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    stringResource(R.string.match_expired_title),
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    stringResource(R.string.match_expired_body),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     } else {
@@ -555,6 +651,16 @@ fun SwipeToMatchSheet(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                            }
+                            if (room.participantUids.size >= 2) {
+                                MostLikedCard(
+                                    room = room,
+                                    isHost = room.hostUid == myUid,
+                                    onPick = onPickResult
+                                )
+                            }
+                            if (room.hostUid != myUid && !monetizationState.isPro) {
+                                GuestHostUpsellCard(monetizationState.remainingFreeHostedRooms, onGuestUpgrade)
                             }
                         } else {
                             // Interactive deck card: swipe right for Watch tonight, left to Pass, or use the buttons.
@@ -673,6 +779,126 @@ fun SwipeToMatchSheet(
                         Text(stringResource(R.string.ui_leave_room, (room.roomCode).toString()), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Titles people liked when the deck ran out without a unanimous match; the host can settle on one. */
+@Composable
+private fun MostLikedCard(room: MatchRoomState, isHost: Boolean, onPick: (String) -> Unit) {
+    val tallies = MatchRoomRules.mostLiked(room)
+    val colors = WatchPilotColors.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = WpShapes.medium,
+        modifier = Modifier.fillMaxWidth().testTag("match_most_liked")
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                stringResource(R.string.match_most_liked_title),
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall
+            )
+            if (tallies.isEmpty()) {
+                Text(
+                    stringResource(R.string.match_no_likes_yet),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                return@Column
+            }
+            Text(
+                stringResource(if (isHost) R.string.match_host_pick_hint else R.string.match_guest_pick_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            tallies.forEach { tally ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AsyncImage(
+                        model = tally.card.posterUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(width = 44.dp, height = 66.dp)
+                            .clip(WpShapes.small)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            tally.card.title,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            stringResource(R.string.match_likes_count, tally.likes, room.participantUids.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.cyanAccent
+                        )
+                    }
+                    if (isHost) {
+                        Button(
+                            onClick = { onPick(tally.card.id) },
+                            shape = WpShapes.medium,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.goldSolidBg,
+                                contentColor = colors.onGoldSolid
+                            ),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(stringResource(R.string.match_pick_this), maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Guests enjoy Swipe Match for free; this shows them what hosting their own rooms takes. */
+@Composable
+private fun GuestHostUpsellCard(remainingFreeRooms: Int, onUpgrade: () -> Unit) {
+    val colors = WatchPilotColors.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, colors.goldChipBorder),
+        shape = WpShapes.medium,
+        modifier = Modifier.fillMaxWidth().testTag("match_guest_pro_card")
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                stringResource(R.string.match_guest_pro_title),
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.goldAccent
+            )
+            Text(
+                if (remainingFreeRooms > 0) {
+                    stringResource(R.string.match_guest_pro_free_left, remainingFreeRooms)
+                } else {
+                    stringResource(R.string.match_guest_pro_none_left)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedButton(
+                onClick = onUpgrade,
+                shape = WpShapes.medium,
+                modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.match_guest_pro_button), maxLines = 1, softWrap = false)
             }
         }
     }

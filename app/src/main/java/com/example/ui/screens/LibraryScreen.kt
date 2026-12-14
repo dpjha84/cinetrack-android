@@ -98,6 +98,8 @@ import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.LibraryTab
 import com.example.ui.viewmodel.MediaViewModel
 import com.example.ui.viewmodel.SortOption
+import com.example.util.CaughtUpRules
+import com.example.util.UpcomingCalendarRules
 import kotlinx.coroutines.launch
 
 @Composable
@@ -120,6 +122,12 @@ fun LibraryScreen(
     val isImportingCsv by viewModel.isImportingCsv.collectAsStateWithLifecycle()
     val csvImportMessage by viewModel.csvImportMessage.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
+    val caughtUpStates by viewModel.caughtUpStates.collectAsStateWithLifecycle()
+    val trackedMedia by viewModel.trackedMedia.collectAsStateWithLifecycle()
+    val watchingShowsKey = remember(trackedMedia) {
+        trackedMedia.filter(CaughtUpRules::isWatchingSeries).map { it.id to it.watchedEpisodes }.toSet()
+    }
+    LaunchedEffect(watchingShowsKey) { viewModel.refreshCaughtUp() }
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(
         initialPage = selectedTab.ordinal,
@@ -174,9 +182,9 @@ fun LibraryScreen(
         val filterSuffix = if (monetizationState.streamOnMyAppsOnly) " • My apps" else ""
         if (selectedTab == LibraryTab.FAVORITES && visibleFavoritePeople.isNotEmpty()) {
             val total = libraryItems.size + visibleFavoritePeople.size
-            "$total favorites$filterSuffix"
+            "$total ${if (total == 1) "favorite" else "favorites"}$filterSuffix"
         } else {
-            "${libraryItems.size} titles$filterSuffix"
+            "${libraryItems.size} ${if (libraryItems.size == 1) "title" else "titles"}$filterSuffix"
         }
     }
 
@@ -383,7 +391,6 @@ if (com.example.util.LibraryImport.ENABLED) {
         Spacer(modifier = Modifier.height(8.dp))
 
         LibraryToolbar(
-            isPro = monetizationState.isPro,
             onMyAppsOnly = monetizationState.streamOnMyAppsOnly,
             onToggleMyApps = { viewModel.setStreamOnMyAppsOnly(!monetizationState.streamOnMyAppsOnly) },
             sortOption = sortOption,
@@ -564,7 +571,8 @@ if (com.example.util.LibraryImport.ENABLED) {
                             LibraryItemCard(
                                 media = item,
                                 onClick = { onMediaClick(item.id) },
-                                onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
+                                onIncrementEpisode = { viewModel.incrementEpisode(item.id) },
+                                caughtUp = caughtUpStates[item.id]
                             )
                         }
                     }
@@ -611,7 +619,8 @@ if (com.example.util.LibraryImport.ENABLED) {
                             LibraryItemCard(
                                 media = item,
                                 onClick = { onMediaClick(item.id) },
-                                onIncrementEpisode = { viewModel.incrementEpisode(item.id) }
+                                onIncrementEpisode = { viewModel.incrementEpisode(item.id) },
+                                caughtUp = caughtUpStates[item.id]
                             )
                         }
                     }
@@ -747,9 +756,11 @@ fun LibraryItemCard(
     media: MediaEntity,
     onClick: () -> Unit,
     onIncrementEpisode: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    caughtUp: CaughtUpRules.State? = null
 ) {
     val itemColors = WatchPilotColors.current
+    val isCaughtUp = caughtUp?.caughtUp == true && CaughtUpRules.isWatchingSeries(media)
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -923,6 +934,29 @@ fun LibraryItemCard(
                     )
                 }
 
+                if (isCaughtUp) {
+                    val nextDate = caughtUp?.nextAirDate
+                    val label = if (nextDate != null) {
+                        stringResource(
+                            R.string.library_caught_up_next,
+                            UpcomingCalendarRules.dayLabel(nextDate, UpcomingCalendarRules.todayString())
+                                .let { if (it == "Today" || it == "Tomorrow") it.lowercase() else it }
+                        )
+                    } else {
+                        stringResource(R.string.library_caught_up_no_date)
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = itemColors.cyanAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("library_caught_up_${media.id}")
+                    )
+                }
+
                 // Snippet of personal review if present
                 if (media.userReview.isNotBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -937,10 +971,11 @@ fun LibraryItemCard(
                 }
             }
 
-            // Quick +1 button for watching TV shows
+            // Quick +1 button for watching TV shows (hidden once caught up: nothing has aired to log)
             if (media.getMediaTypeEnum() == MediaType.TV_SHOW &&
                 media.getWatchStatusEnum() == WatchStatus.WATCHING &&
-                media.watchedEpisodes < media.totalEpisodes
+                media.watchedEpisodes < media.totalEpisodes &&
+                !isCaughtUp
             ) {
                 Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(

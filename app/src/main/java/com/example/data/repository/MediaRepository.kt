@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import com.example.util.OttAdviceRules
+import com.example.util.OttMoneySaverCalculator
 import java.text.SimpleDateFormat
 import java.util.Locale
 import com.example.data.local.CachedPersonDao
@@ -602,6 +603,23 @@ class MediaRepository(
                                     ).results.map { TmdbClient.toMediaEntity(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
+                            // Now-playing lists ignore the strict language filter, so with it on most titles were
+                            // hidden and the row could show a single film. Ask for recent releases in those languages too.
+                            if (strictLanguage != null) {
+                                val recentStart = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -45) }.time)
+                                runCatching {
+                                    TmdbClient.api.discoverMovies(
+                                        apiKey = apiKey,
+                                        language = safeLanguage,
+                                        region = safeRegion,
+                                        withLanguage = strictLanguage,
+                                        primaryReleaseDateGte = recentStart,
+                                        primaryReleaseDateLte = todayStr,
+                                        sortBy = "popularity.desc",
+                                        page = page
+                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                }.getOrNull()?.let { list.addAll(it) }
+                            }
                             list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
                                 .distinctBy { it.id }
                         }
@@ -616,7 +634,9 @@ class MediaRepository(
                                     page = page
                                 ).results.filter { it.releaseDate.isNullOrBlank() || it.releaseDate >= tomorrowStr }.map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
-                            if (list.size < 12 || page > 1) {
+                            // The upcoming list ignores the language filter, so with it on, also ask for
+                            // upcoming films in those languages; otherwise the row is nearly empty.
+                            if (list.size < 12 || page > 1 || strictLanguage != null) {
                                 runCatching {
                                     TmdbClient.api.discoverMovies(
                                         apiKey = apiKey,
@@ -942,6 +962,99 @@ class MediaRepository(
             region = region,
             timeWindow = timeWindow
         )
+    }
+
+    private val calendarCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, com.example.util.UpcomingCalendarRules.Entry?>>()
+
+    /**
+     * The next episode (shows) or release date (movies) for each library title, from TMDB. Each
+     * answer is cached for 6 hours; a few lookups run at a time. Titles that fail are skipped.
+     */
+    suspend fun upcomingCalendarEntries(
+        apiKey: String,
+        titles: List<MediaEntity>,
+        today: String
+    ): List<com.example.util.UpcomingCalendarRules.Entry> = coroutineScope {
+        if (apiKey.isBlank()) return@coroutineScope emptyList()
+        val now = System.currentTimeMillis()
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        titles.map { item ->
+            async(Dispatchers.IO) {
+                val cached = calendarCache[item.id]
+                if (cached != null && now - cached.first < 6L * 60 * 60 * 1000) return@async cached.second
+                val entry = gate.withPermit {
+                    runCatching {
+                        when {
+                            item.id.startsWith("tmdb_tv_") -> {
+                                val airing = fetchAiring(apiKey, item) ?: return@runCatching null
+                                val nextDate = airing.nextAirDate?.takeIf { it.isNotBlank() } ?: return@runCatching null
+                                com.example.util.UpcomingCalendarRules.Entry(
+                                    mediaId = item.id,
+                                    title = item.title,
+                                    posterUrl = item.posterUrl,
+                                    airDate = nextDate,
+                                    isMovie = false,
+                                    season = airing.nextSeason,
+                                    episode = airing.nextEpisode,
+                                    episodeName = airing.nextEpisodeName
+                                )
+                            }
+                            item.id.startsWith("tmdb_m_") -> {
+                                val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
+                                val date = TmdbClient.api.getMovieDetails(id, apiKey, appendToResponse = "").releaseDate.orEmpty()
+                                if (date < today) return@runCatching null
+                                com.example.util.UpcomingCalendarRules.Entry(
+                                    mediaId = item.id,
+                                    title = item.title,
+                                    posterUrl = item.posterUrl,
+                                    airDate = date,
+                                    isMovie = true
+                                )
+                            }
+                            else -> null
+                        }
+                    }
+                }
+                // Network failures are not cached, so the next visit tries again.
+                if (entry.isSuccess) calendarCache[item.id] = now to entry.getOrNull()
+                entry.getOrNull()
+            }
+        }.mapNotNull { it.await() }
+    }
+
+    private val airingCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, com.example.util.CaughtUpRules.Airing>>()
+
+    /** Latest and next episode of a TMDB series, cached for 6 hours. Throws on network failure (not cached). */
+    private suspend fun fetchAiring(apiKey: String, item: MediaEntity): com.example.util.CaughtUpRules.Airing? {
+        val now = System.currentTimeMillis()
+        airingCache[item.id]?.let { (at, airing) -> if (now - at < 6L * 60 * 60 * 1000) return airing }
+        val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return null
+        val d = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "")
+        val next = d.nextEpisodeToAir
+        val airing = com.example.util.CaughtUpRules.Airing(
+            lastSeason = d.lastEpisodeToAir?.seasonNumber ?: 0,
+            lastEpisode = d.lastEpisodeToAir?.episodeNumber ?: 0,
+            nextAirDate = next?.airDate,
+            nextSeason = next?.seasonNumber,
+            nextEpisode = next?.episodeNumber,
+            nextEpisodeName = next?.name
+        )
+        airingCache[item.id] = now to airing
+        return airing
+    }
+
+    /** Airing info for TMDB series, a few lookups at a time. Titles that fail are left out. */
+    suspend fun airingFor(
+        apiKey: String,
+        shows: List<MediaEntity>
+    ): Map<String, com.example.util.CaughtUpRules.Airing> = coroutineScope {
+        if (apiKey.isBlank()) return@coroutineScope emptyMap()
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        shows.filter { it.id.startsWith("tmdb_tv_") }.take(60).map { show ->
+            async(Dispatchers.IO) {
+                gate.withPermit { runCatching { fetchAiring(apiKey, show) }.getOrNull() }?.let { show.id to it }
+            }
+        }.mapNotNull { it.await() }.toMap()
     }
 
     private val upcomingSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
@@ -1885,7 +1998,10 @@ class MediaRepository(
         }
     }
 
-    /** TMDB ids and logos of the streaming apps we know, keyed by canonical name, for one region. */
+    /**
+     * TMDB ids and logos of the streaming apps we know, keyed by canonical name, for one region.
+     * Ordered by how popular each app is in that region (TMDB/JustWatch display priority).
+     */
     suspend fun fetchProviderCatalog(regionCode: String, apiKey: String): Map<String, Pair<Int, String?>> =
         withContext(Dispatchers.IO) {
             if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyMap()
@@ -1895,9 +2011,18 @@ class MediaRepository(
             val all = movie + tv
             val ids = OttAdviceRules.pickBest(all.mapNotNull { p -> p.providerId?.let { p.providerName to it } })
             val logos = OttAdviceRules.pickLogos(all.mapNotNull { p -> p.logoPath?.let { p.providerName to it } })
-            ids.mapValues { (canonical, id) ->
-                id to logos[canonical]?.let { "https://image.tmdb.org/t/p/w154$it" }
+            val order = OttAdviceRules.rankByPopularity(
+                priorities = all.mapNotNull { p ->
+                    (p.displayPriorities?.get(region) ?: p.displayPriority)?.let { p.providerName to it }
+                },
+                fallbackOrder = OttMoneySaverCalculator.servicesForRegion(region).map { it.canonicalName }
+            )
+            val ranked = LinkedHashMap<String, Pair<Int, String?>>()
+            (order + ids.keys).forEach { canonical ->
+                val id = ids[canonical] ?: return@forEach
+                if (canonical !in ranked) ranked[canonical] = id to logos[canonical]?.let { "https://image.tmdb.org/t/p/w154$it" }
             }
+            ranked
         }
 
     /** Recent titles streaming on one app in a region, newest and most popular first. */
@@ -2678,6 +2803,46 @@ class MediaRepository(
         }
     }
 
+    /** A title and its episode ticks as they were, so a change can be undone. */
+    data class UndoSnapshot(val id: String, val media: MediaEntity?, val progress: List<TvProgressEntity>)
+
+    suspend fun snapshotForUndo(id: String): UndoSnapshot = withContext(Dispatchers.IO) {
+        UndoSnapshot(id, mediaDao.getMediaByIdDirect(id), tvProgressDao.getProgressForMediaDirect(id))
+    }
+
+    /**
+     * Puts a title back the way [snapshot] saw it. Every row written gets a fresh timestamp so the
+     * next cloud sync keeps the restored state instead of bringing the change back.
+     */
+    suspend fun restoreUndoSnapshot(snapshot: UndoSnapshot) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val id = snapshot.id
+        val keep = snapshot.progress.map { it.seasonNumber to it.episodeNumber }.toSet()
+        // Ticks added by the change can't simply be deleted: the cloud copy would come back on sync.
+        val cleared = tvProgressDao.getProgressForMediaDirect(id)
+            .filter { (it.seasonNumber to it.episodeNumber) !in keep }
+            .map { it.copy(status = TvWatchStatus.UNWATCHED.name, updatedAt = now) }
+        val restoredProgress = snapshot.progress.map { it.copy(updatedAt = now) }
+        tvProgressDao.insertAll(cleared + restoredProgress)
+
+        val before = snapshot.media
+        val wasTracked = before != null && isMediaTracked(before)
+        val uid = currentAuthenticatedUserId()
+        if (before == null) {
+            mediaDao.deleteById(id)
+        } else {
+            mediaDao.insertOrUpdate(if (wasTracked) before.copy(lastWatchedDate = now) else before)
+        }
+        if (!uid.isNullOrBlank()) {
+            if (wasTracked) {
+                mediaDao.getMediaByIdDirect(id)?.let { firestoreSyncManager?.uploadTrackedMedia(uid, it) }
+            } else {
+                firestoreSyncManager?.deleteTrackedMedia(uid, id)
+            }
+            firestoreSyncManager?.uploadTvProgressList(uid, cleared + restoredProgress)
+        }
+    }
+
     fun getTvProgress(mediaId: String): Flow<List<TvProgressEntity>> = tvProgressDao.getProgressForMedia(mediaId)
 
     private suspend fun fetchBaseSeasons(media: MediaEntity, apiKey: String): List<SeasonItem> {
@@ -3076,6 +3241,73 @@ class MediaRepository(
             val progressBatch = listOfNotNull(epProgress, updatedSeasonProgress)
             firestoreSyncManager?.uploadTvProgressList(uid, progressBatch)
         }
+    }
+
+    /**
+     * Ticks every aired episode from the start of the show up to [seasonNumber] x [episodeNumber],
+     * for people catching up on a show they have partly seen. Returns how many were newly ticked.
+     */
+    suspend fun markEpisodesWatchedUpTo(
+        media: MediaEntity,
+        seasonNumber: Int,
+        episodeNumber: Int,
+        apiKey: String
+    ): Int = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val before = mediaDao.getMediaByIdDirect(media.id) ?: media
+        val seasonSizes = fetchBaseSeasons(before, apiKey)
+            .filter { it.seasonNumber in 1..seasonNumber }
+            .associate { it.seasonNumber to it.episodeCount }
+        val episodesBySeason = (seasonSizes.keys + seasonNumber).associateWith { season ->
+            val known = seasonSizes[season] ?: 0
+            getEpisodesForSeason(before, season, apiKey)
+                // Seasons with a known size never get episodes beyond it.
+                .filter { known <= 0 || it.episodeNumber <= known || (season == seasonNumber && it.episodeNumber == episodeNumber) }
+                .map { SeasonProgressRules.EpisodeRef(it.episodeNumber, it.airDate) }
+        }
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
+        val targets = SeasonProgressRules.episodesUpTo(episodesBySeason, seasonNumber, episodeNumber, today)
+
+        val existing = tvProgressDao.getProgressForMediaDirect(media.id)
+        val alreadyWatched = existing
+            .filter { it.episodeNumber > 0 && it.status == TvWatchStatus.WATCHED.name }
+            .map { it.seasonNumber to it.episodeNumber }
+            .toSet()
+        val newRows = targets.filter { it !in alreadyWatched }.map { (s, e) ->
+            TvProgressEntity(media.id, s, e, TvWatchStatus.WATCHED.name, now)
+        }
+        if (newRows.isEmpty()) return@withContext 0
+        tvProgressDao.insertAll(newRows)
+
+        val watchedNow = alreadyWatched + newRows.map { it.seasonNumber to it.episodeNumber }
+        val seasonRows = newRows.map { it.seasonNumber }.distinct().map { season ->
+            val all = episodesBySeason[season].orEmpty().map { it.episodeNumber }.filter { it > 0 }
+            val complete = all.isNotEmpty() && all.all { (season to it) in watchedNow }
+            TvProgressEntity(
+                media.id, season, 0,
+                if (complete) TvWatchStatus.WATCHED.name else TvWatchStatus.WATCHING.name,
+                now
+            )
+        }
+        tvProgressDao.insertAll(seasonRows)
+
+        val watchedCount = tvProgressDao.getProgressForMediaDirect(media.id)
+            .count { it.episodeNumber > 0 && it.status == TvWatchStatus.WATCHED.name }
+        mediaDao.updateWatchedEpisodes(media.id, watchedCount, now)
+        val newStatus = if (before.totalEpisodes > 0 && watchedCount >= before.totalEpisodes) {
+            WatchStatus.COMPLETED
+        } else {
+            WatchStatus.WATCHING
+        }
+        rememberEarlierStatus(before, watchedCount)
+        mediaDao.updateStatus(media.id, newStatus.name, now)
+
+        val uid = currentAuthenticatedUserId()
+        if (!uid.isNullOrBlank()) {
+            mediaDao.getMediaByIdDirect(media.id)?.let { firestoreSyncManager?.uploadTrackedMedia(uid, it) }
+            firestoreSyncManager?.uploadTvProgressList(uid, newRows + seasonRows)
+        }
+        newRows.size
     }
 
     /** Notes the status a show had when its first episode was ticked. */
@@ -4020,14 +4252,14 @@ class MediaRepository(
                                     com.example.util.FollowedPersonCredits.tag(TmdbClient.knownForToEntity(dto), person.name, knownFor)
                                 }
                                 val isActor = knownFor.equals(com.example.util.FollowedPersonCredits.ACTING, ignoreCase = true)
-                                val isDirector = knownFor.equals(com.example.util.FollowedPersonCredits.DIRECTING, ignoreCase = true)
-                                val discoveredByPerson = if (!isActor && !isDirector) emptyList() else runCatching {
+                                // Only actors: TMDB's with_crew matches any crew job (producer, writer…), so
+                                // a director's films already come from their Director credits above.
+                                val discoveredByPerson = if (!isActor) emptyList() else runCatching {
                                     TmdbClient.api.discoverMovies(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = safeRegion,
-                                        withCast = person.personId.toString().takeIf { isActor },
-                                        withCrew = person.personId.toString().takeIf { isDirector },
+                                        withCast = person.personId.toString(),
                                         sortBy = "popularity.desc"
                                     ).results.take(6).map {
                                         com.example.util.FollowedPersonCredits.tag(

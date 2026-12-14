@@ -612,6 +612,68 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
+    fun proAccess_freeForNowUnlocksProWithoutChangingPaidPlans() {
+        val free = MonetizationState()
+        val shown = com.example.data.billing.ProAccess.effective(free, freeForEveryone = true)
+        assertTrue(shown.isPro)
+        assertEquals(com.example.data.model.PlanType.PRO_FREE_FOR_NOW, shown.planType)
+        assertEquals(com.example.data.billing.QuotaCharge.NONE, MonetizationQuotaPolicy.matchRoomHostCharge(shown))
+
+        val paid = MonetizationState(isPro = true, planType = com.example.data.model.PlanType.PRO_ANNUAL)
+        assertEquals(paid, com.example.data.billing.ProAccess.effective(paid, freeForEveryone = true))
+
+        assertEquals(free, com.example.data.billing.ProAccess.effective(free, freeForEveryone = false))
+    }
+
+    @Test
+    fun analyticsTracker_testDeviceLabelsEveryEventInternal() {
+        assertEquals(
+            mapOf("traffic_type" to "internal"),
+            com.example.util.AnalyticsTracker.defaultEventParameters(internal = true)
+        )
+        assertEquals(
+            emptyMap<String, String>(),
+            com.example.util.AnalyticsTracker.defaultEventParameters(internal = false)
+        )
+    }
+
+    @Test
+    fun analyticsTracker_purchaseCarriesNumericValueAndCurrencyOnlyWhenPriceKnown() {
+        val captured = mutableListOf<Pair<String, Map<String, String>>>()
+        com.example.util.AnalyticsTracker.testEventObserver = { name, params ->
+            captured.add(name to params)
+        }
+        try {
+            com.example.util.AnalyticsTracker.logPurchase(
+                productId = MonetizationManager.SKU_PRO_ANNUAL,
+                orderId = "GPA.1234",
+                priceMicros = 29_990_000L,
+                currency = "USD",
+                isFreeTrial = false
+            )
+            com.example.util.AnalyticsTracker.logPurchase(
+                productId = MonetizationManager.SKU_PRO_MONTHLY,
+                orderId = null,
+                priceMicros = -1L,
+                currency = "",
+                isFreeTrial = false
+            )
+
+            assertEquals(com.google.firebase.analytics.FirebaseAnalytics.Event.PURCHASE, captured[0].first)
+            assertEquals("29.99", captured[0].second[com.google.firebase.analytics.FirebaseAnalytics.Param.VALUE])
+            assertEquals("USD", captured[0].second[com.google.firebase.analytics.FirebaseAnalytics.Param.CURRENCY])
+            assertEquals("GPA.1234", captured[0].second[com.google.firebase.analytics.FirebaseAnalytics.Param.TRANSACTION_ID])
+            assertEquals("false", captured[0].second["is_free_trial"])
+
+            assertEquals(null, captured[1].second[com.google.firebase.analytics.FirebaseAnalytics.Param.VALUE])
+            assertEquals(null, captured[1].second[com.google.firebase.analytics.FirebaseAnalytics.Param.CURRENCY])
+            assertEquals(MonetizationManager.SKU_PRO_MONTHLY, captured[1].second[com.google.firebase.analytics.FirebaseAnalytics.Param.ITEM_ID])
+        } finally {
+            com.example.util.AnalyticsTracker.testEventObserver = null
+        }
+    }
+
+    @Test
     fun ottMoneySaver_localizesIndiaInrPricingAndMatchesPrimeJioHotstarSonyLiv() {
         val indiaServices = OttMoneySaverCalculator.servicesForRegion("IN")
         assertEquals("Prime Video", indiaServices[0].canonicalName)
@@ -694,6 +756,12 @@ class WatchPilotV2UnitTest {
         assertEquals(prices, OttMoneySaverCalculator.decodeCustomPrices(OttMoneySaverCalculator.encodeCustomPrices(prices)))
         assertEquals(17.99f, OttMoneySaverCalculator.parsePriceInput("17,99"))
         assertEquals(null, OttMoneySaverCalculator.parsePriceInput("-1"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput("1,499"))
+        assertEquals(149900f, OttMoneySaverCalculator.parsePriceInput("1,49,900"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput("1,499.00"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput("1.499,00"))
+        assertEquals(1499f, OttMoneySaverCalculator.parsePriceInput(" 1 499 "))
+        assertEquals(9.5f, OttMoneySaverCalculator.parsePriceInput("9,5"))
 
         val netflix = OttMoneySaverCalculator.supportedServices.first { it.canonicalName == "Netflix" }
         assertEquals("Netflix (€13.99)", OttMoneySaverCalculator.chipLabel(netflix, "DE", prices))

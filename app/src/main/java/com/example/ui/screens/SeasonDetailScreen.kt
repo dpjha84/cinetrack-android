@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.res.painterResource
 import coil.request.ImageRequest
 import com.example.R
@@ -121,6 +122,7 @@ fun SeasonDetailScreen(
     val activeWatchProviders by viewModel.activeWatchProviders.collectAsStateWithLifecycle()
     val userPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val showStreamingProviders = userPrefs.showStreamingProviders
+    var markUpTo by remember { mutableStateOf<EpisodeItem?>(null) }
 
     val providersInfo = activeWatchProviders ?: remember(media, effectiveRegionCode) {
         media.getWatchProvidersInfo(effectiveRegionCode)
@@ -235,6 +237,9 @@ fun SeasonDetailScreen(
                 }
             }
 
+            if (episodes.size > 1) {
+                item(span = { GridItemSpan(gridColumns) }) { MarkUpToHint() }
+            }
             gridItems(episodes, key = { it.id }) { episode ->
                 EpisodeCard(
                     episode = episode,
@@ -250,6 +255,7 @@ fun SeasonDetailScreen(
                         )
                     },
                     onClick = { viewModel.openEpisodeDetail(episode) },
+                    onLongClick = { markUpTo = episode },
                     onPlayClick = { provider ->
                         WatchProviderLauncher.launchProvider(
                             context = context,
@@ -350,6 +356,9 @@ fun SeasonDetailScreen(
             }
 
             // Episodes List
+            if (episodes.size > 1) {
+                item { MarkUpToHint(Modifier.padding(horizontal = 16.dp)) }
+            }
             items(episodes, key = { it.id }) { episode ->
                 EpisodeCard(
                     episode = episode,
@@ -367,6 +376,7 @@ fun SeasonDetailScreen(
                     onClick = {
                         viewModel.openEpisodeDetail(episode)
                     },
+                    onLongClick = { markUpTo = episode },
                     onPlayClick = { provider ->
                         WatchProviderLauncher.launchProvider(
                             context = context,
@@ -384,6 +394,28 @@ fun SeasonDetailScreen(
                 )
             }
         }
+    }
+
+    markUpTo?.let { episode ->
+        AlertDialog(
+            onDismissRequest = { markUpTo = null },
+            title = { Text(stringResource(R.string.mark_up_to_title)) },
+            text = {
+                Text(stringResource(R.string.mark_up_to_message, episode.seasonNumber, episode.episodeNumber))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        markUpTo = null
+                        viewModel.markEpisodesWatchedUpTo(media, episode.seasonNumber, episode.episodeNumber)
+                    },
+                    modifier = Modifier.testTag("mark_up_to_confirm")
+                ) { Text(stringResource(R.string.mark_up_to_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { markUpTo = null }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
     }
 
     // Episode Detail Dialog / BottomSheet
@@ -843,8 +875,9 @@ private fun SeasonWatchStatusCard(
                     )
                 }
 
-                // Play S{x}:E1 Direct Streaming Button
-                if (streamAndFree.isNotEmpty()) {
+                // Play S{x}:E1 Direct Streaming Button — only once the season has started airing.
+                val seasonAired = remember(season.airDate) { SeasonProgressRules.hasAired(season.airDate, todayIsoDate()) }
+                if (streamAndFree.isNotEmpty() && seasonAired) {
                     val provider = streamAndFree.first()
                     Button(
                         onClick = {
@@ -891,6 +924,17 @@ private fun SeasonWatchStatusCard(
 }
 
 @Composable
+private fun MarkUpToHint(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.mark_up_to_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(bottom = 4.dp)
+    )
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
 fun EpisodeCard(
     episode: EpisodeItem,
     media: MediaEntity,
@@ -899,7 +943,9 @@ fun EpisodeCard(
     onStatusChange: (TvWatchStatus) -> Unit,
     onClick: () -> Unit,
     onPlayClick: (com.example.data.model.WatchProviderItem?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Long-press: mark everything up to this episode watched. */
+    onLongClick: (() -> Unit)? = null
 ) {
     val aired = remember(episode.airDate) { SeasonProgressRules.hasAired(episode.airDate, todayIsoDate()) }
     Card(
@@ -914,7 +960,11 @@ fun EpisodeCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick?.takeIf { aired },
+                onLongClickLabel = if (onLongClick != null && aired) stringResource(R.string.mark_up_to_confirm) else null
+            )
             .testTag("episode_card_${episode.seasonNumber}_${episode.episodeNumber}")
     ) {
         Column {

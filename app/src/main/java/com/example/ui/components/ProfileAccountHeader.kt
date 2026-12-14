@@ -68,6 +68,7 @@ fun ProfileAccountHeader(
     isSyncing: Boolean,
     isPro: Boolean,
     proPlanLabel: String,
+    showPlanRow: Boolean = true,
     syncMessage: String?,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
@@ -162,10 +163,10 @@ fun ProfileAccountHeader(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
+            // Slim Pro row: one line, never a second full-width button. Hidden while every feature is free.
+            if (showPlanRow) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
 
-            // Slim Pro row: one line, never a second full-width button.
-            Row(
+            if (showPlanRow) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = !isPro || onManagePro != null) { if (isPro) onManagePro?.invoke() else onGetPro() }

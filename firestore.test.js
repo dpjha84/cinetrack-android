@@ -326,6 +326,74 @@ test("MatchRoom: host creates room, guest joins and swipes, mutual match succeed
   await assertSucceeds(aliceRoomRef.delete());
 });
 
+test("MatchRoom: idle rooms expire, expireAt is bounded and immutable", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const Timestamp = firebase.firestore.Timestamp;
+  const day = 24 * 60 * 60 * 1000;
+
+  const baseRoom = (roomCode, extra = {}) => ({
+    roomCode,
+    hostUid: ALICE_UID,
+    hostName: "Alice",
+    regionCode: "US",
+    selectedProviders: "Netflix",
+    status: "OPEN",
+    participantUids: [ALICE_UID],
+    candidatesJson: JSON.stringify([{ id: "tmdb_m_1", title: "Film" }]),
+    swipesByUid: {},
+    matchedMediaId: null,
+    matchedTitle: null,
+    matchedPosterUrl: null,
+    createdAt: Date.now(),
+    ...extra,
+  });
+
+  // A TTL date within a month is accepted on create; one far in the future is not.
+  await assertSucceeds(
+    aliceDb.collection("match_rooms").doc("TTLOK2").set(
+      baseRoom("TTLOK2", { expireAt: Timestamp.fromMillis(Date.now() + 7 * day), updatedAt: serverTs() })
+    )
+  );
+  await assertFails(
+    aliceDb.collection("match_rooms").doc("TTLBAD").set(
+      baseRoom("TTLBAD", { expireAt: Timestamp.fromMillis(Date.now() + 365 * day), updatedAt: serverTs() })
+    )
+  );
+  // Nobody can push the deletion date out.
+  await assertFails(
+    aliceDb.collection("match_rooms").doc("TTLOK2").update({
+      expireAt: Timestamp.fromMillis(Date.now() + 20 * day),
+      updatedAt: serverTs(),
+    })
+  );
+
+  // A room last touched two days ago is over: nobody can join or swipe, the host can still close it.
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("match_rooms").doc("OLDRM2").set(
+      baseRoom("OLDRM2", { updatedAt: Timestamp.fromMillis(Date.now() - 2 * day) })
+    );
+  });
+  await assertFails(
+    bobDb.collection("match_rooms").doc("OLDRM2").update({
+      participantUids: [ALICE_UID, BOB_UID],
+      updatedAt: serverTs(),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("match_rooms").doc("OLDRM2").update({
+      [`swipesByUid.${ALICE_UID}`]: "tmdb_m_1",
+      updatedAt: serverTs(),
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("match_rooms").doc("OLDRM2").update({
+      status: "CLOSED",
+      updatedAt: serverTs(),
+    })
+  );
+});
+
 test("Schema validation rejects ghost fields, spoofed hostUid/userId, and invalid enums", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const aliceRef = aliceDb.collection("users").doc(ALICE_UID);

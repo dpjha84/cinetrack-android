@@ -18,10 +18,11 @@ android {
     applicationId = "com.dpjha.moviebuddy"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1022
-    versionName = "5.6.1"
-    // Firebase Analytics and Crashlytics collection; debug turns it off.
-    manifestPlaceholders["firebaseCollectionEnabled"] = "true"
+    versionCode = 1025
+    versionName = "5.7.0"
+    // Firebase Analytics and Crashlytics collection starts off in every build; AnalyticsTracker
+    // turns it on at runtime only for release builds, opted-in users and real (non-test-lab) devices.
+    manifestPlaceholders["firebaseCollectionEnabled"] = "false"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -59,9 +60,6 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Keep test sessions out of Google Analytics and Crashlytics: collection is off from the
-      // first launch, before any code runs (see AndroidManifest.xml and AnalyticsTracker).
-      manifestPlaceholders["firebaseCollectionEnabled"] = "false"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -148,6 +146,7 @@ dependencies {
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   implementation(libs.billing.ktx)
+  implementation(libs.installreferrer)
   implementation(libs.play.review.ktx)
   implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)

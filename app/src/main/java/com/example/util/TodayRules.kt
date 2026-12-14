@@ -25,21 +25,50 @@ object TodayRules {
     fun isFreshEpisode(airDate: String, today: String, yesterday: String): Boolean =
         airDate.isNotBlank() && (airDate == today || airDate == yesterday)
 
+    /** Tracked on the watchlist but not on any of the person's apps yet. */
+    const val NOT_ON_APPS = -1L
+
     /**
-     * Tracks when each watchlist title was first seen on one of the person's apps.
-     * [seen] maps id → first-seen time; 0 means "already there when tracking started" (never shown
-     * as new). Returns the updated map: titles no longer on the watchlist or apps are dropped.
+     * Tracks when each watchlist title moved onto one of the person's apps.
+     * [seen] maps id → state: [NOT_ON_APPS], 0 ("already on the apps when first seen", never shown as
+     * new) or the time it arrived. [watchlist] maps each watchlist id → whether it is on the apps now,
+     * or null when its availability hasn't been looked up yet (its state is kept, or it isn't tracked).
+     * Only a title seen off the apps and later on them counts as an arrival; when [appsChanged] the
+     * person's own app list changed, so such moves are not arrivals either. Titles that left the
+     * watchlist are dropped.
      */
-    fun updateArrivals(seen: Map<String, Long>, onAppsNow: Set<String>, nowMs: Long, firstRun: Boolean): Map<String, Long> =
-        onAppsNow.associateWith { id -> seen[id] ?: if (firstRun) 0L else nowMs }
+    fun updateArrivals(
+        seen: Map<String, Long>,
+        watchlist: Map<String, Boolean?>,
+        nowMs: Long,
+        appsChanged: Boolean = false
+    ): Map<String, Long> = buildMap {
+        watchlist.forEach { (id, onApps) ->
+            val prev = seen[id]
+            val next = when {
+                onApps == null -> prev
+                !onApps -> NOT_ON_APPS
+                prev == null -> 0L
+                prev == NOT_ON_APPS -> if (appsChanged) 0L else nowMs
+                else -> prev
+            }
+            if (next != null) put(id, next)
+        }
+    }
 
     /** Watchlist titles that showed up on the person's apps in the last week, newest first. */
     fun recentArrivals(seen: Map<String, Long>, nowMs: Long): List<String> =
         seen.filter { (_, at) -> at > 0L && nowMs - at <= ARRIVAL_DAYS * DAY_MS }
             .entries.sortedByDescending { it.value }.map { it.key }
 
-    fun watchlistOnApps(media: List<MediaEntity>, matches: (MediaEntity) -> Boolean): Set<String> =
-        media.filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH && matches(it) }.map { it.id }.toSet()
+    /** Watchlist ids → on the person's apps now, or null when availability isn't known yet. */
+    fun watchlistOnApps(
+        media: List<MediaEntity>,
+        isKnown: (MediaEntity) -> Boolean,
+        matches: (MediaEntity) -> Boolean
+    ): Map<String, Boolean?> =
+        media.filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
+            .associate { it.id to if (isKnown(it)) matches(it) else null }
 
     /** Episodes first, then arrivals and new seasons; one card per title. */
     fun merge(vararg groups: List<TodayItem>): List<TodayItem> =

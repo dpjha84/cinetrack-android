@@ -88,4 +88,44 @@ object MonetizationQuotaPolicy {
 
         }
     }
+
+    /** What hosting one more match room would use up, so it can be given back if the room is never made. */
+    fun matchRoomHostCharge(
+        state: MonetizationState,
+        dayKey: String = currentDayKey(),
+        monthKey: String = currentMonthKey()
+    ): QuotaCharge {
+        val normalized = normalizeForDate(state, dayKey, monthKey)
+        return when {
+            normalized.isPro -> QuotaCharge.NONE
+            normalized.remainingFreeHostedRooms > 0 -> QuotaCharge.FREE_QUOTA
+            normalized.rewardedTrialCredits > 0 -> QuotaCharge.TRIAL_CREDIT
+            else -> QuotaCharge.NONE
+        }
+    }
+
+    /** Gives back a match room charge. A free room charged last month is not returned after the monthly reset. */
+    fun refundMatchRoomHost(
+        state: MonetizationState,
+        charge: QuotaCharge,
+        chargedMonthKey: String,
+        dayKey: String = currentDayKey(),
+        monthKey: String = currentMonthKey()
+    ): MonetizationState {
+        val normalized = normalizeForDate(state, dayKey, monthKey)
+        return when (charge) {
+            QuotaCharge.NONE -> normalized
+            QuotaCharge.FREE_QUOTA ->
+                if (chargedMonthKey == normalized.quotaYearMonth) {
+                    normalized.copy(matchRoomsHosted = (normalized.matchRoomsHosted - 1).coerceAtLeast(0))
+                } else normalized
+            QuotaCharge.TRIAL_CREDIT -> normalized.copy(
+                rewardedTrialCredits = (normalized.rewardedTrialCredits + 1)
+                    .coerceAtMost(MonetizationState.MAX_BANKED_TRIAL_CREDITS)
+            )
+        }
+    }
 }
+
+enum class QuotaCharge { NONE, FREE_QUOTA, TRIAL_CREDIT }
+

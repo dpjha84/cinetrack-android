@@ -3,6 +3,7 @@ package com.example.ui.screens
 import com.example.ui.components.isBeyondWatchlist
 import com.example.ui.components.icon
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
@@ -662,7 +663,7 @@ private fun PersonFilmographyHeader(
             )
             if (totalCreditsCount > 0) {
                 Text(
-                    text = stringResource(R.string.ui_titles, filteredCreditsCount.toString()),
+                    text = pluralStringResource(R.plurals.ui_titles, filteredCreditsCount, filteredCreditsCount),
                     style = MaterialTheme.typography.labelMedium,
                     color = WatchPilotColors.current.goldAccent,
                     fontWeight = FontWeight.SemiBold,

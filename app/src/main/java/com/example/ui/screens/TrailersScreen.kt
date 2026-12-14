@@ -121,7 +121,7 @@ fun TrailersScreen(
     }
 
     val regionOption = remember(effectiveRegion) {
-        com.example.data.model.RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegion, ignoreCase = true) }
+        com.example.data.model.RegionalDefaults.regionFor(effectiveRegion)
             ?: com.example.data.model.RegionalDefaults.detectDeviceRegion()
     }
 

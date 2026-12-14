@@ -214,7 +214,8 @@ service cloud.firestore {
                'roomCode', 'hostUid', 'hostName', 'regionCode',
                'selectedProviders', 'status', 'participantUids',
                'candidatesJson', 'swipesByUid', 'matchedMediaId',
-               'matchedTitle', 'matchedPosterUrl', 'createdAt', 'updatedAt'
+               'matchedTitle', 'matchedPosterUrl', 'createdAt', 'updatedAt',
+               'expireAt'
              ]) &&
              data.roomCode is string && data.roomCode == roomCode &&
              data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
@@ -229,6 +230,7 @@ service cloud.firestore {
              optionalString(data, 'matchedTitle', 300) &&
              optionalString(data, 'matchedPosterUrl', 1000) &&
              data.createdAt is int &&
+             (!('expireAt' in data) || data.expireAt is timestamp) &&
              isValidServerTimestamp(data.updatedAt);
     }
 
@@ -238,6 +240,10 @@ service cloud.firestore {
              incoming().hostUid == existing().hostUid &&
              incoming().createdAt == existing().createdAt &&
              incoming().candidatesJson == existing().candidatesJson &&
+             incoming().get('expireAt', null) == existing().get('expireAt', null) &&
+             // A room idle for a day is over; only its host may still close it.
+             (request.time < existing().updatedAt + duration.value(24, 'h') ||
+              (incoming().status == 'CLOSED' && request.auth.uid == existing().hostUid)) &&
              incoming().participantUids.hasAll(existing().participantUids) &&
              request.auth.uid in incoming().participantUids &&
              (
@@ -339,7 +345,8 @@ service cloud.firestore {
                        isValidRoomCode(roomCode) &&
                        isValidMatchRoom(incoming(), roomCode) &&
                        incoming().hostUid == request.auth.uid &&
-                       request.auth.uid in incoming().participantUids;
+                       request.auth.uid in incoming().participantUids &&
+                       (!('expireAt' in incoming()) || incoming().expireAt < request.time + duration.value(31, 'd'));
       allow update: if isSignedIn() &&
                        isValidRoomCode(roomCode) &&
                        isAuthorizedMatchRoomUpdate(roomCode);

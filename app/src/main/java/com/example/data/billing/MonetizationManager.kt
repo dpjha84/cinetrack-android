@@ -12,8 +12,10 @@ import com.example.util.OttMoneySaverCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -45,9 +47,20 @@ class MonetizationManager(
         private const val KEY_BILLING_MONTHS = "billing_months_by_key"
         private const val KEY_STREAM_ON_MY_APPS = "stream_on_my_apps_only"
         private const val KEY_PRO_ALERTS_ENABLED = "pro_alerts_enabled"
+        private const val KEY_RENEWAL_DAYS = "renewal_days_by_key"
+        private const val KEY_PLANNER_HOURS = "planner_weekly_hours"
+
+        internal fun encodeRenewalDays(days: Map<String, Int>): String =
+            days.filterValues { it in 1..31 }.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+        internal fun decodeRenewalDays(encoded: String): Map<String, Int> =
+            encoded.split(";").mapNotNull { entry ->
+                val day = entry.substringAfterLast('=', "").toIntOrNull()?.takeIf { it in 1..31 }
+                day?.let { entry.substringBeforeLast('=') to it }
+            }.toMap()
 
         /** Cached entitlement, readable without a ViewModel. */
-        fun isProCached(context: Context): Boolean =
+        fun isProCached(context: Context): Boolean = ProAccess.FREE_FOR_EVERYONE ||
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(KEY_IS_PRO, false)
 
@@ -76,7 +89,10 @@ class MonetizationManager(
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _state = MutableStateFlow(loadPersistedState())
-    val state: StateFlow<MonetizationState> = _state.asStateFlow()
+    /** What the app shows. [_state] keeps the real entitlement, which is what gets saved; see [ProAccess]. */
+    val state: StateFlow<MonetizationState> = _state
+        .map { ProAccess.effective(it) }
+        .stateIn(scope, SharingStarted.Eagerly, ProAccess.effective(_state.value))
 
     private val billingGateway: PlayBillingGateway = EditionBillingProvider.createGateway(
         context = appContext,
@@ -91,13 +107,17 @@ class MonetizationManager(
                     curr.copy(
                         monthlyPriceLabel = prices.monthlyLabel ?: curr.monthlyPriceLabel,
                         annualPriceLabel = prices.annualLabel ?: curr.annualPriceLabel,
-                        lifetimePriceLabel = prices.lifetimeLabel ?: curr.lifetimePriceLabel
+                        lifetimePriceLabel = prices.lifetimeLabel ?: curr.lifetimePriceLabel,
+                        // Amounts move with their labels, so a label and its amount always match.
+                        monthlyPriceMicros = if (prices.monthlyLabel != null) prices.monthlyMicros else curr.monthlyPriceMicros,
+                        monthlyPriceCurrency = if (prices.monthlyLabel != null) prices.monthlyCurrency else curr.monthlyPriceCurrency,
+                        annualPriceMicros = if (prices.annualLabel != null) prices.annualMicros else curr.annualPriceMicros,
+                        annualPriceCurrency = if (prices.annualLabel != null) prices.annualCurrency else curr.annualPriceCurrency
                     )
                 }
             }
 
             override fun onPlansUnlocked(planType: PlanType, statusMessage: String) {
-                AnalyticsTracker.logProUnlocked(planType.name, isRealPlayBilling = true)
                 updateAndPersist { curr ->
                     curr.copy(
                         isPro = true,
@@ -105,6 +125,18 @@ class MonetizationManager(
                         billingStatusMessage = statusMessage
                     )
                 }
+            }
+
+            override fun onNewPurchase(
+                productId: String,
+                orderId: String?,
+                priceMicros: Long,
+                currency: String,
+                isFreeTrial: Boolean
+            ) {
+                // Logged here rather than in onPlansUnlocked, which also runs on every restore at launch.
+                AnalyticsTracker.logPurchase(productId, orderId, priceMicros, currency, isFreeTrial)
+                resolveHighestTierPlan(listOf(listOf(productId)))?.let { AnalyticsTracker.logProUnlocked(it.name, isRealPlayBilling = true) }
             }
 
             override fun onNoActivePurchasesOnRestore(currentPlanType: PlanType) {
@@ -124,7 +156,6 @@ class MonetizationManager(
                         state.copy(
                             isPro = false,
                             planType = PlanType.FREE,
-                            streamOnMyAppsOnly = false,
                             proAlertsEnabled = false
                         )
                     }
@@ -184,7 +215,6 @@ class MonetizationManager(
             curr.copy(
                 isPro = false,
                 planType = PlanType.FREE,
-                streamOnMyAppsOnly = false,
                 proAlertsEnabled = false,
                 billingStatusMessage = "Switched back to WatchPilot Free tier."
             )
@@ -206,9 +236,21 @@ class MonetizationManager(
         return true
     }
 
-    fun recordMatchRoomHosted() {
+    /** Uses up one hosted room before the room is created; pass the result to [refundMatchRoomHost] on failure. */
+    fun recordMatchRoomHosted(): MatchRoomHostCharge {
+        val charge = MonetizationQuotaPolicy.matchRoomHostCharge(ProAccess.effective(_state.value))
+        val monthKey = MonetizationQuotaPolicy.currentMonthKey()
+        if (charge == QuotaCharge.NONE) return MatchRoomHostCharge(charge, monthKey)
         updateAndPersist(syncCloud = false) { curr ->
             MonetizationQuotaPolicy.consumeFeatureUse(curr, ProFeatureQuotaType.MATCH_ROOM_HOST)
+        }
+        return MatchRoomHostCharge(charge, monthKey)
+    }
+
+    fun refundMatchRoomHost(charge: MatchRoomHostCharge) {
+        if (charge.charge == QuotaCharge.NONE) return
+        updateAndPersist(syncCloud = false) { curr ->
+            MonetizationQuotaPolicy.refundMatchRoomHost(curr, charge.charge, charge.monthKey)
         }
     }
 
@@ -244,6 +286,20 @@ class MonetizationManager(
         }
     }
 
+    /** Renewal day of the month for a monthly app (1–31), or null to forget it. Stored on this device only. */
+    fun setRenewalDay(regionCode: String, providerName: String, day: Int?) {
+        val key = OttMoneySaverCalculator.priceKey(regionCode, providerName)
+        updateAndPersist(syncCloud = false) { curr ->
+            curr.copy(
+                renewalDays = if (day == null || day !in 1..31) curr.renewalDays - key else curr.renewalDays + (key to day)
+            )
+        }
+    }
+
+    fun setPlannerWeeklyHours(hours: Int) {
+        updateAndPersist(syncCloud = false) { curr -> curr.copy(plannerWeeklyHours = hours.coerceIn(0, 30)) }
+    }
+
     fun setStreamOnMyAppsOnly(enabled: Boolean) {
         updateAndPersist { curr ->
             curr.copy(streamOnMyAppsOnly = enabled && curr.subscribedProviders.isNotEmpty())
@@ -252,7 +308,7 @@ class MonetizationManager(
 
     fun setProAlertsEnabled(enabled: Boolean) {
         updateAndPersist { curr ->
-            curr.copy(proAlertsEnabled = curr.isPro && enabled)
+            curr.copy(proAlertsEnabled = ProAccess.effective(curr).isPro && enabled)
         }
     }
 
@@ -277,6 +333,7 @@ class MonetizationManager(
 
     fun resetOnSignOut() {
         prefs.edit().clear().commit()
+        com.example.util.RenewalReminderWorker.clear(appContext)
         _state.value = MonetizationQuotaPolicy.normalizeForDate(MonetizationState())
         // Purchases belong to the Google Play account, so read them (and store prices) again.
         connectToGooglePlayBilling()
@@ -305,6 +362,8 @@ class MonetizationManager(
             .putString(KEY_ANNUAL_BILLING, updated.billingMonths.filterValues { it == 12 }.keys.joinToString(";"))
             .putBoolean(KEY_STREAM_ON_MY_APPS, updated.streamOnMyAppsOnly)
             .putBoolean(KEY_PRO_ALERTS_ENABLED, updated.proAlertsEnabled)
+            .putString(KEY_RENEWAL_DAYS, encodeRenewalDays(updated.renewalDays))
+            .putInt(KEY_PLANNER_HOURS, updated.plannerWeeklyHours)
             .apply()
 
         if (syncCloud && onSyncEntitlementToCloud != null) {
@@ -355,7 +414,9 @@ class MonetizationManager(
                 )
             },
             streamOnMyAppsOnly = prefs.getBoolean(KEY_STREAM_ON_MY_APPS, false) && providers.isNotEmpty(),
-            proAlertsEnabled = effectiveIsPro && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)
+            proAlertsEnabled = (effectiveIsPro || ProAccess.FREE_FOR_EVERYONE) && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false),
+            renewalDays = decodeRenewalDays(prefs.getString(KEY_RENEWAL_DAYS, "").orEmpty()),
+            plannerWeeklyHours = prefs.getInt(KEY_PLANNER_HOURS, 0).coerceIn(0, 30)
         )
         return MonetizationQuotaPolicy.normalizeForDate(raw)
     }
@@ -369,3 +430,5 @@ internal fun shouldRevokePlayEntitlementOnEmptyQuery(
     if (isDebugBuild && state.planType == PlanType.PRO_SANDBOX) return false
     return true
 }
+
+data class MatchRoomHostCharge(val charge: QuotaCharge, val monthKey: String)

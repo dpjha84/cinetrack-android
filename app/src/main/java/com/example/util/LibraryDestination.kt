@@ -13,9 +13,13 @@ fun libraryTabFor(status: WatchStatus): LibraryTab? = when (status) {
     WatchStatus.NONE -> null
 }
 
-/** Something the user just added, to confirm on screen with a link to the [tab] that lists it. */
+/** Something the user just changed, to confirm on screen with a link to the [tab] that lists it. */
 sealed interface LibraryNotice {
-    val tab: LibraryTab
+    /** Null when there is no tab to show, as after removing a title. */
+    val tab: LibraryTab?
+
+    /** Set when the change can be undone from the message. */
+    val undoToken: Long?
 
     data class Status(
         val status: WatchStatus,
@@ -23,14 +27,30 @@ sealed interface LibraryNotice {
         /** Set when this is a show being watched that has no episode alert yet. */
         val alertShowId: String? = null,
         /** True when new-episode alerts were switched on for this show automatically. */
-        val alertsTurnedOn: Boolean = false
+        val alertsTurnedOn: Boolean = false,
+        override val undoToken: Long? = null
     ) : LibraryNotice
 
     data object FavoriteTitle : LibraryNotice {
         override val tab = LibraryTab.FAVORITES
+        override val undoToken: Long? = null
     }
 
     data class FavoritePerson(val name: String) : LibraryNotice {
         override val tab = LibraryTab.FAVORITES
+        override val undoToken: Long? = null
     }
+
+    data class Removed(override val undoToken: Long?) : LibraryNotice {
+        override val tab: LibraryTab? = null
+    }
+
+    /** Several episodes ticked at once, up to [season] x [episode]. */
+    data class EpisodesMarked(
+        val count: Int,
+        val season: Int,
+        val episode: Int,
+        override val tab: LibraryTab,
+        override val undoToken: Long?
+    ) : LibraryNotice
 }

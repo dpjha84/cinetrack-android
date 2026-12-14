@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -169,11 +170,25 @@ class MainActivity : ComponentActivity() {
         openShowFromNotification(intent)
     }
 
-    /** A tapped new episode alert opens that show. */
+    /** A tapped notification: open the show, the Tonight picker or the calendar it points to. */
     private fun openShowFromNotification(intent: Intent?) {
+        intent?.getStringExtra(com.example.util.RichNotifications.EXTRA_NOTIF_TYPE)?.takeIf { it.isNotBlank() }?.let { type ->
+            intent.removeExtra(com.example.util.RichNotifications.EXTRA_NOTIF_TYPE)
+            AnalyticsTracker.logNotificationOpened(type)
+        }
+        if (intent?.getBooleanExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_CALENDAR, false) == true) {
+            intent.removeExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_CALENDAR)
+            viewModel.openUpcomingCalendar("notification")
+            return
+        }
         if (intent?.getBooleanExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT, false) == true) {
             intent.removeExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT)
             viewModel.openTonightPicker(watchlistOnly = false)
+            return
+        }
+        if (intent?.getBooleanExtra(com.example.util.RenewalReminderWorker.EXTRA_OPEN_MONEY_SAVER, false) == true) {
+            intent.removeExtra(com.example.util.RenewalReminderWorker.EXTRA_OPEN_MONEY_SAVER)
+            viewModel.openOttMoneySaver()
             return
         }
         val id = intent?.getStringExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID)?.takeIf { it.isNotBlank() } ?: return
@@ -191,6 +206,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The evening pick stays quiet on days the app was already opened.
         com.example.util.TonightNudgeWorker.noteAppOpened(this)
+        AnalyticsTracker.trackAppOpen(this, com.example.util.AdPolicy.firstInstallMs(this))
         viewModel.refreshHomeIfStale()
     }
 
@@ -217,7 +233,19 @@ class MainActivity : ComponentActivity() {
                 com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(contentProblem)
             }
             if (!intent.getBooleanExtra(EXTRA_CONTENT_RETRY, false)) {
-                runCatching { startActivity(Intent(intent).putExtra(EXTRA_CONTENT_RETRY, true)) }
+                // A copy of the launcher intent (NEW_TASK, matching this task's root) only brings
+                // this closing task to the front, so start a fresh instance in a cleared task.
+                runCatching {
+                    val restart = Intent(this, MainActivity::class.java).apply {
+                        action = intent.action
+                        data = intent.data
+                        intent.categories?.forEach { addCategory(it) }
+                        intent.extras?.let { putExtras(it) }
+                        putExtra(EXTRA_CONTENT_RETRY, true)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    }
+                    startActivity(restart)
+                }
             }
             finish()
             return
@@ -497,6 +525,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val showLegalDialog by viewModel.showLegalComplianceDialog.collectAsStateWithLifecycle()
     val reviewRequested by viewModel.reviewRequested.collectAsStateWithLifecycle()
     val showWhatsNew by viewModel.showWhatsNew.collectAsStateWithLifecycle()
+    val showUpcomingCalendar by viewModel.upcomingCalendarOpen.collectAsStateWithLifecycle()
+    val upcomingCalendar by viewModel.upcomingCalendar.collectAsStateWithLifecycle()
 
     val selectedMedia = remember(
         selectedMediaId,
@@ -518,7 +548,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     }
 
     val regionDisplayName = remember(effectiveRegion) {
-        RegionalDefaults.supportedRegions.find { it.code.equals(effectiveRegion, ignoreCase = true) }?.name
+        RegionalDefaults.regionFor(effectiveRegion)?.name
             ?: RegionalDefaults.detectDeviceRegion().name
     }
 
@@ -539,12 +569,14 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         selectedSeasonForDetail,
         showPaywall,
         showSwipeMatch,
-        showOttMoneySaver
+        showOttMoneySaver,
+        showUpcomingCalendar
     ) {
         when {
             showPaywall -> "sheet_paywall"
             showSwipeMatch -> "sheet_swipe_match"
             showOttMoneySaver -> "sheet_ott_money_saver"
+            showUpcomingCalendar -> "sheet_upcoming_calendar"
             selectedPerson != null -> "person_detail"
             selectedMedia != null && selectedSeasonForDetail != null -> "season_detail"
             selectedMedia != null -> "media_detail"
@@ -601,6 +633,21 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         firstAskShowId = showId
         firstAskPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
+    // After onboarding, offer alerts for the shows just added (once ever; see maybeAskForNotificationsOnce).
+    val onboardingJustCompleted by viewModel.onboardingJustCompleted.collectAsStateWithLifecycle()
+    LaunchedEffect(onboardingJustCompleted) {
+        if (!onboardingJustCompleted) return@LaunchedEffect
+        viewModel.consumeOnboardingJustCompleted()
+        val library = viewModel.allMedia.value
+        val active = library.filter {
+            val status = it.getWatchStatusEnum()
+            status == WatchStatus.WATCHING || status == WatchStatus.PLAN_TO_WATCH
+        }
+        if (active.isNotEmpty()) {
+            val showId = active.firstOrNull { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }?.id
+            maybeAskForNotificationsOnce(showId)
+        }
+    }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
         viewModel.libraryNotices.collectLatest { notice ->
@@ -618,11 +665,15 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
                 is LibraryNotice.FavoritePerson ->
                     resources.getString(R.string.favorite_person_added, notice.name)
+                is LibraryNotice.Removed -> resources.getString(R.string.status_removed)
+                is LibraryNotice.EpisodesMarked -> resources.getQuantityString(
+                    R.plurals.episodes_marked_up_to, notice.count, notice.count, notice.season, notice.episode
+                )
             }
-            val viewLabel = resources.getString(R.string.status_view_in_library)
+            val viewLabel = notice.tab?.let { resources.getString(R.string.status_view_in_library) }
             val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId
-            val result = if (alertShowId != null) {
-                snackbarHostState.showSnackbar(AlertSnackbarVisuals(message, viewLabel, alertShowId))
+            val result = if (alertShowId != null || notice.undoToken != null) {
+                snackbarHostState.showSnackbar(NoticeSnackbarVisuals(message, viewLabel, alertShowId, notice.undoToken))
             } else {
                 snackbarHostState.showSnackbar(
                     message = message,
@@ -630,8 +681,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     duration = SnackbarDuration.Short
                 )
             }
-            if (result == SnackbarResult.ActionPerformed) {
-                viewModel.showInLibrary(notice.tab)
+            val tab = notice.tab
+            if (result == SnackbarResult.ActionPerformed && tab != null) {
+                viewModel.showInLibrary(tab)
                 currentNav = MainNavDestination.LIBRARY
             }
         }
@@ -661,37 +713,44 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 WindowInsets.safeDrawing
             },
             snackbarHost = {
-                SnackbarHost(snackbarHostState) { data ->
-                    val alert = data.visuals as? AlertSnackbarVisuals
-                    if (alert == null) {
+                // Above the keyboard, so Undo and View stay reachable while typing in Search.
+                SnackbarHost(snackbarHostState, modifier = Modifier.imePadding()) { data ->
+                    val notice = data.visuals as? NoticeSnackbarVisuals
+                    if (notice == null) {
                         Snackbar(data)
                     } else {
+                        val buttonColor = MaterialTheme.colorScheme.inversePrimary
                         Snackbar(
                             modifier = Modifier.padding(12.dp),
                             actionOnNewLine = true,
                             action = {
                                 Row {
-                                    TextButton(
-                                        onClick = {
-                                            onAlertMe(alert.showId)
-                                            data.dismiss()
-                                        },
-                                        modifier = Modifier.testTag("snackbar_alert_me")
-                                    ) {
-                                        Text(
-                                            stringResource(R.string.alert_me_action),
-                                            color = MaterialTheme.colorScheme.inversePrimary
-                                        )
+                                    notice.alertShowId?.let { showId ->
+                                        TextButton(
+                                            onClick = {
+                                                onAlertMe(showId)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("snackbar_alert_me")
+                                        ) { Text(stringResource(R.string.alert_me_action), color = buttonColor) }
                                     }
-                                    TextButton(onClick = { data.performAction() }) {
-                                        Text(
-                                            alert.actionLabel,
-                                            color = MaterialTheme.colorScheme.inversePrimary
-                                        )
+                                    notice.undoToken?.let { token ->
+                                        TextButton(
+                                            onClick = {
+                                                viewModel.undoLastChange(token)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("snackbar_undo")
+                                        ) { Text(stringResource(R.string.undo_action), color = buttonColor) }
+                                    }
+                                    notice.actionLabel?.let { label ->
+                                        TextButton(onClick = { data.performAction() }) {
+                                            Text(label, color = buttonColor)
+                                        }
                                     }
                                 }
                             }
-                        ) { Text(alert.message) }
+                        ) { Text(notice.message) }
                     }
                 }
             },
@@ -781,10 +840,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     trackedMedia = allMedia,
                     onBack = { viewModel.selectPersonForDetail(null) },
                     onToggleFavorite = { viewModel.toggleFavoritePerson(activePerson, personDetail) },
-                    onMediaClick = { media ->
-                        viewModel.selectPersonForDetail(null)
-                        viewModel.openMediaFromSearch(media)
-                    },
+                    onMediaClick = { media -> viewModel.openMediaFromDetail(media) },
                     onToggleWatchlist = { media ->
                         viewModel.toggleWatchlistQuick(media)
                     }
@@ -804,7 +860,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         viewModel = viewModel,
                         availableCollections = customCollections,
                         effectiveRegionCode = effectiveRegion,
-                        onBack = { viewModel.selectMedia(null) }
+                        onBack = { viewModel.closeMediaDetail() }
                     )
                 }
             } else if (activeCollection != null && currentNav == MainNavDestination.HOME) {
@@ -893,6 +949,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
 
         // WatchPilot Global Modal Bottom Sheets
         if (showPaywall) {
+            val watchingShows = remember(allMedia) {
+                allMedia.count { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }
+            }
             WatchPilotProPaywallSheet(
                 monetizationState = monetizationState,
                 triggerReason = paywallReason,
@@ -901,7 +960,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onRestorePurchases = { viewModel.restorePurchases() },
                 onActivateSandboxPro = { viewModel.activateSandboxPro() },
                 onDeactivateSandboxPro = { viewModel.deactivateSandboxPro() },
-                onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("paywall") }
+                onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("paywall") },
+                trackedShows = watchingShows,
+                onPlanSelected = { viewModel.onPaywallPlanSelected(it) }
             )
         }
 
@@ -939,6 +1000,12 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             )
         }
 
+        val pendingMatchInviteCode by viewModel.pendingMatchInviteCode.collectAsStateWithLifecycle()
+        // MovieverseApp only renders after onboarding, so an invite never interrupts it.
+        LaunchedEffect(pendingMatchInviteCode) {
+            if (pendingMatchInviteCode != null) viewModel.openMatchInvite()
+        }
+
         if (showSwipeMatch) {
             SwipeToMatchSheet(
                 currentUser = currentUser,
@@ -960,11 +1027,18 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     viewModel.openMatchedMediaFromRoom(id, title, yr, type)
                 },
                 onWatchRewardedTrialAd = { viewModel.grantRewardedTrialPass("swipe_match") },
-                effectiveRegionCode = effectiveRegion
+                effectiveRegionCode = effectiveRegion,
+                prefillJoinCode = pendingMatchInviteCode,
+                onAddMatchedToWatchlist = { id, title, yr, type ->
+                    viewModel.addMatchedTitleToWatchlist(id, title, yr, type)
+                },
+                onPickResult = { candidateId -> viewModel.pickMatchRoomResult(candidateId) },
+                onGuestUpgrade = { viewModel.onMatchGuestUpgradeTap() }
             )
         }
 
         if (showOttMoneySaver) {
+            val autopilot by viewModel.autopilotState.collectAsStateWithLifecycle()
             OttMoneySaverSheet(
                 monetizationState = monetizationState,
                 summary = ottMoneySaverSummary,
@@ -976,8 +1050,34 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onToggleStreamOnMyAppsOnly = { enabled -> viewModel.setStreamOnMyAppsOnly(enabled) },
                 onUpgradePro = {
                     viewModel.closeOttMoneySaver()
-                    viewModel.openPaywall("Unlock the full Money saver & 'My apps' Library filter with WatchPilot Pro.")
-                }
+                    viewModel.openPaywall("Unlock the full Money saver with WatchPilot Pro: see which apps to keep, pause or cancel.")
+                },
+                autopilot = autopilot,
+                onSetAutopilotPace = { hours -> viewModel.setAutopilotPace(hours) },
+                onAutopilotShare = { viewModel.logAutopilotShare() },
+                onAutopilotUpgrade = {
+                    viewModel.logAutopilotUpgradeTap()
+                    viewModel.closeOttMoneySaver()
+                    viewModel.openPaywall("Turn on Streaming Autopilot with WatchPilot Pro: a 3-month plan of which apps to keep, start and pause, with a reminder before each renewal you don't need.")
+                },
+                onSetRenewalDay = { name, day -> viewModel.setRenewalDay(name, day) }
+            )
+        }
+
+        if (showUpcomingCalendar) {
+            com.example.ui.components.UpcomingCalendarSheet(
+                loading = upcomingCalendar.loading,
+                today = upcomingCalendar.today,
+                days = upcomingCalendar.days,
+                onOpenTitle = { id ->
+                    viewModel.closeUpcomingCalendar()
+                    viewModel.selectMedia(id)
+                },
+                onFindShows = {
+                    viewModel.closeUpcomingCalendar()
+                    currentNav = MainNavDestination.SEARCH
+                },
+                onDismiss = { viewModel.closeUpcomingCalendar() }
             )
         }
 
@@ -991,6 +1091,15 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onChooseLanguages = {
                     currentNav = MainNavDestination.PROFILE
                     viewModel.openRegionLanguageRequest.value = true
+                },
+                onOpenCalendar = {
+                    viewModel.dismissWhatsNew()
+                    currentNav = MainNavDestination.HOME
+                    viewModel.openUpcomingCalendar("whats_new")
+                },
+                onOpenAutopilot = {
+                    viewModel.dismissWhatsNew()
+                    viewModel.openOttMoneySaver()
                 }
             )
         }
@@ -1113,10 +1222,13 @@ internal fun AdaptiveTabletNavigationRail(
 }
 
 /** A status message that also offers to turn on new episode alerts for the show. */
-private class AlertSnackbarVisuals(
+private class NoticeSnackbarVisuals(
     override val message: String,
-    override val actionLabel: String,
-    val showId: String
+    override val actionLabel: String?,
+    /** Set to offer "Alert me" for this show. */
+    val alertShowId: String?,
+    /** Set to offer "Undo" for the change. */
+    val undoToken: Long?
 ) : SnackbarVisuals {
     override val withDismissAction: Boolean = false
     override val duration: SnackbarDuration = SnackbarDuration.Long

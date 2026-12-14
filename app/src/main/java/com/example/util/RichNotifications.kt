@@ -49,8 +49,13 @@ object RichNotifications {
         /** Extra intent flag, e.g. open the Tonight picker. */
         val openExtra: String? = null,
         /** One episode: adds "✓ Watched" and "Remind me tonight" buttons. */
-        val episode: EpisodeRef? = null
+        val episode: EpisodeRef? = null,
+        /** Analytics label, e.g. "new_episode" or "lifecycle_day1"; sent again when tapped. */
+        val type: String = ""
     )
+
+    /** Intent extra carrying [Content.type] to MainActivity. */
+    const val EXTRA_NOTIF_TYPE = "watchpilot_notif_type"
 
     suspend fun loadBitmap(context: Context, url: String, width: Int, height: Int): Bitmap? {
         if (url.isBlank()) return null
@@ -60,10 +65,32 @@ object RichNotifications {
         }.getOrNull()
     }
 
-    fun canPost(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+    /**
+     * True when a notification would actually be shown: the permission is granted (Android 13+),
+     * the app's notifications are on in system settings, and [channelId] (when given) is not blocked.
+     */
+    fun canPost(context: Context, channelId: String? = null): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return false
+        if (!runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(true)) return false
+        if (channelId != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+                ?.getNotificationChannel(channelId)
+            if (channel?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return true
+    }
+
+    /** The system screen where the person can turn WatchPilot's notifications back on. */
+    fun settingsIntent(context: Context): Intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.fromParts("package", context.packageName, null))
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** Builds and posts. Loads images first, so call it from a background coroutine. */
     @android.annotation.SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS first
@@ -93,6 +120,7 @@ object RichNotifications {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 content.openMediaId?.let { putExtra(EpisodeAlerts.EXTRA_OPEN_MEDIA_ID, it) }
                 content.openExtra?.let { putExtra(it, true) }
+                putExtra(EXTRA_NOTIF_TYPE, content.type.ifBlank { "other" })
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -117,6 +145,9 @@ object RichNotifications {
         } else {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(content.body))
         }
-        runCatching { NotificationManagerCompat.from(app).notify(notificationId, builder.build()) }
+        runCatching {
+            NotificationManagerCompat.from(app).notify(notificationId, builder.build())
+            AnalyticsTracker.logNotificationPosted(content.type)
+        }
     }
 }

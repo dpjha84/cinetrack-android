@@ -7,7 +7,9 @@ enum class PlanType(val displayLabel: String) {
     PRO_MONTHLY("WatchPilot Pro • Monthly"),
     PRO_ANNUAL("WatchPilot Pro • Annual"),
     PRO_LIFETIME("WatchPilot Pro • Lifetime"),
-    PRO_SANDBOX("WatchPilot Pro • Sandbox Preview")
+    PRO_SANDBOX("WatchPilot Pro • Sandbox Preview"),
+    /** Shown, never stored: Pro is free for everyone for now (see ProAccess). */
+    PRO_FREE_FOR_NOW("WatchPilot • Everything free")
 }
 
 enum class ProFeatureQuotaType {
@@ -20,6 +22,11 @@ data class MonetizationState(
     val monthlyPriceLabel: String = "$1.99 / mo",
     val annualPriceLabel: String = "$9.99 / yr",
     val lifetimePriceLabel: String = "$24.99 once",
+    /** Amounts behind the labels above (micros, ISO currency); the defaults match the default labels. */
+    val monthlyPriceMicros: Long = 1_990_000L,
+    val monthlyPriceCurrency: String = "USD",
+    val annualPriceMicros: Long = 9_990_000L,
+    val annualPriceCurrency: String = "USD",
     val isPlayBillingConnected: Boolean = false,
     val matchRoomsHosted: Int = 0,
     val quotaYearMonth: String = "",
@@ -36,6 +43,10 @@ data class MonetizationState(
      * Missing means monthly. The stored price is always the monthly amount.
      */
     val billingMonths: Map<String, Int> = emptyMap(),
+    /** Day of the month (1–31) each monthly app renews on, keyed like customMonthlyPrices. For Autopilot reminders. */
+    val renewalDays: Map<String, Int> = emptyMap(),
+    /** Autopilot pace in hours a week; 0 works it out from what the person watched. */
+    val plannerWeeklyHours: Int = 0,
     val streamOnMyAppsOnly: Boolean = false,
     val proAlertsEnabled: Boolean = false,
     val billingStatusMessage: String? = null
@@ -168,7 +179,9 @@ data class MatchRoomState(
     val matchedMediaId: String?,
     val matchedTitle: String?,
     val matchedPosterUrl: String?,
-    val createdAt: Long
+    val createdAt: Long,
+    /** Server time of the last write to the room; rooms idle for a day expire. */
+    val lastActivityAt: Long = 0L
 )
 
 sealed interface MatchRoomUiState {

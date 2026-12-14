@@ -20,6 +20,13 @@ object WeeklySummaryRules {
 
     private fun titles(count: Int) = if (count == 1) "1 title" else "$count titles"
 
+    /** Sunday from 18:00 until Monday noon: a late run still counts, a midweek one waits. */
+    fun isSummaryWindow(now: Calendar): Boolean = when (now.get(Calendar.DAY_OF_WEEK)) {
+        Calendar.SUNDAY -> now.get(Calendar.HOUR_OF_DAY) >= 18
+        Calendar.MONDAY -> now.get(Calendar.HOUR_OF_DAY) < 12
+        else -> false
+    }
+
     /** Milliseconds from [now] until the next Sunday at 18:00 on the device clock. */
     fun delayUntilSundayEvening(now: Calendar): Long {
         val next = (now.clone() as Calendar).apply {

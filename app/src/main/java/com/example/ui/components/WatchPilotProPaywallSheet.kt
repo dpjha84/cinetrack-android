@@ -23,14 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,10 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +64,8 @@ import com.example.data.model.MonetizationState
 import com.example.data.model.PlanType
 import com.example.ui.theme.WatchPilotColors
 import com.example.util.AppStoreActions
+import com.example.util.EpisodeAlertRules
+import com.example.util.PaywallPricing
 import com.example.util.findActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,7 +78,11 @@ fun WatchPilotProPaywallSheet(
     onRestorePurchases: () -> Unit,
     onActivateSandboxPro: () -> Unit,
     onDeactivateSandboxPro: () -> Unit,
-    onWatchRewardedTrialAd: () -> Unit = {}
+    onWatchRewardedTrialAd: () -> Unit = {},
+    /** Shows the person is watching; above the free alert limit the sheet says what Pro adds for them. */
+    trackedShows: Int = 0,
+    /** Each plan tap, for paywall analytics. */
+    onPlanSelected: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -184,36 +185,33 @@ fun WatchPilotProPaywallSheet(
                 }
             }
 
-            // Value Pillars
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = WpShapes.medium
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ProBenefitRow(
-                        icon = Icons.Filled.Savings,
-                        title = "Money saver & streaming alerts",
-                        subtitle = "Spot idle paid apps with localized pricing, filter Library to 'My apps', and get new episode alerts for every show you watch, plus new season and streaming arrival alerts."
-                    )
-                    ProBenefitRow(
-                        icon = Icons.Filled.Favorite,
-                        title = "Unlimited Live Couple & Group Swipe-to-Match",
-                        subtitle = "Host unlimited 6-digit rooms to agree on tonight's movie in under 60 seconds."
-                    )
-                    ProBenefitRow(
-                        icon = Icons.Filled.Insights,
-                        title = "Cinema DNA Insights + CSV/JSON Backup",
-                        subtitle = "Unlock Completion Rate, Era DNA breakdown, unlimited collections & portable backups."
-                    )
-                    ProBenefitRow(
-                        icon = Icons.Filled.Block,
-                        title = "100% Ad-Free Experience",
-                        subtitle = "Zero sponsored banners or trailer interstitials across WatchPilot."
-                    )
-                }
+            if (!monetizationState.isPro && trackedShows > EpisodeAlertRules.FREE_SHOW_LIMIT) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.paywall_tracked_shows,
+                        trackedShows,
+                        trackedShows,
+                        EpisodeAlertRules.FREE_SHOW_LIMIT
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = paywallColors.goldAccent,
+                    modifier = Modifier.testTag("paywall_tracked_shows")
+                )
+            }
+
+            ProCompareTable()
+
+            val annualSaving = PaywallPricing.annualSavingPercent(
+                monthlyMicros = monetizationState.monthlyPriceMicros,
+                monthlyCurrency = monetizationState.monthlyPriceCurrency,
+                annualMicros = monetizationState.annualPriceMicros,
+                annualCurrency = monetizationState.annualPriceCurrency
+            )
+            val annualMonths = if (annualSaving != null) {
+                PaywallPricing.annualInMonths(monetizationState.monthlyPriceMicros, monetizationState.annualPriceMicros)
+            } else {
+                null
             }
 
             // Plan Selector
@@ -228,10 +226,21 @@ fun WatchPilotProPaywallSheet(
                 PlanOptionCard(
                     title = "Annual Pro",
                     price = monetizationState.annualPriceLabel,
-                    badge = "BEST VALUE • SAVE 50%",
-                    subtitle = "Save 50%+ vs monthly — pays for itself by pausing 1 unused streaming app.",
+                    badge = if (annualSaving != null) {
+                        stringResource(R.string.paywall_badge_best_value_save, annualSaving)
+                    } else {
+                        stringResource(R.string.paywall_badge_best_value)
+                    },
+                    subtitle = if (annualMonths != null) {
+                        stringResource(R.string.paywall_annual_subtitle_months, annualMonths)
+                    } else {
+                        stringResource(R.string.paywall_annual_subtitle)
+                    },
                     selected = selectedSku == MonetizationManager.SKU_PRO_ANNUAL,
-                    onClick = { selectedSku = MonetizationManager.SKU_PRO_ANNUAL },
+                    onClick = {
+                        selectedSku = MonetizationManager.SKU_PRO_ANNUAL
+                        onPlanSelected(MonetizationManager.SKU_PRO_ANNUAL)
+                    },
                     testTag = "plan_annual_card"
                 )
                 PlanOptionCard(
@@ -240,7 +249,10 @@ fun WatchPilotProPaywallSheet(
                     badge = null,
                     subtitle = "Flexible month-to-month access, cancel anytime in Google Play.",
                     selected = selectedSku == MonetizationManager.SKU_PRO_MONTHLY,
-                    onClick = { selectedSku = MonetizationManager.SKU_PRO_MONTHLY },
+                    onClick = {
+                        selectedSku = MonetizationManager.SKU_PRO_MONTHLY
+                        onPlanSelected(MonetizationManager.SKU_PRO_MONTHLY)
+                    },
                     testTag = "plan_monthly_card"
                 )
                 PlanOptionCard(
@@ -249,7 +261,10 @@ fun WatchPilotProPaywallSheet(
                     badge = "PAY ONCE • OWN FOREVER",
                     subtitle = "One-time purchase, zero recurring subscription fees.",
                     selected = selectedSku == MonetizationManager.SKU_PRO_LIFETIME,
-                    onClick = { selectedSku = MonetizationManager.SKU_PRO_LIFETIME },
+                    onClick = {
+                        selectedSku = MonetizationManager.SKU_PRO_LIFETIME
+                        onPlanSelected(MonetizationManager.SKU_PRO_LIFETIME)
+                    },
                     testTag = "plan_lifetime_card"
                 )
             }
@@ -412,38 +427,94 @@ fun WatchPilotProPaywallSheet(
     }
 }
 
+/** Free vs Pro, one row per gate. Limits come from the same constants that enforce them. */
 @Composable
-private fun ProBenefitRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = WatchPilotColors.current.goldAccent,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(20.dp)
+private fun ProCompareTable() {
+    val colors = WatchPilotColors.current
+    val no = stringResource(R.string.paywall_compare_no)
+    val yes = stringResource(R.string.paywall_compare_yes)
+    val unlimited = stringResource(R.string.paywall_compare_unlimited)
+    val rows = listOf(
+        Triple(
+            stringResource(R.string.paywall_row_episode_alerts),
+            stringResource(R.string.paywall_row_episode_alerts_free, EpisodeAlertRules.FREE_SHOW_LIMIT),
+            stringResource(R.string.paywall_row_episode_alerts_pro)
+        ),
+        Triple(stringResource(R.string.paywall_row_season_alerts), no, yes),
+        Triple(
+            stringResource(R.string.paywall_row_collections),
+            MonetizationState.FREE_CUSTOM_COLLECTIONS_LIMIT.toString(),
+            unlimited
+        ),
+        Triple(
+            stringResource(R.string.paywall_row_match_rooms),
+            stringResource(R.string.paywall_row_match_rooms_free, MonetizationState.FREE_MATCH_ROOMS_LIMIT),
+            unlimited
+        ),
+        Triple(stringResource(R.string.paywall_row_my_apps), no, yes),
+        Triple(
+            stringResource(R.string.paywall_row_autopilot),
+            stringResource(R.string.paywall_row_autopilot_free),
+            stringResource(R.string.paywall_row_autopilot_pro)
+        ),
+        Triple(stringResource(R.string.paywall_row_cinema_dna), no, yes),
+        Triple(stringResource(R.string.paywall_row_backup), no, yes),
+        Triple(
+            stringResource(R.string.paywall_row_ads),
+            stringResource(R.string.paywall_row_ads_free),
+            stringResource(R.string.paywall_row_ads_pro)
         )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text(
-                text = title,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+    )
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = WpShapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("paywall_compare_table")
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompareRow(
+                feature = stringResource(R.string.paywall_compare_title),
+                free = stringResource(R.string.paywall_compare_free),
+                pro = stringResource(R.string.paywall_compare_pro),
+                header = true,
+                proColor = colors.goldAccent
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
+            rows.forEach { (feature, free, pro) ->
+                CompareRow(feature = feature, free = free, pro = pro, header = false, proColor = colors.goldAccent)
+            }
         }
+    }
+}
+
+@Composable
+private fun CompareRow(feature: String, free: String, pro: String, header: Boolean, proColor: Color) {
+    val weight = if (header) FontWeight.Bold else FontWeight.Normal
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = feature,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = weight,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = free,
+            modifier = Modifier.width(72.dp),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = weight,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = pro,
+            modifier = Modifier.width(80.dp),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = proColor,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

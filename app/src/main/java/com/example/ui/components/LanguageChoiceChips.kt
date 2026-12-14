@@ -20,18 +20,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.LanguageOption
 import com.example.data.model.RegionalDefaults
 import com.example.ui.theme.WatchPilotColors
 import com.example.util.LanguageSelection
 
 /**
- * Pick up to [LanguageSelection.MAX_LANGUAGES] media languages. Region-relevant languages come first,
- * the rest sit behind "More languages". The first language picked is the main one for titles.
- * Used by Region & language settings and by onboarding.
+ * Pick up to [LanguageSelection.MAX_LANGUAGES] media languages as chips. Region-relevant languages
+ * are shown; "More languages" opens the full searchable list. The first language picked is the main
+ * one for titles. Used by onboarding.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,13 +45,13 @@ fun LanguageChoiceChips(
     modifier: Modifier = Modifier
 ) {
     val locColors = WatchPilotColors.current
-    var showAll by remember { mutableStateOf(false) }
-    val shown = remember(selected, regionCode, showAll) {
-        val all = RegionalDefaults.supportedLanguages.filter { it.code != "all" }
-        val preferred = (selected + LanguageSelection.suggestedFor(regionCode))
-            .distinct()
-            .mapNotNull { code -> all.find { it.code == code } }
-        if (showAll) preferred + all.filter { it !in preferred } else preferred.take(8)
+    var showPicker by remember { mutableStateOf(false) }
+    val shown = remember(selected, regionCode) {
+        (selected + LanguageSelection.suggestedFor(regionCode))
+            .mapNotNull { RegionalDefaults.languageFor(it) }
+            .filter { it.code != RegionalDefaults.allLanguagesOption.code }
+            .distinctBy { it.code }
+            .take(maxOf(8, selected.size))
     }
     val chipColors = FilterChipDefaults.filterChipColors(
         containerColor = locColors.neutralChipContainer,
@@ -82,7 +85,7 @@ fun LanguageChoiceChips(
                     },
                     label = {
                         Text(
-                            text = "${lang.flag} ${languageChipLabel(lang)}",
+                            text = "${lang.flag} ${languageChipLabel(lang)}".trim(),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
@@ -100,29 +103,26 @@ fun LanguageChoiceChips(
                 )
             }
         }
-        TextButton(onClick = { showAll = !showAll }) {
-            Text(if (showAll) "Show fewer" else "More languages", style = MaterialTheme.typography.labelLarge)
+        TextButton(onClick = { showPicker = true }, modifier = Modifier.testTag("language_more")) {
+            Text(stringResource(R.string.language_more), style = MaterialTheme.typography.labelLarge)
         }
-        // Indian-language choices pick which titles are shown; their text stays in English
-        // (TmdbTextLanguage), so the hint must not promise Hindi or Tamil descriptions.
-        val firstCode = selected.firstOrNull()
-        val textStaysEnglish = firstCode != null &&
-            !firstCode.startsWith("en", ignoreCase = true) &&
-            com.example.data.remote.tmdb.TmdbTextLanguage.forRequest(firstCode) == "en"
-        if (textStaysEnglish || selected.size > 1) {
+        languageTextNote(selected)?.let { note ->
             Text(
-                text = if (textStaysEnglish) {
-                    "Lists show titles in your languages. Titles and descriptions stay in English."
-                } else {
-                    "Titles and descriptions use ${RegionalDefaults.supportedLanguages.find { it.code == firstCode }?.name ?: "the first language"} where available."
-                },
+                text = note,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
+    if (showPicker) {
+        LanguagePickerDialog(
+            selected = selected,
+            regionCode = regionCode,
+            onSelectionChange = onSelectionChange,
+            onDismiss = { showPicker = false }
+        )
+    }
 }
-
 
 /** "Deutsch (German)": the language's own name, plus its name in the phone's language when that differs. */
 internal fun languageChipLabel(lang: LanguageOption): String {

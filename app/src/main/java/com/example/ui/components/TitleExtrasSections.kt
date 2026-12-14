@@ -99,7 +99,7 @@ fun TitleExtrasSections(
                         Column(
                             modifier = Modifier
                                 .width(104.dp)
-                                .clickable { viewModel.openMediaFromSearch(item) }
+                                .clickable { viewModel.openMediaFromDetail(item) }
                         ) {
                             AsyncImage(
                                 model = item.posterUrl,

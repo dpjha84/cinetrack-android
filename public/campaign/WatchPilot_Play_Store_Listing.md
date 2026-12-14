@@ -1,7 +1,7 @@
-# WatchPilot (v5.6.1 • Build 1022) — Google Play Store Listing Pack
+# WatchPilot (v5.7.0 • Build 1023) — Google Play Store Listing Pack
 
 **Package ID:** `com.dpjha.moviebuddy`  
-**Version:** `5.6.1` (`versionCode: 1022`)  
+**Version:** `5.7.0` (`versionCode: 1023`)  
 **App Category:** Entertainment  
 **Pricing Model:** Free with In-App Purchases (`pro_monthly`, `pro_annual`, `pro_lifetime`) & Ads (Ad-Free on Pro)
 

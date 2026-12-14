@@ -41,7 +41,39 @@ object AnalyticsTracker {
         onTestDevice = isTestLabDevice(context)
         val enabled = OnboardingPreferences.isAnalyticsEnabled(context)
         analyticsEnabled = enabled
+        // Label first, so no event sent once collection starts goes out unlabelled.
+        applyInternalTraffic(OnboardingPreferences.isInternalTestDevice(context))
         applyCollectionEnabled(enabled)
+    }
+
+    /** Value of the `traffic_type` parameter on every event from a device marked as a test device. */
+    const val INTERNAL_TRAFFIC_TYPE = "internal"
+
+    /**
+     * Marks (or unmarks) this device as the developer's own test device. Every event it sends then
+     * carries `traffic_type=internal`, which a Google Analytics "Internal traffic" data filter
+     * removes from reports, so they show real users only. Turned on by tapping the version 7 times
+     * in Settings; it stays across app updates.
+     */
+    fun setInternalTestDevice(context: Context, internal: Boolean) {
+        OnboardingPreferences.setInternalTestDevice(context, internal)
+        applyInternalTraffic(internal)
+    }
+
+    /** The default parameters every event gets: `traffic_type` on a test device, none otherwise. */
+    internal fun defaultEventParameters(internal: Boolean): Map<String, String> =
+        if (internal) mapOf("traffic_type" to INTERNAL_TRAFFIC_TYPE) else emptyMap()
+
+    private fun applyInternalTraffic(internal: Boolean) {
+        runCatching {
+            val params = defaultEventParameters(internal)
+            Firebase.analytics.setDefaultEventParameters(
+                if (params.isEmpty()) null else Bundle().apply { params.forEach { (k, v) -> putString(k, v) } }
+            )
+        }
+        // Also a user property, to compare or exclude these users in explorations.
+        runCatching { Firebase.analytics.setUserProperty("internal_tester", internal.toString()) }
+        runCatching { FirebaseCrashlytics.getInstance().setCustomKey("internal_tester", internal) }
     }
 
     fun setCollectionEnabled(context: Context, enabled: Boolean) {
@@ -51,9 +83,10 @@ object AnalyticsTracker {
     }
 
     private fun applyCollectionEnabled(userEnabled: Boolean) {
-        // Debug builds never send to Firebase, whatever the "Usage analytics" switch says, so
-        // Google Analytics and Crashlytics show only real users. The manifest also turns it off
-        // before this runs, which covers automatic events like first_open.
+        // Debug builds and Google's test devices never send to Firebase, whatever the "Usage
+        // analytics" switch says, so Google Analytics and Crashlytics show only real users. The
+        // manifest starts collection off in every build (covering automatic events like first_open,
+        // which Firebase holds until collection is turned on here); this turns it on when allowed.
         val enabled = userEnabled && !com.example.BuildConfig.DEBUG && !onTestDevice
         runCatching {
             Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
@@ -295,6 +328,32 @@ object AnalyticsTracker {
         )
     }
 
+    /**
+     * A new Google Play purchase (first seen, now acknowledged), as the standard `purchase` event
+     * so Google Ads can import it with its value. [priceMicros] is what Play charges at purchase
+     * time (0 for a free trial); value and currency are left out when the price is unknown.
+     * Not logged for restores, renewals or the debug sandbox.
+     */
+    fun logPurchase(
+        productId: String,
+        orderId: String?,
+        priceMicros: Long,
+        currency: String,
+        isFreeTrial: Boolean
+    ) {
+        val hasPrice = priceMicros >= 0 && currency.isNotBlank()
+        logEvent(
+            name = FirebaseAnalytics.Event.PURCHASE,
+            params = buildMap {
+                put(FirebaseAnalytics.Param.ITEM_ID, productId)
+                if (!orderId.isNullOrBlank()) put(FirebaseAnalytics.Param.TRANSACTION_ID, orderId)
+                if (hasPrice) put(FirebaseAnalytics.Param.CURRENCY, currency)
+                put("is_free_trial", isFreeTrial.toString())
+            },
+            amounts = if (hasPrice) mapOf(FirebaseAnalytics.Param.VALUE to priceMicros / 1_000_000.0) else emptyMap()
+        )
+    }
+
     fun logProUnlocked(planTypeName: String, isRealPlayBilling: Boolean) {
         logEvent(
             name = "pro_plan_unlocked",
@@ -365,10 +424,101 @@ object AnalyticsTracker {
     }
 
     // =========================================================================
+    // 6. Retention: first library, return visits, nudges and upgrade steps
+    // =========================================================================
+
+    /** How many titles the onboarding title step left in the library. */
+    fun logOnboardingTitlesAdded(addedCount: Int, watchingCount: Int, watchlistCount: Int, isRetune: Boolean) {
+        logEvent(
+            name = "onboarding_titles_added",
+            params = mapOf(
+                "count" to addedCount.toString(),
+                "watching" to watchingCount.toString(),
+                "watchlist" to watchlistCount.toString(),
+                "reached_goal" to OnboardingTitleGoal.reached(addedCount).toString(),
+                "retune" to isRetune.toString()
+            )
+        )
+    }
+
+    /**
+     * Once per calendar day: logs the return visit with days since install and since the last
+     * visit, plus each retention milestone (day 1, 3, 7, 14, 30) the first time it is passed.
+     */
+    fun trackAppOpen(context: Context, installMs: Long, nowMs: Long = System.currentTimeMillis()) {
+        if (!analyticsEnabled) return
+        runCatching {
+            val prefs = context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE)
+            val today = AppOpenRules.epochDay(nowMs)
+            val lastDay = prefs.getLong(KEY_LAST_OPEN_DAY, -1L)
+            if (!AppOpenRules.isNewDay(lastDay, today)) return
+            val dayIndex = AppOpenRules.dayIndex(installMs, nowMs)
+            val logged = prefs.getStringSet(KEY_MILESTONES, emptySet()).orEmpty()
+                .mapNotNull { it.toIntOrNull() }.toSet()
+            val reached = AppOpenRules.newMilestones(dayIndex, logged)
+            prefs.edit()
+                .putLong(KEY_LAST_OPEN_DAY, today)
+                .putStringSet(KEY_MILESTONES, (logged + reached).map { it.toString() }.toSet())
+                .apply()
+            logEvent(
+                name = "app_open_day",
+                params = mapOf(
+                    "day_index" to dayIndex.toString(),
+                    "gap_days" to AppOpenRules.gapDays(lastDay, today).toString()
+                )
+            )
+            reached.forEach { logEvent("retained_day", mapOf("day" to it.toString())) }
+        }
+    }
+
+    /** The Home setup checklist: [action] is "shown", "tapped" or "dismissed". */
+    fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null) {
+        val params = mutableMapOf("action" to action)
+        step?.let { params["step"] = it }
+        doneCount?.let { params["done_count"] = it.toString() }
+        logEvent("setup_checklist", params)
+    }
+
+    fun logNotificationPosted(type: String) {
+        logEvent("notif_posted", mapOf("notif_type" to type.ifBlank { "other" }))
+    }
+
+    fun logNotificationOpened(type: String) {
+        logEvent("notif_opened", mapOf("notif_type" to type.ifBlank { "other" }))
+    }
+
+    fun logCalendarOpened(source: String, itemCount: Int? = null) {
+        val params = mutableMapOf("source" to source)
+        itemCount?.let { params["items"] = it.toString() }
+        logEvent("calendar_opened", params)
+    }
+
+    fun logPaywallPlanSelected(productId: String, triggerReason: String?) {
+        logEvent(
+            name = "paywall_plan_selected",
+            params = mapOf(
+                FirebaseAnalytics.Param.ITEM_ID to productId,
+                "trigger_reason" to (triggerReason?.takeIf { it.isNotBlank() } ?: "direct")
+            )
+        )
+    }
+
+    private const val KEY_LAST_OPEN_DAY = "last_open_epoch_day"
+    private const val KEY_MILESTONES = "retention_milestones"
+
+    // =========================================================================
     // Internal Dispatcher & Parameter Sanitization
     // =========================================================================
 
-    internal fun logEvent(name: String, params: Map<String, String> = emptyMap()) {
+    /**
+     * [amounts] are sent as numbers (Analytics and Google Ads read `value` only as a number);
+     * the test observer sees them as text alongside [params].
+     */
+    internal fun logEvent(
+        name: String,
+        params: Map<String, String> = emptyMap(),
+        amounts: Map<String, Double> = emptyMap()
+    ) {
         if (!analyticsEnabled) return
         val safeName = sanitizeEventName(name)
         if (safeName.isBlank()) return
@@ -382,12 +532,17 @@ object AnalyticsTracker {
                 }
             }
         }
+        val sanitizedAmounts = amounts.entries
+            .filter { it.value.isFinite() }
+            .associate { sanitizeParamKey(it.key) to it.value }
+            .filterKeys { it.isNotBlank() }
 
-        testEventObserver?.invoke(safeName, sanitizedMap)
+        testEventObserver?.invoke(safeName, sanitizedMap + sanitizedAmounts.mapValues { it.value.toString() })
 
         runCatching {
             val bundle = Bundle().apply {
                 sanitizedMap.forEach { (k, v) -> putString(k, v) }
+                sanitizedAmounts.forEach { (k, v) -> putDouble(k, v) }
             }
             Firebase.analytics.logEvent(safeName, bundle)
         }

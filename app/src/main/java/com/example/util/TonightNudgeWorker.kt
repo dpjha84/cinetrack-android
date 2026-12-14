@@ -11,15 +11,17 @@ import com.example.data.billing.MonetizationManager
 import com.example.data.local.AppDatabase
 import com.example.data.local.MediaEntity
 import com.example.data.model.RegionalDefaults
+import com.example.data.model.WatchStatus
 import com.example.data.remote.tmdb.TmdbClient
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
  * The evening pick: at most one notification a day, on by default with one switch to turn it off.
- * It prefers a show the person stopped watching whose next episode is out, then a watchlist title
- * on their apps, then (Fridays and Saturdays, signed in) a plain "what's on tonight".
- * Nothing is sent on a day the app was already opened.
+ * It prefers a show the person stopped watching whose next episode is out, then a day 1/3/6
+ * onboarding reminder or a win-back reminder after a week or two away ([LifecycleNudgeRules]),
+ * then a watchlist title on their apps, then (Fridays and Saturdays, signed in) a plain
+ * "what's on tonight". Nothing is sent on a day the app was already opened.
  */
 class TonightNudgeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -28,8 +30,8 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         if (!isEnabled(context)) return Result.success()
         // Queue tomorrow's run first, anchored to the chosen hour, so a late run never shifts the time.
         scheduleNext(context)
-        // Nothing is marked as sent while notifications are blocked.
-        if (!RichNotifications.canPost(context)) return Result.success()
+        // Nothing is marked as sent while notifications are blocked (permission, app or channel).
+        if (!canDeliver(context)) return Result.success()
         val now = System.currentTimeMillis()
         if (EveningPickRules.openedToday(lastOpened(context), now)) return Result.success()
         runCatching { notify(context, now) }
@@ -53,7 +55,7 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
                     AnalyticsTracker.logEvent("wrapped_notification")
                     val mood = media.filter { it.backdropUrl.isNotBlank() && it.getWatchStatusEnum() == com.example.data.model.WatchStatus.COMPLETED }
                         .maxByOrNull { it.lastWatchedDate ?: 0L }
-                    post(context, YearWrapped.notificationTitle(year), YearWrapped.notificationBody(stats), mood)
+                    post(context, YearWrapped.notificationTitle(year), YearWrapped.notificationBody(stats), mood, type = "wrapped")
                     return
                 }
             }
@@ -71,12 +73,16 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
                 EveningPickRules.pickUpBody(EveningPickRules.idleDays(show, now)),
                 show,
                 openMediaId = show.id,
-                episode = EpisodeRef(show.id, next.first, next.second)
+                episode = EpisodeRef(show.id, next.first, next.second),
+                type = "evening_pickup"
             )
             return
         }
 
-        // 2. Something from the watchlist that streams on their apps.
+        // 2. Onboarding reminders for new people, or a nudge back after a week or two away.
+        if (postLifecycleNudge(context, store, media, now)) return
+
+        // 3. Something from the watchlist that streams on their apps.
         val region = if (preferences == null || preferences.autoDetect || preferences.regionCode.equals("AUTO", true)) {
             RegionalDefaults.detectDeviceRegion().code
         } else preferences.regionCode
@@ -90,17 +96,62 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         if (pick != null) {
             store.edit().putLong(KEY_SUGGESTED_PREFIX + pick.id, now).apply()
             AnalyticsTracker.logEvent("evening_pick_watchlist")
-            post(context, EveningPickRules.watchlistTitle(pick.title), EveningPickRules.WATCHLIST_BODY, pick, openMediaId = pick.id)
+            post(context, EveningPickRules.watchlistTitle(pick.title), EveningPickRules.WATCHLIST_BODY, pick, openMediaId = pick.id, type = "evening_watchlist")
             return
         }
 
-        // 3. Weekend evenings only: open the Tonight picker (it needs an account).
-        val signedIn = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+        // 4. Weekend evenings only: open the Tonight picker (it needs an account).
+        val signedIn = isSignedIn()
         if (signedIn && EveningPickRules.isWeekendEvening(Calendar.getInstance())) {
             val mood = media.filter { it.backdropUrl.isNotBlank() }.maxByOrNull { it.createdAt }
             AnalyticsTracker.logEvent("evening_pick_generic")
-            post(context, TonightNudgeRules.TITLE, TonightNudgeRules.MESSAGE, mood, openExtra = EXTRA_OPEN_TONIGHT)
+            post(context, TonightNudgeRules.TITLE, TonightNudgeRules.MESSAGE, mood, openExtra = EXTRA_OPEN_TONIGHT, type = "evening_generic")
         }
+    }
+
+    private fun isSignedIn(): Boolean =
+        runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+
+    /** Day 1/3/6 reminders and win-back reminders; true when one was posted. */
+    private suspend fun postLifecycleNudge(
+        context: Context,
+        store: android.content.SharedPreferences,
+        media: List<MediaEntity>,
+        now: Long
+    ): Boolean {
+        val installMs = AdPolicy.firstInstallMs(context)
+        val lastOpened = lastOpened(context)
+        val tracked = media.filter { it.getWatchStatusEnum() != WatchStatus.NONE || it.isFavorite }
+        val watching = tracked.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING }
+        val watchlist = tracked.filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
+        // The win-back stage belongs to one absence: a new visit starts it again.
+        val stage = if (store.getLong(KEY_WINBACK_FOR_OPEN, -1L) == lastOpened) store.getInt(KEY_WINBACK_STAGE, 0) else 0
+        val sent = LifecycleNudgeRules.Kind.entries.filter { store.getBoolean(KEY_LIFECYCLE_PREFIX + it.name, false) }.toSet()
+        val input = LifecycleNudgeRules.Input(
+            daysSinceInstall = AppOpenRules.dayIndex(installMs, now),
+            daysSinceOpen = AppOpenRules.dayIndex(if (lastOpened > 0L) lastOpened else installMs, now),
+            trackedCount = tracked.size,
+            watchingCount = watching.size,
+            watchlistCount = watchlist.size,
+            signedIn = isSignedIn(),
+            sent = sent,
+            winBackStage = stage
+        )
+        val kind = LifecycleNudgeRules.pick(input) ?: return false
+        store.edit()
+            .putBoolean(KEY_LIFECYCLE_PREFIX + kind.name, true)
+            .putLong(KEY_WINBACK_FOR_OPEN, lastOpened)
+            .putInt(KEY_WINBACK_STAGE, LifecycleNudgeRules.stageAfter(kind, stage))
+            .apply()
+        val copy = LifecycleNudgeRules.copy(kind, tracked.size, watching.size, watchlist.size)
+        val picture = (watching + watchlist + tracked).firstOrNull { it.backdropUrl.isNotBlank() }
+        val openExtra = when (copy.destination) {
+            LifecycleNudgeRules.Destination.CALENDAR -> EXTRA_OPEN_CALENDAR
+            LifecycleNudgeRules.Destination.TONIGHT -> EXTRA_OPEN_TONIGHT
+            LifecycleNudgeRules.Destination.HOME -> null
+        }
+        post(context, copy.title, copy.body, picture, openExtra = openExtra, type = kind.analyticsType)
+        return true
     }
 
     /** The next episode after the last one watched, if it has aired. */
@@ -127,7 +178,8 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         media: MediaEntity?,
         openMediaId: String? = null,
         openExtra: String? = null,
-        episode: EpisodeRef? = null
+        episode: EpisodeRef? = null,
+        type: String = ""
     ) {
         RichNotifications.post(
             context = context,
@@ -142,18 +194,23 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
                 thumbnailUrl = media?.posterUrl.orEmpty(),
                 openMediaId = openMediaId,
                 openExtra = openExtra,
-                episode = episode
+                episode = episode,
+                type = type
             )
         )
     }
 
     companion object {
         const val EXTRA_OPEN_TONIGHT = "watchpilot_open_tonight"
+        const val EXTRA_OPEN_CALENDAR = "watchpilot_open_calendar"
         private const val PREFS = "watchpilot_tonight_nudge"
         private const val KEY_ENABLED = "enabled"
         private const val KEY_HOUR = "hour"
         private const val KEY_LAST_OPENED = "last_opened"
         private const val KEY_WRAPPED_SENT = "wrapped_sent_year"
+        private const val KEY_LIFECYCLE_PREFIX = "lifecycle_sent_"
+        private const val KEY_WINBACK_FOR_OPEN = "winback_for_open"
+        private const val KEY_WINBACK_STAGE = "winback_stage"
         private const val KEY_NUDGED_PREFIX = "nudged_"
         private const val KEY_SUGGESTED_PREFIX = "suggested_"
         private const val KEY_ONE_TIME_SCHEDULE = "one_time_schedule_v3"
@@ -169,6 +226,9 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         fun hour(context: Context): Int = prefs(context).getInt(KEY_HOUR, EveningPickRules.DEFAULT_HOUR)
 
         fun lastOpened(context: Context): Long = prefs(context).getLong(KEY_LAST_OPENED, 0L)
+
+        /** False when the system would hide the evening pick (permission, app or channel switched off). */
+        fun canDeliver(context: Context): Boolean = RichNotifications.canPost(context, CHANNEL_ID)
 
         /** Called when the app comes to the front, so no reminder is sent that day. */
         fun noteAppOpened(context: Context) {

@@ -12,6 +12,7 @@ import com.example.data.repository.TrackingRules
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,6 +100,38 @@ class TrackingRulesTest {
         assertEquals(null, result.customWatchlist)
         assertEquals(2, result.watchedEpisodes)
         assertEquals(0, db.customCollectionDao().count())
+    }
+
+    @Test
+    fun undoPutsBackStatusAndClearsTicksAddedSince() = runBlocking {
+        db.mediaDao().insertOrUpdate(show(watched = 2))
+        db.tvProgressDao().insertAll((1..2).map { TvProgressEntity("custom_show", 1, it, "WATCHED", 1L) })
+        val snapshot = repository.snapshotForUndo("custom_show")
+
+        db.tvProgressDao().insertAll((3..10).map { TvProgressEntity("custom_show", 1, it, "WATCHED", 2L) })
+        repository.updateStatus("custom_show", WatchStatus.COMPLETED)
+        repository.restoreUndoSnapshot(snapshot)
+
+        val result = db.mediaDao().getMediaByIdDirect("custom_show")!!
+        assertEquals(WatchStatus.WATCHING, result.getWatchStatusEnum())
+        assertEquals(2, result.watchedEpisodes)
+        val progress = db.tvProgressDao().getProgressForMediaDirect("custom_show")
+        assertEquals(listOf(1, 2), progress.filter { it.status == "WATCHED" }.map { it.episodeNumber }.sorted())
+        // Later ticks stay as newer "not watched" rows so a cloud sync can't bring them back.
+        val later = progress.filterNot { it.seasonNumber == 1 && it.episodeNumber in 1..2 }
+        assertTrue(later.all { it.status == "UNWATCHED" && it.updatedAt > 2L })
+        assertTrue(later.filter { it.seasonNumber == 1 }.map { it.episodeNumber }.containsAll((3..10).toList()))
+    }
+
+    @Test
+    fun undoOfAnAddRemovesTheTitleAgain() = runBlocking {
+        val item = show(watched = 0, status = WatchStatus.NONE)
+        val snapshot = repository.snapshotForUndo(item.id)
+
+        repository.toggleWatchlistForEntity(item)
+        repository.restoreUndoSnapshot(snapshot)
+
+        assertEquals(null, db.mediaDao().getMediaByIdDirect(item.id))
     }
 
     @Test

@@ -179,7 +179,8 @@ data class TmdbProviderDto(
     @Json(name = "provider_id") val providerId: Int? = null,
     @Json(name = "provider_name") val providerName: String,
     @Json(name = "logo_path") val logoPath: String? = null,
-    @Json(name = "display_priority") val displayPriority: Int? = null
+    @Json(name = "display_priority") val displayPriority: Int? = null,
+    @Json(name = "display_priorities") val displayPriorities: Map<String, Int>? = null
 )
 
 @JsonClass(generateAdapter = true)

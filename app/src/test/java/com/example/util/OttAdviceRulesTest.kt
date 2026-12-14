@@ -68,4 +68,14 @@ class OttAdviceRulesTest {
         assertEquals(9, ids["Prime Video"])
         assertNull(ids["Max"])
     }
+
+    @Test
+    fun ranksAppsByRegionPopularityThenFallbackOrder() {
+        val order = OttAdviceRules.rankByPopularity(
+            priorities = listOf("Netflix" to 7, "Amazon Prime Video" to 4, "Netflix" to 2, "Cinemax" to 0),
+            fallbackOrder = listOf("Max", "Prime Video", "Apple TV+", "Netflix")
+        )
+        // Lowest priority per app wins, look-alikes ("Cinemax") don't rank "Max", unranked apps keep fallback order.
+        assertEquals(listOf("Netflix", "Prime Video", "Max", "Apple TV+"), order)
+    }
 }

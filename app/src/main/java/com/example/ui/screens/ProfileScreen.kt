@@ -36,6 +36,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.util.AnalyticsTracker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,6 +118,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -183,7 +186,12 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = stringResource(R.string.ui_watched_movies_episodes, (stats.formattedDuration).toString(), (stats.completedMoviesCount).toString(), (stats.totalEpisodesLogged).toString()),
+                text = stringResource(
+                    R.string.ui_watched_movies_episodes,
+                    stats.formattedDuration,
+                    pluralStringResource(R.plurals.ui_stats_movies, stats.completedMoviesCount, stats.completedMoviesCount),
+                    pluralStringResource(R.plurals.ui_stats_episodes, stats.totalEpisodesLogged, stats.totalEpisodesLogged)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -322,6 +330,7 @@ fun ProfileScreen(
                     isSyncing = isSyncing,
                     isPro = monetizationState.isPro,
                     proPlanLabel = monetizationState.planType.displayLabel,
+                    showPlanRow = monetizationState.planType != PlanType.PRO_FREE_FOR_NOW,
                     syncMessage = syncMessage,
                     onOpenSettings = { page = ProfilePage.SETTINGS },
                     onSignIn = {
@@ -1554,10 +1563,32 @@ fun ProfileScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            // Hidden: 7 taps mark this device as the developer's test device, so its
+                            // analytics are labelled internal and filtered out of real-user reports.
+                            var versionTaps by remember { mutableStateOf(0) }
                             Surface(
                                 shape = WpShapes.small,
                                 color = profileColors.neutralChipContainer,
-                                border = BorderStroke(1.dp, profileColors.neutralChipBorder)
+                                border = BorderStroke(1.dp, profileColors.neutralChipBorder),
+                                modifier = Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    versionTaps++
+                                    if (versionTaps >= 7) {
+                                        versionTaps = 0
+                                        val internal = !com.example.data.local.OnboardingPreferences.isInternalTestDevice(context)
+                                        AnalyticsTracker.setInternalTestDevice(context, internal)
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(
+                                                if (internal) R.string.toast_internal_test_device_on
+                                                else R.string.toast_internal_test_device_off
+                                            ),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
                             ) {
                                 Text(
                                     text = BuildConfig.VERSION_NAME,

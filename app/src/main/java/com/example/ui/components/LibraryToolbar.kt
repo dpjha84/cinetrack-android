@@ -43,7 +43,6 @@ import com.example.ui.viewmodel.SortOption
 /** Library filter and sort, one button each, plus collection management. */
 @Composable
 fun LibraryToolbar(
-    isPro: Boolean,
     onMyAppsOnly: Boolean,
     onToggleMyApps: () -> Unit,
     sortOption: SortOption,
@@ -79,7 +78,7 @@ fun LibraryToolbar(
             )
             DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text(if (isPro) "My apps" else "My apps • PRO") },
+                    text = { Text("My apps") },
                     trailingIcon = { if (onMyAppsOnly) Icon(Icons.Filled.Check, contentDescription = "Selected") },
                     onClick = {
                         filterOpen = false

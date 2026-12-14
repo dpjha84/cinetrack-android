@@ -1,6 +1,9 @@
 package com.example.ui.viewmodel
 
 import com.example.util.AlertChoices
+import com.example.util.OnboardingTitleGoal
+import com.example.util.CaughtUpRules
+import com.example.util.UpcomingCalendarRules
 import com.example.util.WhatsNewRules
 import com.example.util.LanguageSelection
 import com.example.util.TonightNudgeWorker
@@ -28,6 +31,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.data.billing.MonetizationManager
+import com.example.data.billing.ProAccess
 import com.example.data.local.AppDatabase
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaEntity
@@ -59,7 +63,9 @@ import com.example.data.model.TvWatchStatus
 import com.example.data.remote.firebase.CloudSyncPolicy
 import com.example.data.remote.firebase.FirebaseAuthHelper
 import com.example.data.remote.firebase.FirestoreSyncManager
+import com.example.data.remote.firebase.MatchRoomException
 import com.example.data.remote.firebase.MatchRoomRepository
+import com.example.util.InstallReferrerReader
 import com.example.data.remote.tmdb.TmdbPersonDetailDto
 import com.example.data.repository.MediaRepository
 import com.example.data.repository.TrackingRules
@@ -101,6 +107,7 @@ import com.example.data.model.WatchAlertType
 import com.example.util.TodayRules
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -123,6 +130,7 @@ enum class LibraryTab(val label: String) {
 
 enum class SortOption(val label: String) {
     RECENT("Recently Active"),
+    NEXT_EPISODE("Next Episode"),
     TITLE("Title (A-Z)"),
     RATING("Highest Rated"),
     YEAR("Release Year")
@@ -192,7 +200,8 @@ internal fun filterAndSortLibraryForTab(
     sort: SortOption,
     collection: String?,
     monState: MonetizationState,
-    regionCode: String
+    regionCode: String,
+    caughtUp: Map<String, CaughtUpRules.State> = emptyMap()
 ): List<MediaEntity> {
     val filtered = items.filter { item ->
         val matchesTab = when (tab) {
@@ -220,6 +229,7 @@ internal fun filterAndSortLibraryForTab(
 
     return when (sort) {
         SortOption.RECENT -> filtered.sortedByDescending { it.lastWatchedDate ?: it.createdAt }
+        SortOption.NEXT_EPISODE -> CaughtUpRules.sortByNextEpisode(filtered, caughtUp)
         SortOption.TITLE -> filtered.sortedBy { it.title.lowercase() }
         SortOption.RATING -> filtered.sortedByDescending {
             if (it.userRating > 0) it.userRating else it.communityRating
@@ -230,6 +240,10 @@ internal fun filterAndSortLibraryForTab(
 
 @OptIn(FlowPreview::class)
 class MediaViewModel(application: Application) : AndroidViewModel(application) {
+
+    private companion object {
+        const val TODAY_PREFS = "watchpilot_today"
+    }
 
     val firestoreSyncManager = FirestoreSyncManager(application)
 
@@ -495,7 +509,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     val libraryNotices: SharedFlow<LibraryNotice> = _libraryNotices.asSharedFlow()
 
-    private fun announceStatus(status: WatchStatus, showId: String? = null) {
+    private fun announceStatus(status: WatchStatus, showId: String? = null, undoToken: Long? = null) {
         var alertShowId = showId?.takeIf {
             status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
         }
@@ -503,10 +517,50 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         // already allowed and there is room (3 on Free). Otherwise the notice offers "Alert me".
         var turnedOn = false
         if (alertShowId != null && autoEnableEpisodeAlert(alertShowId)) {
+            pendingUndo?.takeIf { it.token == undoToken }?.let { pendingUndo = it.copy(alertTurnedOn = alertShowId) }
             alertShowId = null
             turnedOn = true
         }
-        libraryTabFor(status)?.let { _libraryNotices.tryEmit(LibraryNotice.Status(status, it, alertShowId, turnedOn)) }
+        val tab = libraryTabFor(status)
+        if (tab != null) {
+            _libraryNotices.tryEmit(LibraryNotice.Status(status, tab, alertShowId, turnedOn, undoToken))
+        } else if (undoToken != null) {
+            _libraryNotices.tryEmit(LibraryNotice.Removed(undoToken))
+        }
+    }
+
+    private data class PendingUndo(
+        val token: Long,
+        val snapshot: MediaRepository.UndoSnapshot,
+        /** A show whose episode alert this change switched on, to switch off again on undo. */
+        val alertTurnedOn: String? = null
+    )
+
+    /** Only the latest change can be undone: the message for an older one has been replaced. */
+    @Volatile
+    private var pendingUndo: PendingUndo? = null
+
+    private suspend fun rememberForUndo(id: String): Long {
+        val token = System.nanoTime()
+        pendingUndo = PendingUndo(token, repository.snapshotForUndo(id))
+        return token
+    }
+
+    fun undoLastChange(token: Long) {
+        val pending = pendingUndo?.takeIf { it.token == token } ?: return
+        pendingUndo = null
+        viewModelScope.launch {
+            repository.restoreUndoSnapshot(pending.snapshot)
+            pending.alertTurnedOn?.let { showId ->
+                if (showId in _episodeAlertShows.value) {
+                    val next = _episodeAlertShows.value - showId
+                    EpisodeAlerts.save(getApplication(), next)
+                    _episodeAlertShows.value = next
+                }
+            }
+            refreshActiveTvSeasonsIfSelected(pending.snapshot.id)
+            AnalyticsTracker.logEvent("library_change_undone")
+        }
     }
 
     private fun notificationsAllowed(): Boolean =
@@ -994,6 +1048,149 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val collection: String?
     )
 
+    private val _caughtUpStates = MutableStateFlow<Map<String, CaughtUpRules.State>>(emptyMap())
+    val caughtUpStates: StateFlow<Map<String, CaughtUpRules.State>> = _caughtUpStates.asStateFlow()
+    private val trackedWithCaughtUp = combine(trackedMedia, _caughtUpStates) { items, states -> items to states }
+    private var caughtUpJob: Job? = null
+
+    /** Works out which Watching series are caught up. TMDB answers are cached for 6 hours. */
+    fun refreshCaughtUp() {
+        caughtUpJob?.cancel()
+        caughtUpJob = viewModelScope.launch {
+            val shows = trackedMedia.value.filter(CaughtUpRules::isWatchingSeries)
+            if (shows.isEmpty()) {
+                _caughtUpStates.value = emptyMap()
+                return@launch
+            }
+            val airing = runCatching { repository.airingFor(getActiveTmdbApiKey(), shows) }
+                .getOrElse { if (it is CancellationException) throw it else emptyMap() }
+            val progress = repository.allTvProgress().groupBy { it.mediaId }
+            _caughtUpStates.value = shows.mapNotNull { show ->
+                CaughtUpRules.stateFor(airing[show.id], CaughtUpRules.watchedEpisodes(progress[show.id].orEmpty()))
+                    ?.let { show.id to it }
+            }.toMap()
+        }
+    }
+
+    /** Streaming Autopilot: what the plan shows, worked out when Money saver is open. */
+    data class AutopilotUiState(
+        val plan: com.example.util.StreamingPlanner.StreamingPlan? = null,
+        val paceHours: Int = 0,
+        val historyWeeklyMinutes: Int? = null,
+        val uncheckedTitles: Int = 0,
+        val regionCode: String = "US"
+    )
+
+    private val _historyWeeklyMinutes = MutableStateFlow<Int?>(null)
+
+    val autopilotState: StateFlow<AutopilotUiState> = combine(
+        trackedMedia,
+        effectiveRegionCode,
+        monetizationState,
+        _caughtUpStates,
+        _historyWeeklyMinutes
+    ) { items, region, monState, caughtUp, history ->
+        val services = autopilotServices(region, monState)
+        val (unchecked, checked) = items.partition { OttMoneySaverCalculator.needsAvailabilityCheck(it, region) }
+        val titles = com.example.util.StreamingPlanner.titlesFrom(
+            media = checked,
+            caughtUp = caughtUp,
+            providersOf = { media ->
+                media.getProvidersForRegion(region)
+                    .map { OttMoneySaverCalculator.canonicalizeProvider(it) }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+            },
+            now = System.currentTimeMillis()
+        )
+        val weekly = com.example.util.StreamingPlanner.effectiveWeeklyMinutes(monState.plannerWeeklyHours, history)
+        val plan = com.example.util.StreamingPlanner.plan(titles, services, weekly)
+        if (monState.isPro) saveRenewalSnapshot(region, monState, services, plan)
+        AutopilotUiState(
+            plan = plan,
+            paceHours = monState.plannerWeeklyHours,
+            historyWeeklyMinutes = history,
+            uncheckedTitles = unchecked.count {
+                val st = it.getWatchStatusEnum()
+                st == WatchStatus.WATCHING || st == WatchStatus.PLAN_TO_WATCH
+            },
+            regionCode = region
+        )
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AutopilotUiState())
+
+    private fun autopilotServices(region: String, monState: MonetizationState): List<com.example.util.StreamingPlanner.PlanService> {
+        fun service(canonical: String, catalogPrice: Float): com.example.util.StreamingPlanner.PlanService {
+            val key = OttMoneySaverCalculator.priceKey(region, canonical)
+            val subscribed = canonical in monState.subscribedProviders
+            return com.example.util.StreamingPlanner.PlanService(
+                canonical = canonical,
+                displayName = OttMoneySaverCalculator.displayProviderNameForRegion(canonical, region),
+                monthlyPrice = monState.customMonthlyPrices[key] ?: catalogPrice,
+                subscribed = subscribed,
+                lockedIn = subscribed && (monState.billingMonths[key] ?: 1) > 1
+            )
+        }
+        val catalog = OttMoneySaverCalculator.servicesForRegion(region)
+        val fromCatalog = catalog.map { service(it.canonicalName, OttMoneySaverCalculator.monthlyPriceForRegion(it, region)) }
+        val fallback = OttMoneySaverCalculator.currencySpecForRegion(region).fallbackMonthlyEstimate
+        val others = monState.subscribedProviders
+            .filter { name -> OttMoneySaverCalculator.supportedServices.none { it.canonicalName == name } }
+            .map { service(it, fallback) }
+        return fromCatalog + others
+    }
+
+    /** Keeps the renewal reminders in step with the plan the person last saw. */
+    private fun saveRenewalSnapshot(
+        region: String,
+        monState: MonetizationState,
+        services: List<com.example.util.StreamingPlanner.PlanService>,
+        plan: com.example.util.StreamingPlanner.StreamingPlan
+    ) {
+        val entries = services
+            .filter { it.subscribed && !it.freeToUse && it.monthlyPrice > 0f }
+            .mapNotNull { svc ->
+                val day = monState.renewalDays[OttMoneySaverCalculator.priceKey(region, svc.canonical)] ?: return@mapNotNull null
+                com.example.util.RenewalReminderRules.Entry(
+                    key = OttMoneySaverCalculator.priceKey(region, svc.canonical),
+                    displayName = svc.displayName,
+                    amountLabel = OttMoneySaverCalculator.formatAmount(svc.monthlyPrice, region),
+                    renewalDay = day,
+                    neededMonths = plan.months.filter { svc.canonical in it.paidCanonicals }.map { it.index }.toSet()
+                )
+            }
+        com.example.util.RenewalReminderWorker.update(
+            getApplication(),
+            com.example.util.RenewalReminderRules.Snapshot(System.currentTimeMillis(), entries)
+        )
+    }
+
+    private fun refreshAutopilotPace() {
+        viewModelScope.launch(Dispatchers.Default) {
+            val progress = runCatching { repository.allTvProgress() }
+                .getOrElse { if (it is CancellationException) throw it else emptyList() }
+            _historyWeeklyMinutes.value = com.example.util.StreamingPlanner.weeklyMinutesFromHistory(
+                progress,
+                trackedMedia.value,
+                System.currentTimeMillis()
+            )
+        }
+    }
+
+    fun setAutopilotPace(hours: Int) {
+        monetizationManager.setPlannerWeeklyHours(hours)
+        AnalyticsTracker.logEvent("autopilot_pace_set", mapOf("hours" to hours.toString()))
+    }
+
+    fun logAutopilotShare() = AnalyticsTracker.logEvent("autopilot_share", emptyMap())
+
+    fun logAutopilotUpgradeTap() = AnalyticsTracker.logEvent("autopilot_upgrade_tap", emptyMap())
+
+    fun setRenewalDay(providerName: String, day: Int?) {
+        if (!requireAccount("Sign in to save your streaming apps.")) return
+        monetizationManager.setRenewalDay(effectiveRegionCode.value, providerName, day)
+    }
+
     private val libraryFilterInputs = combine(
         selectedLibraryTab,
         librarySortOption,
@@ -1004,29 +1201,30 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     // Filtered Library list for currently active tab (including Pro "On My Apps" OTT filter)
     val filteredLibrary: StateFlow<List<MediaEntity>> = combine(
-        trackedMedia,
+        trackedWithCaughtUp,
         libraryFilterInputs,
         monetizationState,
         effectiveRegionCode
-    ) { items, inputs, monState, regionCode ->
+    ) { (items, caughtUp), inputs, monState, regionCode ->
         filterAndSortLibraryForTab(
             items = items,
             tab = inputs.tab,
             sort = inputs.sort,
             collection = inputs.collection,
             monState = monState,
-            regionCode = regionCode
+            regionCode = regionCode,
+            caughtUp = caughtUp
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Per-tab filtered Library map so HorizontalPager can render adjacent pages cleanly while swiping
     val libraryItemsByTab: StateFlow<Map<LibraryTab, List<MediaEntity>>> = combine(
-        trackedMedia,
+        trackedWithCaughtUp,
         librarySortOption,
         selectedCollectionFilter,
         monetizationState,
         effectiveRegionCode
-    ) { items, sort, collection, monState, regionCode ->
+    ) { (items, caughtUp), sort, collection, monState, regionCode ->
         LibraryTab.entries.associateWith { tab ->
             filterAndSortLibraryForTab(
                 items = items,
@@ -1034,7 +1232,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 sort = sort,
                 collection = collection,
                 monState = monState,
-                regionCode = regionCode
+                regionCode = regionCode,
+                caughtUp = caughtUp
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
@@ -1052,7 +1251,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         sort = sort,
         collection = collection,
         monState = monState,
-        regionCode = regionCode
+        regionCode = regionCode,
+        caughtUp = _caughtUpStates.value
     )
 
     val availableGenres: StateFlow<List<String>> = allMedia.combine(MutableStateFlow(Unit)) { items, _ ->
@@ -1367,9 +1567,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
 
-        // Listen to region changes to refresh regional popular, now playing, upcoming, trending and trailers
+        // Refresh Home's lists when the region or the catalog language changes. The language matters too:
+        // at cold start the lists were fetched before saved preferences loaded (language "all"), and with
+        // "Only show my languages" on, most of those titles were then hidden, leaving a row of one or two.
         viewModelScope.launch {
-            effectiveRegionCode
+            combine(effectiveRegionCode, userPreferences) { region, prefs ->
+                Triple(region, prefs.languageCode, prefs.filterCatalogByLanguage)
+            }
+                .distinctUntilChanged()
                 .collect {
                     synchronized(sectionOrderedIdsCache) {
                         sectionOrderedIdsCache.clear()
@@ -1415,6 +1620,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
                     }
+                    // Page 1 alone can leave a row with one or two titles once filtered; fill it up like a refresh does.
+                    launchHomeTopUp(key, lang, reg, typeFilter)
                     if (popularPeopleHomeItems.value.size < 12) {
                         launch {
                             try {
@@ -1435,11 +1642,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
         // Reset section pagination availability whenever genre filter changes so clearing a narrow genre re-enables infinite scroll
         viewModelScope.launch {
-            selectedGenreFilter.collect {
+            selectedGenreFilter.collect { genre ->
                 if (sectionPageStateMap.value.isNotEmpty()) {
                     sectionPageStateMap.value = sectionPageStateMap.value.mapValues { (_, state) ->
                         state.copy(visibleLimit = 24, hasMore = true)
                     }
+                }
+                // A genre chip on Home narrows every row; fetch more pages so rows don't drop to a title or two.
+                if (genre != null && activeHomeCatalogSection.value == null) {
+                    launchHomeTopUp(
+                        getActiveTmdbApiKey(),
+                        userPreferences.value.languageCode,
+                        effectiveRegionCode.value,
+                        selectedTypeFilter.value
+                    )
                 }
             }
         }
@@ -1516,9 +1732,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 .let { autoEnableAlertsForWatchingShowsOnce(it) }
         }
 
-        // Home's Today strip follows the library (debounced) and the person's apps.
+        // Home's Today strip follows the library (debounced), the person's apps and new-season alerts.
         viewModelScope.launch {
-            combine(trackedMedia, monetizationState.map { it.subscribedProviders }.distinctUntilChanged()) { m, _ -> m.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING || it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }.map { it.id to it.status } }
+            combine(
+                trackedMedia,
+                monetizationState.map { it.subscribedProviders }.distinctUntilChanged(),
+                _watchAlerts
+            ) { m, _, alerts ->
+                m.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING || it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }.map { it.id to it.status } to alerts
+            }
                 .distinctUntilChanged()
                 .debounce(800)
                 .collect { refreshToday() }
@@ -1570,12 +1792,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var homeTopUpJob: kotlinx.coroutines.Job? = null
+
     /**
-     * Home rows are filtered by language/region after loading, so page 1 alone can leave a row nearly empty
-     * (e.g. 2 upcoming titles). Keep fetching further pages, up to page 6, until each row has at least 12 titles.
+     * Home rows are filtered by type, genre, language and region after loading, so page 1 alone can leave a row
+     * with one or two titles while its See all page (which keeps paging) shows many. Keep fetching further pages,
+     * up to page 10, until each row has at least 12 titles or TMDB runs out. A new run replaces an older one.
      */
-    private suspend fun topUpHomeSections(key: String, lang: String, reg: String) = coroutineScope {
-        val type = selectedTypeFilter.value
+    private fun launchHomeTopUp(key: String, lang: String, reg: String, type: MediaType?) {
+        if (key.isBlank() || key == "YOUR_TMDB_API_KEY") return
+        homeTopUpJob?.cancel()
+        homeTopUpJob = viewModelScope.launch { topUpHomeSections(key, lang, reg, type) }
+    }
+
+    private suspend fun topUpHomeSections(key: String, lang: String, reg: String, type: MediaType?) = coroutineScope {
         fun count(section: HomeCatalogSection) = when (section) {
             HomeCatalogSection.POPULAR -> popularHomeItems.value.size
             HomeCatalogSection.NOW_PLAYING -> nowPlayingHomeItems.value.size
@@ -1586,14 +1816,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             launch {
                 delay(400) // let the first page settle into the database and the row lists
                 var page = 2
-                while (page <= 6 && count(section) < 12) {
-                    try {
+                while (page <= 10 && count(section) < 12) {
+                    val fetched = try {
                         repository.fetchHomeCatalogPage(section, key, type, lang, reg, page = page)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         break
                     }
+                    if (fetched.isEmpty()) break
                     delay(300)
                     page++
                 }
@@ -1601,8 +1832,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var homeCatalogFetchJob: Job? = null
+
     fun fetchPopularMedia() {
-        viewModelScope.launch {
+        // A newer fetch (new region or language) replaces an older one, so a slow stale fetch can't
+        // finish last and start the row top-up with the old region or language.
+        homeCatalogFetchJob?.cancel()
+        homeCatalogFetchJob = viewModelScope.launch {
             isHomeCatalogRefreshing.value = true
             try {
                 val key = getActiveTmdbApiKey()
@@ -1616,7 +1852,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                                 language = lang,
                                 region = reg
                             )
-                            topUpHomeSections(key, lang, reg)
+                            // The fetch swallows cancellation; don't let a replaced fetch restart the top-up.
+                            if (isActive) launchHomeTopUp(key, lang, reg, selectedTypeFilter.value)
                         }
                     }
                     launch {
@@ -1630,7 +1867,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
-                isHomeCatalogRefreshing.value = false
+                // A cancelled fetch was replaced by a newer one, which owns the spinner now.
+                if (isActive) isHomeCatalogRefreshing.value = false
             }
         }
     }
@@ -2233,8 +2471,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 status = nextStatus,
                 source = "quick_toggle"
             )
+            val undoToken = rememberForUndo(entity.id)
             repository.toggleWatchlistForEntity(entity)
-            announceStatus(nextStatus)
+            announceStatus(nextStatus, undoToken = undoToken)
             if (nextStatus != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(entity.id)
             }
@@ -2258,8 +2497,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     status = nextStatus,
                     source = "quick_toggle"
                 )
+                val undoToken = rememberForUndo(mediaId)
                 repository.updateStatus(mediaId, nextStatus)
-                announceStatus(nextStatus)
+                announceStatus(nextStatus, undoToken = undoToken)
                 if (nextStatus != WatchStatus.NONE) {
                     triggerOfflineHydrationIfOnline(mediaId)
                 }
@@ -2651,7 +2891,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Set once onboarding finishes; MainActivity uses it to offer alerts for the shows just added. */
+    private val _onboardingJustCompleted = MutableStateFlow(false)
+    val onboardingJustCompleted: StateFlow<Boolean> = _onboardingJustCompleted.asStateFlow()
+
+    fun consumeOnboardingJustCompleted() {
+        _onboardingJustCompleted.value = false
+    }
+
     fun completeOnboarding() {
+        val wasRetune = onboardingIsRetune.value
         onboardingIsRetune.value = false
         OnboardingPreferences.setCompletedOnboarding(getApplication(), true)
         _hasCompletedOnboarding.value = true
@@ -2667,6 +2916,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             starsCount = currentPeople.size,
             authMode = if (currentUser.value != null) "google" else "guest"
         )
+        val libraryNow = allMedia.value
+        AnalyticsTracker.logOnboardingTitlesAdded(
+            addedCount = OnboardingTitleGoal.addedCount(libraryNow),
+            watchingCount = libraryNow.count { it.getWatchStatusEnum() == WatchStatus.WATCHING },
+            watchlistCount = libraryNow.count { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH },
+            isRetune = wasRetune
+        )
+        if (!wasRetune) _onboardingJustCompleted.value = true
         val region = effectiveRegionCode.value
         if (currentTracked.isNotEmpty() || currentPeople.isNotEmpty() || currentGenres.isNotEmpty()) {
             viewModelScope.launch {
@@ -2745,13 +3002,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         activeSyncUid = null
         isSyncingCloud.value = false
         selectedCollectionFilter.value = null
+        detailBackStack.clear()
         selectedMediaId.value = null
         monetizationManager.resetOnSignOut()
         FirebaseAuthHelper.signOut(context, viewModelScope) {
             syncStatusMessage.value = "Signed out — device library cleared"
         }
         signOutJob = viewModelScope.launch {
-            repository.clearAllUserData()
+            clearAllUserData()
         }
     }
 
@@ -2787,7 +3045,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     return@deleteAccount
                 }
                 viewModelScope.launch {
-                    repository.clearAllUserData()
+                    clearAllUserData()
                     monetizationManager.resetOnSignOut()
                     finish(true, "Account and cloud data deleted")
                 }
@@ -2797,10 +3055,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetLocalLibrary(onComplete: () -> Unit) {
         viewModelScope.launch {
-            repository.clearAllUserData()
+            clearAllUserData()
             syncStatusMessage.value = "Local data cleared"
             onComplete()
         }
+    }
+
+    /** Clears the library plus device-only state derived from it (Today's arrival tracking). */
+    private suspend fun clearAllUserData() {
+        repository.clearAllUserData()
+        getApplication<Application>().getSharedPreferences(TODAY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        todayJob?.cancel()
+        todayEpisodes = emptyList()
+        todayEpisodesDay = ""
+        _todayItems.value = emptyList()
     }
 
     private fun findKnownMedia(id: String): MediaEntity? {
@@ -2836,7 +3104,65 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** A title or person page that another detail page was opened from, so Back returns to it. */
+    private data class DetailBackEntry(
+        val mediaId: String?,
+        val person: TmdbSearchResultItem.Person?,
+        val personDetail: TmdbPersonDetailDto?
+    )
+
+    private val detailBackStack = mutableListOf<DetailBackEntry>()
+
+    /** Opens a title from a person page or "More like this", remembering the page it came from. */
+    fun openMediaFromDetail(entity: MediaEntity) {
+        val from = DetailBackEntry(selectedMediaId.value, selectedPersonForDetail.value, personDetailData.value)
+        viewModelScope.launch {
+            try {
+                repository.ensureMediaCached(entity)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+            if (from.mediaId != null || from.person != null) {
+                detailBackStack.add(from)
+                if (detailBackStack.size > 30) detailBackStack.removeAt(0)
+            }
+            if (from.person != null) {
+                personDetailJob?.cancel()
+                selectedPersonForDetail.value = null
+                personDetailData.value = null
+                isLoadingPersonDetail.value = false
+            }
+            showMedia(entity.id)
+        }
+    }
+
+    /** Back from a title page: returns to the title or person page it was opened from, if any. */
+    fun closeMediaDetail() {
+        val previous = detailBackStack.removeLastOrNull()
+        if (previous == null) {
+            selectMedia(null)
+            return
+        }
+        showMedia(previous.mediaId)
+        val person = previous.person ?: return
+        if (previous.personDetail != null) {
+            personDetailJob?.cancel()
+            selectedPersonForDetail.value = person
+            personDetailData.value = previous.personDetail
+            isLoadingPersonDetail.value = false
+        } else {
+            selectPersonForDetail(person)
+        }
+    }
+
     fun selectMedia(id: String?) {
+        detailBackStack.clear()
+        showMedia(id)
+    }
+
+    private fun showMedia(id: String?) {
         selectedMediaId.value = id
         activeWatchProviders.value = null
         currentMediaCast.value = emptyList()
@@ -3028,6 +3354,34 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Long-press on an episode: tick everything aired up to and including it, with undo. */
+    fun markEpisodesWatchedUpTo(media: MediaEntity, seasonNumber: Int, episodeNumber: Int) {
+        noteGuestSave()
+        viewModelScope.launch {
+            ensureMediaInDb(media.id)
+            val undoToken = rememberForUndo(media.id)
+            val count = repository.markEpisodesWatchedUpTo(media, seasonNumber, episodeNumber, getActiveTmdbApiKey())
+            refreshActiveTvSeasonsIfSelected(media.id)
+            if (count == 0) {
+                if (pendingUndo?.token == undoToken) pendingUndo = null
+                Toast.makeText(getApplication(), R.string.episodes_already_watched, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            AnalyticsTracker.logEpisodeLogged(
+                mediaId = media.id,
+                seasonNumber = seasonNumber,
+                episodeNumber = episodeNumber,
+                watched = true,
+                source = "mark_up_to",
+                count = count
+            )
+            recordWatchedMilestone(count)
+            val tab = repository.getMediaByIdDirect(media.id)?.getWatchStatusEnum()?.let(::libraryTabFor)
+                ?: LibraryTab.WATCHING
+            _libraryNotices.tryEmit(LibraryNotice.EpisodesMarked(count, seasonNumber, episodeNumber, tab, undoToken))
+        }
+    }
+
     fun refreshWatchProviders(mediaId: String) {
         val region = effectiveRegionCode.value
         val media = allMedia.value.find { it.id == mediaId }
@@ -3078,8 +3432,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 status = status,
                 source = "status_action"
             )
+            val undoToken = rememberForUndo(id)
             repository.updateStatus(id, status, getActiveTmdbApiKey())
-            if (status != prevStatus) announceStatus(status, id)
+            if (status != prevStatus) announceStatus(status, id, undoToken)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
             }
@@ -3259,6 +3614,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deleteMedia(id)
             if (selectedMediaId.value == id) {
+                detailBackStack.clear()
                 selectedMediaId.value = null
             }
         }
@@ -3419,6 +3775,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     // =========================================================================
 
     fun openPaywall(reason: String? = null) {
+        // Pro is free for everyone for now, so there is nothing to sell (see ProAccess).
+        if (ProAccess.FREE_FOR_EVERYONE) return
         monetizationManager.refreshQuotasIfRolledOver()
         RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
         AnalyticsTracker.logPaywallViewed(reason)
@@ -3432,6 +3790,73 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         monetizationManager.clearBillingMessage()
     }
 
+    fun onPaywallPlanSelected(productId: String) {
+        AnalyticsTracker.logPaywallPlanSelected(productId, paywallTriggerReason.value)
+    }
+
+    // ---- 5.7 Upcoming calendar: next episodes and releases for library titles ----
+
+    data class UpcomingCalendarState(
+        val loading: Boolean = false,
+        val loaded: Boolean = false,
+        val today: String = "",
+        val days: List<UpcomingCalendarRules.Day> = emptyList()
+    )
+
+    val upcomingCalendarOpen = MutableStateFlow(false)
+    private val _upcomingCalendar = MutableStateFlow(UpcomingCalendarState())
+    val upcomingCalendar: StateFlow<UpcomingCalendarState> = _upcomingCalendar.asStateFlow()
+    private var upcomingCalendarJob: Job? = null
+
+    fun openUpcomingCalendar(source: String) {
+        upcomingCalendarOpen.value = true
+        loadUpcomingCalendar(force = false) { count ->
+            AnalyticsTracker.logCalendarOpened(source, count)
+        }
+    }
+
+    fun closeUpcomingCalendar() {
+        upcomingCalendarOpen.value = false
+    }
+
+    /** Loads the calendar (also used by the Home card). Results are reused for 30 minutes. */
+    fun loadUpcomingCalendar(force: Boolean = false, onLoaded: ((Int) -> Unit)? = null) {
+        val today = UpcomingCalendarRules.todayString()
+        val current = _upcomingCalendar.value
+        val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        // A title added or moved since the last load must show up now, not after the 30-minute reuse window.
+        val titlesKey = UpcomingCalendarRules.candidates(allMedia.value, year).map { it.id to it.status }
+        if (!force && current.loaded && current.today == today && titlesKey == upcomingCalendarTitlesKey &&
+            System.currentTimeMillis() - upcomingCalendarLoadedAt < 30L * 60 * 1000
+        ) {
+            onLoaded?.invoke(current.days.sumOf { it.entries.size })
+            return
+        }
+        if (upcomingCalendarJob?.isActive == true) {
+            if (onLoaded != null) {
+                upcomingCalendarJob?.invokeOnCompletion {
+                    onLoaded(_upcomingCalendar.value.days.sumOf { it.entries.size })
+                }
+            }
+            return
+        }
+        _upcomingCalendar.value = current.copy(loading = true)
+        upcomingCalendarJob = viewModelScope.launch {
+            val titles = UpcomingCalendarRules.candidates(allMedia.value, year)
+            val entries = runCatching {
+                repository.upcomingCalendarEntries(getActiveTmdbApiKey(), titles, today)
+            }.getOrElse { if (it is CancellationException) throw it else emptyList() }
+            val days = UpcomingCalendarRules.group(entries, today)
+            upcomingCalendarLoadedAt = System.currentTimeMillis()
+            upcomingCalendarTitlesKey = titles.map { it.id to it.status }
+            _upcomingCalendar.value = UpcomingCalendarState(loading = false, loaded = true, today = today, days = days)
+            onLoaded?.invoke(days.sumOf { it.entries.size })
+        }
+    }
+
+    private var upcomingCalendarLoadedAt = 0L
+    private var upcomingCalendarTitlesKey: List<Pair<String, String>> = emptyList()
+
     fun openSwipeMatch() {
         if (!requireAccount("Sign in to swipe and match with friends.")) return
         monetizationManager.refreshQuotasIfRolledOver()
@@ -3441,6 +3866,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeSwipeMatch() {
         showSwipeMatchSheet.value = false
+        // Someone who closed the sign-in card never saw the code; keep the invite for their next launch.
+        if (currentUser.value != null) clearPendingMatchInvite()
     }
 
     fun reportMatchRoomAuthError(message: String) {
@@ -3543,7 +3970,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var homeRowsLoadedAt = 0L
     private var homeRowsJob: Job? = null
 
-    /** Rows for the user's own apps, or the region's first three apps when none are chosen. Cached 12 hours. */
     /** When Home's lists were last fetched; 0 until the first load. */
     @Volatile private var homeContentLoadedAt = 0L
 
@@ -3564,6 +3990,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         refreshToday()
     }
 
+    /**
+     * "On your apps" from the user's own apps, plus rows for the region's three most popular apps
+     * (whether or not the user has them). Cached 12 hours.
+     */
     fun loadHomeProviderRows() {
         val region = effectiveRegionCode.value.uppercase()
         val prefs = userPreferences.value
@@ -3580,34 +4010,39 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             if (providerLogos.value.isEmpty()) {
                 providerLogos.value = catalog.mapNotNull { (n, v) -> v.second?.let { n to it } }.toMap()
             }
-            val services = OttMoneySaverCalculator.servicesForRegion(region)
-            val mine = services.filter { it.canonicalName in selected && it.canonicalName in catalog }.take(6)
-            val chosen = mine.ifEmpty { services.filter { it.canonicalName in catalog }.take(3) }
-            val allRows = chosen.map { svc ->
+            val services = OttMoneySaverCalculator.servicesForRegion(region).associateBy { it.canonicalName }
+            // The catalog comes ordered by how popular each app is in the region.
+            val ranked = catalog.keys.filter { it in services }
+            val mine = ranked.filter { it in selected }.take(6)
+            // The per-app rows are always the region's most popular apps, whether or not the user has them;
+            // a couple of extra candidates cover an app with too few recent titles to fill a row.
+            val top = ranked.take(5)
+            val loaded = (mine + top).distinct().map { name ->
                 async {
-                    val (id, logo) = catalog.getValue(svc.canonicalName)
+                    val (id, logo) = catalog.getValue(name)
                     HomeProviderRow(
-                        canonicalName = svc.canonicalName,
-                        displayName = OttMoneySaverCalculator.displayLabelForRegion(svc, region),
+                        canonicalName = name,
+                        displayName = OttMoneySaverCalculator.displayLabelForRegion(services.getValue(name), region),
                         logoUrl = logo,
                         items = repository.fetchTitlesOnProvider(id, region, apiKey, language)
                     )
                 }
-            }.awaitAll()
-            val rows = allRows.filter { it.items.size >= 6 }.take(3)
+            }.awaitAll().associateBy { it.canonicalName }
+            val rows = top.mapNotNull { loaded[it] }.filter { it.items.size >= 6 }.take(3)
+            val myRows = mine.mapNotNull { loaded[it] }
             // Round-robin across the user's apps so one busy app doesn't crowd out the rest
-            val merged = if (mine.isEmpty()) emptyList() else buildList {
+            val merged = buildList {
                 val seen = HashSet<String>()
-                val longest = allRows.maxOfOrNull { it.items.size } ?: 0
-                for (i in 0 until longest) allRows.forEach { r -> r.items.getOrNull(i)?.let { if (seen.add(it.id)) add(it) } }
+                val longest = myRows.maxOfOrNull { it.items.size } ?: 0
+                for (i in 0 until longest) myRows.forEach { r -> r.items.getOrNull(i)?.let { if (seen.add(it.id)) add(it) } }
             }
             val badges = HashMap<String, String>()
-            allRows.forEach { r -> r.items.forEach { badges.putIfAbsent(it.id, r.canonicalName) } }
+            myRows.forEach { r -> r.items.forEach { badges.putIfAbsent(it.id, r.canonicalName) } }
             homeMyApps.value = if (merged.size >= 6) HomeMyApps(
                 merged = merged,
-                byApp = allRows.associate { it.canonicalName to it.items },
-                appNames = allRows.associate { it.canonicalName to it.displayName },
-                logos = allRows.associate { it.canonicalName to it.logoUrl },
+                byApp = myRows.associate { it.canonicalName to it.items },
+                appNames = myRows.associate { it.canonicalName to it.displayName },
+                logos = myRows.associate { it.canonicalName to it.logoUrl },
                 badgeById = badges
             ) else null
             homeProviderRows.value = rows
@@ -3634,6 +4069,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         showOttMoneySaverSheet.value = true
         refreshOttAuditProviders()
         loadProviderLogos()
+        refreshCaughtUp()
+        refreshAutopilotPace()
+        AnalyticsTracker.logEvent("autopilot_viewed", mapOf("pro" to monetizationState.value.isPro.toString()))
     }
 
     fun closeOttMoneySaver() {
@@ -3757,15 +4195,25 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val apps = monetizationState.value.subscribedProviders
                 .map { OttMoneySaverCalculator.canonicalizeProvider(it) }.filter { it.isNotBlank() }.toSet()
             val arrivals = if (apps.isEmpty()) emptyList() else {
-                val prefs = getApplication<Application>().getSharedPreferences("watchpilot_today", Context.MODE_PRIVATE)
+                val prefs = getApplication<Application>().getSharedPreferences(TODAY_PREFS, Context.MODE_PRIVATE)
                 val raw = prefs.getString("arrivals", null)
                 val seen = raw.orEmpty().split(",").filter { it.contains("=") }
                     .associate { it.substringBefore("=") to (it.substringAfter("=").toLongOrNull() ?: 0L) }
-                val onApps = TodayRules.watchlistOnApps(media) {
+                val appsKey = apps.sorted().joinToString(",")
+                val savedAppsKey = prefs.getString("arrivals_apps", null)
+                val onApps = TodayRules.watchlistOnApps(
+                    media,
+                    isKnown = { it.hasAvailabilityFor(region) || it.getProvidersForRegion(region).isNotEmpty() }
+                ) {
                     OttMoneySaverCalculator.matchesAnySubscribedApp(it, region, apps)
                 }
-                val updated = TodayRules.updateArrivals(seen, onApps, now, firstRun = raw == null)
-                prefs.edit().putString("arrivals", updated.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+                val updated = TodayRules.updateArrivals(
+                    seen, onApps, now, appsChanged = savedAppsKey != null && savedAppsKey != appsKey
+                )
+                prefs.edit()
+                    .putString("arrivals", updated.entries.joinToString(",") { "${it.key}=${it.value}" })
+                    .putString("arrivals_apps", appsKey)
+                    .apply()
                 val byId = media.associateBy { it.id }
                 TodayRules.recentArrivals(updated, now).mapNotNull { id ->
                     val m = byId[id] ?: return@mapNotNull null
@@ -3849,11 +4297,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         refreshOttAuditProviders()
     }
 
+    /** Free for everyone since 5.7; Pro keeps the full Money saver advice. */
     fun setStreamOnMyAppsOnly(enabled: Boolean) {
-        if (enabled && !monetizationState.value.isPro) {
-            openPaywall("Filter your entire Library to 'My apps' with WatchPilot Pro.")
-            return
-        }
         if (enabled && monetizationState.value.subscribedProviders.isEmpty()) {
             openOttMoneySaver()
             return
@@ -3923,6 +4368,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val hostName = currentUser.value?.displayName?.takeIf { it.isNotBlank() } ?: "WatchPilot Host"
+            // Charge before creating so leaving the screen mid-request cannot give a free room; refunded on failure.
+            val charge = monetizationManager.recordMatchRoomHosted()
             val res = matchRoomRepo.createRoom(
                 hostName = hostName,
                 regionCode = region,
@@ -3931,12 +4378,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
             res.fold(
                 onSuccess = { room ->
-                    monetizationManager.recordMatchRoomHosted()
                     AnalyticsTracker.logMatchRoomCreated(providersCount = canonicalSelected.size)
                     _matchRoomState.value = MatchRoomUiState.Active(room)
                     startObservingMatchRoom(room.roomCode)
                 },
                 onFailure = { err ->
+                    monetizationManager.refundMatchRoomHost(charge)
                     _matchRoomState.value = MatchRoomUiState.Error(
                         err.localizedMessage ?: "Could not create room."
                     )
@@ -3956,6 +4403,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val res = matchRoomRepo.joinRoom(rawCode)
             res.fold(
                 onSuccess = { room ->
+                    clearPendingMatchInvite()
                     AnalyticsTracker.logMatchRoomJoined()
                     _matchRoomState.value = MatchRoomUiState.Active(room)
                     startObservingMatchRoom(room.roomCode)
@@ -4018,10 +4466,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     _matchRoomState.value = MatchRoomUiState.Active(updatedRoom)
                 },
-                onFailure = {
+                onFailure = { err ->
                     // Stay in the room. The card was not saved, so it comes back to be swiped again.
                     skippedMatchCandidateIds.value = skippedMatchCandidateIds.value - candidate.id
-                    Toast.makeText(getApplication(), R.string.swipe_not_saved, Toast.LENGTH_SHORT).show()
+                    val app = getApplication<Application>()
+                    val message = (err as? MatchRoomException)?.message ?: app.getString(R.string.swipe_not_saved)
+                    Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
                 }
             )
         }
@@ -4042,23 +4492,95 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun openMatchedMediaFromRoom(mediaId: String, title: String, year: Int, mediaTypeStr: String) {
         showSwipeMatchSheet.value = false
         viewModelScope.launch {
-            val existing = findKnownMedia(mediaId) ?: repository.getMediaByIdDirect(mediaId)
-            if (existing != null) {
-                repository.ensureMediaCached(existing)
-                selectMedia(existing.id)
-            } else {
-                val resolved = repository.resolveTitleToMediaEntity(
-                    rawTitle = title,
-                    releaseYear = year,
-                    preferredType = if (mediaTypeStr.equals("TV_SHOW", ignoreCase = true)) MediaType.TV_SHOW else MediaType.MOVIE,
-                    apiKey = getActiveTmdbApiKey(),
-                    regionCode = effectiveRegionCode.value
-                )
-                if (resolved != null) {
-                    selectMedia(resolved.id)
-                }
-            }
+            resolveMatchMedia(mediaId, title, year, mediaTypeStr)?.let { selectMedia(it.id) }
         }
+    }
+
+    private suspend fun resolveMatchMedia(mediaId: String, title: String, year: Int, mediaTypeStr: String): MediaEntity? {
+        val existing = findKnownMedia(mediaId) ?: repository.getMediaByIdDirect(mediaId)
+        if (existing != null) {
+            repository.ensureMediaCached(existing)
+            return existing
+        }
+        return repository.resolveTitleToMediaEntity(
+            rawTitle = title,
+            releaseYear = year,
+            preferredType = if (mediaTypeStr.equals("TV_SHOW", ignoreCase = true)) MediaType.TV_SHOW else MediaType.MOVIE,
+            apiKey = getActiveTmdbApiKey(),
+            regionCode = effectiveRegionCode.value
+        )
+    }
+
+    /** Saves the room's result to the watchlist without leaving the room. Returns false if it could not be found. */
+    suspend fun addMatchedTitleToWatchlist(mediaId: String, title: String, year: Int, mediaTypeStr: String): Boolean {
+        val app = getApplication<Application>()
+        val entity = resolveMatchMedia(mediaId, title, year, mediaTypeStr)
+        if (entity == null) {
+            Toast.makeText(app, R.string.match_add_failed, Toast.LENGTH_SHORT).show()
+            return false
+        }
+        val saved = allMedia.value.find { it.id == entity.id }
+        if (saved != null && saved.getWatchStatusEnum() != WatchStatus.NONE) {
+            Toast.makeText(app, R.string.match_already_in_library, Toast.LENGTH_SHORT).show()
+            return true
+        }
+        toggleWatchlistQuick(saved ?: entity)
+        AnalyticsTracker.logEvent("match_result_watchlisted")
+        Toast.makeText(app, app.getString(R.string.match_added_to_watchlist, entity.title), Toast.LENGTH_SHORT).show()
+        return true
+    }
+
+    /** The host settles on one of the room's most-liked titles when the deck ran out without a match. */
+    fun pickMatchRoomResult(candidateId: String) {
+        val active = (_matchRoomState.value as? MatchRoomUiState.Active)?.room ?: return
+        viewModelScope.launch {
+            matchRoomRepo.pickResult(active.roomCode, candidateId).fold(
+                onSuccess = { room ->
+                    AnalyticsTracker.logEvent("match_host_pick")
+                    _matchRoomState.value = MatchRoomUiState.Active(room)
+                },
+                onFailure = { err ->
+                    val app = getApplication<Application>()
+                    val message = (err as? MatchRoomException)?.message ?: app.getString(R.string.match_pick_failed)
+                    Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+    }
+
+    /** A guest liked Swipe Match and wants to host their own rooms. */
+    fun onMatchGuestUpgradeTap() {
+        AnalyticsTracker.logEvent("match_guest_upgrade_tap")
+        showSwipeMatchSheet.value = false
+        openPaywall("Host unlimited Swipe Match rooms for your own movie nights with WatchPilot Pro.")
+    }
+
+    /** A room code from the Play Store invite link this app was installed from, until it is used or dismissed. */
+    val pendingMatchInviteCode = MutableStateFlow(InstallReferrerReader.pendingCode(getApplication()))
+
+    init {
+        readMatchInviteFromInstallReferrer()
+    }
+
+    private fun readMatchInviteFromInstallReferrer() {
+        if (InstallReferrerReader.wasChecked(getApplication())) return
+        InstallReferrerReader.readOnce(getApplication()) { code ->
+            if (code != null) pendingMatchInviteCode.value = code
+        }
+    }
+
+    /** Opens Swipe Match with the invite code filled in. Signed-out people see the sign-in card first. */
+    fun openMatchInvite() {
+        if (pendingMatchInviteCode.value == null) return
+        AnalyticsTracker.logEvent("match_invite_opened")
+        monetizationManager.refreshQuotasIfRolledOver()
+        showSwipeMatchSheet.value = true
+    }
+
+    fun clearPendingMatchInvite() {
+        if (pendingMatchInviteCode.value == null) return
+        pendingMatchInviteCode.value = null
+        InstallReferrerReader.clearPendingCode(getApplication())
     }
 
     fun importLibraryFromUri(context: Context, uri: Uri) {

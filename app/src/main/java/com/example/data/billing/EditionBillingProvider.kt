@@ -137,15 +137,15 @@ private class PlayBillingClientGateway(
                 productDetailsCache[details.productId] = details
             }
 
-            val monthlyFormatted = productDetailsCache[MonetizationManager.SKU_PRO_MONTHLY]
+            val monthlyPhase = productDetailsCache[MonetizationManager.SKU_PRO_MONTHLY]
                 ?.subscriptionOfferDetails?.firstOrNull()
-                ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
-                ?.let { "$it / mo" }
+                ?.pricingPhases?.pricingPhaseList?.lastOrNull()
+            val monthlyFormatted = monthlyPhase?.formattedPrice?.let { "$it / mo" }
 
-            val annualFormatted = productDetailsCache[MonetizationManager.SKU_PRO_ANNUAL]
+            val annualPhase = productDetailsCache[MonetizationManager.SKU_PRO_ANNUAL]
                 ?.subscriptionOfferDetails?.firstOrNull()
-                ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
-                ?.let { "$it / yr" }
+                ?.pricingPhases?.pricingPhaseList?.lastOrNull()
+            val annualFormatted = annualPhase?.formattedPrice?.let { "$it / yr" }
 
             val lifetimeFormatted = productDetailsCache[MonetizationManager.SKU_PRO_LIFETIME]
                 ?.oneTimePurchaseOfferDetails?.formattedPrice
@@ -155,7 +155,11 @@ private class PlayBillingClientGateway(
                 PlayBillingCatalogPrices(
                     monthlyLabel = monthlyFormatted,
                     annualLabel = annualFormatted,
-                    lifetimeLabel = lifetimeFormatted
+                    lifetimeLabel = lifetimeFormatted,
+                    monthlyMicros = monthlyPhase?.priceAmountMicros ?: 0L,
+                    annualMicros = annualPhase?.priceAmountMicros ?: 0L,
+                    monthlyCurrency = monthlyPhase?.priceCurrencyCode.orEmpty(),
+                    annualCurrency = annualPhase?.priceCurrencyCode.orEmpty()
                 )
             )
 
@@ -266,6 +270,10 @@ private class PlayBillingClientGateway(
                             Log.w(TAG, "acknowledgePurchase failed (${ackResult.responseCode}): ${ackResult.debugMessage}")
                             ackFailureMessage =
                                 "Purchase acknowledgment delayed (${ackResult.debugMessage.ifBlank { "code ${ackResult.responseCode}" }}). Try Restore Purchases shortly."
+                        } else {
+                            // Only now, once: an unacknowledged purchase is a new one, and after this
+                            // acknowledgment restores and renewals won't report it again.
+                            reportNewPurchase(purchase)
                         }
                     }
                     purchasedProductSets.add(purchase.products)
@@ -289,6 +297,28 @@ private class PlayBillingClientGateway(
                 callbacks.onStatusMessage(ackFailureMessage)
             }
         }
+    }
+
+    /** What Play charged at purchase time, from the same offer [launchPurchaseFlow] uses. */
+    private fun reportNewPurchase(purchase: Purchase) {
+        val productId = purchase.products.firstOrNull() ?: return
+        val details = productDetailsCache[productId]
+        var priceMicros = -1L
+        var currency = ""
+        var isFreeTrial = false
+        if (details?.productType == BillingClient.ProductType.SUBS) {
+            details.subscriptionOfferDetails?.firstOrNull()?.pricingPhases?.pricingPhaseList?.firstOrNull()?.let { phase ->
+                priceMicros = phase.priceAmountMicros
+                currency = phase.priceCurrencyCode
+                isFreeTrial = phase.priceAmountMicros == 0L
+            }
+        } else {
+            details?.oneTimePurchaseOfferDetails?.let { offer ->
+                priceMicros = offer.priceAmountMicros
+                currency = offer.priceCurrencyCode
+            }
+        }
+        callbacks.onNewPurchase(productId, purchase.orderId, priceMicros, currency, isFreeTrial)
     }
 
     override fun destroy() {
@@ -317,5 +347,5 @@ private fun planTierRank(plan: PlanType): Int = when (plan) {
     PlanType.PRO_ANNUAL -> 3
     PlanType.PRO_MONTHLY -> 2
     PlanType.PRO_SANDBOX -> 1
-    PlanType.FREE -> 0
+    PlanType.PRO_FREE_FOR_NOW, PlanType.FREE -> 0
 }

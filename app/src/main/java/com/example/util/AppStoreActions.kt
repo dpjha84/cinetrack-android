@@ -14,8 +14,11 @@ object AppStoreActions {
         "https://play.google.com/store/apps/details?id=$packageName"
 
     /** Store link for shared content; the referrer shows installs by source in Play Console. */
-    fun shareLink(packageName: String, source: String): String =
-        playStoreWebUrl(packageName) + "&referrer=utm_source%3D$source%26utm_medium%3Dshare"
+    fun shareLink(packageName: String, source: String, content: String? = null): String {
+        val contentParam = content?.filter { it.isLetterOrDigit() || it == '_' }?.takeIf { it.isNotBlank() }
+            ?.let { "%26utm_content%3D$it" }.orEmpty()
+        return playStoreWebUrl(packageName) + "&referrer=utm_source%3D$source%26utm_medium%3Dshare$contentParam"
+    }
 
     fun openPlayStoreForRating(context: Context) {
         val pkg = context.packageName
@@ -54,7 +57,6 @@ object AppStoreActions {
 
     /** Opens the user's email app. Nothing is sent unless they press send. */
     fun reportProblem(context: Context) {
-        val address = context.getString(R.string.support_email)
         val subject = context.getString(R.string.report_problem_subject, BuildConfig.VERSION_NAME)
         val body = context.getString(
             R.string.report_problem_body,
@@ -62,6 +64,36 @@ object AppStoreActions {
             Build.VERSION.RELEASE,
             "${Build.MANUFACTURER} ${Build.MODEL}"
         )
+        sendSupportEmail(context, subject, body)
+    }
+
+    /** Email about wrong data on one title, with what we need to look it up filled in. */
+    fun reportTitleProblem(
+        context: Context,
+        problem: String,
+        title: String,
+        releaseYear: Int,
+        mediaId: String,
+        regionCode: String,
+        shownProviders: String
+    ) {
+        val yearSuffix = if (releaseYear > 0) " ($releaseYear)" else ""
+        val subject = context.getString(R.string.report_title_subject, problem, "$title$yearSuffix")
+        val body = context.getString(
+            R.string.report_title_body,
+            title + yearSuffix,
+            mediaId,
+            regionCode,
+            shownProviders.ifBlank { "-" },
+            BuildConfig.VERSION_NAME,
+            Build.VERSION.RELEASE,
+            "${Build.MANUFACTURER} ${Build.MODEL}"
+        )
+        sendSupportEmail(context, subject, body)
+    }
+
+    private fun sendSupportEmail(context: Context, subject: String, body: String) {
+        val address = context.getString(R.string.support_email)
         val intent = Intent(
             Intent.ACTION_SENDTO,
             Uri.parse("mailto:$address?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")
