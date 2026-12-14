@@ -113,7 +113,6 @@ class MonetizationManager(
             }
 
             override fun onPlansUnlocked(planType: PlanType, statusMessage: String) {
-                AnalyticsTracker.logProUnlocked(planType.name, isRealPlayBilling = true)
                 updateAndPersist { curr ->
                     curr.copy(
                         isPro = true,
@@ -121,6 +120,18 @@ class MonetizationManager(
                         billingStatusMessage = statusMessage
                     )
                 }
+            }
+
+            override fun onNewPurchase(
+                productId: String,
+                orderId: String?,
+                priceMicros: Long,
+                currency: String,
+                isFreeTrial: Boolean
+            ) {
+                // Logged here rather than in onPlansUnlocked, which also runs on every restore at launch.
+                AnalyticsTracker.logPurchase(productId, orderId, priceMicros, currency, isFreeTrial)
+                resolveHighestTierPlan(listOf(listOf(productId)))?.let { AnalyticsTracker.logProUnlocked(it.name, isRealPlayBilling = true) }
             }
 
             override fun onNoActivePurchasesOnRestore(currentPlanType: PlanType) {

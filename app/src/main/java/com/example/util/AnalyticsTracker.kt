@@ -296,6 +296,32 @@ object AnalyticsTracker {
         )
     }
 
+    /**
+     * A new Google Play purchase (first seen, now acknowledged), as the standard `purchase` event
+     * so Google Ads can import it with its value. [priceMicros] is what Play charges at purchase
+     * time (0 for a free trial); value and currency are left out when the price is unknown.
+     * Not logged for restores, renewals or the debug sandbox.
+     */
+    fun logPurchase(
+        productId: String,
+        orderId: String?,
+        priceMicros: Long,
+        currency: String,
+        isFreeTrial: Boolean
+    ) {
+        val hasPrice = priceMicros >= 0 && currency.isNotBlank()
+        logEvent(
+            name = FirebaseAnalytics.Event.PURCHASE,
+            params = buildMap {
+                put(FirebaseAnalytics.Param.ITEM_ID, productId)
+                if (!orderId.isNullOrBlank()) put(FirebaseAnalytics.Param.TRANSACTION_ID, orderId)
+                if (hasPrice) put(FirebaseAnalytics.Param.CURRENCY, currency)
+                put("is_free_trial", isFreeTrial.toString())
+            },
+            amounts = if (hasPrice) mapOf(FirebaseAnalytics.Param.VALUE to priceMicros / 1_000_000.0) else emptyMap()
+        )
+    }
+
     fun logProUnlocked(planTypeName: String, isRealPlayBilling: Boolean) {
         logEvent(
             name = "pro_plan_unlocked",
@@ -452,7 +478,15 @@ object AnalyticsTracker {
     // Internal Dispatcher & Parameter Sanitization
     // =========================================================================
 
-    internal fun logEvent(name: String, params: Map<String, String> = emptyMap()) {
+    /**
+     * [amounts] are sent as numbers (Analytics and Google Ads read `value` only as a number);
+     * the test observer sees them as text alongside [params].
+     */
+    internal fun logEvent(
+        name: String,
+        params: Map<String, String> = emptyMap(),
+        amounts: Map<String, Double> = emptyMap()
+    ) {
         if (!analyticsEnabled) return
         val safeName = sanitizeEventName(name)
         if (safeName.isBlank()) return
@@ -466,12 +500,17 @@ object AnalyticsTracker {
                 }
             }
         }
+        val sanitizedAmounts = amounts.entries
+            .filter { it.value.isFinite() }
+            .associate { sanitizeParamKey(it.key) to it.value }
+            .filterKeys { it.isNotBlank() }
 
-        testEventObserver?.invoke(safeName, sanitizedMap)
+        testEventObserver?.invoke(safeName, sanitizedMap + sanitizedAmounts.mapValues { it.value.toString() })
 
         runCatching {
             val bundle = Bundle().apply {
                 sanitizedMap.forEach { (k, v) -> putString(k, v) }
+                sanitizedAmounts.forEach { (k, v) -> putDouble(k, v) }
             }
             Firebase.analytics.logEvent(safeName, bundle)
         }

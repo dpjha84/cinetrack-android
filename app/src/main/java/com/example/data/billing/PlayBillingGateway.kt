@@ -20,6 +20,11 @@ interface PlayBillingCallbacks {
     fun onConnectionChanged(connected: Boolean)
     fun onPricesUpdated(prices: PlayBillingCatalogPrices)
     fun onPlansUnlocked(planType: PlanType, statusMessage: String)
+    /**
+     * A purchase Play reported for the first time and that is now acknowledged (not a restore or a
+     * renewal). [priceMicros] is what was charged at purchase time (0 for a free trial), -1 if unknown.
+     */
+    fun onNewPurchase(productId: String, orderId: String?, priceMicros: Long, currency: String, isFreeTrial: Boolean) {}
     fun onNoActivePurchasesOnRestore(currentPlanType: PlanType)
     fun onPlayPurchasesVerifiedEmpty(currentPlanType: PlanType)
     fun onStatusMessage(message: String)

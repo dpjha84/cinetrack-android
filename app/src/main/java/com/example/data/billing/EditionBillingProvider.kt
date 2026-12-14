@@ -270,6 +270,10 @@ private class PlayBillingClientGateway(
                             Log.w(TAG, "acknowledgePurchase failed (${ackResult.responseCode}): ${ackResult.debugMessage}")
                             ackFailureMessage =
                                 "Purchase acknowledgment delayed (${ackResult.debugMessage.ifBlank { "code ${ackResult.responseCode}" }}). Try Restore Purchases shortly."
+                        } else {
+                            // Only now, once: an unacknowledged purchase is a new one, and after this
+                            // acknowledgment restores and renewals won't report it again.
+                            reportNewPurchase(purchase)
                         }
                     }
                     purchasedProductSets.add(purchase.products)
@@ -293,6 +297,28 @@ private class PlayBillingClientGateway(
                 callbacks.onStatusMessage(ackFailureMessage)
             }
         }
+    }
+
+    /** What Play charged at purchase time, from the same offer [launchPurchaseFlow] uses. */
+    private fun reportNewPurchase(purchase: Purchase) {
+        val productId = purchase.products.firstOrNull() ?: return
+        val details = productDetailsCache[productId]
+        var priceMicros = -1L
+        var currency = ""
+        var isFreeTrial = false
+        if (details?.productType == BillingClient.ProductType.SUBS) {
+            details.subscriptionOfferDetails?.firstOrNull()?.pricingPhases?.pricingPhaseList?.firstOrNull()?.let { phase ->
+                priceMicros = phase.priceAmountMicros
+                currency = phase.priceCurrencyCode
+                isFreeTrial = phase.priceAmountMicros == 0L
+            }
+        } else {
+            details?.oneTimePurchaseOfferDetails?.let { offer ->
+                priceMicros = offer.priceAmountMicros
+                currency = offer.priceCurrencyCode
+            }
+        }
+        callbacks.onNewPurchase(productId, purchase.orderId, priceMicros, currency, isFreeTrial)
     }
 
     override fun destroy() {
