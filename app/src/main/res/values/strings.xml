@@ -266,7 +266,10 @@
     <string name="ui_welcome_to_watchpilot">Welcome to WatchPilot</string>
     <string name="ui_step_of">STEP %1$s OF %2$s</string>
     <string name="ui_no_credits_available">No credits available.</string>
-    <string name="ui_titles">%1$s titles</string>
+    <plurals name="ui_titles">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
     <string name="ui_filmography">Filmography</string>
     <string name="ui_biography">Biography</string>
     <string name="ui_born">Born %1$s</string>

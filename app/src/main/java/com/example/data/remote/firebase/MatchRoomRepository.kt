@@ -40,14 +40,16 @@ class MatchRoomRepository(
     }
 
     /** Transactions wrap errors, so dig out our own message or explain a rules rejection plainly. */
-    private fun Exception.userFacing(): Exception {
+    private fun Exception.userFacing(
+        deniedMessage: String = "This room can no longer be changed. It may have expired or closed."
+    ): Exception {
         var cause: Throwable? = this
         while (cause != null) {
             if (cause is MatchRoomException) return cause
             cause = cause.cause
         }
         if (this is FirebaseFirestoreException && code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-            return MatchRoomException("This room can no longer be changed. It may have expired or closed.")
+            return MatchRoomException(deniedMessage)
         }
         return this
     }
@@ -116,7 +118,8 @@ class MatchRoomRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.failure(e.userFacing())
+            // A new room has nothing to expire, so a rejection here is not about this room.
+            Result.failure(e.userFacing("Could not create a room right now. Please try again later."))
         }
     }
 

@@ -182,9 +182,9 @@ fun LibraryScreen(
         val filterSuffix = if (monetizationState.streamOnMyAppsOnly) " • My apps" else ""
         if (selectedTab == LibraryTab.FAVORITES && visibleFavoritePeople.isNotEmpty()) {
             val total = libraryItems.size + visibleFavoritePeople.size
-            "$total favorites$filterSuffix"
+            "$total ${if (total == 1) "favorite" else "favorites"}$filterSuffix"
         } else {
-            "${libraryItems.size} titles$filterSuffix"
+            "${libraryItems.size} ${if (libraryItems.size == 1) "title" else "titles"}$filterSuffix"
         }
     }
 
