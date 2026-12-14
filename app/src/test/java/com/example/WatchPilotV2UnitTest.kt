@@ -612,6 +612,18 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
+    fun analyticsTracker_testDeviceLabelsEveryEventInternal() {
+        assertEquals(
+            mapOf("traffic_type" to "internal"),
+            com.example.util.AnalyticsTracker.defaultEventParameters(internal = true)
+        )
+        assertEquals(
+            emptyMap<String, String>(),
+            com.example.util.AnalyticsTracker.defaultEventParameters(internal = false)
+        )
+    }
+
+    @Test
     fun analyticsTracker_purchaseCarriesNumericValueAndCurrencyOnlyWhenPriceKnown() {
         val captured = mutableListOf<Pair<String, Map<String, String>>>()
         com.example.util.AnalyticsTracker.testEventObserver = { name, params ->

@@ -41,7 +41,39 @@ object AnalyticsTracker {
         onTestDevice = isTestLabDevice(context)
         val enabled = OnboardingPreferences.isAnalyticsEnabled(context)
         analyticsEnabled = enabled
+        // Label first, so no event sent once collection starts goes out unlabelled.
+        applyInternalTraffic(OnboardingPreferences.isInternalTestDevice(context))
         applyCollectionEnabled(enabled)
+    }
+
+    /** Value of the `traffic_type` parameter on every event from a device marked as a test device. */
+    const val INTERNAL_TRAFFIC_TYPE = "internal"
+
+    /**
+     * Marks (or unmarks) this device as the developer's own test device. Every event it sends then
+     * carries `traffic_type=internal`, which a Google Analytics "Internal traffic" data filter
+     * removes from reports, so they show real users only. Turned on by tapping the version 7 times
+     * in Settings; it stays across app updates.
+     */
+    fun setInternalTestDevice(context: Context, internal: Boolean) {
+        OnboardingPreferences.setInternalTestDevice(context, internal)
+        applyInternalTraffic(internal)
+    }
+
+    /** The default parameters every event gets: `traffic_type` on a test device, none otherwise. */
+    internal fun defaultEventParameters(internal: Boolean): Map<String, String> =
+        if (internal) mapOf("traffic_type" to INTERNAL_TRAFFIC_TYPE) else emptyMap()
+
+    private fun applyInternalTraffic(internal: Boolean) {
+        runCatching {
+            val params = defaultEventParameters(internal)
+            Firebase.analytics.setDefaultEventParameters(
+                if (params.isEmpty()) null else Bundle().apply { params.forEach { (k, v) -> putString(k, v) } }
+            )
+        }
+        // Also a user property, to compare or exclude these users in explorations.
+        runCatching { Firebase.analytics.setUserProperty("internal_tester", internal.toString()) }
+        runCatching { FirebaseCrashlytics.getInstance().setCustomKey("internal_tester", internal) }
     }
 
     fun setCollectionEnabled(context: Context, enabled: Boolean) {

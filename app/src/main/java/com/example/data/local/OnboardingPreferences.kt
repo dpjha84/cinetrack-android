@@ -10,6 +10,7 @@ object OnboardingPreferences {
     private const val KEY_HAS_COMPLETED_ONBOARDING = "has_completed_onboarding"
     private const val KEY_SELECTED_GENRES = "onboarding_selected_genres"
     private const val KEY_ANALYTICS_ENABLED = "analytics_collection_enabled"
+    private const val KEY_INTERNAL_TEST_DEVICE = "analytics_internal_test_device"
     private const val KEY_DARK_THEME = "dark_theme_enabled"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_DISMISSED_WRAPPED_YEAR = "dismissed_wrapped_year"
@@ -50,6 +51,18 @@ object OnboardingPreferences {
     fun isAnalyticsEnabled(context: Context): Boolean {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_ANALYTICS_ENABLED, true)
+    }
+
+    /** The developer's own device: its analytics are labelled internal (see AnalyticsTracker). */
+    fun isInternalTestDevice(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_INTERNAL_TEST_DEVICE, false)
+
+    fun setInternalTestDevice(context: Context, internal: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_INTERNAL_TEST_DEVICE, internal)
+            .apply()
     }
 
     fun setAnalyticsEnabled(context: Context, enabled: Boolean) {

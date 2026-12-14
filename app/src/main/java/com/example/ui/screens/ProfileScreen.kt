@@ -36,6 +36,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.util.AnalyticsTracker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1560,10 +1562,32 @@ fun ProfileScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            // Hidden: 7 taps mark this device as the developer's test device, so its
+                            // analytics are labelled internal and filtered out of real-user reports.
+                            var versionTaps by remember { mutableStateOf(0) }
                             Surface(
                                 shape = WpShapes.small,
                                 color = profileColors.neutralChipContainer,
-                                border = BorderStroke(1.dp, profileColors.neutralChipBorder)
+                                border = BorderStroke(1.dp, profileColors.neutralChipBorder),
+                                modifier = Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    versionTaps++
+                                    if (versionTaps >= 7) {
+                                        versionTaps = 0
+                                        val internal = !com.example.data.local.OnboardingPreferences.isInternalTestDevice(context)
+                                        AnalyticsTracker.setInternalTestDevice(context, internal)
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(
+                                                if (internal) R.string.toast_internal_test_device_on
+                                                else R.string.toast_internal_test_device_off
+                                            ),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
                             ) {
                                 Text(
                                     text = BuildConfig.VERSION_NAME,
