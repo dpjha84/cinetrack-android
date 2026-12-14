@@ -629,7 +629,6 @@ class WatchPilotV2UnitTest {
         com.example.util.AnalyticsTracker.testEventObserver = { name, params ->
             captured.add(name to params)
         }
-        val param = com.google.firebase.analytics.FirebaseAnalytics.Param
         try {
             com.example.util.AnalyticsTracker.logPurchase(
                 productId = MonetizationManager.SKU_PRO_ANNUAL,
@@ -647,14 +646,14 @@ class WatchPilotV2UnitTest {
             )
 
             assertEquals(com.google.firebase.analytics.FirebaseAnalytics.Event.PURCHASE, captured[0].first)
-            assertEquals("29.99", captured[0].second[param.VALUE])
-            assertEquals("USD", captured[0].second[param.CURRENCY])
-            assertEquals("GPA.1234", captured[0].second[param.TRANSACTION_ID])
+            assertEquals("29.99", captured[0].second[com.google.firebase.analytics.FirebaseAnalytics.Param.VALUE])
+            assertEquals("USD", captured[0].second[com.google.firebase.analytics.FirebaseAnalytics.Param.CURRENCY])
+            assertEquals("GPA.1234", captured[0].second[com.google.firebase.analytics.FirebaseAnalytics.Param.TRANSACTION_ID])
             assertEquals("false", captured[0].second["is_free_trial"])
 
-            assertEquals(null, captured[1].second[param.VALUE])
-            assertEquals(null, captured[1].second[param.CURRENCY])
-            assertEquals(MonetizationManager.SKU_PRO_MONTHLY, captured[1].second[param.ITEM_ID])
+            assertEquals(null, captured[1].second[com.google.firebase.analytics.FirebaseAnalytics.Param.VALUE])
+            assertEquals(null, captured[1].second[com.google.firebase.analytics.FirebaseAnalytics.Param.CURRENCY])
+            assertEquals(MonetizationManager.SKU_PRO_MONTHLY, captured[1].second[com.google.firebase.analytics.FirebaseAnalytics.Param.ITEM_ID])
         } finally {
             com.example.util.AnalyticsTracker.testEventObserver = null
         }
