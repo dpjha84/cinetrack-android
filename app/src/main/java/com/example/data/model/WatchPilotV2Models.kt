@@ -9,7 +9,7 @@ enum class PlanType(val displayLabel: String) {
     PRO_LIFETIME("WatchPilot Pro • Lifetime"),
     PRO_SANDBOX("WatchPilot Pro • Sandbox Preview"),
     /** Shown, never stored: Pro is free for everyone for now (see ProAccess). */
-    PRO_FREE_FOR_NOW("WatchPilot Pro • Free for now")
+    PRO_FREE_FOR_NOW("WatchPilot • Everything free")
 }
 
 enum class ProFeatureQuotaType {

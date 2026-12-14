@@ -330,6 +330,7 @@ fun ProfileScreen(
                     isSyncing = isSyncing,
                     isPro = monetizationState.isPro,
                     proPlanLabel = monetizationState.planType.displayLabel,
+                    showPlanRow = monetizationState.planType != PlanType.PRO_FREE_FOR_NOW,
                     syncMessage = syncMessage,
                     onOpenSettings = { page = ProfilePage.SETTINGS },
                     onSignIn = {

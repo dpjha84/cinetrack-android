@@ -51,8 +51,8 @@
     <string name="guest_save_benefit_ratings_desc">Never lose your movie scores, personal notes, or watch history if you switch or reset devices.</string>
     <string name="guest_save_benefit_rooms_title">Live Swipe Match rooms</string>
     <string name="guest_save_benefit_rooms_desc">Host and join real-time watch-night matching rooms with friends.</string>
-    <string name="guest_save_benefit_pro_title">Seamless Pro &amp; preference restore</string>
-    <string name="guest_save_benefit_pro_desc">Automatically restore your WatchPilot Pro status, region, and streaming apps.</string>
+    <string name="guest_save_benefit_pro_title">Seamless preference restore</string>
+    <string name="guest_save_benefit_pro_desc">Automatically restore your region and streaming apps on any device.</string>
     <string name="guest_save_dialog_cta_google">Continue with Google</string>
     <string name="guest_save_dialog_cta_later">Maybe later</string>
     <string name="guest_save_dialog_signing_in">Signing in…</string>
@@ -504,8 +504,8 @@
     <string name="whats_new_autopilot_title">Streaming Autopilot</string>
     <string name="whats_new_autopilot_body">A month-by-month plan of which streaming apps to keep, start and pause so you watch your list for less, with a reminder before a renewal you don\'t need. In Money saver.</string>
     <string name="whats_new_autopilot_button">See my plan</string>
-    <string name="whats_new_pro_title">Pro is free for now</string>
-    <string name="whats_new_pro_body">Every Pro feature is free for everyone, with no ads: Streaming Autopilot, the full Money saver, alerts for all your shows, unlimited Swipe Match rooms and backups.</string>
+    <string name="whats_new_pro_title">Everything is free</string>
+    <string name="whats_new_pro_body">Every feature, for everyone, with no ads: Streaming Autopilot, the full Money saver, alerts for all your shows, unlimited Swipe Match rooms and backups.</string>
     <string name="whats_new_tonight_title">Tonight picker</string>
     <string name="whats_new_tonight_body">Pick a mood and how long you have. Every pick is checked to be on your streaming apps in your country.</string>
     <string name="whats_new_tonight_button">Try it now</string>
