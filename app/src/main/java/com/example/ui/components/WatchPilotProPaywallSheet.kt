@@ -452,6 +452,11 @@ private fun ProCompareTable() {
             unlimited
         ),
         Triple(stringResource(R.string.paywall_row_my_apps), no, yes),
+        Triple(
+            stringResource(R.string.paywall_row_autopilot),
+            stringResource(R.string.paywall_row_autopilot_free),
+            stringResource(R.string.paywall_row_autopilot_pro)
+        ),
         Triple(stringResource(R.string.paywall_row_cinema_dna), no, yes),
         Triple(stringResource(R.string.paywall_row_backup), no, yes),
         Triple(

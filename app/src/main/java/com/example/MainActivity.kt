@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -712,7 +713,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 WindowInsets.safeDrawing
             },
             snackbarHost = {
-                SnackbarHost(snackbarHostState) { data ->
+                // Above the keyboard, so Undo and View stay reachable while typing in Search.
+                SnackbarHost(snackbarHostState, modifier = Modifier.imePadding()) { data ->
                     val notice = data.visuals as? NoticeSnackbarVisuals
                     if (notice == null) {
                         Snackbar(data)

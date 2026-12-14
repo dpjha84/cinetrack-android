@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import android.os.Build
+import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -36,6 +38,15 @@ internal fun FullScreenDialog(
         val lightTheme = background.luminance() > 0.5f
         SideEffect {
             val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            // A dialog window still fits itself below the status bar by default while keeping the full
+            // screen height, which pushed the bottom buttons off screen. Cover the whole display instead
+            // and let safeDrawingPadding keep the content clear of the bars.
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                window.attributes = window.attributes.apply { fitInsetsTypes = 0 }
+            }
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setDimAmount(0f)
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = lightTheme
                 isAppearanceLightNavigationBars = lightTheme

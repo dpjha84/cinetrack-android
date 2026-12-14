@@ -313,7 +313,15 @@
     <string name="ui_syncing">Syncing...</string>
     <string name="ui_theme_region_backup_privacy_and_account">Theme, region, backup, privacy and account</string>
     <string name="ui_settings">Settings</string>
-    <string name="ui_watched_movies_episodes">%1$s watched • %2$s movies • %3$s episodes</string>
+    <string name="ui_watched_movies_episodes">%1$s watched • %2$s • %3$s</string>
+    <plurals name="ui_stats_movies">
+        <item quantity="one">%d movie</item>
+        <item quantity="other">%d movies</item>
+    </plurals>
+    <plurals name="ui_stats_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
     <string name="ui_see_all">See all</string>
     <string name="ui_your_stats">%1$s Your stats</string>
     <string name="ui_active_2">%1$s • Active</string>
@@ -515,6 +523,8 @@
     <string name="whats_new_widget_body_pin">See the shows you are watching and your next episode without opening the app.</string>
     <string name="whats_new_widget_body_manual">See the shows you are watching and your next episode without opening the app. Touch and hold your home screen, tap Widgets, and choose WatchPilot.</string>
     <string name="whats_new_widget_button">Add to home screen</string>
+    <string name="whats_new_library_title">Easier Library changes</string>
+    <string name="whats_new_library_body">Undo any status change from the message that follows it. Long-press an episode to mark everything up to it watched. Filtering your Library to My apps is now free.</string>
     <string name="whats_new_done">Done</string>
     <!-- Episodes that have not come out yet. %1$s a date such as "Wed, 16 Dec". -->
     <string name="ui_episode_out_on">Out %1$s</string>
@@ -552,6 +562,9 @@
     <string name="paywall_row_match_rooms_free">%1$d a month</string>
     <string name="paywall_row_my_apps">Money saver: keep, pause or cancel advice</string>
     <string name="paywall_row_cinema_dna">Cinema DNA insights</string>
+    <string name="paywall_row_autopilot">Streaming Autopilot plan</string>
+    <string name="paywall_row_autopilot_free">This month</string>
+    <string name="paywall_row_autopilot_pro">3 months + reminders</string>
     <string name="paywall_row_backup">CSV &amp; JSON backup</string>
     <string name="paywall_row_ads">Ads</string>
     <string name="paywall_row_ads_free">Yes</string>

@@ -110,6 +110,8 @@ fun WhatsNewSheet(
                 onOpenAutopilot()
             }
 
+            item(stringResource(R.string.whats_new_library_title), stringResource(R.string.whats_new_library_body), null)
+
             item(stringResource(R.string.whats_new_pro_title), stringResource(R.string.whats_new_pro_body), null)
 
             val manager = remember { AppWidgetManager.getInstance(context) }

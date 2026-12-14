@@ -20,7 +20,7 @@ class RenewalReminderWorker(context: Context, params: WorkerParameters) : Corout
         val snapshot = RenewalReminderRules.decode(prefs.getString(KEY_SNAPSHOT, null))
         val sent = prefs.getStringSet(KEY_SENT, emptySet()).orEmpty()
         val due = RenewalReminderRules.due(snapshot, Calendar.getInstance(), sent)
-        if (due.isEmpty() || !RichNotifications.canPost(context)) return Result.success()
+        if (due.isEmpty() || !RichNotifications.canPost(context, CHANNEL_ID)) return Result.success()
         RichNotifications.post(
             context = context,
             channelId = CHANNEL_ID,

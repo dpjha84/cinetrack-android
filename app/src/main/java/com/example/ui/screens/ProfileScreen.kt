@@ -116,6 +116,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -183,7 +184,12 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = stringResource(R.string.ui_watched_movies_episodes, (stats.formattedDuration).toString(), (stats.completedMoviesCount).toString(), (stats.totalEpisodesLogged).toString()),
+                text = stringResource(
+                    R.string.ui_watched_movies_episodes,
+                    stats.formattedDuration,
+                    pluralStringResource(R.plurals.ui_stats_movies, stats.completedMoviesCount, stats.completedMoviesCount),
+                    pluralStringResource(R.plurals.ui_stats_episodes, stats.totalEpisodesLogged, stats.totalEpisodesLogged)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

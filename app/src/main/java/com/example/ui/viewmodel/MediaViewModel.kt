@@ -3808,7 +3808,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun loadUpcomingCalendar(force: Boolean = false, onLoaded: ((Int) -> Unit)? = null) {
         val today = UpcomingCalendarRules.todayString()
         val current = _upcomingCalendar.value
-        if (!force && current.loaded && current.today == today &&
+        val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        // A title added or moved since the last load must show up now, not after the 30-minute reuse window.
+        val titlesKey = UpcomingCalendarRules.candidates(allMedia.value, year).map { it.id to it.status }
+        if (!force && current.loaded && current.today == today && titlesKey == upcomingCalendarTitlesKey &&
             System.currentTimeMillis() - upcomingCalendarLoadedAt < 30L * 60 * 1000
         ) {
             onLoaded?.invoke(current.days.sumOf { it.entries.size })
@@ -3824,20 +3827,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
         _upcomingCalendar.value = current.copy(loading = true)
         upcomingCalendarJob = viewModelScope.launch {
-            val library = allMedia.value
-            val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
-            val titles = UpcomingCalendarRules.candidates(library, year)
+            val titles = UpcomingCalendarRules.candidates(allMedia.value, year)
             val entries = runCatching {
                 repository.upcomingCalendarEntries(getActiveTmdbApiKey(), titles, today)
             }.getOrElse { if (it is CancellationException) throw it else emptyList() }
             val days = UpcomingCalendarRules.group(entries, today)
             upcomingCalendarLoadedAt = System.currentTimeMillis()
+            upcomingCalendarTitlesKey = titles.map { it.id to it.status }
             _upcomingCalendar.value = UpcomingCalendarState(loading = false, loaded = true, today = today, days = days)
             onLoaded?.invoke(days.sumOf { it.entries.size })
         }
     }
 
     private var upcomingCalendarLoadedAt = 0L
+    private var upcomingCalendarTitlesKey: List<Pair<String, String>> = emptyList()
 
     fun openSwipeMatch() {
         if (!requireAccount("Sign in to swipe and match with friends.")) return
@@ -3848,7 +3851,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeSwipeMatch() {
         showSwipeMatchSheet.value = false
-        clearPendingMatchInvite()
+        // Someone who closed the sign-in card never saw the code; keep the invite for their next launch.
+        if (currentUser.value != null) clearPendingMatchInvite()
     }
 
     fun reportMatchRoomAuthError(message: String) {
