@@ -1567,9 +1567,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
 
-        // Listen to region changes to refresh regional popular, now playing, upcoming, trending and trailers
+        // Refresh Home's lists when the region or the catalog language changes. The language matters too:
+        // at cold start the lists were fetched before saved preferences loaded (language "all"), and with
+        // "Only show my languages" on, most of those titles were then hidden, leaving a row of one or two.
         viewModelScope.launch {
-            effectiveRegionCode
+            combine(effectiveRegionCode, userPreferences) { region, prefs ->
+                Triple(region, prefs.languageCode, prefs.filterCatalogByLanguage)
+            }
+                .distinctUntilChanged()
                 .collect {
                     synchronized(sectionOrderedIdsCache) {
                         sectionOrderedIdsCache.clear()
@@ -1827,8 +1832,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var homeCatalogFetchJob: Job? = null
+
     fun fetchPopularMedia() {
-        viewModelScope.launch {
+        // A newer fetch (new region or language) replaces an older one, so a slow stale fetch can't
+        // finish last and start the row top-up with the old region or language.
+        homeCatalogFetchJob?.cancel()
+        homeCatalogFetchJob = viewModelScope.launch {
             isHomeCatalogRefreshing.value = true
             try {
                 val key = getActiveTmdbApiKey()
@@ -1842,7 +1852,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                                 language = lang,
                                 region = reg
                             )
-                            launchHomeTopUp(key, lang, reg, selectedTypeFilter.value)
+                            // The fetch swallows cancellation; don't let a replaced fetch restart the top-up.
+                            if (isActive) launchHomeTopUp(key, lang, reg, selectedTypeFilter.value)
                         }
                     }
                     launch {
@@ -1856,7 +1867,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
-                isHomeCatalogRefreshing.value = false
+                // A cancelled fetch was replaced by a newer one, which owns the spinner now.
+                if (isActive) isHomeCatalogRefreshing.value = false
             }
         }
     }

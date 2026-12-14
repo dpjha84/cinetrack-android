@@ -634,7 +634,9 @@ class MediaRepository(
                                     page = page
                                 ).results.filter { it.releaseDate.isNullOrBlank() || it.releaseDate >= tomorrowStr }.map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
-                            if (list.size < 12 || page > 1) {
+                            // The upcoming list ignores the language filter, so with it on, also ask for
+                            // upcoming films in those languages; otherwise the row is nearly empty.
+                            if (list.size < 12 || page > 1 || strictLanguage != null) {
                                 runCatching {
                                     TmdbClient.api.discoverMovies(
                                         apiKey = apiKey,
