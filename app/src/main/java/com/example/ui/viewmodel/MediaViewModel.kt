@@ -471,10 +471,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         var shortlist = com.example.util.TonightPicker.rank(
             pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 60, strict = false
         ).map { it.media }
-        // Few titles in the first language for this mood among recent ones: ask for the mood's
-        // genres in that language, any year, on the user's apps.
+        // Well-rated titles of the mood's genres in the first language, any year, on the user's apps
+        // (see TonightPicker.wantsMoodPool).
         val poolLang = com.example.util.TonightPicker.poolLanguage(lang)
-        if (!watchlistOnly && poolLang != null && com.example.util.TonightPicker.needsMoodPool(shortlist, poolLang, mood)) {
+        if (!watchlistOnly && poolLang != null && com.example.util.TonightPicker.wantsMoodPool(poolLang, mood)) {
             val moodTitles = firstLanguageMoodTitlesOnMyApps(poolLang, mood, timeBudget, region, subscribed)
             if (moodTitles.isNotEmpty()) {
                 shortlist = com.example.util.TonightPicker.rank(

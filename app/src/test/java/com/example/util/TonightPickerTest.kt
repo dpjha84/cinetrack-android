@@ -286,20 +286,11 @@ class TonightPickerTest {
         assertEquals(null, TonightPicker.poolLanguage(LanguageSelection.ALL))
     }
 
-    @Test fun moodPoolIsAskedForWhenFewFirstLanguageTitlesFitTheMood() {
-        val hindi = (1..2).map { movie("h$it", "Horror").copy(originalLanguage = "hi") }
-        val english = (1..5).map { movie("e$it", "Horror").copy(originalLanguage = "en") }
-        assertTrue(TonightPicker.needsMoodPool(hindi + english, "hi", "Scary"))
-        val enough = hindi + movie("h3", "Horror").copy(originalLanguage = "hi")
-        assertFalse(TonightPicker.needsMoodPool(enough + english, "hi", "Scary"))
-        // Low-rated ones will be dropped by the rating floor, so they don't count.
-        val lowRated = (1..4).map { movie("l$it", "Horror", rating = 5f).copy(originalLanguage = "hi") }
-        assertTrue(TonightPicker.needsMoodPool(hindi + lowRated + english, "hi", "Scary"))
-    }
-
-    @Test fun noMoodPoolWithoutALanguageOrAMood() {
-        assertFalse(TonightPicker.needsMoodPool(emptyList(), null, "Scary"))
-        assertFalse(TonightPicker.needsMoodPool(emptyList(), "hi", TonightOptions.SURPRISE_ME))
+    @Test fun moodPoolForEveryMoodWithALanguage() {
+        assertTrue(TonightPicker.wantsMoodPool("hi", "Make Me Laugh"))
+        assertTrue(TonightPicker.wantsMoodPool("hi", "Scary"))
+        assertFalse(TonightPicker.wantsMoodPool(null, "Scary"))
+        assertFalse(TonightPicker.wantsMoodPool("hi", TonightOptions.SURPRISE_ME))
     }
 
     @Test fun moodGenreIdsMatchTmdbAndTvHasNoHorror() {

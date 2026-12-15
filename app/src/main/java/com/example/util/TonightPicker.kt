@@ -68,16 +68,12 @@ object TonightPicker {
     /**
      * The language pool holds only last year's titles, so a mood with few recent ones in that
      * language (Hindi sci-fi or horror, say) had no pick in it even when well-rated older titles
-     * stream on the user's apps. Below this many first-language titles in the shortlist that clear the
-     * rating floor (the shortlist is not rating-checked yet, and low-rated ones are dropped later),
-     * Tonight also asks for the mood's own genres in that language, any year.
+     * stream on the user's apps. So for every mood Tonight also asks for the mood's own genres in
+     * that language, any year, already filtered to enough votes. It is not skipped when recent titles
+     * look like enough: new titles often have a high rating from a few votes and then fail the
+     * vote check, which left Make Me Laugh and Feel-Good mostly English.
      */
-    const val MOOD_POOL_MIN_FIRST_LANGUAGE = 3
-
-    fun needsMoodPool(shortlist: List<MediaEntity>, language: String?, mood: String): Boolean =
-        language != null && mood in moodRules &&
-            shortlist.count { it.originalLanguage?.trim()?.lowercase() == language && it.communityRating >= MIN_RATING } <
-                MOOD_POOL_MIN_FIRST_LANGUAGE
+    fun wantsMoodPool(language: String?, mood: String): Boolean = language != null && mood in moodRules
 
     /**
      * Titles fetched per app, each marked as on the app it was fetched from (all of them when it came
