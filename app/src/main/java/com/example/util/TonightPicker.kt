@@ -190,6 +190,31 @@ object TonightPicker {
         val rule = moodRules[mood] ?: return true
         return hasAny(genres, rule.include) && !hasAny(genres, rule.exclude)
     }
+
+    /** Pick shown third; kept for a recent title when the first three are all older (see [withRecentPick]). */
+    const val RECENT_SLOT = 2
+
+    /** Released this year or last year. */
+    fun isRecent(m: MediaEntity, thisYear: Int): Boolean = m.releaseYear >= thisYear - 1
+
+    /**
+     * Of the three picks shown, the first two go purely by score, so a cult classic can lead; when
+     * none of the three is recent, the best recent title moves into the third, so Tonight is not all
+     * old films. It must be in a chosen language at least as preferred as the pick it replaces, and a
+     * saved title in the third place keeps it.
+     */
+    internal fun withRecentPick(picks: List<TonightPick>, languageSelection: String?, thisYear: Int): List<TonightPick> {
+        if (picks.size <= RECENT_SLOT) return picks
+        val top = picks.take(RECENT_SLOT + 1)
+        if (top.any { isRecent(it.media, thisYear) }) return picks
+        val third = top[RECENT_SLOT].media
+        if (third.getWatchStatusEnum().let { it == WatchStatus.PLAN_TO_WATCH || it == WatchStatus.WATCHING }) return picks
+        val minBoost = languageBoost(languageSelection, third.originalLanguage)
+        val i = picks.indices.drop(RECENT_SLOT + 1).firstOrNull { idx ->
+            isRecent(picks[idx].media, thisYear) && languageBoost(languageSelection, picks[idx].media.originalLanguage) >= minBoost
+        } ?: return picks
+        return picks.toMutableList().apply { add(RECENT_SLOT, removeAt(i)) }
+    }
     private val darkGenres = setOf("horror", "thriller", "crime", "war")
     private val audienceBoost = mapOf(
         "Family" to setOf("family", "animation", "adventure", "comedy"),
@@ -223,7 +248,8 @@ object TonightPicker {
         region: String,
         languageSelection: String? = null,
         limit: Int = 12,
-        strict: Boolean = true
+        strict: Boolean = true,
+        thisYear: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
     ): List<TonightPick> {
         val audienceSet = audienceBoost[audience].orEmpty()
         val liked = likedGenres.map { it.lowercase() }.toSet()
@@ -321,7 +347,8 @@ object TonightPicker {
             // The same film can arrive under two ids (e.g. a saved custom entry and the catalog one);
             // it is shown once, keeping the better-ranked copy.
             .distinctBy { Triple(it.media.title.trim().lowercase(), it.media.mediaType, it.media.releaseYear) }
-            .take(limit)
             .toList()
+            .let { if (strict) withRecentPick(it, languageSelection, thisYear) else it }
+            .take(limit)
     }
 }

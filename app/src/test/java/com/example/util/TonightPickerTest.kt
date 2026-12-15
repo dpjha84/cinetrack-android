@@ -324,4 +324,28 @@ class TonightPickerTest {
             setOf("prime video"), "IN", hindiThenEnglish, strict = false)
         assertEquals("stree", picks.first().media.id)
     }
+
+    private fun pick(id: String, year: Int, lang: String = "hi", score: Float = 1f, status: String = WatchStatus.NONE.name) =
+        TonightPick(movie(id, "Comedy", status = status).copy(releaseYear = year, originalLanguage = lang), score, "")
+
+    @Test fun aRecentTitleTakesTheThirdPickWhenTheTopThreeAreOld() {
+        val picks = listOf(pick("ddlj", 1995), pick("dangal", 2016), pick("pk", 2014), pick("old4", 2010), pick("new", 2026))
+        assertEquals(listOf("ddlj", "dangal", "new", "pk", "old4"),
+            TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026).map { it.media.id })
+    }
+
+    @Test fun classicsKeepTheLeadAndNothingMovesWhenARecentOneIsAlreadyShown() {
+        val picks = listOf(pick("tumbbad", 2018), pick("new", 2025), pick("pk", 2014), pick("new2", 2026))
+        assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
+    }
+
+    @Test fun aRecentTitleInALessPreferredLanguageDoesNotReplaceAFirstLanguageOne() {
+        val picks = listOf(pick("a", 2001), pick("b", 2002), pick("c", 2003), pick("hollywood", 2026, lang = "en"))
+        assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
+    }
+
+    @Test fun aSavedTitleInTheThirdPlaceKeepsIt() {
+        val picks = listOf(pick("a", 2001), pick("b", 2002), pick("saved", 2003, status = WatchStatus.PLAN_TO_WATCH.name), pick("new", 2026))
+        assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
+    }
 }
