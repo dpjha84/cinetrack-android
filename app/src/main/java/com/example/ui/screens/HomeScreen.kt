@@ -238,15 +238,15 @@ fun HomeScreen(
     }
 
     var setupDismissedAt by remember { mutableStateOf(FinishSetupCardPrefs.dismissedAt(context)) }
-    val titlesAdded = trackedMediaList.count { it.status != "NONE" }
+    val titlesAdded = com.example.util.OnboardingTitleGoal.addedCount(trackedMediaList)
     val setupProgress = SetupChecklist.progress(
         isSignedIn = currentUser != null,
         hasApps = rowsMonetization.subscribedProviders.isNotEmpty(),
         pickedGenresOrPeople = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
         titlesAdded = titlesAdded
     )
-    val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() &&
-        !SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
+    val setupSnoozed = SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
+    val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() && !setupSnoozed
     LaunchedEffect(showSetupCard, setupProgress.done) {
         if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
     }
@@ -265,10 +265,10 @@ fun HomeScreen(
     var actionCenterOpen by remember { mutableStateOf(false) }
     var actionCenterLastOpened by remember { mutableStateOf(ActionCenterPrefs.lastOpened(context)) }
     val actionCenterBadge = ActionCenterRules.badgeCount(
-        missingSteps = setupProgress.missing,
+        missingSteps = if (libraryLoaded) setupProgress.missing else emptyList(),
+        setupSnoozed = setupSnoozed,
         updateTimesMs = watchAlerts.map { it.detectedAtMs },
-        lastOpenedMs = actionCenterLastOpened,
-        nowMs = System.currentTimeMillis()
+        lastOpenedMs = actionCenterLastOpened
     )
     fun openActionCenter() {
         AnalyticsTracker.logEvent(

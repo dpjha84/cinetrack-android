@@ -1,26 +1,24 @@
 package com.example.util
 
 /**
- * The bell on Home (unit tested). Its badge counts only things that take one tap and are new:
- * - setup steps (apps, taste, titles) until the person has looked at them, then again a week later,
- *   the same rhythm as the Home setup card's "Not now";
+ * The bell on Home (unit tested). Its badge counts:
+ * - each setup step still left (apps, taste, titles, and signing in once a guest has titles to
+ *   lose), so it matches "Finish setting up · x of y done"
+ *   on Home and drops by one as each step is done. Opening the bell does not clear them; "Not now"
+ *   on the Home line hides them from both for a week;
  * - updates (alerts) that arrived since the action center was last opened.
- * Signing in never adds to the badge.
  */
 object ActionCenterRules {
 
-    const val SETUP_REMIND_MS = SetupChecklist.SNOOZE_MS
-
     fun badgeCount(
         missingSteps: List<SetupChecklist.Step>,
+        setupSnoozed: Boolean,
         updateTimesMs: List<Long>,
-        lastOpenedMs: Long,
-        nowMs: Long
+        lastOpenedMs: Long
     ): Int {
-        val oneTapSteps = missingSteps.count { it != SetupChecklist.Step.SIGN_IN }
-        val setupDue = lastOpenedMs <= 0L || nowMs - lastOpenedMs >= SETUP_REMIND_MS
+        val stepsLeft = if (setupSnoozed) 0 else missingSteps.size
         val newUpdates = updateTimesMs.count { it > lastOpenedMs }
-        return (if (setupDue) oneTapSteps else 0) + newUpdates
+        return stepsLeft + newUpdates
     }
 }
 

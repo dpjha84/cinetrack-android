@@ -19,6 +19,11 @@ class OnboardingTitleGoalTest {
         assertEquals(2, OnboardingTitleGoal.addedCount(list))
     }
 
+    @Test fun ratedAndOwnListTitlesCountAsAdded() {
+        val list = listOf(m("a").copy(userRating = 8f), m("b").copy(customWatchlist = "Weekend"), m("c").copy(customWatchlist = ""), m("d"))
+        assertEquals(2, OnboardingTitleGoal.addedCount(list))
+    }
+
     @Test fun progressIsCappedAndGoalIsReachedAtTarget() {
         assertEquals(0f, OnboardingTitleGoal.progress(0), 0f)
         assertEquals(1f, OnboardingTitleGoal.progress(OnboardingTitleGoal.TARGET + 2), 0f)

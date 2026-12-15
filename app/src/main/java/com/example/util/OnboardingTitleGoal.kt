@@ -10,9 +10,15 @@ import com.example.data.model.WatchStatus
 object OnboardingTitleGoal {
     const val TARGET = 3
 
-    /** Titles put in the library (any status) or hearted. */
-    fun addedCount(media: List<MediaEntity>): Int =
-        media.count { it.isFavorite || it.getWatchStatusEnum() != WatchStatus.NONE }
+    /**
+     * Titles the person added in any way: a status, a heart, a rating or a list of their own. The same
+     * rule as the library (MediaDao.getTrackedMedia), so onboarding, the setup steps on Home and the
+     * bell all agree on how many titles were added.
+     */
+    fun addedCount(media: List<MediaEntity>): Int = media.count(::isAdded)
+
+    fun isAdded(m: MediaEntity): Boolean =
+        m.isFavorite || m.getWatchStatusEnum() != WatchStatus.NONE || m.userRating > 0f || !m.customWatchlist.isNullOrBlank()
 
     fun progress(count: Int): Float = (count.toFloat() / TARGET).coerceIn(0f, 1f)
 
