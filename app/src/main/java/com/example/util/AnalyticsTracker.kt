@@ -385,8 +385,14 @@ object AnalyticsTracker {
         )
     }
 
-    fun logMatchRoomJoined() {
-        logEvent("match_room_joined")
+    /** [via] is invite_install, pasted or typed; [roomSize] counts everyone in the room after joining. */
+    fun logMatchRoomJoined(via: String, roomSize: Int) {
+        logEvent("match_room_joined", mapOf("via" to via, "room_size" to roomSize.toString()))
+    }
+
+    /** The invite share sheet was opened for a room ([surface]: room or match). Android does not say whether it was sent. */
+    fun logMatchInviteShared(surface: String) {
+        logEvent("match_invite_shared", mapOf("surface" to surface))
     }
 
     fun logMatchCardSwiped(

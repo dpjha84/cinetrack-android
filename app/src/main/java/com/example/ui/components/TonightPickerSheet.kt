@@ -69,7 +69,9 @@ fun TonightPickerSheet(
     /** Opens [MediaEntity] in the named streaming app. */
     onWatch: (MediaEntity, String) -> Unit = { _, _ -> },
     /** For guests: how many free picks are left (see GuestTonightTrial); null for signed-in people. */
-    trialNote: String? = null
+    trialNote: String? = null,
+    /** Watching with others: start a Swipe Match room instead. Null hides the link. */
+    onSwipeTogether: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[0]) }
@@ -138,6 +140,11 @@ fun TonightPickerSheet(
                 }
             }
 
+            if (onSwipeTogether != null && audience != TonightOptions.audiences[0]) {
+                TextButton(onClick = onSwipeTogether, modifier = Modifier.testTag("tonight_swipe_together")) {
+                    Text("Can't agree? Swipe together and match on a pick")
+                }
+            }
             Spacer(Modifier.height(4.dp))
             if (ranked == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

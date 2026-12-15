@@ -200,6 +200,13 @@
     <string name="finish_setup_signin">Save your %1$d titles</string>
     <string name="finish_setup_signin_why">Sign in free so they are safe if you change or reset your phone</string>
     <string name="finish_setup_dismiss">Not now</string>
+    <string name="action_center_title">For you</string>
+    <string name="action_center_updates">Updates on your titles</string>
+    <string name="action_center_no_updates">Nothing new yet. We check twice a day for new seasons and titles arriving on your apps.</string>
+    <string name="action_center_alerts_off">Get told when a saved title lands on your apps or gets a new season.</string>
+    <string name="action_center_turn_on_alerts">Turn on alerts</string>
+    <string name="action_center_bell">Updates and setup</string>
+    <string name="action_center_home_line">Finish setting up · %1$d of %2$d done</string>
     <string name="ui_continue_watching">Continue watching</string>
     <string name="ui_track_decide_stream">Track • Decide • Stream</string>
     <string name="ui_all_loaded">All %1$s loaded</string>
@@ -629,8 +636,10 @@
     <string name="language_more">More languages</string>
     <string name="language_text_english">Lists show titles in your languages. Titles and descriptions stay in English.</string>
     <string name="language_text_main">Titles and descriptions use %1$s where available.</string>
-    <string name="match_share_text">Join my WatchPilot Swipe Match room. Room code: %1$s\nOpen WatchPilot, tap Swipe Match and enter the code. New to WatchPilot? Get it here and the code fills in for you: %2$s</string>
+    <string name="match_share_text">Swipe Match code: %1$s\nLet\'s pick what to watch together. Open WatchPilot, tap Swipe Match and enter the code. New to WatchPilot? This link fills the code in for you: %2$s</string>
     <string name="match_share_chooser">Invite to room</string>
+    <string name="match_share_result">Share this match</string>
+    <string name="match_result_share_text">We swiped and matched on %1$s in WatchPilot. Find something to watch together: %2$s</string>
     <string name="match_paste_code">Paste room code</string>
     <string name="match_paste_none">No room code found in what you copied.</string>
     <string name="match_invite_prefilled">You were invited to room %1$s. Tap Join to start swiping.</string>

@@ -972,6 +972,11 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             com.example.ui.components.TonightPickerSheet(
                 watchlistOnly = watchlistOnly,
                 trialNote = com.example.util.GuestTonightTrial.note(signedInForTonight != null, trialUsed),
+                onSwipeTogether = {
+                    com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
+                    viewModel.closeTonightPicker()
+                    viewModel.openSwipeMatch()
+                },
                 hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
                 compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
                 onAddApps = {
@@ -1024,7 +1029,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     )
                 },
                 onCreateRoom = { providers -> viewModel.createMatchRoom(providers) },
-                onJoinRoom = { code -> viewModel.joinMatchRoom(code) },
+                onJoinRoom = { code, via -> viewModel.joinMatchRoom(code, via) },
                 onSwipeCandidate = { cand, liked -> viewModel.swipeMatchCard(cand, liked) },
                 onLeaveOrCloseRoom = { viewModel.leaveOrCloseMatchRoom() },
                 onOpenMatchedMedia = { id, title, yr, type ->

@@ -4450,7 +4450,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun joinMatchRoom(rawCode: String) {
+    /** [via]: how the code got there: invite_install (Play referrer), pasted or typed. */
+    fun joinMatchRoom(rawCode: String, via: String = "typed") {
         if (currentUser.value == null) {
             _matchRoomState.value = MatchRoomUiState.Error("Sign in with Google first to join a live Swipe-to-Match room.")
             return
@@ -4462,7 +4463,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             res.fold(
                 onSuccess = { room ->
                     clearPendingMatchInvite()
-                    AnalyticsTracker.logMatchRoomJoined()
+                    AnalyticsTracker.logMatchRoomJoined(via = via, roomSize = room.participantUids.size)
                     _matchRoomState.value = MatchRoomUiState.Active(room)
                     startObservingMatchRoom(room.roomCode)
                 },

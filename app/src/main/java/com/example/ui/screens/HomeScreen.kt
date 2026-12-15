@@ -62,6 +62,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.material.icons.filled.Notifications
+import com.example.ui.components.ActionCenterSheet
+import com.example.util.ActionCenterRules
+import com.example.util.ActionCenterPrefs
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -254,6 +260,35 @@ fun HomeScreen(
         previousMissing = setupProgress.missing
     }
 
+    // Action center: the bell on Home. Same setup steps as the Home line, plus updates on saved titles.
+    val watchAlerts by viewModel.watchAlerts.collectAsStateWithLifecycle()
+    var actionCenterOpen by remember { mutableStateOf(false) }
+    var actionCenterLastOpened by remember { mutableStateOf(ActionCenterPrefs.lastOpened(context)) }
+    val actionCenterBadge = ActionCenterRules.badgeCount(
+        missingSteps = setupProgress.missing,
+        updateTimesMs = watchAlerts.map { it.detectedAtMs },
+        lastOpenedMs = actionCenterLastOpened,
+        nowMs = System.currentTimeMillis()
+    )
+    fun openActionCenter() {
+        AnalyticsTracker.logEvent(
+            "action_center_open",
+            mapOf("badge" to actionCenterBadge.toString(), "auth_mode" to if (currentUser == null) "guest" else "google")
+        )
+        actionCenterLastOpened = ActionCenterPrefs.markOpened(context)
+        actionCenterOpen = true
+    }
+    val onSetupStep: (SetupChecklist.Step) -> Unit = { step ->
+        AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
+        actionCenterOpen = false
+        when (step) {
+            SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
+            SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
+            SetupChecklist.Step.TITLES -> onNavigateToSearch()
+            SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn(com.example.util.GuestBackupRules.message(titlesAdded))
+        }
+    }
+
     val upcomingCalendar by viewModel.upcomingCalendar.collectAsStateWithLifecycle()
     val hasCalendarTitles = remember(trackedMediaList) {
         trackedMediaList.any {
@@ -307,6 +342,23 @@ fun HomeScreen(
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
+                        }
+
+                        IconButton(
+                            onClick = { openActionCenter() },
+                            modifier = Modifier.testTag("home_action_center_bell")
+                        ) {
+                            BadgedBox(
+                                badge = {
+                                    if (actionCenterBadge > 0) Badge { Text(actionCenterBadge.coerceAtMost(9).toString()) }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Notifications,
+                                    contentDescription = stringResource(R.string.action_center_bell),
+                                    tint = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
                         }
 
                         // No plan chip while every feature is free for everyone (see ProAccess).
@@ -374,24 +426,40 @@ fun HomeScreen(
 
             if (showSetupCard) {
                 item(key = "home_finish_setup", span = { GridItemSpan(gridColumns) }) {
-                    FinishSetupCard(
-                        progress = setupProgress,
-                        titlesAdded = titlesAdded,
-                        onStep = { step ->
-                            AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
-                            when (step) {
-                                SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
-                                SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
-                                SetupChecklist.Step.TITLES -> onNavigateToSearch()
-                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn(com.example.util.GuestBackupRules.message(titlesAdded))
+                    // One compact line on Home; the steps themselves live in the action center.
+                    Surface(
+                        shape = WpShapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .clip(WpShapes.medium)
+                            .clickable {
+                                AnalyticsTracker.logSetupChecklist("tapped", step = "home_line", doneCount = setupProgress.done)
+                                openActionCenter()
                             }
-                        },
-                        onDismiss = {
-                            AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done)
-                            FinishSetupCardPrefs.dismiss(context)
-                            setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
+                            .testTag("card_finish_setup")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                stringResource(R.string.action_center_home_line, setupProgress.done, setupProgress.total),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = {
+                                    AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done)
+                                    FinishSetupCardPrefs.dismiss(context)
+                                    setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
+                                },
+                                modifier = Modifier.testTag("finish_setup_not_now")
+                            ) { Text(stringResource(R.string.finish_setup_dismiss)) }
                         }
-                    )
+                    }
                 }
             }
 
@@ -975,6 +1043,22 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (actionCenterOpen) {
+        ActionCenterSheet(
+            setupProgress = setupProgress,
+            titlesAdded = titlesAdded,
+            updates = watchAlerts,
+            alertsOn = monetizationState.proAlertsEnabled,
+            onStep = onSetupStep,
+            onOpenUpdate = { alert ->
+                actionCenterOpen = false
+                viewModel.selectMedia(alert.mediaId)
+            },
+            onTurnOnAlerts = { viewModel.setProAlertsEnabled(true) },
+            onDismiss = { actionCenterOpen = false }
+        )
     }
 
     if (showLanguageDialog) {

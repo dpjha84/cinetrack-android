@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CloudUpload
@@ -54,7 +56,8 @@ fun FinishSetupCard(
     progress: SetupChecklist.Progress,
     titlesAdded: Int,
     onStep: (Step) -> Unit,
-    onDismiss: () -> Unit
+    /** "Not now" on Home; null hides it (in the action center the card is not snoozed). */
+    onDismiss: (() -> Unit)?
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -82,7 +85,8 @@ fun FinishSetupCard(
                 }
                 SetupRow(icon, label, why, Modifier.testTag("finish_setup_${step.name.lowercase()}")) { onStep(step) }
             }
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.finish_setup_dismiss)) }
+            if (onDismiss != null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.finish_setup_dismiss)) }
+            else Spacer(Modifier.height(8.dp))
         }
     }
 }

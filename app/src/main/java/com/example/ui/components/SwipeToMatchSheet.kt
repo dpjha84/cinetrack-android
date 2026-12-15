@@ -7,6 +7,7 @@ import com.example.ui.theme.WpShapes
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.compose.material3.TextButton
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -92,7 +93,8 @@ fun SwipeToMatchSheet(
     onDismiss: () -> Unit,
     onSignInWithGoogle: (Activity) -> Unit,
     onCreateRoom: (List<String>) -> Unit,
-    onJoinRoom: (String) -> Unit,
+    /** The code and how it got into the field: invite_install, pasted or typed. */
+    onJoinRoom: (String, String) -> Unit,
     onSwipeCandidate: (MatchCandidateCard, Boolean) -> Unit,
     onLeaveOrCloseRoom: () -> Unit,
     onOpenMatchedMedia: (mediaId: String, title: String, year: Int, mediaType: String) -> Unit,
@@ -108,6 +110,7 @@ fun SwipeToMatchSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var joinCodeInput by remember(prefillJoinCode) { mutableStateOf(prefillJoinCode.orEmpty()) }
+    var joinVia by remember(prefillJoinCode) { mutableStateOf(if (prefillJoinCode.isNullOrBlank()) "typed" else "invite_install") }
     val selectedProviders = remember {
         mutableStateListOf<String>().apply {
             addAll(monetizationState.subscribedProviders.take(4))
@@ -383,7 +386,12 @@ fun SwipeToMatchSheet(
                                 OutlinedTextField(
                                     value = joinCodeInput,
                                     // Pasting a whole invite message still finds the code in it.
-                                    onValueChange = { joinCodeInput = MatchRoomRules.extractRoomCode(it) ?: it.uppercase().filter { c -> c.isLetterOrDigit() }.take(6) },
+                                    onValueChange = {
+                                        val found = MatchRoomRules.extractRoomCode(it)
+                                        // A whole invite message arriving at once is a paste.
+                                        joinVia = if (found != null && it.length > 6) "pasted" else "typed"
+                                        joinCodeInput = found ?: it.uppercase().filter { c -> c.isLetterOrDigit() }.take(6)
+                                    },
                                     placeholder = { Text(stringResource(R.string.ui_enter_6_digit_code)) },
                                     singleLine = true,
                                     trailingIcon = {
@@ -394,6 +402,7 @@ fun SwipeToMatchSheet(
                                             }.getOrNull()
                                             val code = clip?.let { MatchRoomRules.extractRoomCode(it) }
                                             if (code != null) {
+                                                joinVia = "pasted"
                                                 joinCodeInput = code
                                             } else {
                                                 Toast.makeText(context, R.string.match_paste_none, Toast.LENGTH_SHORT).show()
@@ -407,7 +416,7 @@ fun SwipeToMatchSheet(
                                         .testTag("join_room_code_input")
                                 )
                                 Button(
-                                    onClick = { onJoinRoom(joinCodeInput) },
+                                    onClick = { onJoinRoom(joinCodeInput, joinVia) },
                                     enabled = joinCodeInput.length == 6,
                                     modifier = Modifier.heightIn(min = 48.dp)
                                         .testTag("join_match_room_button"),
@@ -487,6 +496,7 @@ fun SwipeToMatchSheet(
                                             putExtra(Intent.EXTRA_TEXT, context.getString(R.string.match_share_text, room.roomCode, link))
                                         }
                                         com.example.util.AnalyticsTracker.logShare("match_room")
+                                        com.example.util.AnalyticsTracker.logMatchInviteShared(surface = "room")
                                         runCatching {
                                             context.startActivity(Intent.createChooser(share, context.getString(R.string.match_share_chooser)))
                                         }
@@ -557,6 +567,23 @@ fun SwipeToMatchSheet(
                                     modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()
                                 ) {
                                     Text(stringResource(R.string.match_where_to_watch), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                // Each match is a chance to bring someone new in: share it with a link to the app.
+                                TextButton(
+                                    onClick = {
+                                        val link = com.example.util.AppStoreActions.shareLink(context.packageName, "match_result")
+                                        val share = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.match_result_share_text, room.matchedTitle ?: "", link))
+                                        }
+                                        com.example.util.AnalyticsTracker.logMatchInviteShared(surface = "match")
+                                        runCatching { context.startActivity(Intent.createChooser(share, context.getString(R.string.match_share_chooser))) }
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("match_share_result")
+                                ) {
+                                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(stringResource(R.string.match_share_result), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 var adding by remember(room.matchedMediaId) { mutableStateOf(false) }
                                 var added by remember(room.matchedMediaId) { mutableStateOf(false) }
