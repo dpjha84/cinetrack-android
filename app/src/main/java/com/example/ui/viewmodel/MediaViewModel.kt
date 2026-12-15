@@ -330,11 +330,37 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** Null when the Tonight picker is closed; true means pick only from the watchlist. */
     val tonightPickerWatchlistOnly = MutableStateFlow<Boolean?>(null)
 
+    /** Guests' free Tonight sessions used so far (see [GuestTonightTrial]); signed-in people are never limited. */
+    val guestTonightSessionsUsed = MutableStateFlow(com.example.util.GuestTonightTrial.used(application))
+
     fun openTonightPicker(watchlistOnly: Boolean) {
-        // Personal picks are for signed-in users only; guests browse public lists.
-        if (!requireAccount("Sign in to get picks for tonight.")) return
+        val signedIn = currentUser.value != null
+        val used = guestTonightSessionsUsed.value
+        if (!com.example.util.GuestTonightTrial.canOpen(signedIn, used)) {
+            // The ask comes here, when Tonight is opened after the last free session, never mid-pick.
+            AnalyticsTracker.logEvent("tonight_trial_wall", mapOf("used" to used.toString()))
+            requestSignIn(com.example.util.GuestTonightTrial.signInReason(trackedMedia.value.size))
+            return
+        }
         tonightPickerWatchlistOnly.value = watchlistOnly
+        tonightSessionCounted = false
         AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to if (watchlistOnly) "library" else "home"))
+    }
+
+    /** Set once picks have been shown since the picker was last opened: one Tonight session. */
+    private var tonightSessionCounted = false
+
+    private fun tonightSource(): String = if (tonightPickerWatchlistOnly.value == true) "library" else "home"
+
+    /** A pick was acted on: [action] is "open", "watchlist" or "watch". The Google Ads in-app conversion. */
+    fun onTonightPickChosen(media: MediaEntity, action: String, provider: String? = null) {
+        AnalyticsTracker.logTonightPickChosen(
+            mediaId = media.id,
+            mediaType = media.getMediaTypeEnum(),
+            action = action,
+            provider = provider,
+            source = tonightSource()
+        )
     }
 
     fun closeTonightPicker() {
@@ -384,6 +410,25 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
             if (picks.size >= 6) break
         }
+        val firstInSession = picks.isNotEmpty() && !tonightSessionCounted
+        if (firstInSession) tonightSessionCounted = true
+        if (com.example.util.GuestTonightTrial.shouldCount(currentUser.value != null, firstInSession)) {
+            val usedNow = com.example.util.GuestTonightTrial.recordSession(getApplication())
+            guestTonightSessionsUsed.value = usedNow
+            AnalyticsTracker.logEvent(
+                "tonight_trial_session",
+                mapOf("used" to usedNow.toString(), "left" to com.example.util.GuestTonightTrial.remaining(usedNow).toString())
+            )
+        }
+        AnalyticsTracker.logTonightPicksShown(
+            count = picks.size,
+            mood = mood,
+            timeBudget = timeBudget,
+            audience = audience,
+            source = tonightSource(),
+            hasApps = subscribed.isNotEmpty(),
+            firstInSession = firstInSession
+        )
         return picks
     }
     val showSwipeMatchSheet = MutableStateFlow(false)
@@ -1187,7 +1232,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun logAutopilotUpgradeTap() = AnalyticsTracker.logEvent("autopilot_upgrade_tap", emptyMap())
 
     fun setRenewalDay(providerName: String, day: Int?) {
-        if (!requireAccount("Sign in to save your streaming apps.")) return
         monetizationManager.setRenewalDay(effectiveRegionCode.value, providerName, day)
     }
 
@@ -2883,7 +2927,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         onboardingIsRetune.value = true
         onboardingAuthError.value = null
         onboardingSyncNotice.value = null
-        onboardingStep.value = if (currentUser.value != null) 1 else 0
+        // Guests and signed-in users retune from the same first step (genres and people).
+        onboardingStep.value = 1
         OnboardingPreferences.setCompletedOnboarding(getApplication(), false)
         _hasCompletedOnboarding.value = false
         if (onboardingPopularPeople.value.isEmpty() || onboardingPopularTitles.value.isEmpty()) {
@@ -3419,6 +3464,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateStatus(id: String, status: WatchStatus) {
+        if (status != WatchStatus.NONE && trackedMedia.value.isEmpty()) {
+            AnalyticsTracker.logFirstTitleAddedOnce(
+                context = getApplication(),
+                status = status,
+                isGuest = currentUser.value == null,
+                installMs = com.example.util.AdPolicy.firstInstallMs(getApplication())
+            )
+        }
         noteGuestSave()
         viewModelScope.launch {
             val existingBeforeDb = findKnownMedia(id)
@@ -3516,7 +3569,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         person: TmdbSearchResultItem.Person,
         detailDto: TmdbPersonDetailDto? = null
     ) {
-        if (!requireAccount("Sign in to follow actors and directors.")) return
         val resolvedName = detailDto?.name?.takeIf { it.isNotBlank() } ?: person.name
         val resolvedId = if (detailDto != null && detailDto.id > 0L) detailDto.id else person.id
         val profileUrl = detailDto?.profilePath?.let { "https://image.tmdb.org/t/p/w500$it" }
@@ -3903,7 +3955,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val canonicalName: String,
         val displayName: String,
         val logoUrl: String?,
-        val items: List<MediaEntity>
+        val items: List<MediaEntity>,
+        /** True when the app had few titles in the user's languages and others were added after them. */
+        val includesOtherLanguages: Boolean = false
     )
 
     /** Everything on the user's own apps, merged, plus the per-app lists behind the "See all" grid. */
@@ -3912,7 +3966,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val byApp: Map<String, List<MediaEntity>>,
         val appNames: Map<String, String>,
         val logos: Map<String, String?>,
-        val badgeById: Map<String, String>
+        val badgeById: Map<String, String>,
+        /** True when one of the user's apps had few titles in their languages; see [HomeProviderRow]. */
+        val includesOtherLanguages: Boolean = false
     )
 
     data class HomeCollectionApp(val id: String, val label: String, val iconUrl: String?)
@@ -4020,11 +4076,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val loaded = (mine + top).distinct().map { name ->
                 async {
                     val (id, logo) = catalog.getValue(name)
+                    val titles = repository.fetchTitlesOnProvider(id, region, apiKey, language)
                     HomeProviderRow(
                         canonicalName = name,
                         displayName = OttMoneySaverCalculator.displayLabelForRegion(services.getValue(name), region),
                         logoUrl = logo,
-                        items = repository.fetchTitlesOnProvider(id, region, apiKey, language)
+                        items = titles.items,
+                        includesOtherLanguages = titles.includesOtherLanguages
                     )
                 }
             }.awaitAll().associateBy { it.canonicalName }
@@ -4043,7 +4101,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 byApp = myRows.associate { it.canonicalName to it.items },
                 appNames = myRows.associate { it.canonicalName to it.displayName },
                 logos = myRows.associate { it.canonicalName to it.logoUrl },
-                badgeById = badges
+                badgeById = badges,
+                includesOtherLanguages = myRows.any { it.includesOtherLanguages }
             ) else null
             homeProviderRows.value = rows
             homeRowsKey = key
@@ -4054,11 +4113,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Checks runtime and streaming for the user's own app titles in the background, in small
-     * batches, so the Tonight picker opens with them already confirmed. Only for signed-in users,
-     * who are the only ones who can open the picker.
+     * batches, so the Tonight picker opens with them already confirmed. Only for people who can open the picker:
+     * signed-in users and guests with free sessions left.
      */
     private suspend fun warmTonightChecks(titles: List<MediaEntity>, region: String, apiKey: String) {
-        if (titles.isEmpty() || currentUser.value == null) return
+        val canPick = com.example.util.GuestTonightTrial.canOpen(currentUser.value != null, guestTonightSessionsUsed.value)
+        if (titles.isEmpty() || !canPick) return
         titles.take(40).chunked(10).forEach { batch ->
             runCatching { repository.verifyForTonight(batch, region, apiKey, limit = 10) }
             kotlinx.coroutines.delay(400)
@@ -4287,12 +4347,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSubscriptionPrice(providerName: String, price: Float?, billingMonths: Int = 1) {
-        if (!requireAccount("Sign in to save your streaming apps.")) return
         monetizationManager.setSubscriptionPrice(effectiveRegionCode.value, providerName, price, billingMonths)
     }
 
     fun toggleSubscribedProvider(providerName: String) {
-        if (!requireAccount("Sign in to save your streaming apps.")) return
         monetizationManager.toggleSubscribedProvider(providerName)
         refreshOttAuditProviders()
     }

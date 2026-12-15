@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +67,9 @@ fun TonightPickerSheet(
     /** Logo URL for a provider name, or null when TMDB has none. */
     logoFor: (String) -> String? = { null },
     /** Opens [MediaEntity] in the named streaming app. */
-    onWatch: (MediaEntity, String) -> Unit = { _, _ -> }
+    onWatch: (MediaEntity, String) -> Unit = { _, _ -> },
+    /** For guests: how many free picks are left (see GuestTonightTrial); null for signed-in people. */
+    trialNote: String? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[0]) }
@@ -112,6 +115,15 @@ fun TonightPickerSheet(
                 else "Answer three quick things. Free, instant, and based on your taste and your apps.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (trialNote != null) {
+                Text(
+                    trialNote,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("tonight_trial_note")
+                )
+            }
             chips("Mood", TonightOptions.moods, mood) { mood = it }
             chips("Time", TonightOptions.budgets, time) { time = it }
             chips("Watching with", TonightOptions.audiences, audience) { audience = it }

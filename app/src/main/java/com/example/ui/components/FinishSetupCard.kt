@@ -68,7 +68,7 @@ fun FinishSetupCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(stringResource(R.string.finish_setup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            // Guests have one step (sign in), so no progress to show.
+            // Everyone sees the same steps and progress.
             if (progress.total > 1) {
                 Text(stringResource(R.string.finish_setup_progress, progress.done, progress.total), style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(progress = { progress.done / progress.total.toFloat() }, modifier = Modifier.fillMaxWidth())
@@ -78,7 +78,7 @@ fun FinishSetupCard(
                     Step.APPS -> Triple(Icons.Filled.LiveTv, stringResource(R.string.finish_setup_apps), stringResource(R.string.finish_setup_apps_why))
                     Step.TASTE -> Triple(Icons.Filled.Favorite, stringResource(R.string.finish_setup_taste), stringResource(R.string.finish_setup_taste_why))
                     Step.TITLES -> Triple(Icons.Filled.PlaylistAdd, stringResource(R.string.finish_setup_titles), stringResource(R.string.finish_setup_titles_why, titlesAdded))
-                    Step.SIGN_IN -> Triple(Icons.Filled.CloudUpload, stringResource(R.string.finish_setup_signin), stringResource(R.string.finish_setup_signin_why))
+                    Step.SIGN_IN -> Triple(Icons.Filled.CloudUpload, stringResource(R.string.finish_setup_signin, titlesAdded), stringResource(R.string.finish_setup_signin_why))
                 }
                 SetupRow(icon, label, why, Modifier.testTag("finish_setup_${step.name.lowercase()}")) { onStep(step) }
             }

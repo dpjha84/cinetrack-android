@@ -107,4 +107,44 @@ class AnalyticsTrackerTest {
         val loggedQuery = recordedEvents.first().second[FirebaseAnalytics.Param.SEARCH_TERM].orEmpty()
         assertEquals(100, loggedQuery.length)
     }
+
+    @Test
+    fun tonightPickChosenCarriesActionProviderAndSource() {
+        AnalyticsTracker.logTonightPickChosen("tmdb_movie_1", MediaType.MOVIE, action = "watch", provider = "JioHotstar", source = "home")
+        AnalyticsTracker.logTonightPickChosen("tmdb_tv_2", MediaType.TV_SHOW, action = "open", provider = null, source = "library")
+
+        assertEquals(listOf("tonight_pick_chosen", "tonight_pick_chosen"), recordedEvents.map { it.first })
+        val watch = recordedEvents[0].second
+        assertEquals("watch", watch["action"])
+        assertEquals("JioHotstar", watch["provider"])
+        assertEquals("home", watch["source"])
+        assertEquals("tmdb_movie_1", watch[FirebaseAnalytics.Param.ITEM_ID])
+        assertFalse(recordedEvents[1].second.containsKey("provider"))
+        assertEquals("library", recordedEvents[1].second["source"])
+    }
+
+    @Test
+    fun tonightPicksShownMarksFirstInSession() {
+        AnalyticsTracker.logTonightPicksShown(6, "Light & fun", "Under 2 hours", "Solo", "home", hasApps = true, firstInSession = true)
+        val p = recordedEvents.single().second
+        assertEquals("tonight_picks_shown", recordedEvents.single().first)
+        assertEquals("6", p["count"])
+        assertEquals("true", p["first_in_session"])
+        assertEquals("true", p["has_apps"])
+    }
+
+    @Test
+    fun firstTitleAddedIsLoggedOnlyOncePerDevice() {
+        context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE).edit().clear().commit()
+        val install = 1_700_000_000_000L
+        AnalyticsTracker.logFirstTitleAddedOnce(context, WatchStatus.PLAN_TO_WATCH, isGuest = true, installMs = install, nowMs = install + 60_000)
+        AnalyticsTracker.logFirstTitleAddedOnce(context, WatchStatus.WATCHING, isGuest = true, installMs = install, nowMs = install + 120_000)
+
+        assertEquals(1, recordedEvents.size)
+        val p = recordedEvents.single().second
+        assertEquals("first_title_added", recordedEvents.single().first)
+        assertEquals("plan_to_watch", p["status"])
+        assertEquals("guest", p["auth_mode"])
+        assertEquals("0", p["day_index"])
+    }
 }

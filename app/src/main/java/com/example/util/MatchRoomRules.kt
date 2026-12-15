@@ -37,15 +37,21 @@ object MatchRoomRules {
     /** The room code in a Play install referrer such as `utm_source=match_room&utm_content=AB23CD`. */
     fun inviteCodeFromReferrer(referrer: String?): String? {
         if (referrer.isNullOrBlank()) return null
-        val params = referrer.split('&').mapNotNull { part ->
+        val params = referrerParams(referrer)
+        if (params["utm_source"] != INVITE_SOURCE) return null
+        return params["utm_content"]?.uppercase()?.takeIf { EXACT_CODE.matches(it) }
+    }
+
+    /** The decoded key/value pairs of a Play install referrer string. */
+    fun referrerParams(referrer: String?): Map<String, String> {
+        if (referrer.isNullOrBlank()) return emptyMap()
+        return referrer.split('&').mapNotNull { part ->
             val key = part.substringBefore('=', "").trim()
             if (key.isEmpty()) return@mapNotNull null
             val value = runCatching { URLDecoder.decode(part.substringAfter('='), "UTF-8") }.getOrNull()
                 ?: return@mapNotNull null
             key to value.trim()
         }.toMap()
-        if (params["utm_source"] != INVITE_SOURCE) return null
-        return params["utm_content"]?.uppercase()?.takeIf { EXACT_CODE.matches(it) }
     }
 
     fun isExpired(room: MatchRoomState, nowMs: Long): Boolean {

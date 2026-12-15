@@ -40,6 +40,7 @@ object InstallReferrerReader {
                         when (responseCode) {
                             InstallReferrerClient.InstallReferrerResponse.OK -> {
                                 val details = client.installReferrer
+                                AnalyticsTracker.setInstallSourceUserProperties(details.installReferrer)
                                 val installedAgoMs = System.currentTimeMillis() - details.installBeginTimestampSeconds * 1000
                                 if (installedAgoMs in 0..MatchRoomRules.INVITE_MAX_AGE_MS) {
                                     code = MatchRoomRules.inviteCodeFromReferrer(details.installReferrer)

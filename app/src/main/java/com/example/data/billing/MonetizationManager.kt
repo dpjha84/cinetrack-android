@@ -64,7 +64,6 @@ class MonetizationManager(
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(KEY_IS_PRO, false)
 
-        /** The user's apps when Pro alerts are on, else null. Readable without a ViewModel. */
         /** The streaming apps the person picked (canonical names), Pro or not. For background work. */
         fun subscribedProviders(context: Context): Set<String> =
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -74,9 +73,18 @@ class MonetizationManager(
                 .filter { it.isNotBlank() }
                 .toSet()
 
+        /**
+         * The user's apps when streaming alerts are on, else null. Readable without a ViewModel.
+         * Follows [ProAccess] like the app does: while Pro is free for everyone, the stored
+         * entitlement (set only by a purchase) must not keep the daily check from running.
+         */
         fun alertProviders(context: Context): Set<String>? {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            if (!prefs.getBoolean(KEY_IS_PRO, false) || !prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)) return null
+            val active = ProAccess.alertsActive(
+                storedIsPro = prefs.getBoolean(KEY_IS_PRO, false),
+                alertsEnabled = prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)
+            )
+            if (!active) return null
             return prefs.getString(KEY_SUBSCRIBED_PROVIDERS, "").orEmpty()
                 .split(",")
                 .map { OttMoneySaverCalculator.canonicalizeProvider(it) }

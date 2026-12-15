@@ -180,9 +180,11 @@ fun HomeScreen(
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val guestTonightUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     val wrappedYear = remember { YearWrapped.wrappedYear() }
     var wrappedDismissed by remember {
@@ -241,6 +243,15 @@ fun HomeScreen(
         !SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
     LaunchedEffect(showSetupCard, setupProgress.done) {
         if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
+    }
+    // A step that leaves the missing list while Home is open was just done (not on first load).
+    var previousMissing by remember { mutableStateOf<List<SetupChecklist.Step>?>(null) }
+    LaunchedEffect(libraryLoaded, setupProgress.missing) {
+        if (!libraryLoaded) return@LaunchedEffect
+        previousMissing?.filterNot { it in setupProgress.missing }?.forEach { step ->
+            AnalyticsTracker.logSetupStepDone(step.name.lowercase(), surface = "home", isGuest = currentUser == null)
+        }
+        previousMissing = setupProgress.missing
     }
 
     val upcomingCalendar by viewModel.upcomingCalendar.collectAsStateWithLifecycle()
@@ -372,7 +383,7 @@ fun HomeScreen(
                                 SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
                                 SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
                                 SetupChecklist.Step.TITLES -> onNavigateToSearch()
-                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn("Sign in to back up your library and get picks for your apps.")
+                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn(com.example.util.GuestBackupRules.message(titlesAdded))
                             }
                         },
                         onDismiss = {
@@ -525,7 +536,8 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = if (currentUser == null) "Sign in and get 3 picks from your apps for your mood and time."
+                                text = if (currentUser == null && !com.example.util.GuestTonightTrial.canOpen(false, guestTonightUsed)) "Sign in free for unlimited picks for your mood and time."
+                                    else if (currentUser == null) "Pick a mood and time, get 3 picks. ${com.example.util.GuestTonightTrial.remaining(guestTonightUsed)} free picks left."
                                     else if (rowsMonetization.subscribedProviders.isEmpty()) "Pick a mood and time, get 3 picks streaming in ${regionOption.name}."
                                     else "Pick a mood and time, get 3 picks from your apps.",
                                 style = MaterialTheme.typography.bodySmall,
@@ -555,7 +567,8 @@ fun HomeScreen(
                         onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
                         rowTag = "home_my_apps_row",
                         headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
-                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } }
+                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } },
+                        otherLanguagesNote = if (myApps.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
                     )
                 }
             }
@@ -563,16 +576,41 @@ fun HomeScreen(
             // Everything above this label plays on the user's apps; everything below is ideas from
             // anywhere in their country.
             item(key = "home_discover_label", span = { GridItemSpan(gridColumns) }) {
-                Text(
-                    text = "Discover · ${regionOption.name}",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Says which languages the lists below follow, with one tap to change them.
+                val languagesOn = rowsPrefs.filterCatalogByLanguage &&
+                    !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 20.dp)
-                        .testTag("home_discover_label")
-                )
+                        .padding(start = 16.dp, end = 4.dp, top = 12.dp)
+                ) {
+                    Text(
+                        text = "Discover · ${regionOption.name}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f).testTag("home_discover_label")
+                    )
+                    TextButton(
+                        onClick = {
+                            AnalyticsTracker.logEvent("home_language_chip_tap", mapOf("languages_on" to languagesOn.toString()))
+                            showLanguageDialog = true
+                        },
+                        modifier = Modifier.testTag("home_language_chip")
+                    ) {
+                        Text(
+                            text = if (languagesOn) {
+                                stringResource(R.string.home_languages_showing, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode))
+                            } else {
+                                stringResource(R.string.home_languages_all)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
 
             // The country's three most popular apps, whether or not the user has them
@@ -585,7 +623,8 @@ fun HomeScreen(
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
                         rowTag = "home_provider_row_${row.canonicalName}",
-                        headerLogoUrl = row.logoUrl
+                        headerLogoUrl = row.logoUrl,
+                        otherLanguagesNote = if (row.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
                     )
                 }
             }
@@ -936,6 +975,19 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (showLanguageDialog) {
+        LocalizationPreferencesDialog(
+            currentPreferences = rowsPrefs,
+            effectiveRegionCode = effectiveRegion,
+            activeApiKey = viewModel.getActiveTmdbApiKey(),
+            onDismiss = { showLanguageDialog = false },
+            onSave = { regionCode, autoDetect, langCode, filterOnly, tmdbKey ->
+                viewModel.saveLocalization(regionCode, autoDetect, langCode, filterOnly, tmdbKey)
+                showLanguageDialog = false
+            }
+        )
     }
 }
 

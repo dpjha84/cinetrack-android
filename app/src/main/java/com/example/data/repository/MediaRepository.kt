@@ -406,11 +406,16 @@ class MediaRepository(
         sampleIds.chunked(500).forEach { mediaDao.deleteUntouchedByIds(it) }
         mediaDao.getByIds(sampleIds).filter { it.feedTags.isNotBlank() }.forEach { mediaDao.updateFeedTags(it.id, "") }
         if (preferencesDao.getPreferencesDirect() == null) {
+            // A fresh install: start from the languages people in this country usually watch.
+            val regionLanguages = com.example.util.RegionLanguageDefaults.defaultsFor(
+                regionCode = com.example.data.model.RegionalDefaults.detectDeviceRegion().code,
+                deviceLanguage = java.util.Locale.getDefault().language
+            )
             preferencesDao.savePreferences(
                 UserPreferencesEntity(
                     id = 1,
                     regionCode = "AUTO",
-                    languageCode = "all",
+                    languageCode = com.example.util.LanguageSelection.join(regionLanguages),
                     autoDetect = true,
                     filterCatalogByLanguage = true,
                     showStreamingProviders = true,
@@ -2031,7 +2036,7 @@ class MediaRepository(
         regionCode: String,
         apiKey: String,
         originalLanguage: String?
-    ): List<MediaEntity> = withContext(Dispatchers.IO) {
+    ): com.example.util.LanguageFallbackRules.Mix = withContext(Dispatchers.IO) {
         val region = regionCode.uppercase()
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         fun daysAgo(d: Int): String = fmt.format(java.util.Date(System.currentTimeMillis() - d * 86_400_000L))
@@ -2071,10 +2076,16 @@ class MediaRepository(
             // Interleave so a row is not all movies or all series
             buildList { for (i in 0 until maxOf(m.size, t.size)) { m.getOrNull(i)?.let(::add); t.getOrNull(i)?.let(::add) } }
         }
-        var items = load(originalLanguage)
-        // A language filter can leave an app nearly empty; relax it rather than hide the row
-        if (items.size < 8 && originalLanguage != null) items = load(null)
-        items.filter { !it.posterUrl.isNullOrBlank() }.distinctBy { it.id }.take(80)
+        // A language filter can leave an app nearly empty: keep its titles first, then add other
+        // languages and say so (see LanguageFallbackRules), rather than hide the row.
+        if (originalLanguage == null) {
+            val all = load(null)
+            com.example.util.LanguageFallbackRules.mix(null) { all }
+        } else {
+            val inLanguage = load(originalLanguage)
+            val others = if (inLanguage.size < com.example.util.LanguageFallbackRules.MIN_IN_LANGUAGE) load(null) else emptyList()
+            com.example.util.LanguageFallbackRules.mix(inLanguage) { others }
+        }
     }
 
     /** Logo URLs for the streaming apps the Money saver knows, keyed by canonical name. */

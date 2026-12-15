@@ -197,8 +197,8 @@
     <string name="finish_setup_taste_why">Top picks and Tonight get closer to your taste</string>
     <string name="finish_setup_titles">Add 3 titles you watch</string>
     <string name="finish_setup_titles_why">%1$d of 3 added</string>
-    <string name="finish_setup_signin">Back up your library</string>
-    <string name="finish_setup_signin_why">Sign in to keep it safe, add your apps and get picks made for you</string>
+    <string name="finish_setup_signin">Save your %1$d titles</string>
+    <string name="finish_setup_signin_why">Sign in free so they are safe if you change or reset your phone</string>
     <string name="finish_setup_dismiss">Not now</string>
     <string name="ui_continue_watching">Continue watching</string>
     <string name="ui_track_decide_stream">Track • Decide • Stream</string>
@@ -236,7 +236,7 @@
     <string name="ui_watch_status">Watch status</string>
     <string name="ui_availability_by_justwatch_data_by_tmdb">Availability by JustWatch • Data by TMDB</string>
     <string name="ui_check_digital_stores">Check digital stores</string>
-    <string name="ui_not_on_subscription_in">Not on subscription in %1$s.</string>
+    <string name="ui_not_on_subscription_in">Streaming info for %1$s not available yet. It may still be on an app.</string>
     <string name="ui_rent_or_buy">RENT OR BUY</string>
     <string name="ui_checking_availability">Checking availability...</string>
     <string name="ui_s_e">S%1$s · E%2$s</string>
@@ -481,6 +481,9 @@
     <string name="onboarding_apps_skip">Skip</string>
     <string name="onboarding_apps_continue">Continue</string>
     <string name="home_popular_on">Popular on %1$s</string>
+    <string name="home_languages_showing">%1$s · Change</string>
+    <string name="home_languages_all">All languages · Pick yours</string>
+    <string name="home_other_languages_note">Few in %1$s here yet, so other languages follow</string>
     <string name="home_view_all">View all %1$s</string>
     <string name="home_from_my_apps">On your apps</string>
     <string name="home_see_all">See all</string>

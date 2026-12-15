@@ -967,27 +967,31 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         }
 
         tonightWatchlistOnly?.let { watchlistOnly ->
+            val trialUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
+            val signedInForTonight by viewModel.currentUser.collectAsStateWithLifecycle()
             com.example.ui.components.TonightPickerSheet(
                 watchlistOnly = watchlistOnly,
+                trialNote = com.example.util.GuestTonightTrial.note(signedInForTonight != null, trialUsed),
                 hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
                 compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
                 onAddApps = {
-                    // Guests sign in first: their apps are saved to their account.
-                    if (viewModel.currentUser.value == null) {
-                        viewModel.requestSignIn("Sign in to add your streaming apps.")
-                    } else {
-                        viewModel.closeTonightPicker()
-                        viewModel.openOttMoneySaver()
-                    }
+                    // Guests keep their apps on this phone; they move to the account at sign-in.
+                    viewModel.closeTonightPicker()
+                    viewModel.openOttMoneySaver()
                 },
                 onDismiss = { viewModel.closeTonightPicker() },
                 onOpen = { entity ->
+                    viewModel.onTonightPickChosen(entity, action = "open")
                     viewModel.closeTonightPicker()
                     viewModel.openMediaFromSearch(entity)
                 },
-                onAddToWatchlist = { entity -> viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH) },
+                onAddToWatchlist = { entity ->
+                    viewModel.onTonightPickChosen(entity, action = "watchlist")
+                    viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH)
+                },
                 logoFor = { name -> viewModel.logoForProvider(name) },
                 onWatch = { entity, provider ->
+                    viewModel.onTonightPickChosen(entity, action = "watch", provider = provider)
                     com.example.util.WatchProviderLauncher.launchProvider(
                         context = context,
                         providerName = provider,
