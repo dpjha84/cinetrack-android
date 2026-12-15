@@ -360,15 +360,54 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 val apiKey = getActiveTmdbApiKey()
                 val catalog = runCatching { repository.fetchProviderCatalog(region, apiKey) }.getOrDefault(emptyMap())
                 val titles = coroutineScope {
-                    apps.mapNotNull { catalog[it]?.first }.take(4).map { id ->
+                    apps.mapNotNull { app -> catalog[app]?.first?.let { app to it } }.take(4).map { (app, id) ->
                         async {
-                            runCatching { repository.fetchTitlesOnProvider(id, region, apiKey, language) }
+                            app to runCatching { repository.fetchTitlesOnProvider(id, region, apiKey, language) }
                                 .getOrNull()?.let { it.items.take(it.inLanguageCount) }.orEmpty()
                         }
-                    }.awaitAll().flatten()
-                }
+                    }.awaitAll()
+                }.let { com.example.util.TonightPicker.onApps(it, region) }
                 // An empty result is not cached, so a failed fetch is tried again next time.
                 if (titles.isNotEmpty()) tonightLanguagePool = key to titles
+                titles
+            }
+        }
+    }
+
+    private val tonightMoodPoolLock = kotlinx.coroutines.sync.Mutex()
+    private val tonightMoodPools = mutableMapOf<String, List<MediaEntity>>()
+
+    /** Well-rated titles of [mood]'s genres in [language] on the user's apps (up to 4), any year; once per app session. */
+    private suspend fun firstLanguageMoodTitlesOnMyApps(
+        language: String,
+        mood: String,
+        timeBudget: String,
+        region: String,
+        apps: Set<String>
+    ): List<MediaEntity> {
+        if (apps.isEmpty()) return emptyList()
+        val picker = com.example.util.TonightPicker
+        val movieGenres = if (picker.allowsMovies(timeBudget)) picker.moodGenreIds(mood, isMovie = true) else null
+        val tvGenres = if (picker.allowsSeries(timeBudget)) picker.moodGenreIds(mood, isMovie = false) else null
+        if (movieGenres == null && tvGenres == null) return emptyList()
+        val key = "$region|$language|$movieGenres|$tvGenres|${apps.sorted().joinToString(",")}"
+        return tonightMoodPoolLock.withLock {
+            tonightMoodPools[key] ?: run {
+                val apiKey = getActiveTmdbApiKey()
+                val catalog = runCatching { repository.fetchProviderCatalog(region, apiKey) }.getOrDefault(emptyMap())
+                val titles = coroutineScope {
+                    apps.mapNotNull { app -> catalog[app]?.first?.let { app to it } }.take(4).map { (app, id) ->
+                        async {
+                            app to runCatching {
+                                repository.fetchMoodTitlesOnProvider(
+                                    id, region, apiKey, language, movieGenres, tvGenres, picker.MIN_VOTES
+                                )
+                            }.getOrDefault(emptyList())
+                        }
+                    }.awaitAll()
+                }.let { picker.onApps(it, region) }.filter { it.communityRating >= picker.MIN_RATING }
+                // An empty result is not cached, so a failed fetch is tried again next time.
+                if (titles.isNotEmpty()) tonightMoodPools[key] = titles
                 titles
             }
         }
@@ -429,9 +468,21 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             else firstLanguageTitlesOnMyApps(com.example.util.TonightPicker.poolLanguage(lang), effectiveRegionCode.value, subscribed)
         val pool = (basePool + languagePool).distinctBy { it.id }
 
-        val shortlist = com.example.util.TonightPicker.rank(
+        var shortlist = com.example.util.TonightPicker.rank(
             pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 60, strict = false
         ).map { it.media }
+        // Few titles in the first language for this mood among recent ones: ask for the mood's
+        // genres in that language, any year, on the user's apps.
+        val poolLang = com.example.util.TonightPicker.poolLanguage(lang)
+        if (!watchlistOnly && poolLang != null && com.example.util.TonightPicker.needsMoodPool(shortlist, poolLang, mood)) {
+            val moodTitles = firstLanguageMoodTitlesOnMyApps(poolLang, mood, timeBudget, region, subscribed)
+            if (moodTitles.isNotEmpty()) {
+                shortlist = com.example.util.TonightPicker.rank(
+                    (pool + moodTitles).distinctBy { it.id }, mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
+                    limit = 60, strict = false
+                ).map { it.media }
+            }
+        }
         // Verify in batches of 20 and stop as soon as there are enough confirmed picks.
         val verified = mutableListOf<MediaEntity>()
         var picks = emptyList<com.example.util.TonightPick>()

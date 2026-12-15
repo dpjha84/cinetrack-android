@@ -65,6 +65,73 @@ object TonightPicker {
      */
     fun poolLanguage(languageSelection: String?): String? = LanguageSelection.parse(languageSelection).firstOrNull()
 
+    /**
+     * The language pool holds only last year's titles, so a mood with few recent ones in that
+     * language (Hindi sci-fi or horror, say) had no pick in it even when well-rated older titles
+     * stream on the user's apps. Below this many first-language titles in the shortlist that clear the
+     * rating floor (the shortlist is not rating-checked yet, and low-rated ones are dropped later),
+     * Tonight also asks for the mood's own genres in that language, any year.
+     */
+    const val MOOD_POOL_MIN_FIRST_LANGUAGE = 3
+
+    fun needsMoodPool(shortlist: List<MediaEntity>, language: String?, mood: String): Boolean =
+        language != null && mood in moodRules &&
+            shortlist.count { it.originalLanguage?.trim()?.lowercase() == language && it.communityRating >= MIN_RATING } <
+                MOOD_POOL_MIN_FIRST_LANGUAGE
+
+    /**
+     * Titles fetched per app, each marked as on the app it was fetched from (all of them when it came
+     * back for several). Without this they lost the "on your apps" points before verification, so
+     * titles from Home rows filled the batches that get verified first. Verification replaces the
+     * apps with live data, so this only affects which titles are checked first.
+     */
+    fun onApps(byApp: List<Pair<String, List<MediaEntity>>>, region: String): List<MediaEntity> {
+        val apps = linkedMapOf<String, MutableList<String>>()
+        val firstSeen = linkedMapOf<String, MediaEntity>()
+        byApp.forEach { (app, titles) ->
+            titles.forEach { m ->
+                firstSeen.putIfAbsent(m.id, m)
+                apps.getOrPut(m.id) { mutableListOf() }.let { if (app !in it) it += app }
+            }
+        }
+        return firstSeen.values.map { m ->
+            if (providersIn(m, region).isNotEmpty()) m
+            else m.copy(streamingProviders = "${region.uppercase()}:${apps[m.id].orEmpty().joinToString(",")}")
+        }
+    }
+
+    /** TMDB genre ids for a mood ("|" means any of them); null when TMDB has no such genre for that kind. */
+    fun moodGenreIds(mood: String, isMovie: Boolean): String? = (if (isMovie) movieMoodGenres else tvMoodGenres)[mood]
+
+    /** Whether the time chosen allows movies and series, so the mood query asks only for what can be picked. */
+    fun allowsMovies(timeBudget: String): Boolean = timeBudget !in seriesBudgets
+    fun allowsSeries(timeBudget: String): Boolean = timeBudget !in movieBudgets
+
+    private val movieBudgets = setOf(TonightOptions.UNDER_2H_MOVIE, TonightOptions.ANY_LENGTH_MOVIE)
+    private val seriesBudgets = setOf(TonightOptions.QUICK_EPISODE, TonightOptions.SHORT_SERIES, TonightOptions.WEEKEND_BINGE)
+
+    // The same genres as [moodRules], as TMDB ids. TV has no horror or romance genre.
+    private val movieMoodGenres = mapOf(
+        "Make Me Laugh" to "35",
+        "Feel-Good" to "10751|16|10402",
+        "Love Story" to "10749",
+        "Action" to "28|12|10752",
+        "Thriller" to "53|80|9648",
+        "Sci-Fi & Fantasy" to "878|14",
+        "Emotional" to "18",
+        "Real Stories" to "99|36",
+        "Scary" to "27"
+    )
+    private val tvMoodGenres = mapOf(
+        "Make Me Laugh" to "35",
+        "Feel-Good" to "10751|16|10762",
+        "Action" to "10759|10768",
+        "Thriller" to "80|9648",
+        "Sci-Fi & Fantasy" to "10765",
+        "Emotional" to "18",
+        "Real Stories" to "99"
+    )
+
     fun languageBoost(languageSelection: String?, originalLanguage: String?): Float {
         val chosen = LanguageSelection.parse(languageSelection)
         if (chosen.size < 2) return 0f

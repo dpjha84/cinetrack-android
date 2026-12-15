@@ -2030,6 +2030,45 @@ class MediaRepository(
             ranked
         }
 
+    /**
+     * Titles of a mood's genres in [language] streaming on one app, any year, most popular first,
+     * with at least [minVotes] votes. For Tonight moods that recent titles in the language don't cover.
+     */
+    suspend fun fetchMoodTitlesOnProvider(
+        providerId: Int,
+        regionCode: String,
+        apiKey: String,
+        language: String,
+        movieGenres: String?,
+        tvGenres: String?,
+        minVotes: Int
+    ): List<MediaEntity> = withContext(Dispatchers.IO) {
+        val region = regionCode.uppercase()
+        coroutineScope {
+            val movies = movieGenres?.let { genres ->
+                async {
+                    runCatching {
+                        TmdbClient.api.discoverMovies(
+                            apiKey = apiKey, watchRegion = region, withLanguage = language, withGenres = genres,
+                            withWatchProviders = providerId.toString(), withMonetizationTypes = "flatrate", voteCountGte = minVotes
+                        ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                    }.getOrDefault(emptyList())
+                }
+            }
+            val tv = tvGenres?.let { genres ->
+                async {
+                    runCatching {
+                        TmdbClient.api.discoverTv(
+                            apiKey = apiKey, region = region, withLanguage = language, withGenres = genres,
+                            withWatchProviders = providerId.toString(), withMonetizationTypes = "flatrate", voteCountGte = minVotes
+                        ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                    }.getOrDefault(emptyList())
+                }
+            }
+            movies?.await().orEmpty() + tv?.await().orEmpty()
+        }
+    }
+
     /** Recent titles streaming on one app in a region, newest and most popular first. */
     suspend fun fetchTitlesOnProvider(
         providerId: Int,

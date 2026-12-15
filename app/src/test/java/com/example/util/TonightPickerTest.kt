@@ -3,6 +3,7 @@ package com.example.util
 import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -283,5 +284,53 @@ class TonightPickerTest {
         assertEquals("hi", TonightPicker.poolLanguage(hindiThenEnglish))
         assertEquals(null, TonightPicker.poolLanguage(null))
         assertEquals(null, TonightPicker.poolLanguage(LanguageSelection.ALL))
+    }
+
+    @Test fun moodPoolIsAskedForWhenFewFirstLanguageTitlesFitTheMood() {
+        val hindi = (1..2).map { movie("h$it", "Horror").copy(originalLanguage = "hi") }
+        val english = (1..5).map { movie("e$it", "Horror").copy(originalLanguage = "en") }
+        assertTrue(TonightPicker.needsMoodPool(hindi + english, "hi", "Scary"))
+        val enough = hindi + movie("h3", "Horror").copy(originalLanguage = "hi")
+        assertFalse(TonightPicker.needsMoodPool(enough + english, "hi", "Scary"))
+        // Low-rated ones will be dropped by the rating floor, so they don't count.
+        val lowRated = (1..4).map { movie("l$it", "Horror", rating = 5f).copy(originalLanguage = "hi") }
+        assertTrue(TonightPicker.needsMoodPool(hindi + lowRated + english, "hi", "Scary"))
+    }
+
+    @Test fun noMoodPoolWithoutALanguageOrAMood() {
+        assertFalse(TonightPicker.needsMoodPool(emptyList(), null, "Scary"))
+        assertFalse(TonightPicker.needsMoodPool(emptyList(), "hi", TonightOptions.SURPRISE_ME))
+    }
+
+    @Test fun moodGenreIdsMatchTmdbAndTvHasNoHorror() {
+        assertEquals("878|14", TonightPicker.moodGenreIds("Sci-Fi & Fantasy", isMovie = true))
+        assertEquals("10765", TonightPicker.moodGenreIds("Sci-Fi & Fantasy", isMovie = false))
+        assertEquals("27", TonightPicker.moodGenreIds("Scary", isMovie = true))
+        assertEquals(null, TonightPicker.moodGenreIds("Scary", isMovie = false))
+        assertEquals(null, TonightPicker.moodGenreIds(TonightOptions.SURPRISE_ME, isMovie = true))
+    }
+
+    @Test fun moodQueryAsksOnlyForKindsTheTimeAllows() {
+        assertTrue(TonightPicker.allowsMovies(TonightOptions.ANY_LENGTH_MOVIE))
+        assertFalse(TonightPicker.allowsSeries(TonightOptions.ANY_LENGTH_MOVIE))
+        assertTrue(TonightPicker.allowsSeries(TonightOptions.QUICK_EPISODE))
+        assertFalse(TonightPicker.allowsMovies(TonightOptions.QUICK_EPISODE))
+    }
+
+    @Test fun titlesFetchedPerAppAreMarkedOnThoseApps() {
+        val stree = movie("stree", "Horror", providers = "").copy(originalLanguage = "hi")
+        val known = movie("known", "Horror", providers = "IN:Netflix")
+        val out = TonightPicker.onApps(listOf("Prime Video" to listOf(stree, known), "JioHotstar" to listOf(stree)), "in")
+        assertEquals(listOf("stree", "known"), out.map { it.id })
+        assertEquals("IN:Prime Video,JioHotstar", out[0].streamingProviders)
+        assertEquals("IN:Netflix", out[1].streamingProviders)
+    }
+
+    @Test fun aMarkedFirstLanguageTitleRanksAboveAnEnglishOneOnTheSameApp() {
+        val hi = TonightPicker.onApps(listOf("Prime Video" to listOf(movie("stree", "Horror", providers = "").copy(originalLanguage = "hi"))), "IN")
+        val en = movie("mummy", "Horror", rating = 7.5f, providers = "IN:Prime Video")
+        val picks = TonightPicker.rank(hi + en, "Scary", TonightOptions.ANY_LENGTH_MOVIE, "Solo", emptySet(), emptySet(),
+            setOf("prime video"), "IN", hindiThenEnglish, strict = false)
+        assertEquals("stree", picks.first().media.id)
     }
 }
