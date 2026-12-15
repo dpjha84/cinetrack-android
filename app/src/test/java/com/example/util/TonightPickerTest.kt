@@ -252,4 +252,36 @@ class TonightPickerTest {
         assertEquals(1, r.size)
         assertEquals("custom_1", r.first().media.id)
     }
+
+    private val hindiThenEnglish = LanguageSelection.join(listOf("hi", "en"))
+
+    @Test fun firstChosenLanguageComesBeforeABetterRatedSecondLanguageTitle() {
+        val english = movie("english", "Comedy", rating = 8.6f).copy(originalLanguage = "en")
+        val hindi = movie("hindi", "Comedy", rating = 7.2f).copy(originalLanguage = "hi")
+        val r = TonightPicker.rank(listOf(english, hindi), "Make Me Laugh", TonightOptions.budgets[1], "Solo",
+            emptySet(), emptySet(), emptySet(), "IN", hindiThenEnglish)
+        assertEquals(listOf("hindi", "english"), r.map { it.media.id })
+    }
+
+    @Test fun languageBoostOnlyWithMoreThanOneLanguage() {
+        assertEquals(TonightPicker.FIRST_LANGUAGE_BOOST, TonightPicker.languageBoost(hindiThenEnglish, "hi"))
+        assertEquals(0f, TonightPicker.languageBoost(hindiThenEnglish, "en"))
+        assertEquals(0f, TonightPicker.languageBoost(LanguageSelection.join(listOf("hi")), "hi"))
+        assertEquals(0f, TonightPicker.languageBoost(null, "hi"))
+    }
+
+    @Test fun boostNeverLetsATitleSkipTheRules() {
+        // Wrong mood and too low a rating: still never picked, whatever its language.
+        val wrongMood = movie("wrongMood", "Horror").copy(originalLanguage = "hi")
+        val lowRated = movie("lowRated", "Comedy", rating = 5f).copy(originalLanguage = "hi")
+        val r = TonightPicker.rank(listOf(wrongMood, lowRated), "Make Me Laugh", TonightOptions.budgets[1], "Solo",
+            emptySet(), emptySet(), emptySet(), "IN", hindiThenEnglish)
+        assertTrue(r.isEmpty())
+    }
+
+    @Test fun poolLanguageIsTheFirstChosen() {
+        assertEquals("hi", TonightPicker.poolLanguage(hindiThenEnglish))
+        assertEquals(null, TonightPicker.poolLanguage(null))
+        assertEquals(null, TonightPicker.poolLanguage(LanguageSelection.ALL))
+    }
 }

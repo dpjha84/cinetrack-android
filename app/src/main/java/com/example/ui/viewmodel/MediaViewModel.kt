@@ -118,6 +118,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 enum class LibraryTab(val label: String) {
@@ -347,6 +348,32 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to if (watchlistOnly) "library" else "home"))
     }
 
+    private val tonightLanguagePoolLock = kotlinx.coroutines.sync.Mutex()
+    private var tonightLanguagePool: Pair<String, List<MediaEntity>>? = null
+
+    /** Recent titles in [language] on the user's apps (up to 4 apps), fetched once per app session. */
+    private suspend fun firstLanguageTitlesOnMyApps(language: String?, region: String, apps: Set<String>): List<MediaEntity> {
+        if (language == null || apps.isEmpty()) return emptyList()
+        val key = "$region|$language|${apps.sorted().joinToString(",")}"
+        return tonightLanguagePoolLock.withLock {
+            tonightLanguagePool?.takeIf { it.first == key }?.second ?: run {
+                val apiKey = getActiveTmdbApiKey()
+                val catalog = runCatching { repository.fetchProviderCatalog(region, apiKey) }.getOrDefault(emptyMap())
+                val titles = coroutineScope {
+                    apps.mapNotNull { catalog[it]?.first }.take(4).map { id ->
+                        async {
+                            runCatching { repository.fetchTitlesOnProvider(id, region, apiKey, language) }
+                                .getOrNull()?.let { it.items.take(it.inLanguageCount) }.orEmpty()
+                        }
+                    }.awaitAll().flatten()
+                }
+                // An empty result is not cached, so a failed fetch is tried again next time.
+                if (titles.isNotEmpty()) tonightLanguagePool = key to titles
+                titles
+            }
+        }
+    }
+
     /** Set once picks have been shown since the picker was last opened: one Tonight session. */
     private var tonightSessionCounted = false
 
@@ -377,7 +404,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> {
         val watchlistOnly = tonightPickerWatchlistOnly.value == true
         val tracked = trackedMedia.value
-        val pool: List<MediaEntity> = (if (watchlistOnly) {
+        val basePool: List<MediaEntity> = (if (watchlistOnly) {
             tracked.filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
         } else {
             tracked.filter {
@@ -396,6 +423,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val favNames = favoritePeople.value.map { it.name }.toSet()
         val subscribed = monetizationState.value.subscribedProviders
         val lang = if (watchlistOnly) null else language
+        // Titles in the user's first language on their own apps, so those picks don't depend on
+        // which Home rows happen to have loaded (Home mixes all chosen languages in one list).
+        val languagePool = if (watchlistOnly) emptyList()
+            else firstLanguageTitlesOnMyApps(com.example.util.TonightPicker.poolLanguage(lang), effectiveRegionCode.value, subscribed)
+        val pool = (basePool + languagePool).distinctBy { it.id }
 
         val shortlist = com.example.util.TonightPicker.rank(
             pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 60, strict = false

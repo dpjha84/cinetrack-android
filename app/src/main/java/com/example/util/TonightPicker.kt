@@ -51,6 +51,26 @@ object TonightPicker {
 
     fun hasEnoughVotes(voteCount: Int?): Boolean = (voteCount ?: 0) >= MIN_VOTES
 
+    /**
+     * Boost for a title in the first language the user chose, when they chose more than one.
+     * Their order is their priority: with "हिन्दी, English" a good Hindi title should come before a
+     * better-rated English one. It is larger than the most rating can add to a pick (2), but it never
+     * lets a title skip the time, mood, rating or app rules.
+     */
+    const val FIRST_LANGUAGE_BOOST = 3f
+
+    /**
+     * The language whose titles Tonight fetches on the user's own apps, so picks don't depend on
+     * which Home rows have loaded: the first one chosen, or null for all languages.
+     */
+    fun poolLanguage(languageSelection: String?): String? = LanguageSelection.parse(languageSelection).firstOrNull()
+
+    fun languageBoost(languageSelection: String?, originalLanguage: String?): Float {
+        val chosen = LanguageSelection.parse(languageSelection)
+        if (chosen.size < 2) return 0f
+        return if (originalLanguage?.trim()?.lowercase() == chosen.first()) FIRST_LANGUAGE_BOOST else 0f
+    }
+
     /** Add-on channels sold inside another store (e.g. "Sonyliv Amazon Channel") need a separate subscription. */
     private fun isAddOnChannel(name: String): Boolean = name.lowercase().contains("channel")
 
@@ -199,6 +219,9 @@ object TonightPicker {
                 if (strict && subs.isNotEmpty() && owned.isEmpty()) return@mapNotNull null
                 if (owned.isNotEmpty()) score += 3f
                 else if (subs.isNotEmpty()) score -= 1f
+
+                // The user's first language comes first (see FIRST_LANGUAGE_BOOST).
+                score += languageBoost(languageSelection, m.originalLanguage)
 
                 // Already wanted, and overall quality.
                 val inWatchlist = m.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH
