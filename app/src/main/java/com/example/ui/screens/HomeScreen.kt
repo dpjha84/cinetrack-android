@@ -265,21 +265,22 @@ fun HomeScreen(
     val watchAlerts by viewModel.watchAlerts.collectAsStateWithLifecycle()
     var actionCenterOpen by remember { mutableStateOf(false) }
     var actionCenterLastOpened by remember { mutableStateOf(ActionCenterPrefs.lastOpened(context)) }
-    val actionCenterBadge = ActionCenterRules.badgeCount(
-        missingSteps = if (libraryLoaded) setupProgress.missing else emptyList(),
-        setupSnoozed = setupSnoozed,
-        updateTimesMs = watchAlerts.map { it.detectedAtMs },
+    var setupStepsSeen by remember { mutableStateOf(ActionCenterPrefs.setupStepsSeen(context)) }
+    // A number for news (updates); otherwise a dot while setup is unfinished, cleared by opening the bell.
+    val actionCenterBadge = ActionCenterRules.updateCount(watchAlerts.map { it.detectedAtMs }, actionCenterLastOpened)
+    val actionCenterDot = actionCenterBadge == 0 && libraryLoaded && ActionCenterRules.showSetupDot(
+        missingSteps = setupProgress.missing,
+        stepsSeenAtOpen = setupStepsSeen,
         lastOpenedMs = actionCenterLastOpened,
-        installedMs = remember {
-            runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrDefault(0L)
-        }
+        snoozeEndsMs = SetupChecklist.snoozeEndsAt(setupDismissedAt, setupDismissCount)
     )
     fun openActionCenter() {
         AnalyticsTracker.logEvent(
             "action_center_open",
-            mapOf("badge" to actionCenterBadge.toString(), "auth_mode" to if (currentUser == null) "guest" else "google")
+            mapOf("badge" to if (actionCenterDot) "dot" else actionCenterBadge.toString(), "auth_mode" to if (currentUser == null) "guest" else "google")
         )
-        actionCenterLastOpened = ActionCenterPrefs.markOpened(context)
+        actionCenterLastOpened = ActionCenterPrefs.markOpened(context, if (libraryLoaded) setupProgress.missing else emptyList())
+        setupStepsSeen = ActionCenterPrefs.setupStepsSeen(context)
         actionCenterOpen = true
     }
     val onSetupStep: (SetupChecklist.Step) -> Unit = { step ->
@@ -354,7 +355,13 @@ fun HomeScreen(
                         ) {
                             BadgedBox(
                                 badge = {
-                                    if (actionCenterBadge > 0) Badge { Text(actionCenterBadge.coerceAtMost(9).toString()) }
+                                    // Same red for the number and the dot, in both themes.
+                                    if (actionCenterBadge > 0) Badge(containerColor = themeColors.redAccent, contentColor = Color.White) {
+                                        Text(actionCenterBadge.coerceAtMost(9).toString())
+                                    } else if (actionCenterDot) Badge(
+                                        containerColor = themeColors.redAccent,
+                                        modifier = Modifier.testTag("home_action_center_dot")
+                                    )
                                 }
                             ) {
                                 Icon(

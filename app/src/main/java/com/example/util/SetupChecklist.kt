@@ -57,4 +57,11 @@ object SetupChecklist {
         val snooze = SNOOZE_MS.getOrNull(count - 1) ?: return true
         return now - dismissedAt < snooze
     }
+
+    /** When the current snooze ends: null when never dismissed, or after the last "Not now". */
+    fun snoozeEndsAt(dismissedAt: Long, dismissCount: Int): Long? {
+        if (dismissedAt <= 0L) return null
+        val snooze = SNOOZE_MS.getOrNull(dismissCount.coerceAtLeast(1) - 1) ?: return null
+        return dismissedAt + snooze
+    }
 }

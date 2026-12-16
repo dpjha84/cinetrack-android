@@ -1,30 +1,29 @@
 package com.example.util
 
 /**
- * The bell on Home (unit tested). Its badge counts:
- * - each setup step still left (apps, taste, titles, and signing in once a guest has titles to
- *   lose), so it matches "Finish setting up · x of y done"
- *   on Home and drops by one as each step is done. Opening the bell does not clear them; "Not now"
- *   on the Home line hides them from both (2 days, then 7, then for good). Not on the day the app was installed: a
- *   first-time user should look around before the app hands them a to-do count (the Home line
- *   still shows the steps);
- * - updates (alerts) that arrived since the action center was last opened.
+ * The bell on Home (unit tested):
+ * - a number for updates (alerts) that arrived since the action center was last opened: news only;
+ * - otherwise a plain dot while setup is unfinished, so people know something is waiting without
+ *   being handed a to-do count. Opening the bell clears the dot. It comes back when a step appears
+ *   that was not there at the last open (sign-in once a guest has titles to lose, or a step undone),
+ *   or when a "Not now" snooze on the Home line runs out after that open.
  */
 object ActionCenterRules {
-    const val FIRST_DAY_MS = 24L * 60 * 60 * 1000
 
-    fun badgeCount(
+    fun updateCount(updateTimesMs: List<Long>, lastOpenedMs: Long): Int =
+        updateTimesMs.count { it > lastOpenedMs }
+
+    fun showSetupDot(
         missingSteps: List<SetupChecklist.Step>,
-        setupSnoozed: Boolean,
-        updateTimesMs: List<Long>,
+        stepsSeenAtOpen: Set<SetupChecklist.Step>,
         lastOpenedMs: Long,
-        installedMs: Long = 0L,
+        /** When the current "Not now" snooze ends; null when never dismissed or stopped for good. */
+        snoozeEndsMs: Long?,
         nowMs: Long = System.currentTimeMillis()
-    ): Int {
-        val installDay = installedMs > 0L && nowMs - installedMs in 0 until FIRST_DAY_MS
-        val stepsLeft = if (setupSnoozed || installDay) 0 else missingSteps.size
-        val newUpdates = updateTimesMs.count { it > lastOpenedMs }
-        return stepsLeft + newUpdates
+    ): Boolean {
+        if (missingSteps.isEmpty()) return false
+        if (missingSteps.any { it !in stepsSeenAtOpen }) return true
+        return snoozeEndsMs != null && nowMs >= snoozeEndsMs && lastOpenedMs < snoozeEndsMs
     }
 }
 
@@ -32,14 +31,28 @@ object ActionCenterRules {
 object ActionCenterPrefs {
     private const val PREFS = "watchpilot_action_center"
     private const val KEY_LAST_OPENED = "last_opened_ms"
+    private const val KEY_SETUP_SEEN = "setup_steps_seen"
 
     fun lastOpened(context: android.content.Context): Long =
         context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getLong(KEY_LAST_OPENED, 0L)
 
-    /** Records now as the last open and returns it. */
-    fun markOpened(context: android.content.Context, nowMs: Long = System.currentTimeMillis()): Long {
+    /** Setup steps that were left when the bell was last opened. */
+    fun setupStepsSeen(context: android.content.Context): Set<SetupChecklist.Step> =
         context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
-            .edit().putLong(KEY_LAST_OPENED, nowMs).apply()
+            .getString(KEY_SETUP_SEEN, "").orEmpty().split(",")
+            .mapNotNull { name -> SetupChecklist.Step.entries.firstOrNull { it.name == name } }.toSet()
+
+    /** Records now as the last open, with the setup steps left then, and returns the time. */
+    fun markOpened(
+        context: android.content.Context,
+        missingSteps: List<SetupChecklist.Step>,
+        nowMs: Long = System.currentTimeMillis()
+    ): Long {
+        context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_LAST_OPENED, nowMs)
+            .putString(KEY_SETUP_SEEN, missingSteps.joinToString(",") { it.name })
+            .apply()
         return nowMs
     }
 }
