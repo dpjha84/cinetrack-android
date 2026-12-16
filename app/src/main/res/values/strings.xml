@@ -453,6 +453,14 @@
     <string name="money_saver_spend_year">About %1$s a year</string>
     <string name="money_saver_empty">Choose the apps you pay for below. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
     <string name="money_saver_footnote">Prices start as estimates. Tap an app to enter what you really pay, every month or every 3, 6 or 12 months. Availability and logos: JustWatch, via TMDB.</string>
+    <string name="apps_sheet_title">Which apps do you have?</string>
+    <string name="apps_sheet_subtitle">Tap every app you can watch on. Home and Tonight will show what\'s on them first.</string>
+    <string name="apps_sheet_close">Close</string>
+    <string name="apps_sheet_pick_one">Tap an app to continue</string>
+    <plurals name="apps_sheet_done">
+        <item quantity="one">Done · %d app</item>
+        <item quantity="other">Done · %d apps</item>
+    </plurals>
     <string name="autopilot_title">Streaming Autopilot</string>
     <string name="autopilot_subtitle">A 3-month plan for which apps to keep, start and pause, so you watch your list for less.</string>
     <string name="autopilot_empty">Add shows to Watching or titles to your watchlist to get a plan.</string>
@@ -555,6 +563,7 @@
     <string name="calendar_empty">Nothing coming up yet. Add shows you watch or movies you are waiting for, and their dates appear here.</string>
     <string name="calendar_find_shows">Find shows</string>
     <string name="calendar_home_title">Your week ahead</string>
+    <string name="calendar_home_open">See days</string>
     <string name="calendar_home_loading">Checking dates…</string>
     <string name="calendar_home_none">See what comes out next</string>
     <plurals name="calendar_home_count">

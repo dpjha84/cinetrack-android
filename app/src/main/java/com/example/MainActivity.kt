@@ -521,6 +521,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val tonightWatchlistOnly by viewModel.tonightPickerWatchlistOnly.collectAsStateWithLifecycle()
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
+    val showStreamingApps by viewModel.showStreamingAppsSheet.collectAsStateWithLifecycle()
     val providerLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
     val showLegalDialog by viewModel.showLegalComplianceDialog.collectAsStateWithLifecycle()
     val reviewRequested by viewModel.reviewRequested.collectAsStateWithLifecycle()
@@ -570,12 +571,14 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         showPaywall,
         showSwipeMatch,
         showOttMoneySaver,
+        showStreamingApps,
         showUpcomingCalendar
     ) {
         when {
             showPaywall -> "sheet_paywall"
             showSwipeMatch -> "sheet_swipe_match"
             showOttMoneySaver -> "sheet_ott_money_saver"
+            showStreamingApps -> "sheet_streaming_apps"
             showUpcomingCalendar -> "sheet_upcoming_calendar"
             selectedPerson != null -> "person_detail"
             selectedMedia != null && selectedSeasonForDetail != null -> "season_detail"
@@ -982,7 +985,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 onAddApps = {
                     // Guests keep their apps on this phone; they move to the account at sign-in.
                     viewModel.closeTonightPicker()
-                    viewModel.openOttMoneySaver()
+                    viewModel.openStreamingApps("tonight")
                 },
                 onDismiss = { viewModel.closeTonightPicker() },
                 onOpen = { entity ->
@@ -1043,6 +1046,17 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 },
                 onPickResult = { candidateId -> viewModel.pickMatchRoomResult(candidateId) },
                 onGuestUpgrade = { viewModel.onMatchGuestUpgradeTap() }
+            )
+        }
+
+        if (showStreamingApps) {
+            com.example.ui.components.StreamingAppsSheet(
+                regionCode = effectiveRegion,
+                selected = monetizationState.subscribedProviders,
+                logos = providerLogos,
+                onToggle = { name -> viewModel.toggleSubscribedProvider(name) },
+                onDone = { viewModel.closeStreamingApps(done = true) },
+                onDismiss = { viewModel.closeStreamingApps(done = false) }
             )
         }
 

@@ -516,6 +516,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
     val showSwipeMatchSheet = MutableStateFlow(false)
     val showOttMoneySaverSheet = MutableStateFlow(false)
+    val showStreamingAppsSheet = MutableStateFlow(false)
+    private var streamingAppsSource = ""
     val showLegalComplianceDialog = MutableStateFlow(false)
     val reviewRequested = MutableStateFlow(false)
     private var rateAppPromptShownThisSession = false
@@ -4219,6 +4221,27 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeOttMoneySaver() {
         showOttMoneySaverSheet.value = false
+    }
+
+    /** Just the apps grid (setup step, Tonight): no prices or advice for someone who only has apps to pick. */
+    fun openStreamingApps(source: String) {
+        streamingAppsSource = source
+        showStreamingAppsSheet.value = true
+        loadProviderLogos()
+        AnalyticsTracker.logEvent("apps_picker_viewed", mapOf("source" to source))
+    }
+
+    fun closeStreamingApps(done: Boolean) {
+        showStreamingAppsSheet.value = false
+        AnalyticsTracker.logEvent(
+            "apps_picker_closed",
+            mapOf(
+                "source" to streamingAppsSource,
+                "done" to done.toString(),
+                "apps" to monetizationState.value.subscribedProviders.size.toString()
+            )
+        )
+        if (monetizationState.value.subscribedProviders.isNotEmpty()) refreshOttAuditProviders()
     }
 
     fun openLegalCompliance() {

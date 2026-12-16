@@ -107,6 +107,7 @@ fun OttMoneySaverSheet(
     val services = OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode)
     val isPro = monetizationState.isPro
     val headline = OttAdviceRules.headline(summary)
+    val canAdvise = OttAdviceRules.hasEnoughTitles(summary)
 
     var editingApps by remember { mutableStateOf(monetizationState.subscribedProviders.isEmpty()) }
     val myApps = services.filter { it.canonicalName in monetizationState.subscribedProviders }
@@ -153,7 +154,7 @@ fun OttMoneySaverSheet(
 
             // 2. The answer first: what you spend and what you could save. One unlock for Free.
             if (summary.subscribedCount > 0) {
-                val hasSavings = summary.potentialMonthlySavingsUsd > 0f
+                val hasSavings = canAdvise && summary.potentialMonthlySavingsUsd > 0f
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -205,7 +206,7 @@ fun OttMoneySaverSheet(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = if (isPro) {
+                                text = if (isPro || !canAdvise) {
                                     headline.orEmpty()
                                 } else if (hasSavings) {
                                     stringResource(R.string.money_saver_teaser, summary.potentialMonthlySavingsLabel)
@@ -217,7 +218,7 @@ fun OttMoneySaverSheet(
                                 modifier = Modifier.testTag("money_saver_headline")
                             )
                         }
-                        Text(
+                        if (canAdvise) Text(
                             text = stringResource(
                                 R.string.ui_watchlist_titles_covered,
                                 summary.coveredWatchlistCount.toString(),
@@ -302,11 +303,11 @@ fun OttMoneySaverSheet(
                         onEdit = { editingProvider = it },
                         trailing = { price ->
                             val audit = auditByApp[price.canonicalName]
-                            if (isPro && audit != null) AdviceBadge(audit.recommendation)
+                            if (isPro && canAdvise && audit != null) AdviceBadge(audit.recommendation)
                         },
                         below = { price ->
                             val audit = auditByApp[price.canonicalName]
-                            if (isPro && audit != null && audit.recommendation != OttRecommendation.KEEP_ACTIVE) {
+                            if (isPro && canAdvise && audit != null && audit.recommendation != OttRecommendation.KEEP_ACTIVE) {
                                 val label = OttMoneySaverCalculator.formatAmount(price.monthly, effectiveRegionCode)
                                 Text(
                                     text = OttAdviceRules.reason(audit, label, effectiveRegionCode),

@@ -268,7 +268,10 @@ fun HomeScreen(
         missingSteps = if (libraryLoaded) setupProgress.missing else emptyList(),
         setupSnoozed = setupSnoozed,
         updateTimesMs = watchAlerts.map { it.detectedAtMs },
-        lastOpenedMs = actionCenterLastOpened
+        lastOpenedMs = actionCenterLastOpened,
+        installedMs = remember {
+            runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrDefault(0L)
+        }
     )
     fun openActionCenter() {
         AnalyticsTracker.logEvent(
@@ -282,7 +285,7 @@ fun HomeScreen(
         AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
         actionCenterOpen = false
         when (step) {
-            SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
+            SetupChecklist.Step.APPS -> viewModel.openStreamingApps("setup")
             SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
             SetupChecklist.Step.TITLES -> onNavigateToSearch()
             SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn(com.example.util.GuestBackupRules.message(titlesAdded))
@@ -575,53 +578,20 @@ fun HomeScreen(
 
             // Tonight picker: a free, instant answer to "what should I watch?"
             item(span = { GridItemSpan(gridColumns) }) {
-                Surface(
+                com.example.ui.components.HomeEntryCard(
+                    icon = Icons.Filled.AutoAwesome,
+                    accent = themeColors.cyanAccent,
+                    container = themeColors.cyanChipContainer,
+                    border = themeColors.cyanChipBorder,
+                    title = "What to watch tonight?",
+                    subtitle = if (currentUser == null && !com.example.util.GuestTonightTrial.canOpen(false, guestTonightUsed)) "Sign in free for unlimited picks for your mood and time."
+                        else if (currentUser == null) "Pick a mood and time, get 3 picks. ${com.example.util.GuestTonightTrial.remaining(guestTonightUsed)} free picks left."
+                        else if (rowsMonetization.subscribedProviders.isEmpty()) "Pick a mood and time, get 3 picks streaming in ${regionOption.name}."
+                        else "Pick a mood and time, get 3 picks from your apps.",
+                    action = "Pick for me",
                     onClick = { viewModel.openTonightPicker(watchlistOnly = false) },
-                    shape = WpShapes.medium,
-                    color = themeColors.cyanChipContainer,
-                    border = BorderStroke(1.dp, themeColors.cyanChipBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .testTag("home_tonight_picker_card")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
-                            contentDescription = null,
-                            tint = themeColors.cyanAccent,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "What to watch tonight?",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = if (currentUser == null && !com.example.util.GuestTonightTrial.canOpen(false, guestTonightUsed)) "Sign in free for unlimited picks for your mood and time."
-                                    else if (currentUser == null) "Pick a mood and time, get 3 picks. ${com.example.util.GuestTonightTrial.remaining(guestTonightUsed)} free picks left."
-                                    else if (rowsMonetization.subscribedProviders.isEmpty()) "Pick a mood and time, get 3 picks streaming in ${regionOption.name}."
-                                    else "Pick a mood and time, get 3 picks from your apps.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "Pick for me",
-                            color = themeColors.cyanAccent,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+                    modifier = Modifier.testTag("home_tonight_picker_card")
+                )
             }
 
             // Everything on the user's own apps, merged

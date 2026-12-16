@@ -31,6 +31,19 @@ class OttAdviceRulesTest {
     }
 
     @Test
+    fun noPauseAdviceUntilThreeTitlesAreSaved() {
+        // A new user who just added Netflix with nothing saved must not be told to pause it.
+        listOf(0, 2).forEach { n ->
+            val s = summary(item("Netflix", OttRecommendation.PAUSE_AND_SAVE), total = n)
+            assertEquals(
+                "Save a few titles you want to watch, and Money saver will show which of your apps are worth paying for.",
+                OttAdviceRules.headline(s)
+            )
+        }
+        assertTrue(OttAdviceRules.headline(summary(item("Netflix", OttRecommendation.PAUSE_AND_SAVE), total = 3))!!.startsWith("Pause Netflix"))
+    }
+
+    @Test
     fun keepsEverythingWhenAllUsed() {
         val s = summary(item("Netflix", OttRecommendation.KEEP_ACTIVE, 4, listOf("A")))
         assertTrue(OttAdviceRules.headline(s)!!.startsWith("Every app you pay for has something waiting"))

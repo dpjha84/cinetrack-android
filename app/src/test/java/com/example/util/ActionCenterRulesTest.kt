@@ -49,4 +49,12 @@ class ActionCenterRulesTest {
         assertEquals(2, ActionCenterRules.badgeCount(emptyList(), setupSnoozed = false, updates, lastOpenedMs = opened))
         assertEquals(3, ActionCenterRules.badgeCount(listOf(Step.TITLES), setupSnoozed = false, updates, lastOpenedMs = opened))
     }
+
+    @Test
+    fun noSetupCountOnInstallDayButUpdatesStillShow() {
+        val steps = listOf(Step.APPS, Step.TASTE, Step.TITLES)
+        assertEquals(0, ActionCenterRules.badgeCount(steps, false, emptyList(), 0L, installedMs = now - 60_000, nowMs = now))
+        assertEquals(1, ActionCenterRules.badgeCount(steps, false, listOf(now - 1_000), 0L, installedMs = now - 60_000, nowMs = now))
+        assertEquals(3, ActionCenterRules.badgeCount(steps, false, emptyList(), 0L, installedMs = now - day - 1, nowMs = now))
+    }
 }

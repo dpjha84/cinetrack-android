@@ -5,18 +5,24 @@ package com.example.util
  * - each setup step still left (apps, taste, titles, and signing in once a guest has titles to
  *   lose), so it matches "Finish setting up · x of y done"
  *   on Home and drops by one as each step is done. Opening the bell does not clear them; "Not now"
- *   on the Home line hides them from both for a week;
+ *   on the Home line hides them from both for a week. Not on the day the app was installed: a
+ *   first-time user should look around before the app hands them a to-do count (the Home line
+ *   still shows the steps);
  * - updates (alerts) that arrived since the action center was last opened.
  */
 object ActionCenterRules {
+    const val FIRST_DAY_MS = 24L * 60 * 60 * 1000
 
     fun badgeCount(
         missingSteps: List<SetupChecklist.Step>,
         setupSnoozed: Boolean,
         updateTimesMs: List<Long>,
-        lastOpenedMs: Long
+        lastOpenedMs: Long,
+        installedMs: Long = 0L,
+        nowMs: Long = System.currentTimeMillis()
     ): Int {
-        val stepsLeft = if (setupSnoozed) 0 else missingSteps.size
+        val installDay = installedMs > 0L && nowMs - installedMs in 0 until FIRST_DAY_MS
+        val stepsLeft = if (setupSnoozed || installDay) 0 else missingSteps.size
         val newUpdates = updateTimesMs.count { it > lastOpenedMs }
         return stepsLeft + newUpdates
     }
