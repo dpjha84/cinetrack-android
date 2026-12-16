@@ -129,7 +129,8 @@ interface TmdbApiService {
         @Query("page") page: Int = 1,
         @Query("with_watch_providers") withWatchProviders: String? = null,
         @Query("with_watch_monetization_types") withMonetizationTypes: String? = null,
-        @Query("vote_count.gte") voteCountGte: Int? = null
+        @Query("vote_count.gte") voteCountGte: Int? = null,
+        @Query("vote_average.gte") voteAverageGte: Double? = null
     ): TmdbSearchResponse
 
     @GET("discover/tv")
@@ -148,6 +149,7 @@ interface TmdbApiService {
         @Query("with_watch_monetization_types") withMonetizationTypes: String? = null,
         @Query("air_date.gte") airDateGte: String? = null,
         @Query("vote_count.gte") voteCountGte: Int? = null,
+        @Query("vote_average.gte") voteAverageGte: Double? = null,
         @Query("air_date.lte") airDateLte: String? = null
     ): TmdbSearchResponse
 

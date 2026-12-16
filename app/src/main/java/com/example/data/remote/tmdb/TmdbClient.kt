@@ -326,3 +326,30 @@ object TmdbClient {
         return buffer.joinToString("|")
     }
 }
+
+private fun tmdbToday(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+/**
+ * Titles that clear [com.example.util.CatalogQuality.worthShowing] first, in the list's own order
+ * (popularity, which already follows the user's country and languages); the rest after them, best
+ * [com.example.util.CatalogQuality.score] first. Nothing is removed. Sorting everything by score was
+ * tried: Hollywood titles, with far more TMDB votes, then pushed Hindi ones down for Indian users.
+ */
+fun List<TmdbMediaDto>.rankedByQuality(): List<TmdbMediaDto> {
+    val today = tmdbToday()
+    val (good, rest) = partition {
+        com.example.util.CatalogQuality.worthShowing(it.voteAverage, it.voteCount, it.releaseDate ?: it.firstAirDate, today)
+    }
+    return good + rest.sortedByDescending {
+        com.example.util.CatalogQuality.score(it.voteAverage, it.voteCount, it.releaseDate ?: it.firstAirDate, today)
+    }
+}
+
+/** Keeps the list's own order (trending rank), moving titles below the quality bar to the end. */
+fun List<TmdbMediaDto>.qualityFirst(): List<TmdbMediaDto> {
+    val today = tmdbToday()
+    val (good, rest) = partition {
+        com.example.util.CatalogQuality.worthShowing(it.voteAverage, it.voteCount, it.releaseDate ?: it.firstAirDate, today)
+    }
+    return good + rest
+}

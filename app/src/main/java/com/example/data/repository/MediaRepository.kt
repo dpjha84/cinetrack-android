@@ -38,6 +38,8 @@ import com.example.data.remote.firebase.CloudSyncPolicy
 import com.example.data.remote.firebase.FirestoreSyncManager
 import com.example.data.remote.tmdb.TmdbClient
 import com.example.data.remote.tmdb.TmdbMediaDto
+import com.example.data.remote.tmdb.qualityFirst
+import com.example.data.remote.tmdb.rankedByQuality
 import com.example.data.remote.tmdb.TmdbPersonDetailDto
 import com.example.data.remote.tmdb.TmdbVideoDto
 import com.example.data.remote.tmdb.TmdbWatchProvidersResponse
@@ -564,7 +566,16 @@ class MediaRepository(
                             val list = mutableListOf<MediaEntity>()
                             if (safeRegion == "IN" && page <= 3) {
                                 runCatching {
-                                    TmdbClient.api.discoverMovies(
+                                    (TmdbClient.api.discoverMovies(
+                                        apiKey = apiKey,
+                                        language = safeLanguage,
+                                        region = "IN",
+                                        watchRegion = "IN",
+                                        withOriginCountry = "IN",
+                                        sortBy = "popularity.desc",
+                                        voteCountGte = com.example.util.CatalogQuality.MIN_VOTES, voteAverageGte = com.example.util.CatalogQuality.MIN_RATING,
+                                        page = page
+                                    ).results + TmdbClient.api.discoverMovies(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = "IN",
@@ -572,7 +583,7 @@ class MediaRepository(
                                         withOriginCountry = "IN",
                                         sortBy = "popularity.desc",
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it).copy(originCountry = "IN") }
+                                    ).results.rankedByQuality()).distinctBy { it.id }.map { TmdbClient.toMediaEntity(it).copy(originCountry = "IN") }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
                             runCatching {
@@ -581,7 +592,7 @@ class MediaRepository(
                                     region = safeRegion,
                                     language = safeLanguage,
                                     page = page
-                                ).results.map { TmdbClient.toMediaEntity(it) }
+                                ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = true) }
                                 .distinctBy { it.id }
@@ -595,7 +606,7 @@ class MediaRepository(
                                     region = safeRegion,
                                     language = safeLanguage,
                                     page = page
-                                ).results.map { TmdbClient.toMediaEntity(it) }
+                                ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             // With a region chosen, only films actually in that country's cinemas are listed.
                             if (safeRegion == null && list.size < 10) {
@@ -605,7 +616,7 @@ class MediaRepository(
                                         region = null,
                                         language = safeLanguage,
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
                             // Now-playing lists ignore the strict language filter, so with it on most titles were
@@ -622,7 +633,7 @@ class MediaRepository(
                                         primaryReleaseDateLte = todayStr,
                                         sortBy = "popularity.desc",
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
                             list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
@@ -669,14 +680,22 @@ class MediaRepository(
                             val list = mutableListOf<MediaEntity>()
                             if (safeRegion == "IN" && page <= 3) {
                                 runCatching {
-                                    TmdbClient.api.discoverTv(
+                                    (TmdbClient.api.discoverTv(
+                                        apiKey = apiKey,
+                                        language = safeLanguage,
+                                        region = "IN",
+                                        withOriginCountry = "IN",
+                                        sortBy = "popularity.desc",
+                                        voteCountGte = com.example.util.CatalogQuality.MIN_VOTES, voteAverageGte = com.example.util.CatalogQuality.MIN_RATING,
+                                        page = page
+                                    ).results + TmdbClient.api.discoverTv(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         region = "IN",
                                         withOriginCountry = "IN",
                                         sortBy = "popularity.desc",
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it).copy(originCountry = "IN") }
+                                    ).results.rankedByQuality()).distinctBy { it.id }.map { TmdbClient.toMediaEntity(it).copy(originCountry = "IN") }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
                             runCatching {
@@ -690,13 +709,13 @@ class MediaRepository(
                                         withMonetizationTypes = "flatrate|ads",
                                         voteCountGte = 30,
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                                 } else {
                                     TmdbClient.api.getPopularTv(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                                 }
                             }.getOrNull()?.let { list.addAll(it) }
                             list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
@@ -719,14 +738,14 @@ class MediaRepository(
                                         airDateLte = todayStr,
                                         voteCountGte = 3,
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             } else runCatching {
                                 TmdbClient.api.getOnTheAirTv(
                                     apiKey = apiKey,
                                     language = safeLanguage,
                                     page = page
-                                ).results.map { TmdbClient.toMediaEntity(it) }
+                                ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             if (page == 1 && safeRegion == null) {
                                 runCatching {
@@ -734,7 +753,7 @@ class MediaRepository(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         page = 1
-                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
                             list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
@@ -820,7 +839,7 @@ class MediaRepository(
                 apiKey = apiKey,
                 language = if (language != null && !language.equals("all", ignoreCase = true)) language else null
             )
-            val entities = response.results.map { TmdbClient.toMediaEntity(it) }.filter { item ->
+            val entities = response.results.qualityFirst().map { TmdbClient.toMediaEntity(it) }.filter { item ->
                 val titleLower = item.title.lowercase().trim()
                 !titleLower.contains("panchayat") &&
                 titleLower != "rrr" &&
@@ -891,7 +910,7 @@ class MediaRepository(
                                     withOriginCountry = origin, withLanguage = safeLanguage,
                                     primaryReleaseDateGte = movieSince, withMonetizationTypes = "flatrate|ads",
                                     voteCountGte = 30
-                                ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                                ).results.qualityFirst().map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
                             }.getOrDefault(emptyList())
                         }
                     }
@@ -903,7 +922,7 @@ class MediaRepository(
                                     withOriginCountry = origin, withLanguage = safeLanguage,
                                     withMonetizationTypes = "flatrate|ads",
                                     airDateGte = seriesAiredSince, voteCountGte = 30
-                                ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                ).results.qualityFirst().map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                             }.getOrDefault(emptyList())
                         }
                     }
@@ -911,7 +930,7 @@ class MediaRepository(
                         runCatching {
                             TmdbClient.api.getNowPlayingMovies(
                                 apiKey = apiKey, region = safeRegion, language = safeLanguage
-                            ).results.map { TmdbClient.toMediaEntity(it) }
+                            ).results.qualityFirst().map { TmdbClient.toMediaEntity(it) }
                         }.getOrDefault(emptyList())
                     }
                     val freshSeries = keepNewSeries(
@@ -932,7 +951,7 @@ class MediaRepository(
                 }
 
                 // TMDB's worldwide trending cannot be narrowed by language, so apply the chosen languages here.
-                val globalTrending = trendingResponse.results
+                val globalTrending = trendingResponse.results.qualityFirst()
                     .filter { it.mediaType != "person" }
                     .map { TmdbClient.toMediaEntity(it) }
                     .filter { com.example.util.LanguageSelection.matches(safeLanguage, it.originalLanguage) }
@@ -2093,7 +2112,7 @@ class MediaRepository(
                                 apiKey = apiKey, watchRegion = region, withLanguage = language,
                                 primaryReleaseDateGte = movieSince, withWatchProviders = providerId.toString(),
                                 withMonetizationTypes = "flatrate", page = page
-                            ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                            ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
                         }.getOrDefault(emptyList())
                     }
                 }.flatMap { it.await() }
@@ -2106,7 +2125,7 @@ class MediaRepository(
                                 apiKey = apiKey, region = region, withLanguage = language,
                                 airDateGte = tvSince, airDateLte = daysAgo(0), withWatchProviders = providerId.toString(),
                                 withMonetizationTypes = "flatrate", page = page
-                            ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                            ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                         }.getOrDefault(emptyList())
                     }
                 }.flatMap { it.await() }
@@ -4084,7 +4103,16 @@ class MediaRepository(
                 val regionalMoviesDef = async {
                     if (safeRegion == null) return@async emptyList()
                     runCatching {
-                        TmdbClient.api.discoverMovies(
+                        (TmdbClient.api.discoverMovies(
+                            apiKey = apiKey,
+                            language = safeLanguage,
+                            region = safeRegion,
+                            watchRegion = safeRegion,
+                            withOriginCountry = safeRegion,
+                            sortBy = "popularity.desc",
+                            voteCountGte = com.example.util.CatalogQuality.MIN_VOTES, voteAverageGte = com.example.util.CatalogQuality.MIN_RATING,
+                            page = 1
+                        ).results + TmdbClient.api.discoverMovies(
                             apiKey = apiKey,
                             language = safeLanguage,
                             region = safeRegion,
@@ -4092,7 +4120,7 @@ class MediaRepository(
                             withOriginCountry = safeRegion,
                             sortBy = "popularity.desc",
                             page = 1
-                        ).results.map {
+                        ).results.rankedByQuality()).distinctBy { it.id }.map {
                             TmdbClient.toMediaEntity(it.copy(mediaType = "movie")).copy(originCountry = safeRegion)
                         }
                     }.getOrDefault(emptyList())
@@ -4100,14 +4128,22 @@ class MediaRepository(
                 val regionalTvDef = async {
                     if (safeRegion == null) return@async emptyList()
                     runCatching {
-                        TmdbClient.api.discoverTv(
+                        (TmdbClient.api.discoverTv(
+                            apiKey = apiKey,
+                            language = safeLanguage,
+                            region = safeRegion,
+                            withOriginCountry = safeRegion,
+                            sortBy = "popularity.desc",
+                            voteCountGte = com.example.util.CatalogQuality.MIN_VOTES, voteAverageGte = com.example.util.CatalogQuality.MIN_RATING,
+                            page = 1
+                        ).results + TmdbClient.api.discoverTv(
                             apiKey = apiKey,
                             language = safeLanguage,
                             region = safeRegion,
                             withOriginCountry = safeRegion,
                             sortBy = "popularity.desc",
                             page = 1
-                        ).results.map {
+                        ).results.rankedByQuality()).distinctBy { it.id }.map {
                             TmdbClient.toMediaEntity(it.copy(mediaType = "tv")).copy(originCountry = safeRegion)
                         }
                     }.getOrDefault(emptyList())
@@ -4115,7 +4151,7 @@ class MediaRepository(
                 val mDef = async {
                     runCatching {
                         TmdbClient.api.getPopularMovies(apiKey, region = safeRegion, language = safeLanguage)
-                            .results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                            .results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
                     }.getOrDefault(emptyList())
                 }
                 val tDef = async {
@@ -4128,24 +4164,24 @@ class MediaRepository(
                                     region = safeRegion,
                                     sortBy = "popularity.desc",
                                     page = 1
-                                ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                             }.getOrDefault(emptyList())
                         } else emptyList()
                         val globalPopularTv = TmdbClient.api.getPopularTv(apiKey, language = safeLanguage)
-                            .results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                            .results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                         (regionStreamingTv + globalPopularTv).distinctBy { it.id }
                     }.getOrDefault(emptyList())
                 }
                 val tmDef = async {
                     runCatching {
                         TmdbClient.api.getTopRatedMovies(apiKey, language = safeLanguage, region = safeRegion)
-                            .results.take(10).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                            .results.rankedByQuality().take(10).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
                     }.getOrDefault(emptyList())
                 }
                 val ttDef = async {
                     runCatching {
                         TmdbClient.api.getTopRatedTv(apiKey, language = safeLanguage)
-                            .results.take(10).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                            .results.rankedByQuality().take(10).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                     }.getOrDefault(emptyList())
                 }
                 listOf(
@@ -4273,11 +4309,11 @@ class MediaRepository(
                                 if (media.id.startsWith("tmdb_m_")) {
                                     val movieId = media.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching emptyList()
                                     TmdbClient.api.getMovieRecommendations(movieId, apiKey, safeLanguage)
-                                        .results.take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                                        .results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
                                 } else {
                                     val tvId = media.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching emptyList()
                                     TmdbClient.api.getTvRecommendations(tvId, apiKey, safeLanguage)
-                                        .results.take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                        .results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                                 }
                             }.getOrDefault(emptyList())
                         }
@@ -4311,7 +4347,7 @@ class MediaRepository(
                                         region = safeRegion,
                                         withCast = person.personId.toString(),
                                         sortBy = "popularity.desc"
-                                    ).results.take(6).map {
+                                    ).results.rankedByQuality().take(6).map {
                                         com.example.util.FollowedPersonCredits.tag(
                                             TmdbClient.toMediaEntity(it.copy(mediaType = "movie")), person.name, knownFor
                                         )
@@ -4336,7 +4372,7 @@ class MediaRepository(
                                         voteCountGte = 100,
                                         withGenres = movieGenreId,
                                         sortBy = "popularity.desc"
-                                    ).results.take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                                    ).results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
                                 }.getOrDefault(emptyList())
                             } else emptyList()
 
@@ -4350,7 +4386,7 @@ class MediaRepository(
                                         voteCountGte = 50,
                                         withGenres = tvGenreId,
                                         sortBy = "popularity.desc"
-                                    ).results.take(6).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                    ).results.rankedByQuality().take(6).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
                                 }.getOrDefault(emptyList())
                             } else emptyList()
 
