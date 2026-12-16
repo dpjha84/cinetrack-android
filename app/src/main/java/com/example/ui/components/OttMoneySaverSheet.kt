@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import androidx.compose.ui.draw.scale
 import com.example.data.model.MonetizationState
 import com.example.data.model.OttMoneySaverSummary
 import com.example.data.model.OttRecommendation
@@ -552,29 +553,42 @@ private fun StatBlock(
     }
 }
 
-/** The app's logo, or its initials when no logo is available. */
+/** Corner radius of an app logo of [size]; outlines around a logo use it too, so edges line up. */
+internal fun providerLogoRadius(size: androidx.compose.ui.unit.Dp) = size / 4
+
+/**
+ * The app's logo, or its initials when no logo is available. TMDB's logos are app icons with their
+ * own rounded corners and dark edge pixels; they are drawn slightly enlarged so our clip, not
+ * theirs, makes the edge (no dark fringe or stepped corners). The grey tile is only behind initials,
+ * so it can't bleed through at a logo's edge.
+ */
 @Composable
 internal fun ProviderLogo(name: String, logoUrl: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(size / 4)
+    val shape = RoundedCornerShape(providerLogoRadius(size))
+    val hasLogo = !logoUrl.isNullOrBlank()
+    var loaded by remember(logoUrl) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .then(if (hasLogo && loaded) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = name.trim().take(2).uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (!logoUrl.isNullOrBlank()) {
+        if (!loaded) {
+            Text(
+                text = name.trim().take(2).uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (hasLogo) {
             AsyncImage(
                 model = logoUrl,
                 contentDescription = name,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                onSuccess = { loaded = true },
+                modifier = Modifier.fillMaxSize().scale(1.1f)
             )
         }
     }
@@ -603,7 +617,10 @@ internal fun ProviderTile(
         // Selected: a gold ring with a small gap around the logo, so the ring never blends into
         // the logo's own artwork, and a green tick ("I pay for this") cut out of the corner with
         // the sheet colour. Gold ring and green tick stay distinct in light and dark themes.
-        val logoShape = RoundedCornerShape(logoSize / 4 + 4.dp)
+        // The outline follows the logo's own corners: same radius when it hugs the logo, radius plus
+        // the gap when it is the selected ring, so the two curves stay parallel.
+        val innerSize = if (selected) logoSize - 8.dp else logoSize
+        val logoShape = RoundedCornerShape(providerLogoRadius(innerSize) + if (selected) 4.dp else 0.dp)
         Box {
             Box(
                 modifier = Modifier
@@ -617,7 +634,7 @@ internal fun ProviderTile(
                 ProviderLogo(
                     name = name,
                     logoUrl = logoUrl,
-                    size = if (selected) logoSize - 8.dp else logoSize
+                    size = innerSize
                 )
             }
             if (selected) {
