@@ -5,7 +5,7 @@ package com.example.util
  * - each setup step still left (apps, taste, titles, and signing in once a guest has titles to
  *   lose), so it matches "Finish setting up · x of y done"
  *   on Home and drops by one as each step is done. Opening the bell does not clear them; "Not now"
- *   on the Home line hides them from both for a week. Not on the day the app was installed: a
+ *   on the Home line hides them from both (2 days, then 7, then for good). Not on the day the app was installed: a
  *   first-time user should look around before the app hands them a to-do count (the Home line
  *   still shows the steps);
  * - updates (alerts) that arrived since the action center was last opened.

@@ -18,7 +18,10 @@ object SetupChecklist {
 
     /** A guest is asked to save their library from this many titles; the same as the first backup prompt. */
     val SIGN_IN_AFTER_TITLES: Int = GuestBackupRules.MILESTONES.first()
-    const val SNOOZE_MS = 7L * 24 * 60 * 60 * 1000
+    private const val DAY_MS = 24L * 60 * 60 * 1000
+
+    /** How long each "Not now" hides the Home line: 2 days, then 7; the third stops it for good. */
+    val SNOOZE_MS = listOf(2 * DAY_MS, 7 * DAY_MS)
 
     /**
      * Missing steps, most useful first; empty when setup is complete.
@@ -42,6 +45,16 @@ object SetupChecklist {
         return Progress(missing, total = if (askSignIn) 4 else 3)
     }
 
-    /** "Not now" hides the card for a week; 0 means never dismissed. */
-    fun isSnoozed(dismissedAt: Long, now: Long): Boolean = dismissedAt > 0 && now - dismissedAt < SNOOZE_MS
+    /**
+     * Whether "Not now" still hides the Home line (and the bell's step count). [dismissCount] is how
+     * many times it was tapped, [dismissedAt] the last time (0 = never). From the third "Not now" the
+     * line stays away; the steps are still listed in the bell, and each step is asked for where it
+     * helps (apps on a title's Where to watch, taste under Top picks, sign-in at library milestones).
+     */
+    fun isSnoozed(dismissedAt: Long, dismissCount: Int, now: Long): Boolean {
+        if (dismissedAt <= 0L) return false
+        val count = dismissCount.coerceAtLeast(1) // dismissed before counts were kept
+        val snooze = SNOOZE_MS.getOrNull(count - 1) ?: return true
+        return now - dismissedAt < snooze
+    }
 }

@@ -238,6 +238,7 @@ fun HomeScreen(
     }
 
     var setupDismissedAt by remember { mutableStateOf(FinishSetupCardPrefs.dismissedAt(context)) }
+    var setupDismissCount by remember { mutableStateOf(FinishSetupCardPrefs.dismissCount(context)) }
     val titlesAdded = com.example.util.OnboardingTitleGoal.addedCount(trackedMediaList)
     val setupProgress = SetupChecklist.progress(
         isSignedIn = currentUser != null,
@@ -245,7 +246,7 @@ fun HomeScreen(
         pickedGenresOrPeople = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
         titlesAdded = titlesAdded
     )
-    val setupSnoozed = SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
+    val setupSnoozed = SetupChecklist.isSnoozed(setupDismissedAt, setupDismissCount, System.currentTimeMillis())
     val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() && !setupSnoozed
     LaunchedEffect(showSetupCard, setupProgress.done) {
         if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
@@ -455,9 +456,9 @@ fun HomeScreen(
                             )
                             TextButton(
                                 onClick = {
-                                    AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done)
-                                    FinishSetupCardPrefs.dismiss(context)
+                                    setupDismissCount = FinishSetupCardPrefs.dismiss(context)
                                     setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
+                                    AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done, dismissCount = setupDismissCount)
                                 },
                                 modifier = Modifier.testTag("finish_setup_not_now")
                             ) { Text(stringResource(R.string.finish_setup_dismiss)) }
@@ -735,6 +736,22 @@ fun HomeScreen(
                             }
                         }
 
+                        // Taste not known yet: say picks improve with it, and offer to set it.
+                        if (libraryLoaded && SetupChecklist.Step.TASTE in setupProgress.missing) {
+                            Text(
+                                text = stringResource(R.string.home_taste_nudge),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        AnalyticsTracker.logSetupChecklist("tapped", step = "taste_top_picks", doneCount = setupProgress.done)
+                                        viewModel.reopenTastePersonalization()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                                    .testTag("home_taste_nudge")
+                            )
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
 
                         if (pickedForYouItems.isEmpty() && isLoadingPickedForYou) {

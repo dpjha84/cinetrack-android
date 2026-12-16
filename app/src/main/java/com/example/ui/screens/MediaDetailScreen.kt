@@ -538,6 +538,8 @@ fun MediaDetailScreen(
                                 providersInfo = providersInfo,
                                 streamAndFree = streamAndFree,
                                 isLoadingWatchProviders = isLoadingWatchProviders,
+                            hasApps = monetizationState.subscribedProviders.isNotEmpty(),
+                            onAddApps = { viewModel.openStreamingApps("where_to_watch") },
                                 maxSeasons = maxSeasons,
                                 selectedSeason = selectedSeason,
                                 selectedEpisode = selectedEpisode,
@@ -618,6 +620,8 @@ fun MediaDetailScreen(
                             providersInfo = providersInfo,
                             streamAndFree = streamAndFree,
                             isLoadingWatchProviders = isLoadingWatchProviders,
+                            hasApps = monetizationState.subscribedProviders.isNotEmpty(),
+                            onAddApps = { viewModel.openStreamingApps("where_to_watch") },
                             maxSeasons = maxSeasons,
                             selectedSeason = selectedSeason,
                             selectedEpisode = selectedEpisode,
@@ -831,6 +835,9 @@ private fun MediaWhereToWatchCard(
     providersInfo: WatchProvidersInfo,
     streamAndFree: List<WatchProviderItem>,
     isLoadingWatchProviders: Boolean,
+    /** No streaming apps saved yet: ask for them here, where knowing them helps. */
+    hasApps: Boolean,
+    onAddApps: () -> Unit,
     maxSeasons: Int,
     selectedSeason: Int,
     selectedEpisode: Int,
@@ -1097,6 +1104,33 @@ private fun MediaWhereToWatchCard(
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        if (!hasApps && streamAndFree.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(WpShapes.small)
+                                    .clickable(onClick = onAddApps)
+                                    .padding(vertical = 6.dp)
+                                    .testTag("where_to_watch_add_apps"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.where_to_watch_apps_nudge),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = stringResource(R.string.where_to_watch_apps_nudge_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = whereColors.goldAccent
+                                )
                             }
                         }
 

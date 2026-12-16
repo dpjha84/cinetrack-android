@@ -1,10 +1,10 @@
 package com.example.util
 
 /**
- * Catalog languages for a fresh install, so a new install opens on what people in that country
- * watch rather than a global catalog (unit tested). Used only when the preferences row is first
- * created: people who already use the app keep what they have, a cloud restore replaces it, and
- * "All languages" chosen later stays.
+ * Catalog languages for a country, so the catalog opens on what people there watch rather than a
+ * global one (unit tested). Used when the preferences row is first created (people who already use
+ * the app keep what they have, a cloud restore replaces it) and whenever the user picks another
+ * country in Region & language, where they can still edit the list.
  *
  * Rules: the phone's language goes first when it is one of the country's languages; then the
  * country's main languages; then English where it isn't one of them. A country not listed gets the

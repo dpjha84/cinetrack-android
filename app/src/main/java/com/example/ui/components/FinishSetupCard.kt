@@ -38,18 +38,27 @@ import com.example.util.SetupChecklist.Step
 object FinishSetupCardPrefs {
     private const val PREFS = "watchpilot_finish_setup"
     private const val KEY = "dismissed_at"
+    private const val KEY_COUNT = "dismiss_count"
 
     fun dismissedAt(context: Context): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY, 0L)
 
-    fun dismiss(context: Context, now: Long = System.currentTimeMillis()) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY, now).apply()
+    fun dismissCount(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_COUNT, 0)
+
+    /** Records a "Not now" and returns the new count. */
+    fun dismiss(context: Context, now: Long = System.currentTimeMillis()): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val legacy = if (prefs.getLong(KEY, 0L) > 0L) 1 else 0
+        val count = maxOf(prefs.getInt(KEY_COUNT, 0), legacy) + 1
+        prefs.edit().putLong(KEY, now).putInt(KEY_COUNT, count).apply()
+        return count
     }
 }
 
 /**
  * One card for everything skipped in onboarding: lists only the missing steps, each opening the
- * place to fill it in. Hidden once all are done; "Not now" hides it for a week.
+ * place to fill it in. Hidden once all are done; "Not now" hides it for 2 days, then 7, then for good.
  */
 @Composable
 fun FinishSetupCard(

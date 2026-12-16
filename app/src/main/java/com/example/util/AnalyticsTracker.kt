@@ -517,10 +517,11 @@ object AnalyticsTracker {
     }
 
     /** The Home setup checklist: [action] is "shown", "tapped" or "dismissed". */
-    fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null) {
+    fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null, dismissCount: Int? = null) {
         val params = mutableMapOf("action" to action)
         step?.let { params["step"] = it }
         doneCount?.let { params["done_count"] = it.toString() }
+        dismissCount?.let { params["dismiss_count"] = it.toString() }
         logEvent("setup_checklist", params)
     }
 

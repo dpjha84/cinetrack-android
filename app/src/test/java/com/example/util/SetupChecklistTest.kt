@@ -47,10 +47,29 @@ class SetupChecklistTest {
         assertEquals(1, p.done)
     }
 
-    @Test fun notNowHidesForAWeekOnly() {
-        val now = 1_000_000_000_000L
-        assertFalse(SetupChecklist.isSnoozed(0L, now))
-        assertTrue(SetupChecklist.isSnoozed(now - 6L * 24 * 60 * 60 * 1000, now))
-        assertFalse(SetupChecklist.isSnoozed(now - 8L * 24 * 60 * 60 * 1000, now))
+    private val day = 24L * 60 * 60 * 1000
+    private val now = 1_000_000_000_000L
+
+    @Test fun neverDismissedIsNotSnoozed() {
+        assertFalse(SetupChecklist.isSnoozed(0L, 0, now))
+    }
+
+    @Test fun firstNotNowHidesForTwoDays() {
+        assertTrue(SetupChecklist.isSnoozed(now - day, 1, now))
+        assertFalse(SetupChecklist.isSnoozed(now - 3 * day, 1, now))
+    }
+
+    @Test fun secondNotNowHidesForAWeek() {
+        assertTrue(SetupChecklist.isSnoozed(now - 6 * day, 2, now))
+        assertFalse(SetupChecklist.isSnoozed(now - 8 * day, 2, now))
+    }
+
+    @Test fun thirdNotNowStopsTheLineForGood() {
+        assertTrue(SetupChecklist.isSnoozed(now - 365 * day, 3, now))
+    }
+
+    @Test fun aDismissFromBeforeCountsWereKeptCountsAsTheFirst() {
+        assertTrue(SetupChecklist.isSnoozed(now - day, 0, now))
+        assertFalse(SetupChecklist.isSnoozed(now - 3 * day, 0, now))
     }
 }

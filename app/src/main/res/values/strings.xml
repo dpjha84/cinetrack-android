@@ -200,6 +200,9 @@
     <string name="finish_setup_signin">Save your %1$d titles</string>
     <string name="finish_setup_signin_why">Sign in free so they are safe if you change or reset your phone</string>
     <string name="finish_setup_dismiss">Not now</string>
+    <string name="where_to_watch_apps_nudge">Have any of these? Add your apps, and Tonight picks from what you can already watch.</string>
+    <string name="where_to_watch_apps_nudge_action">Add apps</string>
+    <string name="home_taste_nudge">Picks get better once we know your taste. Tap to pick genres and people you like.</string>
     <string name="action_center_title">For you</string>
     <string name="action_center_updates">Updates on your titles</string>
     <string name="action_center_no_updates">Nothing new yet. We check twice a day for new seasons and titles arriving on your apps.</string>
