@@ -2156,6 +2156,14 @@ class MediaRepository(
     private suspend fun registerRegionalApps(region: String, providers: List<com.example.data.remote.tmdb.TmdbProviderDto>, apiKey: String) {
         if (region == "IN" || providers.isEmpty()) return
         if (com.example.util.RegionalApps.isFresh(region)) return
+        // Home, logos and Tonight all ask at launch: count once, not once per caller.
+        regionalAppsLock.withLock { countRegionalApps(region, providers, apiKey) }
+    }
+
+    private val regionalAppsLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun countRegionalApps(region: String, providers: List<com.example.data.remote.tmdb.TmdbProviderDto>, apiKey: String) {
+        if (com.example.util.RegionalApps.isFresh(region)) return
         // Every country TMDB lists each app in: apps found nearly everywhere aren't local.
         val worldwide = runCatching {
             val movie = TmdbClient.api.getMovieProviderList(null, apiKey).results
