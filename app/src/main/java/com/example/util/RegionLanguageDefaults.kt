@@ -19,7 +19,14 @@ object RegionLanguageDefaults {
         "MX", "AR", "CO", "CL", "PE", "VE", "EC", "UY", "PY", "BO", "CR", "GT", "HN", "NI", "PA", "SV", "DO", "CU"
     )
 
-    /** Main languages per country, most watched first (English added after, where missing). */
+    private val arabicCountries = setOf(
+        "SA", "AE", "EG", "QA", "KW", "BH", "OM", "JO", "LB", "IQ", "LY", "SY", "YE", "PS", "SD"
+    )
+
+    /**
+     * Main catalog languages per country, most watched first (English added after, where missing).
+     * TMDB codes: "cn" is Cantonese, "zh" Mandarin, "no" Norwegian, "tl" Filipino.
+     */
     private fun countryLanguages(region: String): List<String>? = when (region) {
         "CA" -> listOf("en", "fr")
         "US", "GB", "AU", "NZ", "IE" -> listOf("en")
@@ -33,6 +40,55 @@ object RegionLanguageDefaults {
         "JP" -> listOf("ja")
         "KR" -> listOf("ko")
         in spanishLatinAmerica -> listOf("es")
+        // Europe
+        "LU" -> listOf("fr", "de")
+        "NL" -> listOf("nl")
+        "PL" -> listOf("pl")
+        "RO" -> listOf("ro")
+        "MD" -> listOf("ro", "ru")
+        "SE" -> listOf("sv")
+        "NO" -> listOf("no")
+        "DK" -> listOf("da")
+        "FI" -> listOf("fi")
+        "IS" -> listOf("is")
+        "CZ" -> listOf("cs")
+        "SK" -> listOf("sk", "cs")
+        "HU" -> listOf("hu")
+        "GR", "CY" -> listOf("el")
+        "TR" -> listOf("tr")
+        "BG" -> listOf("bg")
+        "RS", "ME" -> listOf("sr")
+        "HR" -> listOf("hr")
+        "SI" -> listOf("sl")
+        "BA" -> listOf("bs", "hr", "sr")
+        "UA" -> listOf("uk")
+        "RU", "BY", "KZ" -> listOf("ru")
+        "LT" -> listOf("lt")
+        "LV" -> listOf("lv")
+        "EE" -> listOf("et")
+        // Middle East and North Africa
+        "IL" -> listOf("he")
+        in arabicCountries -> listOf("ar")
+        "MA", "DZ", "TN" -> listOf("ar", "fr")
+        "IR" -> listOf("fa")
+        // South Asia: Indian films and shows are widely watched next door.
+        "PK" -> listOf("ur", "hi")
+        "BD" -> listOf("bn", "hi")
+        "NP" -> listOf("ne", "hi")
+        "LK" -> listOf("si", "ta")
+        // East and South-East Asia
+        "CN", "TW" -> listOf("zh")
+        "HK", "MO" -> listOf("cn", "zh")
+        "TH" -> listOf("th")
+        "VN" -> listOf("vi")
+        "ID" -> listOf("id")
+        "MY" -> listOf("ms", "zh")
+        "SG" -> listOf("en", "zh")
+        "PH" -> listOf("tl", "en")
+        // Africa (English-speaking countries just get English)
+        "ZA", "NG", "GH", "UG", "ZW", "ZM" -> listOf("en")
+        "KE", "TZ" -> listOf("en", "sw")
+        "SN", "CI", "CM" -> listOf("fr")
         else -> null
     }
 

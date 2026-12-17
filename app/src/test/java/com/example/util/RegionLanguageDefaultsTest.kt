@@ -50,10 +50,30 @@ class RegionLanguageDefaultsTest {
     }
 
     @Test
-    fun unlistedCountriesUseThePhoneLanguageThenEnglish() {
-        assertEquals(listOf("pl", "en"), RegionLanguageDefaults.defaultsFor("PL", "pl"))
-        assertEquals(listOf("en"), RegionLanguageDefaults.defaultsFor("NG", "en"))
+    fun countriesStartOnTheirOwnLanguageEvenOnAnEnglishPhone() {
+        assertEquals(listOf("ro", "en"), RegionLanguageDefaults.defaultsFor("RO", "en"))
+        assertEquals(listOf("pl", "en"), RegionLanguageDefaults.defaultsFor("PL", "en"))
         assertEquals(listOf("he", "en"), RegionLanguageDefaults.defaultsFor("IL", "iw"))
+        assertEquals(listOf("ar", "en"), RegionLanguageDefaults.defaultsFor("AE", "en"))
+        assertEquals(listOf("en"), RegionLanguageDefaults.defaultsFor("NG", "en"))
+    }
+
+    @Test
+    fun pakistanIsUrduThenHindiThenEnglish() {
+        assertEquals(listOf("ur", "hi", "en"), RegionLanguageDefaults.defaultsFor("PK", "en"))
+        assertEquals(listOf("ur", "hi", "en"), RegionLanguageDefaults.defaultsFor("PK", "ur"))
+    }
+
+    @Test
+    fun aCountrysOtherLanguageOnThePhoneGoesFirst() {
+        assertEquals(listOf("fr", "ar", "en"), RegionLanguageDefaults.defaultsFor("MA", "fr"))
+        assertEquals(listOf("zh", "cn", "en"), RegionLanguageDefaults.defaultsFor("HK", "zh-HK"))
+    }
+
+    @Test
+    fun unlistedCountriesUseThePhoneLanguageThenEnglish() {
+        assertEquals(listOf("en"), RegionLanguageDefaults.defaultsFor("AQ", "en"))
+        assertEquals(listOf("fr", "en"), RegionLanguageDefaults.defaultsFor("HT", "fr"))
         assertTrue(RegionLanguageDefaults.defaultsFor(null, "ta").isEmpty())
     }
 
