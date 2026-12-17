@@ -454,6 +454,7 @@
     <string name="money_saver_you_spend">You spend</string>
     <!-- %1$s a yearly amount such as "₹10,164". -->
     <string name="money_saver_spend_year">About %1$s a year</string>
+    <string name="money_saver_add_prices">Add what you pay for each app below to see your total.</string>
     <string name="money_saver_empty">Choose the apps you pay for below. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
     <string name="money_saver_footnote">Prices start as estimates. Tap an app to enter what you really pay, every month or every 3, 6 or 12 months. Availability and logos: JustWatch, via TMDB.</string>
     <string name="apps_sheet_title">Which apps do you have?</string>

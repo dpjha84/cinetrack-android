@@ -170,7 +170,12 @@ fun OttMoneySaverSheet(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(verticalAlignment = Alignment.Bottom) {
+                        // No prices known yet (countries without a price list): ask, rather than show 0.
+                        if (summary.estimatedMonthlySpendUsd <= 0f) Text(
+                            text = stringResource(R.string.money_saver_add_prices),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("money_saver_add_prices")
+                        ) else Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = summary.estimatedMonthlySpendLabel,
                                 style = MaterialTheme.typography.headlineMedium,

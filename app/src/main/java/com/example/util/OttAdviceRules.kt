@@ -19,7 +19,7 @@ object OttAdviceRules {
     /** Chooses one value per supported service from the providers TMDB lists for a region. */
     fun <T : Any> pickBest(providers: List<Pair<String, T>>): Map<String, T> {
         val result = mutableMapOf<String, T>()
-        OttMoneySaverCalculator.supportedServices.forEach { service ->
+        (OttMoneySaverCalculator.supportedServices + RegionalApps.localApps()).forEach { service ->
             val names = (listOf(service.canonicalName) + service.aliases).map { it.lowercase() }
             val matches = providers.filter { (name, _) ->
                 OttMoneySaverCalculator.canonicalizeProvider(name) == service.canonicalName

@@ -250,6 +250,32 @@ object OttMoneySaverCalculator {
         "Crunchyroll"
     )
 
+    /** True where the app knows app prices and the currency; elsewhere prices start blank for the user to add. */
+    fun hasPriceList(regionCode: String): Boolean {
+        val upper = regionCode.trim().uppercase(Locale.US)
+        return upper.isBlank() || upper in eurCurrencyRegions || currencyByRegion.containsKey(upper)
+    }
+
+    /** Currencies whose everyday prices are written without decimals. */
+    private val wholeUnitCurrencies = setOf(
+        "PKR", "INR", "LKR", "BDT", "NPR", "IDR", "VND", "KRW", "JPY", "HUF", "CLP", "COP", "ARS", "PYG",
+        "NGN", "KES", "UGX", "TZS", "PHP", "TWD", "THB", "RUB", "UAH", "KZT", "ISK", "CZK", "MXN", "CRC", "DOP"
+    )
+
+    /** The country's own currency, for countries without a price list. No built-in estimate. */
+    private fun localCurrencySpec(regionCode: String): RegionalCurrencySpec? = runCatching {
+        val upper = regionCode.trim().uppercase(Locale.US)
+        val currency = java.util.Currency.getInstance(Locale("", upper))
+        val language = com.example.data.model.RegionalDefaults.deviceLocale().language.ifBlank { "en" }
+        val raw = currency.getSymbol(Locale(language, upper)).ifBlank { currency.currencyCode }
+        val symbol = if (raw.last().isLetter()) "$raw " else raw
+        RegionalCurrencySpec(
+            symbol = symbol,
+            wholeUnitsOnly = currency.defaultFractionDigits == 0 || currency.currencyCode in wholeUnitCurrencies,
+            fallbackMonthlyEstimate = 0f
+        )
+    }.getOrNull()
+
     private fun normalizePricingRegionKey(regionCode: String): String {
         val upper = regionCode.trim().uppercase(Locale.US)
         return when {
@@ -260,13 +286,18 @@ object OttMoneySaverCalculator {
     }
 
     fun currencySpecForRegion(regionCode: String): RegionalCurrencySpec {
+        if (!hasPriceList(regionCode)) localCurrencySpec(regionCode)?.let { return it }
         val key = normalizePricingRegionKey(regionCode)
         return currencyByRegion[key] ?: currencyByRegion.getValue("US")
     }
 
+    /**
+     * The apps offered for a country. India keeps its own curated order. Elsewhere: the apps TMDB
+     * lists for the country (see [RegionalApps]) once loaded; before that, the built-in list.
+     */
     fun servicesForRegion(regionCode: String): List<OttServiceCatalogItem> {
         val upper = regionCode.trim().uppercase(Locale.US)
-        if (upper != "IN") return supportedServices
+        if (upper != "IN") return RegionalApps.forRegion(upper) ?: supportedServices.filterNot { it.canonicalName == "JioCinema" }
         val prioritized = indiaPriorityOrder.mapNotNull { name ->
             supportedServices.firstOrNull { it.canonicalName == name }
         }
@@ -293,6 +324,8 @@ object OttMoneySaverCalculator {
     }
 
     fun monthlyPriceForRegion(service: OttServiceCatalogItem, regionCode: String): Float {
+        // No guesses in another currency: where prices aren't known, the user adds what they pay.
+        if (!hasPriceList(regionCode)) return 0f
         val key = normalizePricingRegionKey(regionCode)
         return service.regionalMonthlyPrices[key] ?: service.defaultMonthlyUsd
     }
@@ -363,6 +396,8 @@ object OttMoneySaverCalculator {
     fun canonicalizeProvider(rawName: String): String {
         val clean = rawName.trim().lowercase()
         if (clean.isBlank()) return ""
+        // A local app first, by exact name, so "Showmax" is not taken for "Max".
+        RegionalApps.localApp(rawName)?.let { return it.canonicalName }
         val match = supportedServices.firstOrNull { service ->
             service.canonicalName.equals(clean, ignoreCase = true) ||
                 service.aliases.any { alias -> clean == alias || clean.contains(alias) }
@@ -433,6 +468,8 @@ object OttMoneySaverCalculator {
             val custom = customPrices[priceKey(normalizedRegion, catalogEntry?.canonicalName ?: subName)]
             val cost = custom ?: if (catalogEntry != null) {
                 monthlyPriceForRegion(catalogEntry, normalizedRegion)
+            } else if (RegionalApps.localApp(subName) != null) {
+                0f // a local app: no built-in price
             } else {
                 currencySpec.fallbackMonthlyEstimate
             }

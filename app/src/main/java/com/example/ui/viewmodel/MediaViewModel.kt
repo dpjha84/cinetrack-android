@@ -1265,7 +1265,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val fromCatalog = catalog.map { service(it.canonicalName, OttMoneySaverCalculator.monthlyPriceForRegion(it, region)) }
         val fallback = OttMoneySaverCalculator.currencySpecForRegion(region).fallbackMonthlyEstimate
         val others = monState.subscribedProviders
-            .filter { name -> OttMoneySaverCalculator.supportedServices.none { it.canonicalName == name } }
+            .filter { name -> catalog.none { it.canonicalName == name } }
             .map { service(it, fallback) }
         return fromCatalog + others
     }
@@ -1986,11 +1986,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                     launch {
-                        repository.fetchPopularPeoplePage(
-                            apiKey = key,
-                            language = lang,
-                            page = 1
-                        )
+                        // Only people known for recent titles are kept (PeopleQuality), so one page can
+                        // leave a short row: read on until there are enough.
+                        var people = repository.fetchPopularPeoplePage(apiKey = key, language = lang, page = 1).size
+                        var page = 2
+                        while (people < 12 && page <= 4 && isActive) {
+                            val more = repository.fetchPopularPeoplePage(apiKey = key, language = lang, page = page).size
+                            if (more == 0) break
+                            people += more
+                            page++
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -4014,17 +4019,37 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** App logos for the Money saver, kept for a week. */
     val providerLogos = MutableStateFlow<Map<String, String>>(emptyMap())
 
+    /** The country's apps saved on the phone, so the picker is local before (or without) a fetch. */
+    private fun restoreRegionalApps(region: String) {
+        if (region == "IN" || com.example.util.RegionalApps.forRegion(region) != null) return
+        val prefs = getApplication<Application>().getSharedPreferences("watchpilot_provider_logos", Context.MODE_PRIVATE)
+        com.example.util.RegionalApps.set(region, com.example.util.RegionalApps.decode(prefs.getString("apps_$region", null)))
+        com.example.util.RegionalApps.markCounted(region, prefs.getLong("apps_at_$region", 0L))
+    }
+
+    private fun saveRegionalApps(region: String) {
+        val apps = com.example.util.RegionalApps.forRegion(region) ?: return
+        getApplication<Application>().getSharedPreferences("watchpilot_provider_logos", Context.MODE_PRIVATE)
+            .edit()
+            .putString("apps_$region", com.example.util.RegionalApps.encode(apps))
+            .putLong("apps_at_$region", com.example.util.RegionalApps.countedAt(region))
+            .apply()
+    }
+
     fun loadProviderLogos() {
         val prefs = getApplication<Application>().getSharedPreferences("watchpilot_provider_logos", Context.MODE_PRIVATE)
         viewModelScope.launch {
             val region = effectiveRegionCode.value.uppercase()
+            restoreRegionalApps(region)
             val saved = prefs.getString("logos_$region", "").orEmpty()
                 .split(";").mapNotNull { e -> e.split("=", limit = 2).takeIf { it.size == 2 && it[1].isNotBlank() }?.let { it[0] to it[1] } }
                 .toMap()
             if (saved.isNotEmpty()) providerLogos.value = saved
             val fresh = System.currentTimeMillis() - prefs.getLong("at_$region", 0L) < 7L * 24 * 60 * 60 * 1000
-            if (fresh && saved.isNotEmpty()) return@launch
+            val appsSaved = region == "IN" || com.example.util.RegionalApps.isFresh(region)
+            if (fresh && saved.isNotEmpty() && appsSaved) return@launch
             val fetched = repository.fetchProviderLogos(region, getActiveTmdbApiKey())
+            saveRegionalApps(region)
             if (fetched.isNotEmpty()) {
                 providerLogos.value = fetched
                 prefs.edit()
@@ -4146,7 +4171,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         homeRowsJob?.cancel()
         homeRowsJob = viewModelScope.launch {
             val apiKey = getActiveTmdbApiKey()
+            restoreRegionalApps(region)
             val catalog = repository.fetchProviderCatalog(region, apiKey)
+            saveRegionalApps(region)
             if (catalog.isEmpty()) return@launch
             if (providerLogos.value.isEmpty()) {
                 providerLogos.value = catalog.mapNotNull { (n, v) -> v.second?.let { n to it } }.toMap()

@@ -176,13 +176,13 @@ interface TmdbApiService {
 
     @GET("watch/providers/movie")
     suspend fun getMovieProviderList(
-        @Query("watch_region") region: String,
+        @Query("watch_region") region: String?,
         @Query("api_key") apiKey: String
     ): TmdbProviderListResponse
 
     @GET("watch/providers/tv")
     suspend fun getTvProviderList(
-        @Query("watch_region") region: String,
+        @Query("watch_region") region: String?,
         @Query("api_key") apiKey: String
     ): TmdbProviderListResponse
 

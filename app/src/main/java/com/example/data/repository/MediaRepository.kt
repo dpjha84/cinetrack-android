@@ -411,7 +411,7 @@ class MediaRepository(
             // A fresh install: start from the languages people in this country usually watch.
             val regionLanguages = com.example.util.RegionLanguageDefaults.defaultsFor(
                 regionCode = com.example.data.model.RegionalDefaults.detectDeviceRegion().code,
-                deviceLanguage = java.util.Locale.getDefault().language
+                deviceLanguage = com.example.data.model.RegionalDefaults.deviceLocale().language
             )
             preferencesDao.savePreferences(
                 UserPreferencesEntity(
@@ -2033,6 +2033,7 @@ class MediaRepository(
             val movie = runCatching { TmdbClient.api.getMovieProviderList(region, apiKey).results }.getOrDefault(emptyList())
             val tv = runCatching { TmdbClient.api.getTvProviderList(region, apiKey).results }.getOrDefault(emptyList())
             val all = movie + tv
+            registerRegionalApps(region, all, apiKey)
             val ids = OttAdviceRules.pickBest(all.mapNotNull { p -> p.providerId?.let { p.providerName to it } })
             val logos = OttAdviceRules.pickLogos(all.mapNotNull { p -> p.logoPath?.let { p.providerName to it } })
             val order = OttAdviceRules.rankByPopularity(
@@ -2147,12 +2148,53 @@ class MediaRepository(
     }
 
     /** Logo URLs for the streaming apps the Money saver knows, keyed by canonical name. */
+    /**
+     * Outside India, the country's own apps from TMDB's list (see [com.example.util.RegionalApps]),
+     * ranked by their subscription titles in the country. Counted once per country per app run; the
+     * phone keeps the result (MediaViewModel).
+     */
+    private suspend fun registerRegionalApps(region: String, providers: List<com.example.data.remote.tmdb.TmdbProviderDto>, apiKey: String) {
+        if (region == "IN" || providers.isEmpty()) return
+        if (com.example.util.RegionalApps.isFresh(region)) return
+        // Every country TMDB lists each app in: apps found nearly everywhere aren't local.
+        val worldwide = runCatching {
+            val movie = TmdbClient.api.getMovieProviderList(null, apiKey).results
+            val tv = TmdbClient.api.getTvProviderList(null, apiKey).results
+            com.example.util.RegionalApps.countriesByName(
+                (movie + tv).map { p -> p.providerName to p.displayPriorities.orEmpty().keys }
+            )
+        }.getOrDefault(emptyMap())
+        val candidates = com.example.util.RegionalApps.candidates(
+            providers.map { p -> Triple(p.providerName, p.displayPriorities?.get(region) ?: p.displayPriority ?: Int.MAX_VALUE, p.providerId) },
+            worldwide
+        ).take(com.example.util.RegionalApps.MAX_COUNTED)
+        val counts = coroutineScope {
+            candidates.chunked(8).flatMap { chunk ->
+                chunk.map { c ->
+                    async {
+                        val ids = c.ids.joinToString("|").ifBlank { return@async null }
+                        val movies = runCatching {
+                            TmdbClient.api.discoverMovies(apiKey = apiKey, watchRegion = region, withWatchProviders = ids, withMonetizationTypes = "flatrate").totalResults
+                        }.getOrNull()
+                        val tv = runCatching {
+                            TmdbClient.api.discoverTv(apiKey = apiKey, region = region, withWatchProviders = ids, withMonetizationTypes = "flatrate").totalResults
+                        }.getOrNull()
+                        if (movies == null && tv == null) null else c.item.canonicalName to ((movies ?: 0) + (tv ?: 0))
+                    }
+                }.awaitAll().filterNotNull()
+            }.toMap()
+        }
+        com.example.util.RegionalApps.set(region, com.example.util.RegionalApps.rank(candidates, counts))
+        if (counts.isNotEmpty()) com.example.util.RegionalApps.markCounted(region)
+    }
+
     suspend fun fetchProviderLogos(regionCode: String, apiKey: String): Map<String, String> =
         withContext(Dispatchers.IO) {
             if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyMap()
             val region = regionCode.uppercase()
             val movie = runCatching { TmdbClient.api.getMovieProviderList(region, apiKey).results }.getOrDefault(emptyList())
             val tv = runCatching { TmdbClient.api.getTvProviderList(region, apiKey).results }.getOrDefault(emptyList())
+            registerRegionalApps(region, movie + tv, apiKey)
             val pairs = (movie + tv).mapNotNull { p -> p.logoPath?.let { p.providerName to it } }
             OttAdviceRules.pickLogos(pairs).mapValues { "https://image.tmdb.org/t/p/w154${it.value}" }
         }
@@ -3785,7 +3827,8 @@ class MediaRepository(
             val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true) && language.isNotBlank()) language else null
             val response = TmdbClient.api.getPopularPeople(apiKey = apiKey, language = safeLanguage, page = page)
             val entitiesToCache = mutableListOf<MediaEntity>()
-            val livePeople = response.results.mapNotNull { dto ->
+            val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            val livePeople = com.example.util.PeopleQuality.keepCurrent(response.results, { it.knownFor }, currentYear).mapNotNull { dto ->
                 val personName = dto.name?.trim().orEmpty()
                 if (personName.isBlank()) return@mapNotNull null
                 val knownForEntities = dto.knownFor?.map { TmdbClient.knownForToEntity(it) }.orEmpty()
@@ -3803,6 +3846,9 @@ class MediaRepository(
                 mediaDao.insertAll(entitiesToCache.distinctBy { it.id })
             }
             if (livePeople.isNotEmpty()) {
+                // A fresh first page replaces the cache: rows are insert-or-ignore, so people from an
+                // older list would otherwise stay on Home for good.
+                if (page == 1) popularPersonDao?.clearAll()
                 popularPersonDao?.insertAll(
                     livePeople.map { PopularPersonEntity.fromPerson(it, pageLoaded = page) }
                 )
@@ -3977,7 +4023,8 @@ class MediaRepository(
                     runCatching {
                         val response = TmdbClient.api.getPopularPeople(apiKey = apiKey, language = safeLanguage, page = 1)
                         val entitiesToCache = mutableListOf<MediaEntity>()
-                        val parsed = response.results.mapNotNull { dto ->
+                        val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                        val parsed = com.example.util.PeopleQuality.keepCurrent(response.results, { it.knownFor }, currentYear).mapNotNull { dto ->
                             val personName = dto.name?.trim().orEmpty()
                             if (personName.isBlank()) return@mapNotNull null
                             val knownForEntities = dto.knownFor?.map { TmdbClient.knownForToEntity(it) }.orEmpty()
