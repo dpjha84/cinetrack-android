@@ -289,7 +289,7 @@ fun HomeScreen(
         when (step) {
             SetupChecklist.Step.APPS -> viewModel.openStreamingApps("setup")
             SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
-            SetupChecklist.Step.TITLES -> onNavigateToSearch()
+            SetupChecklist.Step.TITLES -> viewModel.reopenTitlesStep()
             SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn(com.example.util.GuestBackupRules.message(titlesAdded))
         }
     }

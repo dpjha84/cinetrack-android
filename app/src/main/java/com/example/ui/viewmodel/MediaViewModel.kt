@@ -566,6 +566,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     /** True when the person reopens setup from Tune or Profile: taste only, apps stay in Money saver. */
     val onboardingIsRetune = MutableStateFlow(false)
+
+    /** Setup opened straight on "titles you've watched" from Home: back and Done return to Home. */
+    val onboardingTitlesOnly = MutableStateFlow(false)
     val onboardingAuthLoading = MutableStateFlow(false)
     val onboardingAuthError = MutableStateFlow<String?>(null)
     val onboardingSyncNotice = MutableStateFlow<String?>(null)
@@ -3013,7 +3016,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** "Add 3 titles you watch" on Home: the poster page from setup, on its own. */
+    fun reopenTitlesStep() {
+        reopenTastePersonalization()
+        onboardingTitlesOnly.value = true
+        onboardingStep.value = 3
+    }
+
     fun reopenTastePersonalization() {
+        onboardingTitlesOnly.value = false
         onboardingIsRetune.value = true
         onboardingAuthError.value = null
         onboardingSyncNotice.value = null
@@ -3037,6 +3048,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun completeOnboarding() {
         val wasRetune = onboardingIsRetune.value
         onboardingIsRetune.value = false
+        onboardingTitlesOnly.value = false
         OnboardingPreferences.setCompletedOnboarding(getApplication(), true)
         _hasCompletedOnboarding.value = true
         val currentTracked = trackedMedia.value.ifEmpty {

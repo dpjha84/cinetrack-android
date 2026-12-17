@@ -626,7 +626,8 @@ internal fun ProviderTile(
         // the gap when it is the selected ring, so the two curves stay parallel.
         val innerSize = if (selected) logoSize - 8.dp else logoSize
         val logoShape = RoundedCornerShape(providerLogoRadius(innerSize) + if (selected) 4.dp else 0.dp)
-        Box {
+        // Room around the logo for the tick, which sits past its corner; the tile clips to its shape.
+        Box(modifier = Modifier.padding(top = 6.dp, start = 6.dp, end = 6.dp)) {
             Box(
                 modifier = Modifier
                     .border(
