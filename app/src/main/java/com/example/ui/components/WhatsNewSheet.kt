@@ -39,7 +39,10 @@ import com.example.R
 import com.example.util.NextEpisodeWidget
 import com.example.util.TonightNudgeWorker
 
-/** Shown once after an update: what is new in this version. [onTryTonight] and [onChooseLanguages] are kept for callers; 5.7 has no item for them. */
+/**
+ * Shown once after an update: what is new in this version (5.8, compared with 5.7). [onChooseLanguages],
+ * [onOpenCalendar] and [onOpenAutopilot] are kept for callers; 5.8 has no item for them.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WhatsNewSheet(
@@ -86,45 +89,18 @@ fun WhatsNewSheet(
             Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
             item(
-                stringResource(R.string.whats_new_calendar_title),
-                stringResource(R.string.whats_new_calendar_body),
-                stringResource(R.string.whats_new_calendar_button)
+                stringResource(R.string.whats_new_58_tonight_title),
+                stringResource(R.string.whats_new_58_tonight_body),
+                stringResource(R.string.whats_new_tonight_button)
             ) {
-                onOpenCalendar()
+                onTryTonight()
             }
 
-            // On by default now; the button only appears while notifications are not allowed.
-            item(
-                stringResource(R.string.whats_new_reminder_title),
-                stringResource(R.string.whats_new_reminder_body),
-                if (notificationsAllowed) null else stringResource(R.string.whats_new_reminder_button)
-            ) {
-                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
+            item(stringResource(R.string.whats_new_58_alerts_title), stringResource(R.string.whats_new_58_alerts_body), null)
 
-            item(
-                stringResource(R.string.whats_new_autopilot_title),
-                stringResource(R.string.whats_new_autopilot_body),
-                stringResource(R.string.whats_new_autopilot_button)
-            ) {
-                onOpenAutopilot()
-            }
+            item(stringResource(R.string.whats_new_58_bell_title), stringResource(R.string.whats_new_58_bell_body), null)
 
-            item(stringResource(R.string.whats_new_library_title), stringResource(R.string.whats_new_library_body), null)
-
-            item(stringResource(R.string.whats_new_pro_title), stringResource(R.string.whats_new_pro_body), null)
-
-            val manager = remember { AppWidgetManager.getInstance(context) }
-            val canPin = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported
-            item(
-                stringResource(R.string.whats_new_widget_title),
-                stringResource(if (canPin) R.string.whats_new_widget_body_pin else R.string.whats_new_widget_body_manual),
-                if (canPin) stringResource(R.string.whats_new_widget_button) else null
-            ) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    manager.requestPinAppWidget(ComponentName(context, NextEpisodeWidget::class.java), null, null)
-                }
-            }
+            item(stringResource(R.string.whats_new_58_lists_title), stringResource(R.string.whats_new_58_lists_body), null)
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = onDismiss, modifier = Modifier.testTag("button_whats_new_done")) {

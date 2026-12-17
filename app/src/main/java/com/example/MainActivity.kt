@@ -1108,6 +1108,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             com.example.ui.components.WhatsNewSheet(
                 onDismiss = { viewModel.dismissWhatsNew() },
                 onTryTonight = {
+                    viewModel.dismissWhatsNew()
                     currentNav = MainNavDestination.HOME
                     viewModel.openTonightPicker(watchlistOnly = false)
                 },
