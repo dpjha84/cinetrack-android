@@ -424,3 +424,133 @@ Sizes: **S** ≈ 1–3 days, **M** ≈ 1–2 weeks, **L** ≈ 3+ weeks, of focus
 - **Accuracy of own data:** overrides need evidence URLs and the review queue. Wikidata labels in Indian languages vary in quality, so they're "trusted" per field only after spot checks.
 - **Provider flapping:** JustWatch data can drop and return. Two-miss rule before `gone_at`.
 - **Cost creep:** with API reads tied to traffic, the Worker plan covers a lot, but set a usage alert before the canary.
+
+---
+
+## 9. Build plan: regional layer first (added 2026-12-18)
+
+The user decided to start building now, while TMDB's licence reply waits (likely not before early January). This section **replaces the order in section 7** for the next months. Sections 3–6 remain the long-term target. This plan starts narrow: a **regional layer** on top of TMDB, not a TMDB replacement.
+
+It has to run alongside the top priority for the next three months: **retention** (day-7 target 15–20 %, about 1,000 weekly active users). So the first phase is small, needs no cloud resources, and reuses work already done each week.
+
+### 9.1 Facts this plan rests on
+
+- Anything seeded from TMDB stays under TMDB's terms (section 0): the 6-month limit, attribution, and the non-commercial licence until a commercial agreement is signed. That includes provider data from JustWatch delivered through TMDB.
+- **Posters are the hardest gap.** Almost all of them come through TMDB, and there's no good open alternative. Posters, cast and the other basics stay TMDB-supplied until a licence or another source exists.
+- Text metadata can partly come from open sources such as Wikidata (CC0, to be verified, section 3.3).
+- **The regional layer is ours:** platform, release date, language, dubbed versions and curated picks for Indian regional titles, checked by us on the platforms' own pages and linked to TMDB **only by ID**.
+
+### 9.2 First ingest: the Friday OTT checks
+
+Every Friday, wp-marketing hand-checks the week's regional OTT releases on each platform's own page for the WhatsApp channel post (format: `public/campaign/whatsapp-friday/FORMAT.md` in the main checkout). Today those checks are thrown away once the post goes out. Phase R1 keeps them.
+
+**Where they live at first: a file in the repo.** That means no database, no deploy and no cost, and git history gives us the author and the date. One file per Friday: `catalog/checks/YYYY-MM-DD.csv`.
+
+| Column | Example | Notes |
+|---|---|---|
+| `checked_at` | `2026-12-18T15:40+05:30` | When the page was checked |
+| `checked_by` | `wp-marketing` / a person's name | The author |
+| `title` | `Example Title` | As shown on the platform |
+| `kind` | `movie` / `series` | |
+| `season` | `2` | Series only |
+| `tmdb_kind`, `tmdb_id` | `movie`, `123456` | **The only link to TMDB.** Blank if it isn't on TMDB, or no match yet. |
+| `original_language` | `ta` | ISO 639-1 |
+| `platform` | `jiohotstar` | Our canonical provider key (`own_provider`) |
+| `region` | `IN` | |
+| `release_type` | `ott` | `ott` / `theatrical` |
+| `available_from` | `2026-12-19` | The date the platform page shows |
+| `audio_languages` | `ta,te,hi` | All audio languages listed on the page (dubs) |
+| `monetization` | `flatrate` | `flatrate` / `free` / `ads` / `rent` / `buy` |
+| `evidence_url` | the platform's title page | **Required** |
+| `pick` | `yes` | In our curated list for the week |
+| `note` | `All 8 episodes` | Optional; our own words |
+
+Rules match the WhatsApp format: only facts read on the platform's page, and a blank rather than a guess. Genre and lead cast stay **out** of the file, because the app takes them from TMDB.
+
+A small validator script, run locally or in CI, checks the columns, codes, dates and that every row has an evidence URL. It loads the files into a local SQLite file using the section 3.2 tables:
+- each row becomes an `own_availability_observation` with `observed_via='platform_page'`, `first_seen_at = checked_at`
+- `own_release`
+- one `own_language_version` per audio language
+- `own_list` entries for the week's picks (`list_id = 'friday-YYYY-MM-DD'`)
+
+Re-running the load gives the same result: the key is title + platform + region + date.
+
+**Caveat:** each platform's own terms may limit automated checks of their pages. R1 is manual on purpose. Read those terms before any automation (R4).
+
+### 9.3 Schema changes (on top of section 3)
+
+- `own_provider`: add `aliases text[]` (e.g. "Disney+ Hotstar" → `jiohotstar`) and `homepage_url`.
+- `own_availability_observation`: add `evidence_url text`, `checked_by text`, `available_from date` (the platform's own date, not our `first_seen_at`).
+- `own_title`: may exist **without** a TMDB ID. Regional titles missing from TMDB are a real case, and the crosswalk stays optional.
+- New `own_check_batch (batch_id, file_path, git_commit, loaded_at, rows, errors)`: a record of each load.
+- New `compare_result (run_date, field, language, sample_size, covered, matched, mismatches jsonb)`: output of the nightly comparison (9.5).
+
+### 9.4 App side: TMDB becomes one provider among several (for wp-5.8, later)
+
+The plan only describes this here. The app work goes to wp-5.8 when it's scheduled.
+
+```kotlin
+interface CatalogProvider {
+    val id: String                                   // "tmdb", "own"
+    suspend fun title(ref: TitleRef): TitleData?     // basics: title, poster, overview, cast...
+    suspend fun availability(ref: TitleRef, region: String): List<Availability>?
+    suspend fun releases(ref: TitleRef, region: String): List<Release>?
+    suspend fun languageVersions(ref: TitleRef): List<LanguageVersion>?
+    suspend fun list(query: ListQuery): List<TitleRef>?  // e.g. "new on OTT this week, ta, IN"
+}
+// TitleRef carries tmdbKind/tmdbId and, when known, our wpId.
+// Every value returned carries its source, so the UI can show the right attribution.
+```
+
+- **`TmdbCatalogProvider`** wraps today's `TmdbClient` / `MediaRepository` calls, with no behaviour change.
+- **`OwnCatalogProvider`** reads the regional layer. For R2 that's a small JSON snapshot. Where it's hosted is a decision for R2.
+- **`MergedCatalog`** merges per field. TMDB supplies the basics (title, poster, cast, overview). Our catalog wins where it has data **and** its switch is on: regional availability, release dates, dubs, picks. If the own provider fails or has nothing, it falls back to TMDB.
+- **Switches, per field and language.** They live in Firebase Remote Config, so a bad switch can be undone without an app update. Remote Config isn't in the app yet: adding the dependency is part of the wp-5.8 work.
+  - `own_catalog.where_to_watch.languages = "ta"` (where-to-watch for Tamil titles comes from our catalog)
+  - `own_catalog.release_dates.languages = ""`
+  - `own_catalog.dubs.enabled = false`
+  - `own_catalog.friday_row.enabled = false` (an in-app "New on OTT this weekend" row from the Friday picks)
+  - `own_catalog.rollout_percent = 0` (for the optional retention test in 9.5)
+- **The base provider swap** (posters, cast and the rest from somewhere other than TMDB) happens later: if TMDB says no, or once coverage allows. The interface allows it without UI changes.
+- **Attribution:** the TMDB and JustWatch credits stay wherever their data is shown. Our own rows need no third-party credit.
+
+### 9.5 Comparing the two sources: on the server, not on phones
+
+- A **nightly job** takes a sample of regional titles: every title in the last 8 weeks of checks, plus a rotating random sample. It compares our record with TMDB's watch-provider and release data for the same TMDB ID, and writes `compare_result` for each field and language:
+  - **coverage:** titles we have that TMDB lacks, and the reverse
+  - **match rate**
+  - **mismatches:** wrong platform, date off by more than 1 day, missing dub
+- **A switch flips only when its field passes a set bar:** for example ≥ 95 % match on the sampled titles over 2 consecutive weeks, with at least 30 titles in the sample. The disagreements are reviewed by hand. On a disagreement our own evidence-backed row is usually right, because release dates in India slip, but we check.
+- **Optional retention test:** `own_catalog.rollout_percent = 5` sends about 5 % of users to our catalog for the switched fields. Compare day-7 retention in GA4, and filter the WatchPilot stream first, since the property is shared. At ~1,000 weekly active users, 5 % is ~50 users a week. That's too few to see a retention difference for several weeks, so treat it as a safety check (no drop) rather than proof of a gain.
+- Where it runs: R3 runs it **locally** (a script against the repo's SQLite file and a dev TMDB key). R4 moves it to a server job. Server jobs and keys need approval.
+
+### 9.6 Phases and sizes
+
+Sizes: **S** ≈ 1–3 days, **M** ≈ 1–2 weeks, of focused work.
+
+| Phase | What | Size | Runs alongside retention? | Needs approval |
+|---|---|---|---|---|
+| **R1. Keep the Friday checks** | CSV format + validator + local SQLite load, section 3.2 tables + 9.3 changes. wp-marketing logs each Friday's checks (≈ 15–30 min a week on top of the post). Back-fill 18 Dec. | **S** (2–3 days) + 30 min/week | Yes: no app change, no cloud | — |
+| **R2. Regional layer in the app** | `CatalogProvider` + `MergedCatalog`, Remote Config switches (all off), own-catalog JSON snapshot. Default use: an in-app "New on OTT this weekend" row from the Friday picks. It also serves retention as a reason to open the app weekly. | **M** (1–2 weeks, wp-5.8) | Yes, if scheduled as a retention feature | Hosting the snapshot (e.g. Firebase Hosting / a Worker); app release |
+| **R3. Local comparison** | Comparison script, `compare_result`, a weekly report: coverage and match rate per field and language. | **S** | Yes | Using a TMDB dev key |
+| **R4. Hosted store + nightly job** | Move to D1 (section 5) once R1–R3 show value; nightly comparison; review the platforms' terms before any automated checks. | **M** | Better after the retention push | Cloud resources, keys, monthly cost (~$5) |
+| **R5. Flip switches** | Field by field, after the bar in 9.5; optional 5 % rollout. | **S** per field | Yes | Each flip (Remote Config change) |
+| **R6. Wider coverage** | More languages and platforms; Wikidata text for titles TMDB lacks (section 3.3); our own picks history. | **M–L**, ongoing | Later | — |
+| **R7. Base provider swap** | Only if TMDB declines a licence, or coverage allows. Posters need a licensed source first. | **L** | Later | Yes |
+
+Over the next three months: **R1 now, R2 and R3 in January–February**, R4 when they've shown value. Everything from R4 on waits for the user's go-ahead and the TMDB reply.
+
+### 9.7 Making money from the data (later phases)
+
+In this order:
+
+1. **(a) Our own products first.** Better regional lists in the app and on the WhatsApp channel. They make **sponsored placements** possible: OTT apps or producers pay to feature a release. Placements are **always clearly labelled** as sponsored, and never change the facts in the list (date, platform, language).
+2. **(b) An embeddable "Streaming this week in <language>" box** for regional news and film sites. Free with a "Powered by WatchPilot" credit, later paid or sponsored.
+3. **(c) Paid data or reports** for regional producers and OTT marketers, once the data has depth and history (e.g. which languages get dubs, release slippage).
+4. **(d) A public API, last,** and only if there's demand.
+
+**Caveats, to review before (b)–(d):**
+- **Platform terms:** each platform's terms may limit reselling or redistributing data checked on its pages. Review them before (b)–(d).
+- **No TMDB or JustWatch data in anything we give to others.** TMDB's licence can't be sublicensed (API ToU 1.A, 1.C), so (b)–(d) can carry only our own and openly licensed data. In particular, **no TMDB posters** in the embed box unless a TMDB agreement allows it. Posters could come from the platforms' or distributors' press material, with permission.
+- **Sponsored labels:** placements follow the ad-disclosure rules of where they appear (WhatsApp channel, app, partner sites).
+- **No over-promising:** none of this changes what the app or channel promises. The app is free but has ads (see FORMAT.md).
