@@ -1941,6 +1941,7 @@ private fun MediaSynopsisAndCastSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 22.sp
                 )
+                if (com.example.BuildConfig.DEBUG) com.example.ui.components.WpCatalogSourceLine(media)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
