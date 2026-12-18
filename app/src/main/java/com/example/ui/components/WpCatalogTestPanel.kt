@@ -167,12 +167,12 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 /** Saves the switches, clears cached home rows and search results, and restarts the app. */
 private suspend fun applyAndRestart(context: Context, override: WpCatalogConfig?) {
-    WpCatalogSwitches.setOverride(context, override)
     withContext(Dispatchers.IO) {
+        WpCatalogSwitches.setOverride(context, override)
         runCatching {
             val db = AppDatabase.getDatabase(context)
             db.mediaDao().deleteAllUntouched()
-                    db.mediaDao().clearAllFeedTags()
+            db.mediaDao().clearAllFeedTags()
             db.cachedSearchDao().clearAll()
         }
     }

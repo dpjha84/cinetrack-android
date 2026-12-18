@@ -96,10 +96,14 @@ object WpCatalogSwitches {
         _config.value = override ?: WpCatalogConfig.parse(remoteValue) ?: WpCatalogConfig.OFF
     }
 
-    /** Sets (or with null clears) this phone's override. */
+    /**
+     * Sets (or with null clears) this phone's override. Written synchronously: the test panel
+     * restarts the process right after, and an async apply() could be lost.
+     */
     fun setOverride(context: Context, config: WpCatalogConfig?) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().apply { if (config == null) remove(KEY_OVERRIDE) else putString(KEY_OVERRIDE, config.toJson()) }.apply()
+        val saved = prefs.edit().apply { if (config == null) remove(KEY_OVERRIDE) else putString(KEY_OVERRIDE, config.toJson()) }.commit()
+        if (!saved) Log.w("WpCatalogSwitches", "Could not save the catalog override")
         apply(config?.toJson())
     }
 
