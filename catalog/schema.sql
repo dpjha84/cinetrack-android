@@ -41,11 +41,11 @@ CREATE TABLE own_check_batch (
 -- latest check of the same title + season + platform + region + monetization + date.
 CREATE TABLE own_availability_observation (
   wp_id           TEXT NOT NULL REFERENCES own_title(wp_id),
-  season          INTEGER NOT NULL DEFAULT 0,   -- 0 for films
+  season          INTEGER NOT NULL DEFAULT 0,   -- 0 for films, or a series whose season wasn't recorded
   region          TEXT NOT NULL,
   provider_key    TEXT NOT NULL REFERENCES own_provider(provider_key),
-  monetization    TEXT NOT NULL CHECK (monetization IN ('flatrate','free','ads','rent','buy')),
-  available_from  TEXT NOT NULL,                -- the date the platform page shows
+  monetization    TEXT NOT NULL CHECK (monetization IN ('flatrate','free','ads','rent','buy','')),  -- '' = not recorded
+  available_from  TEXT NOT NULL DEFAULT '',     -- the date the platform page shows; '' = not recorded
   first_seen_at   TEXT NOT NULL,
   last_seen_at    TEXT NOT NULL,
   gone_at         TEXT,                         -- not used in R1 (needs repeat checks)
@@ -78,6 +78,7 @@ CREATE TABLE own_language_version (
   kind          TEXT NOT NULL CHECK (kind IN ('original','dub','subtitles')),
   region        TEXT NOT NULL DEFAULT '',
   provider_key  TEXT NOT NULL DEFAULT '',
+  source        TEXT NOT NULL CHECK (source IN ('platform_page','channel_post')),  -- where the language was read
   evidence_url  TEXT NOT NULL,
   author        TEXT NOT NULL,
   created_at    TEXT NOT NULL,

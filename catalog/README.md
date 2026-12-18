@@ -16,19 +16,20 @@ Design and reasons: [docs/own-catalog-design.md](../docs/own-catalog-design.md),
 
 | Column | Required | Example | Rule |
 |---|---|---|---|
-| `checked_at` | yes | `2026-12-18T15:40+05:30` | When you looked at the page, with the time zone |
+| `checked_at` | yes | `2026-12-18T15:40+05:30` | When you looked at the page, with the time zone. A date alone is accepted, with a warning |
 | `checked_by` | yes | `wp-marketing` | Who checked |
 | `title` | yes | as on the platform | |
 | `kind` | yes | `movie` / `series` | |
-| `season` | series only | `2` | Blank for films |
+| `season` | series | `2` | Blank for films. For a series, blank means not recorded (warning) |
 | `tmdb_kind`, `tmdb_id` | no | `movie`, `123456` | Both or neither. `tv` for series. The only link to TMDB |
 | `original_language` | yes | `ta` | ISO 639-1 |
 | `platform` | yes | `jiohotstar` | A key from `providers.csv` |
 | `region` | yes | `IN` | |
 | `release_type` | yes | `ott` | `ott` or `theatrical` |
-| `available_from` | yes | `2026-12-19` | The date the platform page shows |
-| `audio_languages` | no | `"ta,te,hi"` | All audio languages listed on the page. Quote it, because it contains commas |
-| `monetization` | yes | `flatrate` | `flatrate`, `free`, `ads`, `rent` or `buy` |
+| `available_from` | should | `2026-12-19` | The date the platform page shows. Blank means not recorded (warning), and no release date is stored |
+| `audio_languages` | no | `"ta,te,hi"` | Audio languages, including the original. Quote it, because it contains commas |
+| `audio_source` | with audio | `page` | `page` = read on the platform page; `post` = only from our channel post (warning) |
+| `monetization` | should | `flatrate` | `flatrate`, `free`, `ads`, `rent` or `buy`. Blank means not recorded (warning) |
 | `evidence_url` | yes | the platform's title page | `https://` on the platform's own site |
 | `pick` | no | `yes` | In that Friday's curated list. The order in the file is the list order |
 | `note` | no | `All 8 episodes` | Our own words |

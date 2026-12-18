@@ -14,7 +14,7 @@ const providers = new Map([['netflix', { provider_key: 'netflix', homepage_url: 
 const row = (over = {}) => ({
   checked_at: '2026-12-18T15:40+05:30', checked_by: 'tester', title: 'Test Film', kind: 'movie', season: '',
   tmdb_kind: '', tmdb_id: '', original_language: 'ta', platform: 'netflix', region: 'IN', release_type: 'ott',
-  available_from: '2026-12-19', audio_languages: 'ta,te', monetization: 'flatrate',
+  available_from: '2026-12-19', audio_languages: 'ta,te', audio_source: 'page', monetization: 'flatrate',
   evidence_url: 'https://www.netflix.com/in/title/1', pick: 'yes', note: '', ...over,
 });
 
@@ -58,7 +58,7 @@ test('a good row passes', () => {
 });
 
 test('bad rows are rejected with reasons', () => {
-  const v = validateCheckRow(row({ kind: 'series', season: '', platform: 'nope', evidence_url: 'http://x', tmdb_id: '5' }), { providers });
+  const v = validateCheckRow(row({ kind: 'series', season: 'x', platform: 'nope', evidence_url: 'http://x', tmdb_id: '5' }), { providers });
   assert.ok(v.errors.some(e => e.includes('season')));
   assert.ok(v.errors.some(e => e.includes('platform')));
   assert.ok(v.errors.some(e => e.includes('evidence_url')));
@@ -121,4 +121,26 @@ test('the same TMDB id on a different title name maps to the same wp_id', async 
 test('the repo catalog validates', async () => {
   const res = await loadCatalog({ root: repoCatalog, dbPath: '', checkOnly: true });
   assert.deepEqual(res.errors, []);
+});
+
+test('fields not recorded are allowed, with warnings, and store no release date', async () => {
+  const r = row({ title: 'Gap Show', kind: 'series', season: '', checked_at: '2026-12-18', available_from: '', monetization: '', audio_languages: 'hi', audio_source: 'post' });
+  const v = validateCheckRow(r, { providers, fileDate: '2026-12-18' });
+  assert.deepEqual(v.errors, []);
+  for (const w of ['season not recorded', 'no time', 'date on the platform page', 'monetization not recorded', 'channel post']) {
+    assert.ok(v.warnings.some(x => x.includes(w)), w);
+  }
+  const dir = fixture({ '2026-12-18': [r] });
+  const db = path.join(dir, 'c.sqlite');
+  const res = await loadCatalog({ root: dir, dbPath: db, assignIds: true });
+  assert.deepEqual(res.errors, []);
+  const d = dump(db);
+  assert.equal(d.own_release.length, 0);
+  assert.equal(d.own_availability_observation.length, 1);
+  assert.equal(d.own_language_version[0].source, 'channel_post');
+});
+
+test('audio languages need a source', () => {
+  const v = validateCheckRow(row({ audio_source: '' }), { providers });
+  assert.ok(v.errors.some(e => e.includes('audio_source')));
 });

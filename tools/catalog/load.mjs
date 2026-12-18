@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 export const CHECK_COLUMNS = [
   'checked_at', 'checked_by', 'title', 'kind', 'season', 'tmdb_kind', 'tmdb_id', 'original_language',
-  'platform', 'region', 'release_type', 'available_from', 'audio_languages', 'monetization',
+  'platform', 'region', 'release_type', 'available_from', 'audio_languages', 'audio_source', 'monetization',
   'evidence_url', 'pick', 'note',
 ];
 const TITLE_COLUMNS = ['wp_id', 'kind', 'title', 'original_language', 'tmdb_kind', 'tmdb_id', 'created_at'];
@@ -27,6 +27,7 @@ const FOCUS_LANGUAGES = new Set(['hi', 'ta', 'te', 'ml', 'kn', 'bn', 'mr', 'pa',
 const OTHER_KNOWN_LANGUAGES = new Set(['en', 'ur', 'sa', 'bho', 'ko', 'ja', 'es', 'fr', 'de', 'zh', 'it', 'pt', 'tr', 'ar']);
 const MONETIZATION = new Set(['flatrate', 'free', 'ads', 'rent', 'buy']);
 const RELEASE_TYPES = new Set(['ott', 'theatrical']);
+const AUDIO_SOURCES = { page: 'platform_page', post: 'channel_post' };
 
 // ---------- CSV ----------
 
@@ -118,14 +119,16 @@ export function validateCheckRow(r, ctx) {
   if (r.__width !== undefined) errors.push(`has ${r.__width} columns, expected ${CHECK_COLUMNS.length}`);
 
   if (req('checked_at') && !isValidDateTime(r.checked_at)) {
-    errors.push(`checked_at "${r.checked_at}" must look like 2026-12-18T15:40+05:30`);
+    if (isValidDate(r.checked_at)) warnings.push('checked_at has a date but no time');
+    else errors.push(`checked_at "${r.checked_at}" must look like 2026-12-18T15:40+05:30`);
   }
   req('checked_by');
   req('title');
 
   if (req('kind') && !['movie', 'series'].includes(r.kind)) errors.push(`kind must be movie or series, not "${r.kind}"`);
   if (r.kind === 'series') {
-    if (!/^[1-9]\d*$/.test(r.season)) errors.push('season must be a whole number from 1 for a series');
+    if (!r.season) warnings.push('season not recorded');
+    else if (!/^[1-9]\d*$/.test(r.season)) errors.push('season must be a whole number from 1, or blank if not recorded');
   } else if (r.kind === 'movie' && r.season) {
     errors.push('season must be blank for a movie');
   }
@@ -153,9 +156,10 @@ export function validateCheckRow(r, ctx) {
   if (req('region') && !/^[A-Z]{2}$/.test(r.region)) errors.push('region must be a two-letter upper-case country code such as IN');
   if (req('release_type') && !RELEASE_TYPES.has(r.release_type)) errors.push('release_type must be ott or theatrical');
 
-  if (req('available_from')) {
+  if (!r.available_from) warnings.push('date on the platform page not recorded, so no release date is stored');
+  else {
     if (!isValidDate(r.available_from)) errors.push(`available_from "${r.available_from}" must be a real date, YYYY-MM-DD`);
-    else if (isValidDateTime(r.checked_at)) {
+    else if (isValidDate(r.checked_at.slice(0, 10))) {
       const days = (Date.parse(r.available_from) - Date.parse(r.checked_at.slice(0, 10))) / 86_400_000;
       if (days > 30) warnings.push(`available_from is ${days} days after the check; is the date right?`);
       if (days < -60) warnings.push(`available_from is ${-days} days before the check; an older title?`);
@@ -169,9 +173,13 @@ export function validateCheckRow(r, ctx) {
     if (r.original_language && !list.includes(r.original_language)) {
       warnings.push(`audio_languages doesn't include the original language ${r.original_language}`);
     }
+    if (!r.audio_source) errors.push('audio_source is required with audio_languages: page or post');
   }
+  if (r.audio_source && !(r.audio_source in AUDIO_SOURCES)) errors.push('audio_source must be page, post or blank');
+  if (r.audio_source === 'post') warnings.push('audio languages come from the channel post, not the platform page');
 
-  if (req('monetization') && !MONETIZATION.has(r.monetization)) errors.push(`monetization must be one of ${[...MONETIZATION].join(', ')}`);
+  if (!r.monetization) warnings.push('monetization not recorded');
+  else if (!MONETIZATION.has(r.monetization)) errors.push(`monetization must be one of ${[...MONETIZATION].join(', ')} or blank`);
 
   if (req('evidence_url')) {
     const host = hostOf(r.evidence_url);
@@ -186,7 +194,7 @@ export function validateCheckRow(r, ctx) {
 
   if (r.pick && !['yes', 'no'].includes(r.pick)) errors.push('pick must be yes, no or blank');
 
-  if (ctx.fileDate && isValidDateTime(r.checked_at)) {
+  if (ctx.fileDate && isValidDate((r.checked_at || '').slice(0, 10))) {
     const gap = Math.abs(Date.parse(r.checked_at.slice(0, 10)) - Date.parse(ctx.fileDate)) / 86_400_000;
     if (gap > 2) warnings.push(`checked_at is ${gap} days from the file's date ${ctx.fileDate}`);
   }
@@ -292,6 +300,7 @@ export async function loadCatalog({ root, dbPath, assignIds = false, checkOnly =
     if (!o) obs.set(ok, { c, first: c.checked_at, last: c.checked_at, latest: c });
     else { o.last = c.checked_at; o.latest = c; }
 
+    if (c.available_from) {
     const rk = [c.wp_id, c.season_n, c.region, '', c.release_type, '', c.platform].join('|');
     const prev = releases.get(rk);
     if (prev && prev.release_date !== c.available_from) {
@@ -299,13 +308,14 @@ export async function loadCatalog({ root, dbPath, assignIds = false, checkOnly =
     }
     releases.set(rk, { wp_id: c.wp_id, season: c.season_n, region: c.region, release_type: c.release_type,
       release_date: c.available_from, provider_key: c.platform, evidence_url: c.evidence_url, author: c.checked_by, created_at: c.checked_at });
+    }
 
     if (c.audio_languages) {
       for (const l of c.audio_languages.split(',').map(s => s.trim())) {
         const kind = l === c.original_language ? 'original' : 'dub';
         const vk = [c.wp_id, c.season_n, l, kind, c.region, c.platform].join('|');
         if (!versions.has(vk)) versions.set(vk, { wp_id: c.wp_id, season: c.season_n, language: l, kind, region: c.region,
-          provider_key: c.platform, evidence_url: c.evidence_url, author: c.checked_by, created_at: c.checked_at });
+          provider_key: c.platform, source: AUDIO_SOURCES[c.audio_source], evidence_url: c.evidence_url, author: c.checked_by, created_at: c.checked_at });
       }
     }
     if (c.pick === 'yes') {
