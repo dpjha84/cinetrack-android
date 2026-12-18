@@ -65,6 +65,17 @@ The quotes below are kept short. The full clauses are at the URLs.
    - **B.** Build the long-term store from non-TMDB sources (own data and open data), with TMDB only as a rolling cache that can be switched off. **This design follows B, and stays compatible with A.** If A is signed, the TTL and purge rules in section 4 can be relaxed to whatever the agreement says.
 4. Provider availability without TMDB needs a separate licence (JustWatch partner contract or another feed). Without one, "streaming availability" stays a TMDB-cached field.
 
+### 0.5 Status (updated 2026-12-18)
+
+- **Option A is under way.** On 18 Dec 2026 the user emailed TMDB sales asking for a commercial licence. No reply yet. A licence may come with different caching and storage terms. Until a signed agreement says otherwise, this design keeps the standard-licence rules: re-sync or delete every TMDB-derived record within 6 months, and be able to purge it all.
+- **Data we can own long-term.** This is data we collect or create ourselves, linked to TMDB IDs only through the crosswalk (`own_external_id`). It's the part that survives if TMDB is dropped or replaced:
+  - **OTT availability we check ourselves** on the platforms' own pages, recorded as `own_availability_observation` with `observed_via='platform_page'`. *Open point:* each platform's own terms may restrict automated checks. Start with manual checks, or a platform's official feed, and review those terms before automating.
+  - **Indian regional release dates**, per state or market where they differ, with an evidence URL (section 3.2, `own_release`).
+  - **Dubbed-language versions**: which audio languages a title is released or streamed in, and where (`own_language_version`).
+  - **Our picks and notes**: curated lists, short descriptions, tags (`own_text`, `own_list`).
+  - **User signals**: tracking, ratings and watch progress the app already holds in Firestore, aggregated without personal data.
+- **Kept apart by design:** TMDB-derived fields live only in `tmdb_*` tables. Each of those rows has `fetched_at` and `expires_at`, and a refresh job (section 4.3). Nothing in `own_*` copies a TMDB value. So TMDB can be dropped or replaced later without touching our own data.
+
 ---
 
 ## 1. How the app uses TMDB today (the minimum schema)
@@ -185,7 +196,7 @@ create table own_availability_observation (
   first_seen_at  timestamptz not null,  -- first time the pipeline saw it: "first seen on app"
   last_seen_at   timestamptz not null,
   gone_at        timestamptz,           -- first run where it was missing (after 2 consecutive misses)
-  observed_via   text not null,         -- 'tmdb_watch_providers' | 'streaming_availability' | 'manual'
+  observed_via   text not null,         -- 'tmdb_watch_providers' | 'streaming_availability' | 'platform_page' | 'manual'
   primary key (wp_id, region, provider_key, monetization, first_seen_at)
 );
 create table own_provider (
@@ -198,6 +209,29 @@ create table own_text (
   wp_id text, entity text, field text, lang text, value text not null,
   author text not null, created_at timestamptz not null,
   primary key (entity, wp_id, field, lang)
+);
+create table own_list (
+  list_id text, wp_id text not null, position int, note text,
+  author text not null, created_at timestamptz not null,
+  primary key (list_id, wp_id)
+);
+
+-- Regional release dates we record ourselves (e.g. a Tamil film's Kerala or overseas release).
+create table own_release (
+  wp_id text not null, region char(2) not null, subregion text not null default '',  -- e.g. 'IN' + 'KL'; '' = whole country
+  release_type text not null,          -- 'theatrical' | 'ott' | 'tv'
+  release_date date not null, language text not null default '',    -- the version released; '' = original
+  evidence_url text not null, author text not null, created_at timestamptz not null,
+  primary key (wp_id, region, subregion, release_type, language)
+);
+
+-- Dubbed or subtitled versions, and where each one is available.
+create table own_language_version (
+  wp_id text not null, language text not null,
+  kind text not null check (kind in ('original','dub','subtitles')),
+  region text not null default '', provider_key text not null default '',  -- '' = in general, not tied to a region or app
+  evidence_url text not null, author text not null, created_at timestamptz not null,
+  primary key (wp_id, language, kind, region, provider_key)
 );
 ```
 
@@ -373,7 +407,7 @@ Sizes: **S** ≈ 1–3 days, **M** ≈ 1–2 weeks, **L** ≈ 3+ weeks, of focus
 
 | Phase | What | Size | Needs approval |
 |---|---|---|---|
-| **0. Decisions** | (a) Decide on option A (ask TMDB about a commercial agreement, also given the ads) and/or B. (b) Decide on JustWatch: partner contact or keep provider data TMDB-only. (c) Pick storage (5). (d) Re-check the JustWatch terms page. | S (mostly the user's time) | Contacting TMDB/JustWatch; any spend |
+| **0. Decisions** | (a) Option A: licence request sent to TMDB 18 Dec 2026, awaiting reply and/or B. (b) Decide on JustWatch: partner contact or keep provider data TMDB-only. (c) Pick storage (5). (d) Re-check the JustWatch terms page. | S (mostly the user's time) | Contacting TMDB/JustWatch; any spend |
 | **1. Schema + local prototype** | SQL schema, resolver, ingest client with rate limiter/retries/checkpoints, run against a **local** SQLite file with a handful of titles. Unit tests for the resolver and idempotency. No cloud. | M | Using a TMDB key for local testing (existing dev key or a new one) |
 | **2. Open layer + crosswalk** | Wikidata import for the nine languages, `own_title`/`own_person`, crosswalk. Local only. | M | — |
 | **3. Hosted store + IN backfill** | Create the D1/Postgres database, Worker cron/queues, secrets; run the IN backfill; purge job tested. | M | **Creating cloud resources, API key, monthly cost** |
