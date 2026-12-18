@@ -3,6 +3,8 @@
 Status: **design only, for review.** Nothing in this document has been built, deployed or paid for.
 No API keys, cloud resources or accounts have been created. Every step marked *needs approval* waits for the user's go-ahead.
 
+**Current build plan: section 9 (regional layer first, added 2026-12-18).** Sections 3–6 describe the long-term target; section 7 is the original order, superseded by section 9 for now.
+
 Date: 2026-12-15. Based on `origin/main` at 5.7.0 (1025), commit `0a53b4b`.
 
 ---
