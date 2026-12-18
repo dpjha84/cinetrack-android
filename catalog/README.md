@@ -8,7 +8,7 @@ Design and reasons: [docs/own-catalog-design.md](../docs/own-catalog-design.md),
 |---|---|---|
 | `checks/YYYY-MM-DD.csv` | One file per Friday: every title checked that week | Whoever did the checks |
 | `titles.csv` | Our title registry: `wp_id` ↔ title, language and optional TMDB ID | The loader (`--assign-ids`); fix by hand only to merge duplicates |
-| `providers.csv` | Our platform keys, names and home pages | By hand, when a new platform appears |
+| `providers.csv` | Our platform keys, names, home pages and other sites their pages live on | By hand, when a new platform appears |
 | `schema.sql` | SQLite tables | With the design doc |
 | `build/catalog.sqlite` | Built from the files above; not in git | The loader |
 

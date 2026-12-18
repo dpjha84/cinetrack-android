@@ -1,16 +1,16 @@
-provider_key,display_name,aliases,homepage_url
-netflix,Netflix,,https://www.netflix.com
-prime-video,Prime Video,Amazon Prime Video|Amazon Prime,https://www.primevideo.com
-jiohotstar,JioHotstar,Disney+ Hotstar|Hotstar|JioCinema,https://www.jiohotstar.com
-zee5,ZEE5,,https://www.zee5.com
-sonyliv,Sony LIV,SonyLIV,https://www.sonyliv.com
-aha,aha,aha Tamil,https://www.aha.video
-sun-nxt,Sun NXT,,https://www.sunnxt.com
-manorama-max,Manorama MAX,,https://www.manoramamax.com
-hoichoi,hoichoi,,https://www.hoichoi.tv
-etv-win,ETV Win,,https://www.etvwin.com
-lionsgate-play,Lionsgate Play,,https://www.lionsgateplay.com
-mx-player,Amazon MX Player,MX Player,https://www.mxplayer.in
-shemaroome,ShemarooMe,,https://www.shemaroome.com
-apple-tv,Apple TV+,Apple TV,https://tv.apple.com
-youtube,YouTube,,https://www.youtube.com
+provider_key,display_name,aliases,homepage_url,other_domains
+netflix,Netflix,,https://www.netflix.com,
+prime-video,Prime Video,Amazon Prime Video|Amazon Prime,https://www.primevideo.com,
+jiohotstar,JioHotstar,Disney+ Hotstar|Hotstar|JioCinema,https://www.jiohotstar.com,hotstar.com
+zee5,ZEE5,,https://www.zee5.com,
+sonyliv,Sony LIV,SonyLIV,https://www.sonyliv.com,
+aha,aha,aha Tamil,https://www.aha.video,
+sun-nxt,Sun NXT,,https://www.sunnxt.com,
+manorama-max,Manorama MAX,,https://www.manoramamax.com,
+hoichoi,hoichoi,,https://www.hoichoi.tv,
+etv-win,ETV Win,,https://www.etvwin.com,
+lionsgate-play,Lionsgate Play,,https://www.lionsgateplay.com,
+mx-player,Amazon MX Player,MX Player,https://www.mxplayer.in,
+shemaroome,ShemarooMe,,https://www.shemaroome.com,
+apple-tv,Apple TV+,Apple TV,https://tv.apple.com,
+youtube,YouTube,,https://www.youtube.com,

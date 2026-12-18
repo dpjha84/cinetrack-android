@@ -10,7 +10,8 @@ CREATE TABLE own_provider (
   provider_key  TEXT PRIMARY KEY,           -- our canonical key, e.g. 'jiohotstar'
   display_name  TEXT NOT NULL,
   aliases       TEXT NOT NULL DEFAULT '[]', -- JSON array of other names seen on pages
-  homepage_url  TEXT NOT NULL
+  homepage_url  TEXT NOT NULL,
+  other_domains TEXT NOT NULL DEFAULT '[]'  -- JSON array of other sites the platform's pages live on
 );
 
 CREATE TABLE own_title (

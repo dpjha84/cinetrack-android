@@ -20,7 +20,7 @@ export const CHECK_COLUMNS = [
   'evidence_url', 'pick', 'note',
 ];
 const TITLE_COLUMNS = ['wp_id', 'kind', 'title', 'original_language', 'tmdb_kind', 'tmdb_id', 'created_at'];
-const PROVIDER_COLUMNS = ['provider_key', 'display_name', 'aliases', 'homepage_url'];
+const PROVIDER_COLUMNS = ['provider_key', 'display_name', 'aliases', 'homepage_url', 'other_domains'];
 
 // The app's Indian focus languages first; other ISO 639-1 codes are accepted with a warning.
 const FOCUS_LANGUAGES = new Set(['hi', 'ta', 'te', 'ml', 'kn', 'bn', 'mr', 'pa', 'gu', 'or', 'as']);
@@ -185,10 +185,11 @@ export function validateCheckRow(r, ctx) {
     const host = hostOf(r.evidence_url);
     if (!host || !r.evidence_url.startsWith('https://')) errors.push('evidence_url must be a full https:// link to the platform page');
     else if (provider) {
-      const home = hostOf(provider.homepage_url);
-      if (home && !(host === home || host.endsWith('.' + home))) {
-        warnings.push(`evidence_url is on ${host}, not ${home}; it should be the platform's own page`);
+      const domains = [hostOf(provider.homepage_url), ...(provider.other_domains || '').split('|').map(s => s.trim()).filter(Boolean)].filter(Boolean);
+      if (domains.length && !domains.some(d => host === d || host.endsWith('.' + d))) {
+        warnings.push(`evidence_url is on ${host}, not ${domains.join(' or ')}; it should be the platform's own page`);
       }
+      if (/[?&](search_query|q|query|search)=/i.test(r.evidence_url)) warnings.push('evidence_url is a search page, not the title page');
     }
   }
 
@@ -340,7 +341,8 @@ export async function loadCatalog({ root, dbPath, assignIds = false, checkOnly =
     };
     for (const p of providers.values()) {
       ins('own_provider', { provider_key: p.provider_key, display_name: p.display_name,
-        aliases: JSON.stringify(p.aliases ? p.aliases.split('|').map(s => s.trim()) : []), homepage_url: p.homepage_url });
+        aliases: JSON.stringify(p.aliases ? p.aliases.split('|').map(s => s.trim()) : []), homepage_url: p.homepage_url,
+        other_domains: JSON.stringify(p.other_domains ? p.other_domains.split('|').map(s => s.trim()) : []) });
     }
     for (const t of titles) {
       ins('own_title', { wp_id: t.wp_id, kind: t.kind, title: t.title, original_language: t.original_language, created_at: t.created_at });

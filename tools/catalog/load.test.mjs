@@ -21,7 +21,7 @@ const row = (over = {}) => ({
 function fixture(checks) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-'));
   fs.copyFileSync(path.join(repoCatalog, 'schema.sql'), path.join(dir, 'schema.sql'));
-  fs.writeFileSync(path.join(dir, 'providers.csv'), 'provider_key,display_name,aliases,homepage_url\nnetflix,Netflix,,https://www.netflix.com\n');
+  fs.writeFileSync(path.join(dir, 'providers.csv'), 'provider_key,display_name,aliases,homepage_url,other_domains\nnetflix,Netflix,,https://www.netflix.com,\n');
   fs.writeFileSync(path.join(dir, 'titles.csv'), 'wp_id,kind,title,original_language,tmdb_kind,tmdb_id,created_at\n');
   fs.mkdirSync(path.join(dir, 'checks'));
   for (const [date, rows] of Object.entries(checks)) {
@@ -143,4 +143,12 @@ test('fields not recorded are allowed, with warnings, and store no release date'
 test('audio languages need a source', () => {
   const v = validateCheckRow(row({ audio_source: '' }), { providers });
   assert.ok(v.errors.some(e => e.includes('audio_source')));
+});
+
+test('other_domains count as the platform own site; search pages warn', () => {
+  const ps = new Map([['jiohotstar', { provider_key: 'jiohotstar', homepage_url: 'https://www.jiohotstar.com', other_domains: 'hotstar.com' }]]);
+  const ok = validateCheckRow(row({ platform: 'jiohotstar', evidence_url: 'https://www.hotstar.com/in/movies/x/1' }), { providers: ps });
+  assert.deepEqual(ok.warnings, []);
+  const search = validateCheckRow(row({ platform: 'jiohotstar', evidence_url: 'https://www.hotstar.com/in/explore?search_query=x' }), { providers: ps });
+  assert.ok(search.warnings.some(w => w.includes('search page')));
 });
