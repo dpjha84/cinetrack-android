@@ -54,7 +54,7 @@ WATCHPILOT PRO
 • Cinema DNA insights, unlimited collections and CSV/JSON export
 • No ads
 
-WatchPilot does not stream movies or TV shows. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is powered by JustWatch.
+WatchPilot does not stream movies or TV shows. WatchPilot uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming availability data is powered by JustWatch.
 
 Monthly and annual Pro subscriptions renew automatically through Google Play unless cancelled before renewal. A one-time lifetime purchase is also available.
 ```
