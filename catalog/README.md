@@ -1,8 +1,8 @@
-# WatchPilot own catalog (phase R1)
+# WatchPilot catalog (phase R1)
 
-The regional layer of WatchPilot's own catalog. Its data is what **we** checked on the streaming platforms' own pages, starting with the Friday "New on OTT this weekend" checks for the WhatsApp channel. TMDB appears only as an ID. No TMDB titles, posters or cast are stored here.
+The regional layer of WatchPilot's WatchPilot catalog. Its data is what **we** checked on the streaming platforms' own pages, starting with the Friday "New on OTT this weekend" checks for the WhatsApp channel. TMDB appears only as an ID. No TMDB titles, posters or cast are stored here.
 
-Design and reasons: [docs/own-catalog-design.md](../docs/own-catalog-design.md), section 9.
+Design and reasons: [docs/watchpilot-catalog-design.md](../docs/watchpilot-catalog-design.md), section 9.
 
 | File | What | Who edits |
 |---|---|---|
@@ -48,5 +48,5 @@ node --test tools/catalog/load.test.mjs     # tests
 ```
 
 - **Errors** stop the run, and nothing is written.
-- **Warnings** point at things to look at again: evidence on a non-platform site, a date far from the check, or a release date that changed between two Fridays. When a date changes, the later check wins in `own_release`, and both stay in `own_availability_observation`.
+- **Warnings** point at things to look at again: evidence on a non-platform site, a date far from the check, or a release date that changed between two Fridays. When a date changes, the later check wins in `wp_release`, and both stay in `wp_availability_observation`.
 - The database is rebuilt from the files every time, so running it twice gives the same tables.

@@ -32,7 +32,7 @@ function fixture(checks) {
 const dump = (file) => {
   const db = new DatabaseSync(file);
   try {
-    return Object.fromEntries(['own_title', 'own_availability_observation', 'own_release', 'own_language_version', 'own_list']
+    return Object.fromEntries(['wp_title', 'wp_availability_observation', 'wp_release', 'wp_language_version', 'wp_list']
       .map(t => [t, db.prepare(`SELECT * FROM ${t} ORDER BY 1,2,3`).all()]));
   } finally { db.close(); }
 };
@@ -90,17 +90,17 @@ test('load builds the tables, and a second run gives the same result', async () 
   assert.deepEqual(first.errors, []);
   assert.equal(first.stats.newTitles, 2);
   const a = dump(db);
-  assert.equal(a.own_title.length, 2);
+  assert.equal(a.wp_title.length, 2);
   // Date slipped between the two checks: two observations, one release row with the later date.
-  assert.equal(a.own_availability_observation.length, 3);
-  const film = a.own_title.find(t => t.title === 'Test Film').wp_id;
-  const rel = a.own_release.filter(r => r.wp_id === film);
+  assert.equal(a.wp_availability_observation.length, 3);
+  const film = a.wp_title.find(t => t.title === 'Test Film').wp_id;
+  const rel = a.wp_release.filter(r => r.wp_id === film);
   assert.equal(rel.length, 1);
   assert.equal(rel[0].release_date, '2026-12-26');
   assert.ok(first.warnings.some(w => w.includes('date changed')));
-  assert.deepEqual(a.own_language_version.filter(v => v.wp_id === film).map(v => `${v.language}:${v.kind}`).sort(), ['ta:original', 'te:dub']);
-  assert.equal(a.own_list.length, 1);
-  assert.equal(a.own_list[0].list_id, 'friday-2026-12-18');
+  assert.deepEqual(a.wp_language_version.filter(v => v.wp_id === film).map(v => `${v.language}:${v.kind}`).sort(), ['ta:original', 'te:dub']);
+  assert.equal(a.wp_list.length, 1);
+  assert.equal(a.wp_list[0].list_id, 'friday-2026-12-18');
 
   const second = await loadCatalog({ root: dir, dbPath: db });
   assert.deepEqual(second.errors, []);
@@ -135,9 +135,9 @@ test('fields not recorded are allowed, with warnings, and store no release date'
   const res = await loadCatalog({ root: dir, dbPath: db, assignIds: true });
   assert.deepEqual(res.errors, []);
   const d = dump(db);
-  assert.equal(d.own_release.length, 0);
-  assert.equal(d.own_availability_observation.length, 1);
-  assert.equal(d.own_language_version[0].source, 'channel_post');
+  assert.equal(d.wp_release.length, 0);
+  assert.equal(d.wp_availability_observation.length, 1);
+  assert.equal(d.wp_language_version[0].source, 'channel_post');
 });
 
 test('audio languages need a source', () => {

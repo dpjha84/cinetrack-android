@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Own catalog, phase R1: validate catalog/checks/*.csv and build catalog/build/catalog.sqlite.
+// WatchPilot catalog, phase R1: validate catalog/checks/*.csv and build catalog/build/catalog.sqlite.
 //
 //   node tools/catalog/load.mjs                 validate + build (fails on unregistered titles)
 //   node tools/catalog/load.mjs --assign-ids    also register new titles in catalog/titles.csv
 //   node tools/catalog/load.mjs --check-only    validate, write nothing
 //
 // The database is rebuilt from the files every run, so running it twice gives the same tables.
-// Design: docs/own-catalog-design.md, section 9. Node 22.13+ (uses the built-in node:sqlite).
+// Design: docs/watchpilot-catalog-design.md, section 9. Node 22.13+ (uses the built-in node:sqlite).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -340,23 +340,23 @@ export async function loadCatalog({ root, dbPath, assignIds = false, checkOnly =
       db.prepare(`INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map(k => row[k]));
     };
     for (const p of providers.values()) {
-      ins('own_provider', { provider_key: p.provider_key, display_name: p.display_name,
+      ins('wp_provider', { provider_key: p.provider_key, display_name: p.display_name,
         aliases: JSON.stringify(p.aliases ? p.aliases.split('|').map(s => s.trim()) : []), homepage_url: p.homepage_url,
         other_domains: JSON.stringify(p.other_domains ? p.other_domains.split('|').map(s => s.trim()) : []) });
     }
     for (const t of titles) {
-      ins('own_title', { wp_id: t.wp_id, kind: t.kind, title: t.title, original_language: t.original_language, created_at: t.created_at });
-      if (t.tmdb_id) ins('own_external_id', { wp_id: t.wp_id, scheme: t.tmdb_kind === 'movie' ? 'tmdb_movie' : 'tmdb_tv', value: t.tmdb_id, source: 'manual' });
+      ins('wp_title', { wp_id: t.wp_id, kind: t.kind, title: t.title, original_language: t.original_language, created_at: t.created_at });
+      if (t.tmdb_id) ins('wp_external_id', { wp_id: t.wp_id, scheme: t.tmdb_kind === 'movie' ? 'tmdb_movie' : 'tmdb_tv', value: t.tmdb_id, source: 'manual' });
     }
-    for (const b of batches) ins('own_check_batch', b);
+    for (const b of batches) ins('wp_check_batch', b);
     for (const { first, last, latest } of obs.values()) {
-      ins('own_availability_observation', { wp_id: latest.wp_id, season: latest.season_n, region: latest.region, provider_key: latest.platform,
+      ins('wp_availability_observation', { wp_id: latest.wp_id, season: latest.season_n, region: latest.region, provider_key: latest.platform,
         monetization: latest.monetization, available_from: latest.available_from, first_seen_at: first, last_seen_at: last,
         observed_via: 'platform_page', evidence_url: latest.evidence_url, checked_by: latest.checked_by, batch_id: latest.batch_id });
     }
-    for (const r of releases.values()) ins('own_release', r);
-    for (const v of versions.values()) ins('own_language_version', v);
-    for (const l of lists) ins('own_list', l);
+    for (const r of releases.values()) ins('wp_release', r);
+    for (const v of versions.values()) ins('wp_language_version', v);
+    for (const l of lists) ins('wp_list', l);
     db.exec('COMMIT');
   } finally { db.close(); }
   try { fs.renameSync(tmp, dbPath); } catch (e) {
