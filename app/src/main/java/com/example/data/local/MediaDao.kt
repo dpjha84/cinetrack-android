@@ -141,6 +141,14 @@ interface MediaDao {
     )
     suspend fun searchMediaOffline(query: String, limit: Int = 60): List<MediaEntity>
 
+    /** Drops home-row membership so rows refetch (WatchPilot catalog switch changes). Library data stays. */
+    @Query("UPDATE media_items SET feedTags = '' WHERE feedTags != ''")
+    suspend fun clearAllFeedTags()
+
+    /** Drops cached titles the user never touched (not in the library, any list or collection). */
+    @Query("DELETE FROM media_items WHERE status = 'NONE' AND isFavorite = 0 AND userRating = 0 AND watchedEpisodes = 0 AND customWatchlist IS NULL AND isCustom = 0")
+    suspend fun deleteAllUntouched()
+
     @Query("DELETE FROM media_items WHERE isCustom = 1")
     suspend fun deleteCustomMedia()
 

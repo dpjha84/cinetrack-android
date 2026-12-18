@@ -63,6 +63,9 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+      // WatchPilot catalog POC: -PwpPocId installs beside the normal app as com.dpjha.moviebuddy.poc
+      // (needs a google-services.json client for that package). Off unless the flag is passed.
+      if (project.hasProperty("wpPocId")) applicationIdSuffix = ".poc"
     }
   }
   compileOptions {
@@ -133,6 +136,7 @@ dependencies {
   implementation(libs.firebase.analytics)
   implementation(libs.firebase.crashlytics)
   implementation(libs.firebase.firestore)
+  implementation(libs.firebase.config)
   implementation(libs.firebase.auth)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)

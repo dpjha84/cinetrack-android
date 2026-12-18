@@ -40,6 +40,8 @@ object TmdbClient {
             }
         })
         .addInterceptor(TmdbMultiLanguageInterceptor())
+        // WatchPilot catalog (POC): answers switched-on languages without calling TMDB.
+        .addInterceptor(com.example.data.catalog.WpCatalogInterceptor())
         .addInterceptor(
             HttpLoggingInterceptor().apply {
                 level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE

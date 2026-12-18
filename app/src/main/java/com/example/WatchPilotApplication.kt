@@ -14,6 +14,8 @@ class WatchPilotApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         AnalyticsTracker.init(this)
+        com.example.data.catalog.WpCatalog.init(this)
+        com.example.data.catalog.WpCatalogSwitches.init(this)
         com.example.util.TonightNudgeWorker.ensureScheduled(this)
         com.example.util.WeeklySummaryWorker.ensureScheduled(this)
     }
@@ -33,6 +35,7 @@ class WatchPilotApplication : Application(), ImageLoaderFactory {
                     .maxSizeBytes(40L * 1024L * 1024L)
                     .build()
             }
+            .components { add(com.example.data.catalog.WpPosterCards(this@WatchPilotApplication)) }
             .allowRgb565(true)
             .crossfade(true)
             .build()

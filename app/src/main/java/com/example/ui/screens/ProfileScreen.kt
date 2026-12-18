@@ -1513,6 +1513,11 @@ fun ProfileScreen(
             }
             }
 
+            // WatchPilot catalog POC: test switches and source counts (debug builds only).
+            if (BuildConfig.DEBUG) {
+                item { com.example.ui.components.WpCatalogTestPanel() }
+            }
+
             // About WatchPilot, TMDB & JustWatch Attribution & Play Store Data Safety Section
             item {
                 Column(
