@@ -407,7 +407,7 @@ Sizes: **S** ≈ 1–3 days, **M** ≈ 1–2 weeks, **L** ≈ 3+ weeks, of focus
 
 | Phase | What | Size | Needs approval |
 |---|---|---|---|
-| **0. Decisions** | (a) Option A: licence request sent to TMDB 18 Dec 2026, awaiting reply and/or B. (b) Decide on JustWatch: partner contact or keep provider data TMDB-only. (c) Pick storage (5). (d) Re-check the JustWatch terms page. | S (mostly the user's time) | Contacting TMDB/JustWatch; any spend |
+| **0. Decisions** | (a) Option A: licence request sent to TMDB 18 Dec 2026, awaiting reply; B is the default meanwhile. (b) Decide on JustWatch: partner contact or keep provider data TMDB-only. (c) Pick storage (5). (d) Re-check the JustWatch terms page. | S (mostly the user's time) | Contacting TMDB/JustWatch; any spend |
 | **1. Schema + local prototype** | SQL schema, resolver, ingest client with rate limiter/retries/checkpoints, run against a **local** SQLite file with a handful of titles. Unit tests for the resolver and idempotency. No cloud. | M | Using a TMDB key for local testing (existing dev key or a new one) |
 | **2. Open layer + crosswalk** | Wikidata import for the nine languages, `own_title`/`own_person`, crosswalk. Local only. | M | — |
 | **3. Hosted store + IN backfill** | Create the D1/Postgres database, Worker cron/queues, secrets; run the IN backfill; purge job tested. | M | **Creating cloud resources, API key, monthly cost** |
