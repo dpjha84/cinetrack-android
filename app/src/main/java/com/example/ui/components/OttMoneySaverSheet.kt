@@ -488,6 +488,11 @@ fun LegalComplianceDialog(
                     color = legalColors.goldAccent,
                     style = MaterialTheme.typography.bodyMedium
                 )
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_tmdb_logo),
+                    contentDescription = "TMDB",
+                    modifier = Modifier.size(width = 108.dp, height = 14.dp)
+                )
                 Text(
                     text = stringResource(R.string.tmdb_attribution),
                     style = MaterialTheme.typography.bodySmall,

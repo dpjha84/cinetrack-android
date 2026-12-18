@@ -1604,6 +1604,12 @@ fun ProfileScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_tmdb_logo),
+                            contentDescription = "TMDB",
+                            modifier = Modifier.size(width = 108.dp, height = 14.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = stringResource(R.string.ui_this_product_uses_the_tmdb_api),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

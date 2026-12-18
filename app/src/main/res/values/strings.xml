@@ -7,7 +7,7 @@
     <string name="admob_banner_unit_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
     <string name="admob_interstitial_unit_id" translatable="false">ca-app-pub-3940256099942544/1033173712</string>
     <string name="admob_rewarded_unit_id" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
-    <string name="tmdb_attribution">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is powered by JustWatch.</string>
+    <string name="tmdb_attribution">WatchPilot uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming availability data is powered by JustWatch.</string>
     <string name="pro_title">WatchPilot Pro</string>
     <string name="pro_tagline">Stop wasting money on idle streaming apps, match tonight\'s movie live, and track ad-free.</string>
     <string name="pref_theme_title">Theme</string>
@@ -291,7 +291,7 @@
     <string name="ui_sign_out">Sign out</string>
     <string name="ui_privacy_terms_attribution">Privacy, terms &amp; attribution</string>
     <string name="ui_ad_privacy_choices">Ad privacy choices</string>
-    <string name="ui_this_product_uses_the_tmdb_api">This product uses the TMDB API but is not endorsed or certified by TMDB. Regional streaming availability data is powered by JustWatch via TMDB.</string>
+    <string name="ui_this_product_uses_the_tmdb_api">WatchPilot uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Regional streaming availability data is powered by JustWatch via TMDB.</string>
     <string name="ui_watchpilot">WatchPilot</string>
     <string name="ui_about_legal">About &amp; legal</string>
     <string name="ui_export_json">Export JSON</string>
