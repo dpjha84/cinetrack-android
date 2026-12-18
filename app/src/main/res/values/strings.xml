@@ -105,7 +105,7 @@
     <string name="ui_tv_series">TV SERIES</string>
     <string name="ui_eps">%1$s/%2$s eps</string>
     <string name="ui_close">Close</string>
-    <string name="ui_watchpilot_free_displays_clearly_labeled_inline">WatchPilot Free displays clearly labeled inline sponsored banners, periodic time-capped trailer interstitials, and optional rewarded video passes via Google AdMob so core tracking remains free. WatchPilot Pro removes all ads and is billed through Google Play.</string>
+    <string name="ui_watchpilot_free_displays_clearly_labeled_inline">WatchPilot Free displays clearly labeled inline sponsored banners, periodic time-capped trailer interstitials, and optional rewarded video passes via Google AdMob so core tracking remains free.</string>
     <string name="ui_subscriptions_advertising">Subscriptions &amp; advertising</string>
     <string name="ui_your_watchlist_episode_progress_ratings_and">Your watchlist, episode progress, ratings, and custom collections are stored locally on your device and optionally synced to your private Google Cloud account when signed in with Google. You can export your data or permanently delete your account and cloud data anytime from Profile.</string>
     <string name="ui_privacy_data_ownership">Privacy &amp; data ownership</string>
