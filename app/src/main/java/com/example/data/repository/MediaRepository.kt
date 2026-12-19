@@ -3819,6 +3819,22 @@ class MediaRepository(
         ) ?: emptyList()
     }
 
+    /** Reads the next pages for "See all" (see PeoplePaging). False when there is nothing more to load. */
+    suspend fun loadMorePopularPeople(
+        apiKey: String,
+        language: String?,
+        mediaType: MediaType?
+    ): Boolean = withContext(Dispatchers.IO) {
+        val dao = popularPersonDao ?: return@withContext false
+        com.example.util.PeoplePaging.loadMore(
+            storedPage = { dao.lastPageLoaded() },
+            storedCount = { dao.countPopularPeople(mediaType?.name) },
+            fetchPage = { page ->
+                withTimeoutOrNull(10_000L) { fetchPopularPeoplePage(apiKey, language, page) }.orEmpty().isNotEmpty()
+            }
+        )
+    }
+
     suspend fun fetchPopularPeoplePage(
         apiKey: String,
         language: String?,

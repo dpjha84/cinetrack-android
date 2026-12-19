@@ -2094,21 +2094,21 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 stateKey to current.copy(
                     visibleLimit = expandedLimit,
                     isLoadingMore = false,
-                    hasMore = expandedLimit < initialPoolSize || current.lastTmdbPage < 15
+                    hasMore = section == HomeCatalogSection.POPULAR_PEOPLE ||
+                        expandedLimit < initialPoolSize || current.lastTmdbPage < 15
                 )
             )
             // Quietly prefetch next TMDB page in background only if buffer is getting low
-            if (initialPoolSize - expandedLimit <= 12 && current.lastTmdbPage < 15) {
+            // (people load when the cached ones run out; their pages follow what is stored)
+            if (section != HomeCatalogSection.POPULAR_PEOPLE &&
+                initialPoolSize - expandedLimit <= 12 && current.lastTmdbPage < 15
+            ) {
                 viewModelScope.launch {
                     val tmdbKey = getActiveTmdbApiKey()
                     val lang = userPreferences.value.languageCode
                     val region = effectiveRegionCode.value
                     withTimeoutOrNull(10_000L) {
-                        if (section == HomeCatalogSection.POPULAR_PEOPLE) {
-                            repository.fetchPopularPeoplePage(tmdbKey, lang, page = current.lastTmdbPage + 1)
-                        } else {
-                            repository.fetchHomeCatalogPage(section, tmdbKey, typeFilter, lang, region, page = current.lastTmdbPage + 1)
-                        }
+                        repository.fetchHomeCatalogPage(section, tmdbKey, typeFilter, lang, region, page = current.lastTmdbPage + 1)
                     }
                     val latest = sectionPageStateMap.value[stateKey]
                     if (latest != null) {
@@ -2134,36 +2134,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 var newlyFetchedCount = 0
 
                 if (section == HomeCatalogSection.POPULAR_PEOPLE) {
-                    nextPage = current.lastTmdbPage + 1
-                    val fetchedPeople = withTimeoutOrNull(10_000L) {
-                        repository.fetchPopularPeoplePage(
-                            apiKey = tmdbKey,
-                            language = lang,
-                            page = nextPage
-                        )
-                    } ?: emptyList()
-                    newlyFetchedCount = fetchedPeople.size
-                    if (fetchedPeople.isNotEmpty() && (typeFilter != null && fetchedPeople.count { p ->
-                            p.knownFor.any { it.getMediaTypeEnum() == typeFilter }
-                        } < 6) && nextPage < 15
-                    ) {
-                        nextPage += 1
-                        newlyFetchedCount += withTimeoutOrNull(8_000L) {
-                            repository.fetchPopularPeoplePage(
-                                apiKey = tmdbKey,
-                                language = lang,
-                                page = nextPage
-                            )
-                        }?.size ?: 0
-                    }
-                    if (newlyFetchedCount == 0) {
-                        val dbMore = repository.getPagedPopularPeopleFromDb(
-                            mediaType = typeFilter,
-                            limit = 24,
-                            offset = initialPoolSize
-                        )
-                        newlyFetchedCount = dbMore.size
-                    }
+                    val more = repository.loadMorePopularPeople(tmdbKey, lang, typeFilter)
+                    updatedState = current.copy(
+                        visibleLimit = newVisibleLimit,
+                        isLoadingMore = false,
+                        hasMore = more
+                    )
+                    // Let Room emit the new rows before the spinner goes
+                    delay(80L)
+                    return@launch
                 } else {
                     val beforeIds = when (section) {
                         HomeCatalogSection.POPULAR -> popularHomeItems.value.mapTo(HashSet()) { it.id }
