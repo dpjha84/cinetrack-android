@@ -61,89 +61,71 @@ Monthly and annual Pro subscriptions renew automatically through Google Play unl
 
 #### 5.8.1 release notes for Play Console, all languages (paste as is)
 
-Covers 5.8.0 too, which only went to testers.
+Changes since 5.8.0, which is in production.
 
 ```
 <en-GB>
 What's new in 5.8.1
-• Tonight puts your first language first, and every pick is still on your apps
-• Play the trailer right from a title's page
-• Alerts for new episodes, new seasons and titles arriving on your apps, even with the app closed
-• Home lists now lead with well-rated titles
-• Your country's own streaming apps and languages, set up for you
-• Invite friends to Swipe Match, and fixes
+• Trailers: play one right from a title's page
+• Popular People: See all now keeps loading as you scroll
+• A tidier Where to watch section
+• Fixed a crash that could happen while loading titles
 </en-GB>
 <de-DE>
 Neu in 5.8.1
-• Tonight zeigt zuerst deine Hauptsprache, und jeder Tipp läuft weiterhin in deinen Apps
-• Trailer direkt auf der Seite eines Titels starten
-• Benachrichtigungen zu neuen Folgen, neuen Staffeln und Titeln in deinen Apps, auch bei geschlossener App
-• Listen auf Home beginnen mit gut bewerteten Titeln
-• Die Streaming-Apps und Sprachen deines Landes, schon für dich eingerichtet
-• Freunde zu Swipe Match einladen, und Fehlerbehebungen
+• Trailer: direkt auf der Seite eines Titels starten
+• Popular People: Die vollständige Liste lädt beim Scrollen jetzt weiter
+• Übersichtlicherer Bereich „Where to watch“
+• Ein Absturz, der beim Laden von Titeln auftreten konnte, ist behoben
 </de-DE>
 <fr-FR>
 Nouveautés de la 5.8.1
-• Tonight met votre langue principale en premier, et chaque suggestion reste sur vos apps
-• Lancez la bande-annonce depuis la page d’un titre
-• Alertes : nouveaux épisodes, nouvelles saisons et titres arrivés sur vos apps, même app fermée
-• Les listes de Home commencent par les titres les mieux notés
-• Les apps de streaming et les langues de votre pays, déjà configurées
-• Invitez vos amis dans Swipe Match, et corrections
+• Bandes-annonces : lancez-les depuis la page d’un titre
+• Popular People : la liste complète continue de se charger quand vous faites défiler
+• Une section « Where to watch » plus claire
+• Correction d’un plantage possible au chargement des titres
 </fr-FR>
 <id>
 Yang baru di 5.8.1
-• Tonight mengutamakan bahasa utama Anda, dan setiap pilihan tetap ada di aplikasi Anda
-• Putar trailer langsung dari halaman judul
-• Notifikasi episode baru, musim baru, dan judul yang hadir di aplikasi Anda, meski aplikasi tertutup
-• Daftar di Home kini dimulai dengan judul berating tinggi
-• Aplikasi streaming dan bahasa negara Anda, sudah disiapkan
-• Ajak teman ke Swipe Match, dan perbaikan
+• Trailer: putar langsung dari halaman judul
+• Popular People: daftar lengkap kini terus dimuat saat Anda menggulir
+• Bagian Where to watch lebih rapi
+• Memperbaiki crash yang bisa terjadi saat memuat judul
 </id>
 <it-IT>
 Novità della 5.8.1
-• Tonight mette prima la tua lingua principale, e ogni proposta resta sulle tue app
-• Guarda il trailer direttamente dalla pagina di un titolo
-• Avvisi per nuovi episodi, nuove stagioni e titoli in arrivo sulle tue app, anche ad app chiusa
-• Le liste di Home partono dai titoli più votati
-• Le app di streaming e le lingue del tuo Paese, già impostate
-• Invita gli amici a Swipe Match, e correzioni
+• Trailer: guardali direttamente dalla pagina di un titolo
+• Popular People: l’elenco completo ora continua a caricarsi mentre scorri
+• Sezione Where to watch più ordinata
+• Corretto un arresto anomalo che poteva verificarsi durante il caricamento dei titoli
 </it-IT>
 <ja-JP>
 5.8.1 の新機能
-• Tonight はメインの言語の作品を優先。おすすめはすべてご利用のアプリで視聴できます
-• 作品ページから予告編をすぐに再生
-• 新しいエピソード、新シーズン、ご利用のアプリに配信された作品を、アプリを閉じていても通知
-• Home のリストは評価の高い作品から表示
-• お住まいの国のストリーミングアプリと言語をあらかじめ設定
-• Swipe Match に友だちを招待、および不具合の修正
+• 予告編：作品ページからすぐに再生
+• Popular People：一覧がスクロールに合わせて続けて読み込まれるようになりました
+• Where to watch の表示をすっきり整理
+• 作品の読み込み中にアプリが終了することがある問題を修正
 </ja-JP>
 <pt-BR>
 Novidades da 5.8.1
-• Tonight coloca seu idioma principal em primeiro, e cada sugestão continua nos seus apps
-• Veja o trailer direto na página do título
-• Alertas de novos episódios, novas temporadas e títulos que chegam aos seus apps, mesmo com o app fechado
-• As listas da Home começam pelos títulos mais bem avaliados
-• Os apps de streaming e os idiomas do seu país, já configurados
-• Convide amigos para o Swipe Match, e correções
+• Trailers: assista direto na página do título
+• Popular People: a lista completa agora continua carregando enquanto você rola
+• Seção Where to watch mais organizada
+• Corrigida uma falha que podia fechar o app ao carregar títulos
 </pt-BR>
 <th>
 มีอะไรใหม่ใน 5.8.1
-• Tonight แสดงภาษาหลักของคุณก่อน และทุกเรื่องที่แนะนำยังดูได้ในแอปของคุณ
-• ดูตัวอย่างได้จากหน้าของเรื่องนั้นเลย
-• แจ้งเตือนตอนใหม่ ซีซันใหม่ และเรื่องที่เพิ่งมีในแอปของคุณ แม้ปิดแอปอยู่
-• รายการบน Home เริ่มจากเรื่องที่ได้คะแนนดี
-• แอปสตรีมมิงและภาษาของประเทศคุณ ตั้งค่าไว้ให้แล้ว
-• ชวนเพื่อนมาเล่น Swipe Match และแก้ไขข้อผิดพลาด
+• ตัวอย่างหนัง: ดูได้จากหน้าของเรื่องนั้นเลย
+• Popular People: รายการทั้งหมดโหลดต่อเนื่องเมื่อเลื่อนลง
+• ส่วน Where to watch ดูเป็นระเบียบขึ้น
+• แก้ไขปัญหาแอปปิดเองที่อาจเกิดขึ้นขณะโหลดเรื่อง
 </th>
 <zh-CN>
 5.8.1 新功能
-• Tonight 优先推荐你的主要语言，每个推荐仍然可在你的应用上观看
-• 在影片页面直接播放预告片
-• 新剧集、新一季以及上线到你的应用的影片，即使应用已关闭也会提醒
-• Home 列表优先显示高分影片
-• 自动设置你所在国家的流媒体应用和语言
-• 邀请好友加入 Swipe Match，并修复了一些问题
+• 预告片：在影片页面直接播放
+• Popular People：完整列表现在会随滚动持续加载
+• Where to watch 版面更简洁
+• 修复了加载影片时可能出现的崩溃问题
 </zh-CN>
 ```
 
