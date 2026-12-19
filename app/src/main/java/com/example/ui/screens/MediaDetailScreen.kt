@@ -98,6 +98,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -409,6 +411,51 @@ fun MediaDetailScreen(
                     }
                 }
 
+                // Centred on the backdrop, so the page doesn't move when the trailer is found.
+                // A long title pushes it up just enough to stay clear.
+                var titleBlockHeight by remember(media.id) { mutableIntStateOf(0) }
+                titleTrailer?.let { trailer ->
+                    val lift = with(density) {
+                        val titleTop = headerHeight - 12.dp - titleBlockHeight.toDp()
+                        (titleTop - 8.dp - 24.dp - headerHeight / 2).coerceAtMost(0.dp)
+                    }
+                    Surface(
+                        onClick = {
+                            com.example.util.AnalyticsTracker.logTrailerPlayed(media.id, media.getMediaTypeEnum(), "title_page")
+                            playYouTubeVideo(context, trailer.key)
+                        },
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.7f),
+                        contentColor = Color.White,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .offset(y = lift)
+                            .height(48.dp)
+                            .testTag("btn_title_trailer")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 16.dp, end = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (com.example.util.TrailerPick.isTeaser(trailer)) R.string.title_teaser else R.string.title_trailer
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
                 // Poster & Title Row Floating over bottom of backdrop
                 Row(
                     modifier = Modifier
@@ -449,55 +496,11 @@ fun MediaDetailScreen(
                                 alignment = Alignment.Center
                             )
                         }
-
-                        // Sits on the poster, so the page doesn't move when the trailer is found.
-                        titleTrailer?.let { trailer ->
-                            val trailerLabel = stringResource(
-                                if (com.example.util.TrailerPick.isTeaser(trailer)) R.string.title_teaser else R.string.title_trailer
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clickable(
-                                        onClickLabel = trailerLabel,
-                                        role = androidx.compose.ui.semantics.Role.Button
-                                    ) {
-                                        com.example.util.AnalyticsTracker.logTrailerPlayed(media.id, media.getMediaTypeEnum(), "title_page")
-                                        playYouTubeVideo(context, trailer.key)
-                                    }
-                                    .testTag("btn_title_trailer"),
-                                contentAlignment = Alignment.BottomCenter
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Color.Black.copy(alpha = 0.75f))
-                                        .padding(vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = trailerLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color.White,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
                     }
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    Column {
+                    Column(modifier = Modifier.onSizeChanged { titleBlockHeight = it.height }) {
                         val heroColors = WatchPilotColors.current
                         Surface(
                             shape = WpShapes.small,
