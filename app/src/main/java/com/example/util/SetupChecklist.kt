@@ -2,8 +2,9 @@ package com.example.util
 
 /**
  * What a user skipped in onboarding and should still be asked for: their apps (what they can watch
- * now), their taste (better picks) and a few titles they watch (library and suggestions). Guests
- * can only browse, so for them the one step is signing in; the rest follow once they have an account.
+ * now), their taste (better picks) and a few titles they watch (library and suggestions). Guests get
+ * the same steps as everyone, kept on the phone; signing in is added only once they have titles to
+ * lose (the first guest backup milestone), never at 0 titles.
  */
 object SetupChecklist {
 
@@ -14,7 +15,13 @@ object SetupChecklist {
     }
 
     const val TITLES_NEEDED = 3
-    const val SNOOZE_MS = 7L * 24 * 60 * 60 * 1000
+
+    /** A guest is asked to save their library from this many titles; the same as the first backup prompt. */
+    val SIGN_IN_AFTER_TITLES: Int = GuestBackupRules.MILESTONES.first()
+    private const val DAY_MS = 24L * 60 * 60 * 1000
+
+    /** How long each "Not now" hides the Home line: 2 days, then 7; the third stops it for good. */
+    val SNOOZE_MS = listOf(2 * DAY_MS, 7 * DAY_MS)
 
     /**
      * Missing steps, most useful first; empty when setup is complete.
@@ -28,15 +35,33 @@ object SetupChecklist {
         pickedGenresOrPeople: Boolean,
         titlesAdded: Int
     ): Progress {
-        if (!isSignedIn) return Progress(listOf(Step.SIGN_IN), total = 1)
+        val askSignIn = !isSignedIn && titlesAdded >= SIGN_IN_AFTER_TITLES
         val missing = buildList {
             if (!hasApps) add(Step.APPS)
             if (!pickedGenresOrPeople && titlesAdded < TITLES_NEEDED) add(Step.TASTE)
             if (titlesAdded < TITLES_NEEDED) add(Step.TITLES)
+            if (askSignIn) add(Step.SIGN_IN)
         }
-        return Progress(missing, total = 3)
+        return Progress(missing, total = if (askSignIn) 4 else 3)
     }
 
-    /** "Not now" hides the card for a week; 0 means never dismissed. */
-    fun isSnoozed(dismissedAt: Long, now: Long): Boolean = dismissedAt > 0 && now - dismissedAt < SNOOZE_MS
+    /**
+     * Whether "Not now" still hides the Home line (and the bell's step count). [dismissCount] is how
+     * many times it was tapped, [dismissedAt] the last time (0 = never). From the third "Not now" the
+     * line stays away; the steps are still listed in the bell, and each step is asked for where it
+     * helps (apps on a title's Where to watch, taste under Top picks, sign-in at library milestones).
+     */
+    fun isSnoozed(dismissedAt: Long, dismissCount: Int, now: Long): Boolean {
+        if (dismissedAt <= 0L) return false
+        val count = dismissCount.coerceAtLeast(1) // dismissed before counts were kept
+        val snooze = SNOOZE_MS.getOrNull(count - 1) ?: return true
+        return now - dismissedAt < snooze
+    }
+
+    /** When the current snooze ends: null when never dismissed, or after the last "Not now". */
+    fun snoozeEndsAt(dismissedAt: Long, dismissCount: Int): Long? {
+        if (dismissedAt <= 0L) return null
+        val snooze = SNOOZE_MS.getOrNull(dismissCount.coerceAtLeast(1) - 1) ?: return null
+        return dismissedAt + snooze
+    }
 }

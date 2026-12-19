@@ -13,6 +13,7 @@ class WatchPilotApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        com.example.data.model.RegionalDefaults.attach(this)
         AnalyticsTracker.init(this)
         com.example.util.TonightNudgeWorker.ensureScheduled(this)
         com.example.util.WeeklySummaryWorker.ensureScheduled(this)
@@ -35,6 +36,12 @@ class WatchPilotApplication : Application(), ImageLoaderFactory {
             }
             .allowRgb565(true)
             .crossfade(true)
+            .apply {
+                // Debug builds only, off unless turned on for promo footage (see DemoPosterBlur).
+                if (com.example.util.DemoPosterBlur.enabled(this@WatchPilotApplication)) {
+                    components { add(com.example.util.DemoPosterBlur.interceptor) }
+                }
+            }
             .build()
             .also { cachedImageLoader = it }
     }

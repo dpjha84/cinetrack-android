@@ -67,6 +67,7 @@ import com.example.data.model.RegionalDefaults
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.theme.WpShapes
 import com.example.util.LanguageSelection
+import com.example.util.RegionLanguageDefaults
 
 /**
  * Region & language settings as a full-screen page. Choosing a country opens a searchable
@@ -106,6 +107,11 @@ fun LocalizationPreferencesDialog(
         selectedLanguages.clear()
         selectedLanguages.addAll(new)
     }
+    // A new country brings its usual languages straight away; the user can still edit them.
+    val applyCountryLanguages: (String) -> Unit = { code ->
+        val defaults = RegionLanguageDefaults.defaultsFor(code, RegionalDefaults.deviceLocale().language)
+        if (defaults.isNotEmpty()) onLanguagesChange(defaults)
+    }
 
     FullScreenDialog(
         onDismissRequest = {
@@ -131,6 +137,7 @@ fun LocalizationPreferencesDialog(
                     detected = detected,
                     onBack = { pickingCountry = false },
                     onPick = { code ->
+                        if (!code.equals(languageRegionCode, ignoreCase = true)) applyCountryLanguages(code)
                         selectedRegion = code
                         pickingCountry = false
                     }
@@ -139,7 +146,11 @@ fun LocalizationPreferencesDialog(
                 RegionLanguagePage(
                     detected = detected,
                     autoDetect = autoDetect,
-                    onAutoDetectChange = { autoDetect = it },
+                    onAutoDetectChange = { on ->
+                        val newRegion = if (on) effectiveRegionCode else selectedRegion
+                        if (!newRegion.equals(languageRegionCode, ignoreCase = true)) applyCountryLanguages(newRegion)
+                        autoDetect = on
+                    },
                     selectedRegion = regionFor(selectedRegion, detected),
                     onChangeCountry = { pickingCountry = true },
                     selectedLanguages = selectedLanguages.toList(),

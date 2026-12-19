@@ -13,4 +13,8 @@ object ProAccess {
     /** What the app shows: the stored entitlement, or Pro for everyone while [freeForEveryone] is on. Never persisted. */
     fun effective(real: MonetizationState, freeForEveryone: Boolean = FREE_FOR_EVERYONE): MonetizationState =
         if (freeForEveryone && !real.isPro) real.copy(isPro = true, planType = PlanType.PRO_FREE_FOR_NOW) else real
+
+    /** Whether streaming and new-season alerts run: the person turned them on and has Pro, paid or free for now. */
+    fun alertsActive(storedIsPro: Boolean, alertsEnabled: Boolean, freeForEveryone: Boolean = FREE_FOR_EVERYONE): Boolean =
+        alertsEnabled && (storedIsPro || freeForEveryone)
 }

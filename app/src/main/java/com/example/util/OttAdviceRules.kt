@@ -7,10 +7,19 @@ import com.example.data.model.OttRecommendation
 /** Plain-language advice for the Money saver page (unit tested). */
 object OttAdviceRules {
 
+    /**
+     * Saved titles needed before any keep / pause advice. With fewer, "pause" would only mean the
+     * user hasn't saved anything yet, which is what a brand-new user saw right after adding an app.
+     */
+    const val MIN_TITLES_FOR_ADVICE = 3
+
+    fun hasEnoughTitles(summary: OttMoneySaverSummary): Boolean =
+        summary.totalAuditedWatchlistCount >= MIN_TITLES_FOR_ADVICE
+
     /** Chooses one value per supported service from the providers TMDB lists for a region. */
     fun <T : Any> pickBest(providers: List<Pair<String, T>>): Map<String, T> {
         val result = mutableMapOf<String, T>()
-        OttMoneySaverCalculator.supportedServices.forEach { service ->
+        (OttMoneySaverCalculator.supportedServices + RegionalApps.localApps()).forEach { service ->
             val names = (listOf(service.canonicalName) + service.aliases).map { it.lowercase() }
             val matches = providers.filter { (name, _) ->
                 OttMoneySaverCalculator.canonicalizeProvider(name) == service.canonicalName
@@ -53,6 +62,9 @@ object OttAdviceRules {
     /** The one-line suggestion at the top of the page, or null when no app is chosen. */
     fun headline(summary: OttMoneySaverSummary): String? {
         if (summary.subscribedCount == 0) return null
+        if (!hasEnoughTitles(summary)) {
+            return "Save a few titles you want to watch, and Money saver will show which of your apps are worth paying for."
+        }
         val pause = summary.items.filter { it.recommendation == OttRecommendation.PAUSE_AND_SAVE }
         val rotate = summary.items.filter { it.recommendation == OttRecommendation.CONSIDER_ROTATING }
         return when {
@@ -63,8 +75,6 @@ object OttAdviceRules {
                 "Pause ${joinNames(pause.map { it.displayName })} and save about ${summary.potentialMonthlySavingsLabel} a month."
             rotate.isNotEmpty() ->
                 "Nothing to pause yet. ${joinNames(rotate.map { it.displayName })} ${if (rotate.size == 1) "has" else "have"} little left to watch: finish ${if (rotate.size == 1) "it" else "them"}, then pause."
-            summary.totalAuditedWatchlistCount == 0 ->
-                "Add titles to your watchlist and WatchPilot will tell you which apps are worth paying for."
             else -> "Every app you pay for has something waiting. Nothing to cut right now."
         }
     }

@@ -521,6 +521,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val tonightWatchlistOnly by viewModel.tonightPickerWatchlistOnly.collectAsStateWithLifecycle()
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
+    val showStreamingApps by viewModel.showStreamingAppsSheet.collectAsStateWithLifecycle()
     val providerLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
     val showLegalDialog by viewModel.showLegalComplianceDialog.collectAsStateWithLifecycle()
     val reviewRequested by viewModel.reviewRequested.collectAsStateWithLifecycle()
@@ -570,12 +571,14 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         showPaywall,
         showSwipeMatch,
         showOttMoneySaver,
+        showStreamingApps,
         showUpcomingCalendar
     ) {
         when {
             showPaywall -> "sheet_paywall"
             showSwipeMatch -> "sheet_swipe_match"
             showOttMoneySaver -> "sheet_ott_money_saver"
+            showStreamingApps -> "sheet_streaming_apps"
             showUpcomingCalendar -> "sheet_upcoming_calendar"
             selectedPerson != null -> "person_detail"
             selectedMedia != null && selectedSeasonForDetail != null -> "season_detail"
@@ -967,27 +970,36 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         }
 
         tonightWatchlistOnly?.let { watchlistOnly ->
+            val trialUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
+            val signedInForTonight by viewModel.currentUser.collectAsStateWithLifecycle()
             com.example.ui.components.TonightPickerSheet(
                 watchlistOnly = watchlistOnly,
+                trialNote = com.example.util.GuestTonightTrial.note(signedInForTonight != null, trialUsed),
+                onSwipeTogether = {
+                    com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
+                    viewModel.closeTonightPicker()
+                    viewModel.openSwipeMatch()
+                },
                 hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
                 compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
                 onAddApps = {
-                    // Guests sign in first: their apps are saved to their account.
-                    if (viewModel.currentUser.value == null) {
-                        viewModel.requestSignIn("Sign in to add your streaming apps.")
-                    } else {
-                        viewModel.closeTonightPicker()
-                        viewModel.openOttMoneySaver()
-                    }
+                    // Guests keep their apps on this phone; they move to the account at sign-in.
+                    viewModel.closeTonightPicker()
+                    viewModel.openStreamingApps("tonight")
                 },
                 onDismiss = { viewModel.closeTonightPicker() },
                 onOpen = { entity ->
+                    viewModel.onTonightPickChosen(entity, action = "open")
                     viewModel.closeTonightPicker()
                     viewModel.openMediaFromSearch(entity)
                 },
-                onAddToWatchlist = { entity -> viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH) },
+                onAddToWatchlist = { entity ->
+                    viewModel.onTonightPickChosen(entity, action = "watchlist")
+                    viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH)
+                },
                 logoFor = { name -> viewModel.logoForProvider(name) },
                 onWatch = { entity, provider ->
+                    viewModel.onTonightPickChosen(entity, action = "watch", provider = provider)
                     com.example.util.WatchProviderLauncher.launchProvider(
                         context = context,
                         providerName = provider,
@@ -1020,7 +1032,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     )
                 },
                 onCreateRoom = { providers -> viewModel.createMatchRoom(providers) },
-                onJoinRoom = { code -> viewModel.joinMatchRoom(code) },
+                onJoinRoom = { code, via -> viewModel.joinMatchRoom(code, via) },
                 onSwipeCandidate = { cand, liked -> viewModel.swipeMatchCard(cand, liked) },
                 onLeaveOrCloseRoom = { viewModel.leaveOrCloseMatchRoom() },
                 onOpenMatchedMedia = { id, title, yr, type ->
@@ -1034,6 +1046,17 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 },
                 onPickResult = { candidateId -> viewModel.pickMatchRoomResult(candidateId) },
                 onGuestUpgrade = { viewModel.onMatchGuestUpgradeTap() }
+            )
+        }
+
+        if (showStreamingApps) {
+            com.example.ui.components.StreamingAppsSheet(
+                regionCode = effectiveRegion,
+                selected = monetizationState.subscribedProviders,
+                logos = providerLogos,
+                onToggle = { name -> viewModel.toggleSubscribedProvider(name) },
+                onDone = { viewModel.closeStreamingApps(done = true) },
+                onDismiss = { viewModel.closeStreamingApps(done = false) }
             )
         }
 
@@ -1085,6 +1108,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             com.example.ui.components.WhatsNewSheet(
                 onDismiss = { viewModel.dismissWhatsNew() },
                 onTryTonight = {
+                    viewModel.dismissWhatsNew()
                     currentNav = MainNavDestination.HOME
                     viewModel.openTonightPicker(watchlistOnly = false)
                 },

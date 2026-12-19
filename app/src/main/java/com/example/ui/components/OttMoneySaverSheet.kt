@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import androidx.compose.ui.draw.scale
 import com.example.data.model.MonetizationState
 import com.example.data.model.OttMoneySaverSummary
 import com.example.data.model.OttRecommendation
@@ -107,6 +108,7 @@ fun OttMoneySaverSheet(
     val services = OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode)
     val isPro = monetizationState.isPro
     val headline = OttAdviceRules.headline(summary)
+    val canAdvise = OttAdviceRules.hasEnoughTitles(summary)
 
     var editingApps by remember { mutableStateOf(monetizationState.subscribedProviders.isEmpty()) }
     val myApps = services.filter { it.canonicalName in monetizationState.subscribedProviders }
@@ -153,7 +155,7 @@ fun OttMoneySaverSheet(
 
             // 2. The answer first: what you spend and what you could save. One unlock for Free.
             if (summary.subscribedCount > 0) {
-                val hasSavings = summary.potentialMonthlySavingsUsd > 0f
+                val hasSavings = canAdvise && summary.potentialMonthlySavingsUsd > 0f
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -168,7 +170,12 @@ fun OttMoneySaverSheet(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(verticalAlignment = Alignment.Bottom) {
+                        // No prices known yet (countries without a price list): ask, rather than show 0.
+                        if (summary.estimatedMonthlySpendUsd <= 0f) Text(
+                            text = stringResource(R.string.money_saver_add_prices),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("money_saver_add_prices")
+                        ) else Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = summary.estimatedMonthlySpendLabel,
                                 style = MaterialTheme.typography.headlineMedium,
@@ -205,7 +212,7 @@ fun OttMoneySaverSheet(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = if (isPro) {
+                                text = if (isPro || !canAdvise) {
                                     headline.orEmpty()
                                 } else if (hasSavings) {
                                     stringResource(R.string.money_saver_teaser, summary.potentialMonthlySavingsLabel)
@@ -217,7 +224,7 @@ fun OttMoneySaverSheet(
                                 modifier = Modifier.testTag("money_saver_headline")
                             )
                         }
-                        Text(
+                        if (canAdvise) Text(
                             text = stringResource(
                                 R.string.ui_watchlist_titles_covered,
                                 summary.coveredWatchlistCount.toString(),
@@ -302,11 +309,11 @@ fun OttMoneySaverSheet(
                         onEdit = { editingProvider = it },
                         trailing = { price ->
                             val audit = auditByApp[price.canonicalName]
-                            if (isPro && audit != null) AdviceBadge(audit.recommendation)
+                            if (isPro && canAdvise && audit != null) AdviceBadge(audit.recommendation)
                         },
                         below = { price ->
                             val audit = auditByApp[price.canonicalName]
-                            if (isPro && audit != null && audit.recommendation != OttRecommendation.KEEP_ACTIVE) {
+                            if (isPro && canAdvise && audit != null && audit.recommendation != OttRecommendation.KEEP_ACTIVE) {
                                 val label = OttMoneySaverCalculator.formatAmount(price.monthly, effectiveRegionCode)
                                 Text(
                                     text = OttAdviceRules.reason(audit, label, effectiveRegionCode),
@@ -481,6 +488,11 @@ fun LegalComplianceDialog(
                     color = legalColors.goldAccent,
                     style = MaterialTheme.typography.bodyMedium
                 )
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_tmdb_logo),
+                    contentDescription = "TMDB",
+                    modifier = Modifier.size(width = 108.dp, height = 14.dp)
+                )
                 Text(
                     text = stringResource(R.string.tmdb_attribution),
                     style = MaterialTheme.typography.bodySmall,
@@ -551,29 +563,42 @@ private fun StatBlock(
     }
 }
 
-/** The app's logo, or its initials when no logo is available. */
+/** Corner radius of an app logo of [size]; outlines around a logo use it too, so edges line up. */
+internal fun providerLogoRadius(size: androidx.compose.ui.unit.Dp) = size / 4
+
+/**
+ * The app's logo, or its initials when no logo is available. TMDB's logos are app icons with their
+ * own rounded corners and dark edge pixels; they are drawn slightly enlarged so our clip, not
+ * theirs, makes the edge (no dark fringe or stepped corners). The grey tile is only behind initials,
+ * so it can't bleed through at a logo's edge.
+ */
 @Composable
 internal fun ProviderLogo(name: String, logoUrl: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(size / 4)
+    val shape = RoundedCornerShape(providerLogoRadius(size))
+    val hasLogo = !logoUrl.isNullOrBlank()
+    var loaded by remember(logoUrl) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .then(if (hasLogo && loaded) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = name.trim().take(2).uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (!logoUrl.isNullOrBlank()) {
+        if (!loaded) {
+            Text(
+                text = name.trim().take(2).uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (hasLogo) {
             AsyncImage(
                 model = logoUrl,
                 contentDescription = name,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                onSuccess = { loaded = true },
+                modifier = Modifier.fillMaxSize().scale(1.1f)
             )
         }
     }
@@ -602,8 +627,12 @@ internal fun ProviderTile(
         // Selected: a gold ring with a small gap around the logo, so the ring never blends into
         // the logo's own artwork, and a green tick ("I pay for this") cut out of the corner with
         // the sheet colour. Gold ring and green tick stay distinct in light and dark themes.
-        val logoShape = RoundedCornerShape(logoSize / 4 + 4.dp)
-        Box {
+        // The outline follows the logo's own corners: same radius when it hugs the logo, radius plus
+        // the gap when it is the selected ring, so the two curves stay parallel.
+        val innerSize = if (selected) logoSize - 8.dp else logoSize
+        val logoShape = RoundedCornerShape(providerLogoRadius(innerSize) + if (selected) 4.dp else 0.dp)
+        // Room around the logo for the tick, which sits past its corner; the tile clips to its shape.
+        Box(modifier = Modifier.padding(top = 6.dp, start = 6.dp, end = 6.dp)) {
             Box(
                 modifier = Modifier
                     .border(
@@ -616,7 +645,7 @@ internal fun ProviderTile(
                 ProviderLogo(
                     name = name,
                     logoUrl = logoUrl,
-                    size = if (selected) logoSize - 8.dp else logoSize
+                    size = innerSize
                 )
             }
             if (selected) {

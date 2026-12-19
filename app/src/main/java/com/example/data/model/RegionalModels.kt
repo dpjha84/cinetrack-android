@@ -16,6 +16,32 @@ data class LanguageOption(
 )
 
 object RegionalDefaults {
+    @Volatile private var appContext: android.content.Context? = null
+
+    /** Called once from the Application, so the phone's languages can be read (see [deviceLocale]). */
+    fun attach(context: android.content.Context) {
+        appContext = context.applicationContext
+    }
+
+    /**
+     * The phone's first language and country. Not Locale.getDefault(): the app ships only a few UI
+     * languages, so on a phone set to, say, Romanian with English (US) added, Android picks en-US
+     * for the app and the user would be treated as being in the United States. Order: a language
+     * chosen for this app (Android 13+), then the phone's own list, then the default.
+     */
+    fun deviceLocale(): Locale {
+        val perApp = runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                appContext?.getSystemService(android.app.LocaleManager::class.java)
+                    ?.applicationLocales?.takeIf { !it.isEmpty }?.get(0)
+            } else null
+        }.getOrNull()
+        val system = runCatching {
+            android.content.res.Resources.getSystem().configuration.locales.takeIf { !it.isEmpty }?.get(0)
+        }.getOrNull()
+        return perApp ?: system ?: Locale.getDefault()
+    }
+
     /** Popular countries listed first in [supportedRegions]; all are TMDB watch regions. */
     private val featuredCodes = listOf("US", "GB", "IN", "JP", "KR", "FR", "DE", "ES", "CA", "AU", "BR", "MX", "IT")
 
@@ -148,18 +174,19 @@ object RegionalDefaults {
      * doesn't cover gets Worldwide, so lists aren't filtered to a region with no data.
      */
     fun detectDeviceRegion(): RegionOption {
-        val deviceCountry = Locale.getDefault().country.uppercase()
+        val deviceCountry = deviceLocale().country.uppercase()
         if (deviceCountry.isBlank()) return supportedRegions.first()
         return supportedRegions.find { it.code == deviceCountry } ?: globalRegion
     }
 
     /** The phone's country name, even when TMDB doesn't cover it. Blank if the phone has none. */
-    fun deviceCountryName(): String = Locale.getDefault().getDisplayCountry(Locale.ENGLISH)
+    fun deviceCountryName(): String = deviceLocale().getDisplayCountry(Locale.ENGLISH)
 
     fun detectDeviceLanguage(): LanguageOption {
-        val deviceLang = normalizeLanguageCode(Locale.getDefault().language)
+        val locale = deviceLocale()
+        val deviceLang = normalizeLanguageCode(locale.language)
         return languageFor(deviceLang)
-            ?: LanguageOption(deviceLang ?: "en", Locale.getDefault().displayLanguage.ifBlank { "English" }, Locale.getDefault().displayLanguage, "")
+            ?: LanguageOption(deviceLang ?: "en", locale.displayLanguage.ifBlank { "English" }, locale.displayLanguage, "")
     }
 
     fun getLanguageLabel(code: String): String {

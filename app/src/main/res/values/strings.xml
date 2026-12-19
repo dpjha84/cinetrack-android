@@ -7,7 +7,7 @@
     <string name="admob_banner_unit_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
     <string name="admob_interstitial_unit_id" translatable="false">ca-app-pub-3940256099942544/1033173712</string>
     <string name="admob_rewarded_unit_id" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
-    <string name="tmdb_attribution">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is powered by JustWatch.</string>
+    <string name="tmdb_attribution">WatchPilot uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming availability data is powered by JustWatch.</string>
     <string name="pro_title">WatchPilot Pro</string>
     <string name="pro_tagline">Stop wasting money on idle streaming apps, match tonight\'s movie live, and track ad-free.</string>
     <string name="pref_theme_title">Theme</string>
@@ -24,6 +24,7 @@
     <string name="report_problem_body">What happened?\n\n\nWhat did you expect?\n\n\n---\nApp version: %1$s\nAndroid: %2$s\nDevice: %3$s</string>
     <string name="report_problem_no_email_app">No email app found. Write to %1$s</string>
     <string name="report_title_action">Report wrong info</string>
+    <string name="report_title_action_short">Report</string>
     <string name="report_title_dialog_title">What looks wrong?</string>
     <string name="report_title_where_to_watch">Where to watch is wrong or missing</string>
     <string name="report_title_details">Details are wrong (dates, cast, episodes)</string>
@@ -105,7 +106,7 @@
     <string name="ui_tv_series">TV SERIES</string>
     <string name="ui_eps">%1$s/%2$s eps</string>
     <string name="ui_close">Close</string>
-    <string name="ui_watchpilot_free_displays_clearly_labeled_inline">WatchPilot Free displays clearly labeled inline sponsored banners, periodic time-capped trailer interstitials, and optional rewarded video passes via Google AdMob so core tracking remains free. WatchPilot Pro removes all ads and is billed through Google Play.</string>
+    <string name="ui_watchpilot_free_displays_clearly_labeled_inline">WatchPilot Free displays clearly labeled inline sponsored banners, periodic time-capped trailer interstitials, and optional rewarded video passes via Google AdMob so core tracking remains free.</string>
     <string name="ui_subscriptions_advertising">Subscriptions &amp; advertising</string>
     <string name="ui_your_watchlist_episode_progress_ratings_and">Your watchlist, episode progress, ratings, and custom collections are stored locally on your device and optionally synced to your private Google Cloud account when signed in with Google. You can export your data or permanently delete your account and cloud data anytime from Profile.</string>
     <string name="ui_privacy_data_ownership">Privacy &amp; data ownership</string>
@@ -197,9 +198,19 @@
     <string name="finish_setup_taste_why">Top picks and Tonight get closer to your taste</string>
     <string name="finish_setup_titles">Add 3 titles you watch</string>
     <string name="finish_setup_titles_why">%1$d of 3 added</string>
-    <string name="finish_setup_signin">Back up your library</string>
-    <string name="finish_setup_signin_why">Sign in to keep it safe, add your apps and get picks made for you</string>
+    <string name="finish_setup_signin">Save your %1$d titles</string>
+    <string name="finish_setup_signin_why">Sign in free so they are safe if you change or reset your phone</string>
     <string name="finish_setup_dismiss">Not now</string>
+    <string name="where_to_watch_apps_nudge">Have any of these? Add your apps, and Tonight picks from what you can already watch.</string>
+    <string name="where_to_watch_apps_nudge_action">Add apps</string>
+    <string name="home_taste_nudge">Picks get better once we know your taste. Tap to pick genres and people you like.</string>
+    <string name="action_center_title">For you</string>
+    <string name="action_center_updates">Updates on your titles</string>
+    <string name="action_center_no_updates">Nothing new yet. We check twice a day for new seasons and titles arriving on your apps.</string>
+    <string name="action_center_alerts_off">Get told when a saved title lands on your apps or gets a new season.</string>
+    <string name="action_center_turn_on_alerts">Turn on alerts</string>
+    <string name="action_center_bell">Updates and setup</string>
+    <string name="action_center_home_line">Finish setting up · %1$d of %2$d done</string>
     <string name="ui_continue_watching">Continue watching</string>
     <string name="ui_track_decide_stream">Track • Decide • Stream</string>
     <string name="ui_all_loaded">All %1$s loaded</string>
@@ -234,9 +245,9 @@
     <string name="ui_watched">%1$s / %2$s watched</string>
     <string name="ui_episode_progress">Episode progress</string>
     <string name="ui_watch_status">Watch status</string>
-    <string name="ui_availability_by_justwatch_data_by_tmdb">Availability by JustWatch • Data by TMDB</string>
+    <string name="ui_availability_by_justwatch_data_by_tmdb">Data by JustWatch and TMDB</string>
     <string name="ui_check_digital_stores">Check digital stores</string>
-    <string name="ui_not_on_subscription_in">Not on subscription in %1$s.</string>
+    <string name="ui_not_on_subscription_in">Streaming info for %1$s not available yet. It may still be on an app.</string>
     <string name="ui_rent_or_buy">RENT OR BUY</string>
     <string name="ui_checking_availability">Checking availability...</string>
     <string name="ui_s_e">S%1$s · E%2$s</string>
@@ -281,7 +292,7 @@
     <string name="ui_sign_out">Sign out</string>
     <string name="ui_privacy_terms_attribution">Privacy, terms &amp; attribution</string>
     <string name="ui_ad_privacy_choices">Ad privacy choices</string>
-    <string name="ui_this_product_uses_the_tmdb_api">This product uses the TMDB API but is not endorsed or certified by TMDB. Regional streaming availability data is powered by JustWatch via TMDB.</string>
+    <string name="ui_this_product_uses_the_tmdb_api">WatchPilot uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Regional streaming availability data is powered by JustWatch via TMDB.</string>
     <string name="ui_watchpilot">WatchPilot</string>
     <string name="ui_about_legal">About &amp; legal</string>
     <string name="ui_export_json">Export JSON</string>
@@ -406,6 +417,8 @@
     <string name="toast_internal_test_device_on" translatable="false">Test device: analytics from this device are labelled internal</string>
     <string name="toast_internal_test_device_off" translatable="false">Test device off: analytics from this device count as a real user</string>
     <string name="toast_welcome_name">Welcome, %1$s!</string>
+    <string name="title_trailer">Trailer</string>
+    <string name="title_teaser">Teaser</string>
     <string name="toast_trailer_unavailable">Trailer not available</string>
     <string name="toast_video_player_failed">Could not open the video player</string>
     <string name="toast_episode_alerts_on">New episode alerts on</string>
@@ -444,8 +457,17 @@
     <string name="money_saver_you_spend">You spend</string>
     <!-- %1$s a yearly amount such as "₹10,164". -->
     <string name="money_saver_spend_year">About %1$s a year</string>
+    <string name="money_saver_add_prices">Add what you pay for each app below to see your total.</string>
     <string name="money_saver_empty">Choose the apps you pay for below. WatchPilot checks your %1$s watchlist and watching titles against each one and tells you which to keep or pause.</string>
     <string name="money_saver_footnote">Prices start as estimates. Tap an app to enter what you really pay, every month or every 3, 6 or 12 months. Availability and logos: JustWatch, via TMDB.</string>
+    <string name="apps_sheet_title">Which apps do you have?</string>
+    <string name="apps_sheet_subtitle">Tap every app you can watch on. Home and Tonight will show what\'s on them first.</string>
+    <string name="apps_sheet_close">Close</string>
+    <string name="apps_sheet_pick_one">Tap an app to continue</string>
+    <plurals name="apps_sheet_done">
+        <item quantity="one">Done · %d app</item>
+        <item quantity="other">Done · %d apps</item>
+    </plurals>
     <string name="autopilot_title">Streaming Autopilot</string>
     <string name="autopilot_subtitle">A 3-month plan for which apps to keep, start and pause, so you watch your list for less.</string>
     <string name="autopilot_empty">Add shows to Watching or titles to your watchlist to get a plan.</string>
@@ -481,6 +503,9 @@
     <string name="onboarding_apps_skip">Skip</string>
     <string name="onboarding_apps_continue">Continue</string>
     <string name="home_popular_on">Popular on %1$s</string>
+    <string name="home_languages_showing">%1$s · Change</string>
+    <string name="home_languages_all">All languages · Pick yours</string>
+    <string name="home_other_languages_note">Few in %1$s here yet, so other languages follow</string>
     <string name="home_view_all">View all %1$s</string>
     <string name="home_from_my_apps">On your apps</string>
     <string name="home_see_all">See all</string>
@@ -497,7 +522,15 @@
     <string name="filters_rating_option">★ %1$s+</string>
     <string name="filters_apps_capped">Home shows your first %1$s apps</string>
     <string name="collection_no_match">No titles match these filters. Reset them to see everything.</string>
-    <string name="whats_new_title">What\'s new in WatchPilot 5.7</string>
+    <string name="whats_new_title">What\'s new in WatchPilot 5.8</string>
+    <string name="whats_new_58_tonight_title">Tonight, in your language</string>
+    <string name="whats_new_58_tonight_body">Tonight now puts your first language first, and every pick is still checked to be on your apps.</string>
+    <string name="whats_new_58_alerts_title">Alerts with the app closed</string>
+    <string name="whats_new_58_alerts_body">New episodes, new seasons and titles arriving on your apps now reach you even when WatchPilot isn\'t open.</string>
+    <string name="whats_new_58_bell_title">The bell on Home</string>
+    <string name="whats_new_58_bell_body">Updates on your saved titles and anything left to set up, in one place. A red dot means something\'s waiting.</string>
+    <string name="whats_new_58_lists_title">Better picks on Home</string>
+    <string name="whats_new_58_lists_body">Lists now lead with well-rated titles.</string>
     <string name="whats_new_calendar_title">Coming up</string>
     <string name="whats_new_calendar_body">Every new episode and release date for the titles in your library, day by day. Find it on Home under Your week ahead.</string>
     <string name="whats_new_calendar_button">See what\'s coming</string>
@@ -545,6 +578,7 @@
     <string name="calendar_empty">Nothing coming up yet. Add shows you watch or movies you are waiting for, and their dates appear here.</string>
     <string name="calendar_find_shows">Find shows</string>
     <string name="calendar_home_title">Your week ahead</string>
+    <string name="calendar_home_open">See days</string>
     <string name="calendar_home_loading">Checking dates…</string>
     <string name="calendar_home_none">See what comes out next</string>
     <plurals name="calendar_home_count">
@@ -626,8 +660,10 @@
     <string name="language_more">More languages</string>
     <string name="language_text_english">Lists show titles in your languages. Titles and descriptions stay in English.</string>
     <string name="language_text_main">Titles and descriptions use %1$s where available.</string>
-    <string name="match_share_text">Join my WatchPilot Swipe Match room. Room code: %1$s\nOpen WatchPilot, tap Swipe Match and enter the code. New to WatchPilot? Get it here and the code fills in for you: %2$s</string>
+    <string name="match_share_text">Swipe Match code: %1$s\nLet\'s pick what to watch together. Open WatchPilot, tap Swipe Match and enter the code. New to WatchPilot? This link fills the code in for you: %2$s</string>
     <string name="match_share_chooser">Invite to room</string>
+    <string name="match_share_result">Share this match</string>
+    <string name="match_result_share_text">We swiped and matched on %1$s in WatchPilot. Find something to watch together: %2$s</string>
     <string name="match_paste_code">Paste room code</string>
     <string name="match_paste_none">No room code found in what you copied.</string>
     <string name="match_invite_prefilled">You were invited to room %1$s. Tap Join to start swiping.</string>

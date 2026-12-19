@@ -51,6 +51,89 @@ object TonightPicker {
 
     fun hasEnoughVotes(voteCount: Int?): Boolean = (voteCount ?: 0) >= MIN_VOTES
 
+    /**
+     * Boost for a title in the first language the user chose, when they chose more than one.
+     * Their order is their priority: with "हिन्दी, English" a good Hindi title should come before a
+     * better-rated English one. It is larger than the most rating can add to a pick (2), but it never
+     * lets a title skip the time, mood, rating or app rules.
+     */
+    const val FIRST_LANGUAGE_BOOST = 3f
+
+    /**
+     * The language whose titles Tonight fetches on the user's own apps, so picks don't depend on
+     * which Home rows have loaded: the first one chosen, or null for all languages.
+     */
+    fun poolLanguage(languageSelection: String?): String? = LanguageSelection.parse(languageSelection).firstOrNull()
+
+    /**
+     * The language pool holds only last year's titles, so a mood with few recent ones in that
+     * language (Hindi sci-fi or horror, say) had no pick in it even when well-rated older titles
+     * stream on the user's apps. So for every mood Tonight also asks for the mood's own genres in
+     * that language, any year, already filtered to enough votes. It is not skipped when recent titles
+     * look like enough: new titles often have a high rating from a few votes and then fail the
+     * vote check, which left Make Me Laugh and Feel-Good mostly English.
+     */
+    fun wantsMoodPool(language: String?, mood: String): Boolean = language != null && mood in moodRules
+
+    /**
+     * Titles fetched per app, each marked as on the app it was fetched from (all of them when it came
+     * back for several). Without this they lost the "on your apps" points before verification, so
+     * titles from Home rows filled the batches that get verified first. Verification replaces the
+     * apps with live data, so this only affects which titles are checked first.
+     */
+    fun onApps(byApp: List<Pair<String, List<MediaEntity>>>, region: String): List<MediaEntity> {
+        val apps = linkedMapOf<String, MutableList<String>>()
+        val firstSeen = linkedMapOf<String, MediaEntity>()
+        byApp.forEach { (app, titles) ->
+            titles.forEach { m ->
+                firstSeen.putIfAbsent(m.id, m)
+                apps.getOrPut(m.id) { mutableListOf() }.let { if (app !in it) it += app }
+            }
+        }
+        return firstSeen.values.map { m ->
+            if (providersIn(m, region).isNotEmpty()) m
+            else m.copy(streamingProviders = "${region.uppercase()}:${apps[m.id].orEmpty().joinToString(",")}")
+        }
+    }
+
+    /** TMDB genre ids for a mood ("|" means any of them); null when TMDB has no such genre for that kind. */
+    fun moodGenreIds(mood: String, isMovie: Boolean): String? = (if (isMovie) movieMoodGenres else tvMoodGenres)[mood]
+
+    /** Whether the time chosen allows movies and series, so the mood query asks only for what can be picked. */
+    fun allowsMovies(timeBudget: String): Boolean = timeBudget !in seriesBudgets
+    fun allowsSeries(timeBudget: String): Boolean = timeBudget !in movieBudgets
+
+    private val movieBudgets = setOf(TonightOptions.UNDER_2H_MOVIE, TonightOptions.ANY_LENGTH_MOVIE)
+    private val seriesBudgets = setOf(TonightOptions.QUICK_EPISODE, TonightOptions.SHORT_SERIES, TonightOptions.WEEKEND_BINGE)
+
+    // The same genres as [moodRules], as TMDB ids. TV has no horror or romance genre.
+    private val movieMoodGenres = mapOf(
+        "Make Me Laugh" to "35",
+        "Feel-Good" to "10751|16|10402",
+        "Love Story" to "10749",
+        "Action" to "28|12|10752",
+        "Thriller" to "53|80|9648",
+        "Sci-Fi & Fantasy" to "878|14",
+        "Emotional" to "18",
+        "Real Stories" to "99|36",
+        "Scary" to "27"
+    )
+    private val tvMoodGenres = mapOf(
+        "Make Me Laugh" to "35",
+        "Feel-Good" to "10751|16|10762",
+        "Action" to "10759|10768",
+        "Thriller" to "80|9648",
+        "Sci-Fi & Fantasy" to "10765",
+        "Emotional" to "18",
+        "Real Stories" to "99"
+    )
+
+    fun languageBoost(languageSelection: String?, originalLanguage: String?): Float {
+        val chosen = LanguageSelection.parse(languageSelection)
+        if (chosen.size < 2) return 0f
+        return if (originalLanguage?.trim()?.lowercase() == chosen.first()) FIRST_LANGUAGE_BOOST else 0f
+    }
+
     /** Add-on channels sold inside another store (e.g. "Sonyliv Amazon Channel") need a separate subscription. */
     private fun isAddOnChannel(name: String): Boolean = name.lowercase().contains("channel")
 
@@ -107,6 +190,31 @@ object TonightPicker {
         val rule = moodRules[mood] ?: return true
         return hasAny(genres, rule.include) && !hasAny(genres, rule.exclude)
     }
+
+    /** Pick shown third; kept for a recent title when the first three are all older (see [withRecentPick]). */
+    const val RECENT_SLOT = 2
+
+    /** Released this year or last year. */
+    fun isRecent(m: MediaEntity, thisYear: Int): Boolean = m.releaseYear >= thisYear - 1
+
+    /**
+     * Of the three picks shown, the first two go purely by score, so a cult classic can lead; when
+     * none of the three is recent, the best recent title moves into the third, so Tonight is not all
+     * old films. It must be in a chosen language at least as preferred as the pick it replaces, and a
+     * saved title in the third place keeps it.
+     */
+    internal fun withRecentPick(picks: List<TonightPick>, languageSelection: String?, thisYear: Int): List<TonightPick> {
+        if (picks.size <= RECENT_SLOT) return picks
+        val top = picks.take(RECENT_SLOT + 1)
+        if (top.any { isRecent(it.media, thisYear) }) return picks
+        val third = top[RECENT_SLOT].media
+        if (third.getWatchStatusEnum().let { it == WatchStatus.PLAN_TO_WATCH || it == WatchStatus.WATCHING }) return picks
+        val minBoost = languageBoost(languageSelection, third.originalLanguage)
+        val i = picks.indices.drop(RECENT_SLOT + 1).firstOrNull { idx ->
+            isRecent(picks[idx].media, thisYear) && languageBoost(languageSelection, picks[idx].media.originalLanguage) >= minBoost
+        } ?: return picks
+        return picks.toMutableList().apply { add(RECENT_SLOT, removeAt(i)) }
+    }
     private val darkGenres = setOf("horror", "thriller", "crime", "war")
     private val audienceBoost = mapOf(
         "Family" to setOf("family", "animation", "adventure", "comedy"),
@@ -140,7 +248,8 @@ object TonightPicker {
         region: String,
         languageSelection: String? = null,
         limit: Int = 12,
-        strict: Boolean = true
+        strict: Boolean = true,
+        thisYear: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
     ): List<TonightPick> {
         val audienceSet = audienceBoost[audience].orEmpty()
         val liked = likedGenres.map { it.lowercase() }.toSet()
@@ -200,6 +309,9 @@ object TonightPicker {
                 if (owned.isNotEmpty()) score += 3f
                 else if (subs.isNotEmpty()) score -= 1f
 
+                // The user's first language comes first (see FIRST_LANGUAGE_BOOST).
+                score += languageBoost(languageSelection, m.originalLanguage)
+
                 // Already wanted, and overall quality.
                 val inWatchlist = m.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH
                 if (inWatchlist) score += 1.5f
@@ -235,7 +347,8 @@ object TonightPicker {
             // The same film can arrive under two ids (e.g. a saved custom entry and the catalog one);
             // it is shown once, keeping the better-ranked copy.
             .distinctBy { Triple(it.media.title.trim().lowercase(), it.media.mediaType, it.media.releaseYear) }
-            .take(limit)
             .toList()
+            .let { if (strict) withRecentPick(it, languageSelection, thisYear) else it }
+            .take(limit)
     }
 }

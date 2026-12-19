@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,32 +131,25 @@ private fun CalendarRow(entry: UpcomingCalendarRules.Entry, onClick: () -> Unit)
     }
 }
 
-/** Home entry point: a one-line card ("3 episodes this week"). Always visible once the library has titles. */
+/** Home entry point: a one-line card ("3 episodes this week"), same look as Tonight. Always visible once the library has titles. */
 @Composable
 fun UpcomingCalendarHomeCard(countThisWeek: Int, loaded: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = WatchPilotColors.current
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(WpShapes.medium)
-            .clickable(onClick = onOpen)
-            .padding(vertical = 10.dp)
-            .testTag("home_calendar_card"),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("📅", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.calendar_home_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            val subtitle = when {
-                !loaded -> stringResource(R.string.calendar_home_loading)
-                countThisWeek > 0 -> androidx.compose.ui.res.pluralStringResource(R.plurals.calendar_home_count, countThisWeek, countThisWeek)
-                else -> stringResource(R.string.calendar_home_none)
-            }
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (countThisWeek > 0) colors.greenAccent else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val subtitle = when {
+        !loaded -> stringResource(R.string.calendar_home_loading)
+        countThisWeek > 0 -> androidx.compose.ui.res.pluralStringResource(R.plurals.calendar_home_count, countThisWeek, countThisWeek)
+        else -> stringResource(R.string.calendar_home_none)
     }
+    HomeEntryCard(
+        icon = Icons.Filled.CalendarMonth,
+        accent = colors.greenAccent,
+        container = colors.greenChipContainer,
+        border = colors.greenChipBorder,
+        title = stringResource(R.string.calendar_home_title),
+        subtitle = subtitle,
+        subtitleColor = if (countThisWeek > 0) colors.greenAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+        action = stringResource(R.string.calendar_home_open),
+        onClick = onOpen,
+        modifier = modifier.testTag("home_calendar_card")
+    )
 }

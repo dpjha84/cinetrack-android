@@ -626,6 +626,18 @@ class WatchPilotV2UnitTest {
     }
 
     @Test
+    fun proAccess_backgroundAlertsRunForFreeUsersWhileProIsFree() {
+        val access = com.example.data.billing.ProAccess
+        // 5.7 bug: a free user with alerts on got no background check because the stored flag was false.
+        assertTrue(access.alertsActive(storedIsPro = false, alertsEnabled = true, freeForEveryone = true))
+        assertFalse(access.alertsActive(storedIsPro = false, alertsEnabled = false, freeForEveryone = true))
+        assertTrue(access.alertsActive(storedIsPro = true, alertsEnabled = true, freeForEveryone = false))
+        // If Pro is sold again, free users lose background alerts and the switch alone is not enough.
+        assertFalse(access.alertsActive(storedIsPro = false, alertsEnabled = true, freeForEveryone = false))
+        assertFalse(access.alertsActive(storedIsPro = true, alertsEnabled = false, freeForEveryone = false))
+    }
+
+    @Test
     fun analyticsTracker_testDeviceLabelsEveryEventInternal() {
         assertEquals(
             mapOf("traffic_type" to "internal"),

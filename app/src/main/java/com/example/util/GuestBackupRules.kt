@@ -10,5 +10,5 @@ object GuestBackupRules {
         MILESTONES.lastOrNull { librarySize >= it }?.takeIf { it > askedAt }
 
     fun message(librarySize: Int): String =
-        "Back up your $librarySize titles. Sign in so they're safe if you change or reset your phone."
+        "Save your $librarySize titles. Sign in free so they're safe if you change or reset your phone."
 }

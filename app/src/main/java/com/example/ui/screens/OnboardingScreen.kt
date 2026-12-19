@@ -255,9 +255,11 @@ fun OnboardingScreen(
     }
 
     val isRetune by viewModel.onboardingIsRetune.collectAsStateWithLifecycle()
+    val titlesOnly by viewModel.onboardingTitlesOnly.collectAsStateWithLifecycle()
     if (step > 0) {
         BackHandler {
-            viewModel.setOnboardingStep(if (isRetune && step == 3) 1 else step - 1)
+            if (titlesOnly) viewModel.completeOnboarding()
+            else viewModel.setOnboardingStep(if (isRetune && step == 3) 1 else step - 1)
         }
     }
 
@@ -302,7 +304,7 @@ fun OnboardingScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            OnboardingProgressBar(
+            if (!titlesOnly) OnboardingProgressBar(
                 currentStep = if (isRetune && step == 3) 2 else step,
                 totalSteps = if (isRetune) 3 else 4,
                 isRetune = isRetune,
@@ -434,7 +436,10 @@ fun OnboardingScreen(
                                 onToggleStatus = { media, status ->
                                     viewModel.toggleOnboardingTitleStatus(media, status)
                                 },
-                                onBack = { viewModel.setOnboardingStep(if (isRetune) 1 else 2) },
+                                onBack = {
+                                    if (titlesOnly) viewModel.completeOnboarding()
+                                    else viewModel.setOnboardingStep(if (isRetune) 1 else 2)
+                                },
                                 onFinish = { viewModel.completeOnboarding() }
                             )
                         }

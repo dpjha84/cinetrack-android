@@ -62,6 +62,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.material.icons.filled.Notifications
+import com.example.ui.components.ActionCenterSheet
+import com.example.util.ActionCenterRules
+import com.example.util.ActionCenterPrefs
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -180,9 +186,11 @@ fun HomeScreen(
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val guestTonightUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     val wrappedYear = remember { YearWrapped.wrappedYear() }
     var wrappedDismissed by remember {
@@ -230,17 +238,60 @@ fun HomeScreen(
     }
 
     var setupDismissedAt by remember { mutableStateOf(FinishSetupCardPrefs.dismissedAt(context)) }
-    val titlesAdded = trackedMediaList.count { it.status != "NONE" }
+    var setupDismissCount by remember { mutableStateOf(FinishSetupCardPrefs.dismissCount(context)) }
+    val titlesAdded = com.example.util.OnboardingTitleGoal.addedCount(trackedMediaList)
     val setupProgress = SetupChecklist.progress(
         isSignedIn = currentUser != null,
         hasApps = rowsMonetization.subscribedProviders.isNotEmpty(),
         pickedGenresOrPeople = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
         titlesAdded = titlesAdded
     )
-    val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() &&
-        !SetupChecklist.isSnoozed(setupDismissedAt, System.currentTimeMillis())
+    val setupSnoozed = SetupChecklist.isSnoozed(setupDismissedAt, setupDismissCount, System.currentTimeMillis())
+    val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() && !setupSnoozed
     LaunchedEffect(showSetupCard, setupProgress.done) {
         if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
+    }
+    // A step that leaves the missing list while Home is open was just done (not on first load).
+    var previousMissing by remember { mutableStateOf<List<SetupChecklist.Step>?>(null) }
+    LaunchedEffect(libraryLoaded, setupProgress.missing) {
+        if (!libraryLoaded) return@LaunchedEffect
+        previousMissing?.filterNot { it in setupProgress.missing }?.forEach { step ->
+            AnalyticsTracker.logSetupStepDone(step.name.lowercase(), surface = "home", isGuest = currentUser == null)
+        }
+        previousMissing = setupProgress.missing
+    }
+
+    // Action center: the bell on Home. Same setup steps as the Home line, plus updates on saved titles.
+    val watchAlerts by viewModel.watchAlerts.collectAsStateWithLifecycle()
+    var actionCenterOpen by remember { mutableStateOf(false) }
+    var actionCenterLastOpened by remember { mutableStateOf(ActionCenterPrefs.lastOpened(context)) }
+    var setupStepsSeen by remember { mutableStateOf(ActionCenterPrefs.setupStepsSeen(context)) }
+    // A number for news (updates); otherwise a dot while setup is unfinished, cleared by opening the bell.
+    val actionCenterBadge = ActionCenterRules.updateCount(watchAlerts.map { it.detectedAtMs }, actionCenterLastOpened)
+    val actionCenterDot = actionCenterBadge == 0 && libraryLoaded && ActionCenterRules.showSetupDot(
+        missingSteps = setupProgress.missing,
+        stepsSeenAtOpen = setupStepsSeen,
+        lastOpenedMs = actionCenterLastOpened,
+        snoozeEndsMs = SetupChecklist.snoozeEndsAt(setupDismissedAt, setupDismissCount)
+    )
+    fun openActionCenter() {
+        AnalyticsTracker.logEvent(
+            "action_center_open",
+            mapOf("badge" to if (actionCenterDot) "dot" else actionCenterBadge.toString(), "auth_mode" to if (currentUser == null) "guest" else "google")
+        )
+        actionCenterLastOpened = ActionCenterPrefs.markOpened(context, if (libraryLoaded) setupProgress.missing else emptyList())
+        setupStepsSeen = ActionCenterPrefs.setupStepsSeen(context)
+        actionCenterOpen = true
+    }
+    val onSetupStep: (SetupChecklist.Step) -> Unit = { step ->
+        AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
+        actionCenterOpen = false
+        when (step) {
+            SetupChecklist.Step.APPS -> viewModel.openStreamingApps("setup")
+            SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
+            SetupChecklist.Step.TITLES -> viewModel.reopenTitlesStep()
+            SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn(com.example.util.GuestBackupRules.message(titlesAdded))
+        }
     }
 
     val upcomingCalendar by viewModel.upcomingCalendar.collectAsStateWithLifecycle()
@@ -296,6 +347,29 @@ fun HomeScreen(
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
+                        }
+
+                        IconButton(
+                            onClick = { openActionCenter() },
+                            modifier = Modifier.testTag("home_action_center_bell")
+                        ) {
+                            BadgedBox(
+                                badge = {
+                                    // Same red for the number and the dot, in both themes.
+                                    if (actionCenterBadge > 0) Badge(containerColor = themeColors.redAccent, contentColor = Color.White) {
+                                        Text(actionCenterBadge.coerceAtMost(9).toString())
+                                    } else if (actionCenterDot) Badge(
+                                        containerColor = themeColors.redAccent,
+                                        modifier = Modifier.testTag("home_action_center_dot")
+                                    )
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Notifications,
+                                    contentDescription = stringResource(R.string.action_center_bell),
+                                    tint = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
                         }
 
                         // No plan chip while every feature is free for everyone (see ProAccess).
@@ -363,24 +437,40 @@ fun HomeScreen(
 
             if (showSetupCard) {
                 item(key = "home_finish_setup", span = { GridItemSpan(gridColumns) }) {
-                    FinishSetupCard(
-                        progress = setupProgress,
-                        titlesAdded = titlesAdded,
-                        onStep = { step ->
-                            AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
-                            when (step) {
-                                SetupChecklist.Step.APPS -> viewModel.openOttMoneySaver()
-                                SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
-                                SetupChecklist.Step.TITLES -> onNavigateToSearch()
-                                SetupChecklist.Step.SIGN_IN -> viewModel.requestSignIn("Sign in to back up your library and get picks for your apps.")
+                    // One compact line on Home; the steps themselves live in the action center.
+                    Surface(
+                        shape = WpShapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .clip(WpShapes.medium)
+                            .clickable {
+                                AnalyticsTracker.logSetupChecklist("tapped", step = "home_line", doneCount = setupProgress.done)
+                                openActionCenter()
                             }
-                        },
-                        onDismiss = {
-                            AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done)
-                            FinishSetupCardPrefs.dismiss(context)
-                            setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
+                            .testTag("card_finish_setup")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                stringResource(R.string.action_center_home_line, setupProgress.done, setupProgress.total),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = {
+                                    setupDismissCount = FinishSetupCardPrefs.dismiss(context)
+                                    setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
+                                    AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done, dismissCount = setupDismissCount)
+                                },
+                                modifier = Modifier.testTag("finish_setup_not_now")
+                            ) { Text(stringResource(R.string.finish_setup_dismiss)) }
                         }
-                    )
+                    }
                 }
             }
 
@@ -496,52 +586,20 @@ fun HomeScreen(
 
             // Tonight picker: a free, instant answer to "what should I watch?"
             item(span = { GridItemSpan(gridColumns) }) {
-                Surface(
+                com.example.ui.components.HomeEntryCard(
+                    icon = Icons.Filled.AutoAwesome,
+                    accent = themeColors.cyanAccent,
+                    container = themeColors.cyanChipContainer,
+                    border = themeColors.cyanChipBorder,
+                    title = "What to watch tonight?",
+                    subtitle = if (currentUser == null && !com.example.util.GuestTonightTrial.canOpen(false, guestTonightUsed)) "Sign in free for unlimited picks for your mood and time."
+                        else if (currentUser == null) "Pick a mood and time, get 3 picks. ${com.example.util.GuestTonightTrial.remaining(guestTonightUsed)} free picks left."
+                        else if (rowsMonetization.subscribedProviders.isEmpty()) "Pick a mood and time, get 3 picks streaming in ${regionOption.name}."
+                        else "Pick a mood and time, get 3 picks from your apps.",
+                    action = "Pick for me",
                     onClick = { viewModel.openTonightPicker(watchlistOnly = false) },
-                    shape = WpShapes.medium,
-                    color = themeColors.cyanChipContainer,
-                    border = BorderStroke(1.dp, themeColors.cyanChipBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .testTag("home_tonight_picker_card")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
-                            contentDescription = null,
-                            tint = themeColors.cyanAccent,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "What to watch tonight?",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = if (currentUser == null) "Sign in and get 3 picks from your apps for your mood and time."
-                                    else if (rowsMonetization.subscribedProviders.isEmpty()) "Pick a mood and time, get 3 picks streaming in ${regionOption.name}."
-                                    else "Pick a mood and time, get 3 picks from your apps.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "Pick for me",
-                            color = themeColors.cyanAccent,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+                    modifier = Modifier.testTag("home_tonight_picker_card")
+                )
             }
 
             // Everything on the user's own apps, merged
@@ -555,7 +613,8 @@ fun HomeScreen(
                         onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
                         rowTag = "home_my_apps_row",
                         headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
-                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } }
+                        badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } },
+                        otherLanguagesNote = if (myApps.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
                     )
                 }
             }
@@ -563,16 +622,41 @@ fun HomeScreen(
             // Everything above this label plays on the user's apps; everything below is ideas from
             // anywhere in their country.
             item(key = "home_discover_label", span = { GridItemSpan(gridColumns) }) {
-                Text(
-                    text = "Discover · ${regionOption.name}",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Says which languages the lists below follow, with one tap to change them.
+                val languagesOn = rowsPrefs.filterCatalogByLanguage &&
+                    !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 20.dp)
-                        .testTag("home_discover_label")
-                )
+                        .padding(start = 16.dp, end = 4.dp, top = 12.dp)
+                ) {
+                    Text(
+                        text = "Discover · ${regionOption.name}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f).testTag("home_discover_label")
+                    )
+                    TextButton(
+                        onClick = {
+                            AnalyticsTracker.logEvent("home_language_chip_tap", mapOf("languages_on" to languagesOn.toString()))
+                            showLanguageDialog = true
+                        },
+                        modifier = Modifier.testTag("home_language_chip")
+                    ) {
+                        Text(
+                            text = if (languagesOn) {
+                                stringResource(R.string.home_languages_showing, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode))
+                            } else {
+                                stringResource(R.string.home_languages_all)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
 
             // The country's three most popular apps, whether or not the user has them
@@ -585,7 +669,8 @@ fun HomeScreen(
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
                         rowTag = "home_provider_row_${row.canonicalName}",
-                        headerLogoUrl = row.logoUrl
+                        headerLogoUrl = row.logoUrl,
+                        otherLanguagesNote = if (row.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
                     )
                 }
             }
@@ -658,6 +743,22 @@ fun HomeScreen(
                             }
                         }
 
+                        // Taste not known yet: say picks improve with it, and offer to set it.
+                        if (libraryLoaded && SetupChecklist.Step.TASTE in setupProgress.missing) {
+                            Text(
+                                text = stringResource(R.string.home_taste_nudge),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        AnalyticsTracker.logSetupChecklist("tapped", step = "taste_top_picks", doneCount = setupProgress.done)
+                                        viewModel.reopenTastePersonalization()
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                                    .testTag("home_taste_nudge")
+                            )
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
 
                         if (pickedForYouItems.isEmpty() && isLoadingPickedForYou) {
@@ -936,6 +1037,35 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (actionCenterOpen) {
+        ActionCenterSheet(
+            setupProgress = setupProgress,
+            titlesAdded = titlesAdded,
+            updates = watchAlerts,
+            alertsOn = monetizationState.proAlertsEnabled,
+            onStep = onSetupStep,
+            onOpenUpdate = { alert ->
+                actionCenterOpen = false
+                viewModel.selectMedia(alert.mediaId)
+            },
+            onTurnOnAlerts = { viewModel.setProAlertsEnabled(true) },
+            onDismiss = { actionCenterOpen = false }
+        )
+    }
+
+    if (showLanguageDialog) {
+        LocalizationPreferencesDialog(
+            currentPreferences = rowsPrefs,
+            effectiveRegionCode = effectiveRegion,
+            activeApiKey = viewModel.getActiveTmdbApiKey(),
+            onDismiss = { showLanguageDialog = false },
+            onSave = { regionCode, autoDetect, langCode, filterOnly, tmdbKey ->
+                viewModel.saveLocalization(regionCode, autoDetect, langCode, filterOnly, tmdbKey)
+                showLanguageDialog = false
+            }
+        )
     }
 }
 

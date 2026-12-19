@@ -3,6 +3,7 @@ package com.example.util
 import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -251,5 +252,100 @@ class TonightPickerTest {
         val r = rank(listOf(a, b))
         assertEquals(1, r.size)
         assertEquals("custom_1", r.first().media.id)
+    }
+
+    private val hindiThenEnglish = LanguageSelection.join(listOf("hi", "en"))
+
+    @Test fun firstChosenLanguageComesBeforeABetterRatedSecondLanguageTitle() {
+        val english = movie("english", "Comedy", rating = 8.6f).copy(originalLanguage = "en")
+        val hindi = movie("hindi", "Comedy", rating = 7.2f).copy(originalLanguage = "hi")
+        val r = TonightPicker.rank(listOf(english, hindi), "Make Me Laugh", TonightOptions.budgets[1], "Solo",
+            emptySet(), emptySet(), emptySet(), "IN", hindiThenEnglish)
+        assertEquals(listOf("hindi", "english"), r.map { it.media.id })
+    }
+
+    @Test fun languageBoostOnlyWithMoreThanOneLanguage() {
+        assertEquals(TonightPicker.FIRST_LANGUAGE_BOOST, TonightPicker.languageBoost(hindiThenEnglish, "hi"))
+        assertEquals(0f, TonightPicker.languageBoost(hindiThenEnglish, "en"))
+        assertEquals(0f, TonightPicker.languageBoost(LanguageSelection.join(listOf("hi")), "hi"))
+        assertEquals(0f, TonightPicker.languageBoost(null, "hi"))
+    }
+
+    @Test fun boostNeverLetsATitleSkipTheRules() {
+        // Wrong mood and too low a rating: still never picked, whatever its language.
+        val wrongMood = movie("wrongMood", "Horror").copy(originalLanguage = "hi")
+        val lowRated = movie("lowRated", "Comedy", rating = 5f).copy(originalLanguage = "hi")
+        val r = TonightPicker.rank(listOf(wrongMood, lowRated), "Make Me Laugh", TonightOptions.budgets[1], "Solo",
+            emptySet(), emptySet(), emptySet(), "IN", hindiThenEnglish)
+        assertTrue(r.isEmpty())
+    }
+
+    @Test fun poolLanguageIsTheFirstChosen() {
+        assertEquals("hi", TonightPicker.poolLanguage(hindiThenEnglish))
+        assertEquals(null, TonightPicker.poolLanguage(null))
+        assertEquals(null, TonightPicker.poolLanguage(LanguageSelection.ALL))
+    }
+
+    @Test fun moodPoolForEveryMoodWithALanguage() {
+        assertTrue(TonightPicker.wantsMoodPool("hi", "Make Me Laugh"))
+        assertTrue(TonightPicker.wantsMoodPool("hi", "Scary"))
+        assertFalse(TonightPicker.wantsMoodPool(null, "Scary"))
+        assertFalse(TonightPicker.wantsMoodPool("hi", TonightOptions.SURPRISE_ME))
+    }
+
+    @Test fun moodGenreIdsMatchTmdbAndTvHasNoHorror() {
+        assertEquals("878|14", TonightPicker.moodGenreIds("Sci-Fi & Fantasy", isMovie = true))
+        assertEquals("10765", TonightPicker.moodGenreIds("Sci-Fi & Fantasy", isMovie = false))
+        assertEquals("27", TonightPicker.moodGenreIds("Scary", isMovie = true))
+        assertEquals(null, TonightPicker.moodGenreIds("Scary", isMovie = false))
+        assertEquals(null, TonightPicker.moodGenreIds(TonightOptions.SURPRISE_ME, isMovie = true))
+    }
+
+    @Test fun moodQueryAsksOnlyForKindsTheTimeAllows() {
+        assertTrue(TonightPicker.allowsMovies(TonightOptions.ANY_LENGTH_MOVIE))
+        assertFalse(TonightPicker.allowsSeries(TonightOptions.ANY_LENGTH_MOVIE))
+        assertTrue(TonightPicker.allowsSeries(TonightOptions.QUICK_EPISODE))
+        assertFalse(TonightPicker.allowsMovies(TonightOptions.QUICK_EPISODE))
+    }
+
+    @Test fun titlesFetchedPerAppAreMarkedOnThoseApps() {
+        val stree = movie("stree", "Horror", providers = "").copy(originalLanguage = "hi")
+        val known = movie("known", "Horror", providers = "IN:Netflix")
+        val out = TonightPicker.onApps(listOf("Prime Video" to listOf(stree, known), "JioHotstar" to listOf(stree)), "in")
+        assertEquals(listOf("stree", "known"), out.map { it.id })
+        assertEquals("IN:Prime Video,JioHotstar", out[0].streamingProviders)
+        assertEquals("IN:Netflix", out[1].streamingProviders)
+    }
+
+    @Test fun aMarkedFirstLanguageTitleRanksAboveAnEnglishOneOnTheSameApp() {
+        val hi = TonightPicker.onApps(listOf("Prime Video" to listOf(movie("stree", "Horror", providers = "").copy(originalLanguage = "hi"))), "IN")
+        val en = movie("mummy", "Horror", rating = 7.5f, providers = "IN:Prime Video")
+        val picks = TonightPicker.rank(hi + en, "Scary", TonightOptions.ANY_LENGTH_MOVIE, "Solo", emptySet(), emptySet(),
+            setOf("prime video"), "IN", hindiThenEnglish, strict = false)
+        assertEquals("stree", picks.first().media.id)
+    }
+
+    private fun pick(id: String, year: Int, lang: String = "hi", score: Float = 1f, status: String = WatchStatus.NONE.name) =
+        TonightPick(movie(id, "Comedy", status = status).copy(releaseYear = year, originalLanguage = lang), score, "")
+
+    @Test fun aRecentTitleTakesTheThirdPickWhenTheTopThreeAreOld() {
+        val picks = listOf(pick("ddlj", 1995), pick("dangal", 2016), pick("pk", 2014), pick("old4", 2010), pick("new", 2026))
+        assertEquals(listOf("ddlj", "dangal", "new", "pk", "old4"),
+            TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026).map { it.media.id })
+    }
+
+    @Test fun classicsKeepTheLeadAndNothingMovesWhenARecentOneIsAlreadyShown() {
+        val picks = listOf(pick("tumbbad", 2018), pick("new", 2025), pick("pk", 2014), pick("new2", 2026))
+        assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
+    }
+
+    @Test fun aRecentTitleInALessPreferredLanguageDoesNotReplaceAFirstLanguageOne() {
+        val picks = listOf(pick("a", 2001), pick("b", 2002), pick("c", 2003), pick("hollywood", 2026, lang = "en"))
+        assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
+    }
+
+    @Test fun aSavedTitleInTheThirdPlaceKeepsIt() {
+        val picks = listOf(pick("a", 2001), pick("b", 2002), pick("saved", 2003, status = WatchStatus.PLAN_TO_WATCH.name), pick("new", 2026))
+        assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
     }
 }

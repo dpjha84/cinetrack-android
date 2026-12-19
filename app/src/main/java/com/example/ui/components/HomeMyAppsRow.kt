@@ -116,7 +116,9 @@ fun HomePosterRow(
     modifier: Modifier = Modifier,
     headerLogoUrl: String? = null,
     headerLogoStack: List<String>? = null,
-    badgeLogoFor: (MediaEntity) -> String? = { null }
+    badgeLogoFor: (MediaEntity) -> String? = { null },
+    /** Shown under the title when titles in other languages were added after the user's own. */
+    otherLanguagesNote: String? = null
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
         HomeRowHeader(
@@ -162,6 +164,14 @@ fun HomePosterRow(
                 }
             }
         )
+        if (otherLanguagesNote != null) {
+            Text(
+                text = otherLanguagesNote,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp).testTag("${rowTag}_other_languages_note")
+            )
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

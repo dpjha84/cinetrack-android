@@ -157,14 +157,23 @@ object WrappedCardExporter {
                 } else {
                     "Favorite Era: $topEra  •  Completion Rate: ${stats.completionRatePercent}%"
                 }
-                canvas.drawText(footer, 96f, 1235f, footerPaint)
+                canvas.drawText(footer, 96f, 1184f, footerPaint)
 
+                // Hook line: the image is often reshared without its message, so it says what
+                // WatchPilot is and where to get it. Kept inside the frame (96 px margins).
                 val footerBrandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = goldColor
                     textSize = 28f
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 }
-                canvas.drawText("Tracked with WatchPilot on Google Play", 96f, 1280f, footerBrandPaint)
+                val maxTextWidth = width - 2 * 96f
+                val hookLines = WrappedFooterRules.lines(maxTextWidth) { footerBrandPaint.measureText(it) }
+                footerBrandPaint.textSize = WrappedFooterRules.textSizeToFit(
+                    hookLines.maxBy { footerBrandPaint.measureText(it) }, maxTextWidth, 28f, 20f
+                ) { text, size -> footerBrandPaint.textSize = size; footerBrandPaint.measureText(text) }
+                hookLines.forEachIndexed { i, line ->
+                    canvas.drawText(line, 96f, 1232f + i * 40f, footerBrandPaint)
+                }
 
                 FileOutputStream(outFile).use { fos ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)

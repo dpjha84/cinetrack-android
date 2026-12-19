@@ -29,6 +29,13 @@ interface PopularPersonDao {
     @Query("SELECT COUNT(*) FROM popular_people")
     suspend fun countPopularPeople(): Int
 
+    @Query("SELECT COUNT(*) FROM popular_people WHERE (:mediaType IS NULL OR knownForTypes LIKE '%' || :mediaType || '%')")
+    suspend fun countPopularPeople(mediaType: String?): Int
+
+    /** The last TMDB page stored, 0 when empty. */
+    @Query("SELECT COALESCE(MAX(pageLoaded), 0) FROM popular_people")
+    suspend fun lastPageLoaded(): Int
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(people: List<PopularPersonEntity>)
 

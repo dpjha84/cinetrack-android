@@ -98,6 +98,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -160,6 +162,7 @@ fun MediaDetailScreen(
     val activeWatchProviders by viewModel.activeWatchProviders.collectAsStateWithLifecycle()
     val isLoadingWatchProviders by viewModel.isLoadingWatchProviders.collectAsStateWithLifecycle()
     val currentMediaCast by viewModel.currentMediaCast.collectAsStateWithLifecycle()
+    val titleTrailer by viewModel.currentTitleTrailer.collectAsStateWithLifecycle()
     val seasons by viewModel.currentTvSeasons.collectAsStateWithLifecycle()
     val isLoadingSeasons by viewModel.isLoadingSeasons.collectAsStateWithLifecycle()
     val userPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
@@ -408,6 +411,51 @@ fun MediaDetailScreen(
                     }
                 }
 
+                // Centred on the backdrop, so the page doesn't move when the trailer is found.
+                // A long title pushes it up just enough to stay clear.
+                var titleBlockHeight by remember(media.id) { mutableIntStateOf(0) }
+                titleTrailer?.let { trailer ->
+                    val lift = with(density) {
+                        val titleTop = headerHeight - 12.dp - titleBlockHeight.toDp()
+                        (titleTop - 8.dp - 24.dp - headerHeight / 2).coerceAtMost(0.dp)
+                    }
+                    Surface(
+                        onClick = {
+                            com.example.util.AnalyticsTracker.logTrailerPlayed(media.id, media.getMediaTypeEnum(), "title_page")
+                            playYouTubeVideo(context, trailer.key)
+                        },
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.7f),
+                        contentColor = Color.White,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .offset(y = lift)
+                            .height(48.dp)
+                            .testTag("btn_title_trailer")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 16.dp, end = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (com.example.util.TrailerPick.isTeaser(trailer)) R.string.title_teaser else R.string.title_trailer
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
                 // Poster & Title Row Floating over bottom of backdrop
                 Row(
                     modifier = Modifier
@@ -452,7 +500,7 @@ fun MediaDetailScreen(
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    Column {
+                    Column(modifier = Modifier.onSizeChanged { titleBlockHeight = it.height }) {
                         val heroColors = WatchPilotColors.current
                         Surface(
                             shape = WpShapes.small,
@@ -538,6 +586,8 @@ fun MediaDetailScreen(
                                 providersInfo = providersInfo,
                                 streamAndFree = streamAndFree,
                                 isLoadingWatchProviders = isLoadingWatchProviders,
+                            hasApps = monetizationState.subscribedProviders.isNotEmpty(),
+                            onAddApps = { viewModel.openStreamingApps("where_to_watch") },
                                 maxSeasons = maxSeasons,
                                 selectedSeason = selectedSeason,
                                 selectedEpisode = selectedEpisode,
@@ -618,6 +668,8 @@ fun MediaDetailScreen(
                             providersInfo = providersInfo,
                             streamAndFree = streamAndFree,
                             isLoadingWatchProviders = isLoadingWatchProviders,
+                            hasApps = monetizationState.subscribedProviders.isNotEmpty(),
+                            onAddApps = { viewModel.openStreamingApps("where_to_watch") },
                             maxSeasons = maxSeasons,
                             selectedSeason = selectedSeason,
                             selectedEpisode = selectedEpisode,
@@ -831,6 +883,9 @@ private fun MediaWhereToWatchCard(
     providersInfo: WatchProvidersInfo,
     streamAndFree: List<WatchProviderItem>,
     isLoadingWatchProviders: Boolean,
+    /** No streaming apps saved yet: ask for them here, where knowing them helps. */
+    hasApps: Boolean,
+    onAddApps: () -> Unit,
     maxSeasons: Int,
     selectedSeason: Int,
     selectedEpisode: Int,
@@ -1100,6 +1155,33 @@ private fun MediaWhereToWatchCard(
                             }
                         }
 
+                        if (!hasApps && streamAndFree.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(WpShapes.small)
+                                    .clickable(onClick = onAddApps)
+                                    .padding(vertical = 6.dp)
+                                    .testTag("where_to_watch_add_apps"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.where_to_watch_apps_nudge),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = stringResource(R.string.where_to_watch_apps_nudge_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = whereColors.goldAccent
+                                )
+                            }
+                        }
+
                         val rentOrBuy = (providersInfo.rent + providersInfo.buy).distinctBy { it.name }
                         if (rentOrBuy.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(12.dp))
@@ -1209,21 +1291,32 @@ private fun MediaWhereToWatchCard(
                                 Text(stringResource(R.string.ui_check_digital_stores), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-                        )
                         var showReportDialog by remember { mutableStateOf(false) }
-                        TextButton(
-                            onClick = { showReportDialog = true },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_report_title_problem")
+                        val reportLabel = stringResource(R.string.report_title_action)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                stringResource(R.string.report_title_action),
-                                style = MaterialTheme.typography.labelLarge
+                                text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.report_title_action_short),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(WpShapes.small)
+                                    .clickable(
+                                        onClickLabel = reportLabel,
+                                        role = androidx.compose.ui.semantics.Role.Button
+                                    ) { showReportDialog = true }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                    .testTag("btn_report_title_problem")
                             )
                         }
                         if (showReportDialog) {

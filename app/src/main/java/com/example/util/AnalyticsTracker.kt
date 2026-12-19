@@ -110,6 +110,16 @@ object AnalyticsTracker {
         }
     }
 
+    /** The install's channel from the Play referrer, set once; see [InstallSourceRules]. */
+    fun setInstallSourceUserProperties(referrer: String?) {
+        if (!analyticsEnabled) return
+        val src = InstallSourceRules.fromReferrer(referrer)
+        runCatching {
+            Firebase.analytics.setUserProperty("install_source", src.source)
+            Firebase.analytics.setUserProperty("install_medium", src.medium)
+        }
+    }
+
     fun setRegionUserProperty(regionCode: String) {
         if (!analyticsEnabled) return
         val clean = sanitizeParamValue(regionCode).ifBlank { "US" }
@@ -198,6 +208,18 @@ object AnalyticsTracker {
                 FirebaseAnalytics.Param.ITEM_ID to mediaId,
                 FirebaseAnalytics.Param.ITEM_NAME to title,
                 FirebaseAnalytics.Param.CONTENT_TYPE to if (mediaType == MediaType.TV_SHOW) "tv_show" else "movie"
+            )
+        )
+    }
+
+    /** A trailer was played; [surface] is trailers_tab or title_page, to compare the two. */
+    fun logTrailerPlayed(mediaId: String, mediaType: MediaType, surface: String) {
+        logEvent(
+            name = "trailer_played",
+            params = mapOf(
+                FirebaseAnalytics.Param.ITEM_ID to mediaId,
+                FirebaseAnalytics.Param.CONTENT_TYPE to if (mediaType == MediaType.TV_SHOW) "tv_show" else "movie",
+                "surface" to surface
             )
         )
     }
@@ -375,8 +397,14 @@ object AnalyticsTracker {
         )
     }
 
-    fun logMatchRoomJoined() {
-        logEvent("match_room_joined")
+    /** [via] is invite_install, pasted or typed; [roomSize] counts everyone in the room after joining. */
+    fun logMatchRoomJoined(via: String, roomSize: Int) {
+        logEvent("match_room_joined", mapOf("via" to via, "room_size" to roomSize.toString()))
+    }
+
+    /** The invite share sheet was opened for a room ([surface]: room or match). Android does not say whether it was sent. */
+    fun logMatchInviteShared(surface: String) {
+        logEvent("match_invite_shared", mapOf("surface" to surface))
     }
 
     fun logMatchCardSwiped(
@@ -471,12 +499,81 @@ object AnalyticsTracker {
         }
     }
 
+    /**
+     * Once per device: the first title saved from the app (not onboarding, not a cloud restore) while
+     * the library was empty. With `day_index` 0 this is "added a title in the first session/day".
+     */
+    fun logFirstTitleAddedOnce(context: Context, status: WatchStatus, isGuest: Boolean, installMs: Long, nowMs: Long = System.currentTimeMillis()) {
+        if (!analyticsEnabled) return
+        runCatching {
+            val prefs = context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE)
+            if (prefs.getBoolean(KEY_FIRST_TITLE_LOGGED, false)) return
+            prefs.edit().putBoolean(KEY_FIRST_TITLE_LOGGED, true).apply()
+            logEvent(
+                name = "first_title_added",
+                params = mapOf(
+                    "status" to status.name.lowercase(),
+                    "auth_mode" to if (isGuest) "guest" else "google",
+                    "day_index" to AppOpenRules.dayIndex(installMs, nowMs).toString()
+                )
+            )
+        }
+    }
+
+    /** A setup step got done ([step]: apps, taste, titles, languages, sign_in), from [surface]. */
+    fun logSetupStepDone(step: String, surface: String, isGuest: Boolean) {
+        logEvent(
+            name = "setup_step_done",
+            params = mapOf("step" to step, "surface" to surface, "auth_mode" to if (isGuest) "guest" else "google")
+        )
+    }
+
     /** The Home setup checklist: [action] is "shown", "tapped" or "dismissed". */
-    fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null) {
+    fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null, dismissCount: Int? = null) {
         val params = mutableMapOf("action" to action)
         step?.let { params["step"] = it }
         doneCount?.let { params["done_count"] = it.toString() }
+        dismissCount?.let { params["dismiss_count"] = it.toString() }
         logEvent("setup_checklist", params)
+    }
+
+    /**
+     * Tonight produced picks (or none). Logged on every mood/time/audience change;
+     * [firstInSession] marks the first non-empty result since the picker opened.
+     */
+    fun logTonightPicksShown(
+        count: Int,
+        mood: String,
+        timeBudget: String,
+        audience: String,
+        source: String,
+        hasApps: Boolean,
+        firstInSession: Boolean
+    ) {
+        logEvent(
+            name = "tonight_picks_shown",
+            params = mapOf(
+                "count" to count.toString(),
+                "mood" to mood,
+                "time_budget" to timeBudget,
+                "audience" to audience,
+                "source" to source,
+                "has_apps" to hasApps.toString(),
+                "first_in_session" to firstInSession.toString()
+            )
+        )
+    }
+
+    /** Someone acted on a Tonight pick: [action] is open, watchlist or watch. Used as the Ads in-app conversion. */
+    fun logTonightPickChosen(mediaId: String, mediaType: MediaType, action: String, provider: String?, source: String) {
+        val params = mutableMapOf(
+            FirebaseAnalytics.Param.ITEM_ID to mediaId,
+            FirebaseAnalytics.Param.CONTENT_TYPE to mediaType.name.lowercase(),
+            "action" to action,
+            "source" to source
+        )
+        provider?.takeIf { it.isNotBlank() }?.let { params["provider"] = it }
+        logEvent("tonight_pick_chosen", params)
     }
 
     fun logNotificationPosted(type: String) {
@@ -505,6 +602,7 @@ object AnalyticsTracker {
 
     private const val KEY_LAST_OPEN_DAY = "last_open_epoch_day"
     private const val KEY_MILESTONES = "retention_milestones"
+    private const val KEY_FIRST_TITLE_LOGGED = "first_title_added_logged"
 
     // =========================================================================
     // Internal Dispatcher & Parameter Sanitization

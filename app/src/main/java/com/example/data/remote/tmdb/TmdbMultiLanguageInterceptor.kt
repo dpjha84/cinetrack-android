@@ -47,13 +47,28 @@ class TmdbMultiLanguageInterceptor : Interceptor {
         responses.filterNotNull().filter { it !in ok }.forEach { it.close() }
         ok.drop(1).forEach { it.close() }
 
-        val merged = merge(bodies.filterNotNull(), request.url.queryParameter("sort_by"))
+        // Only IOException may leave an interceptor: anything else crashes the app on OkHttp's
+        // thread. Unreadable bodies (a dropped connection, a throttled burst) fail the call instead.
+        val pages = bodies.filterNotNull()
+        if (pages.isEmpty()) {
+            ok.first().close()
+            throw IOException("No language response could be read")
+        }
+        val merged = try {
+            merge(pages, request.url.queryParameter("sort_by"))
+        } catch (e: Exception) {
+            ok.first().close()
+            throw IOException("Could not merge language responses", e)
+        }
         return ok.first().newBuilder()
             .body(merged.toString().toResponseBody("application/json".toMediaTypeOrNull()))
             .build()
     }
 
     internal fun merge(pages: List<JSONObject>, sortBy: String?): JSONObject {
+        if (pages.isEmpty()) {
+            return JSONObject().put("page", 1).put("results", JSONArray()).put("total_pages", 0).put("total_results", 0)
+        }
         val seen = HashSet<Long>()
         val items = ArrayList<JSONObject>()
         pages.forEach { page ->
