@@ -3443,6 +3443,41 @@ class MediaRepository(
         return SeasonProgressRules.statusAfterClearing(current, earlierStatusStore?.take(before.id))
     }
 
+    /** Trailers already looked up for title pages, so going back to a page doesn't ask again. */
+    private val titleTrailers = java.util.concurrent.ConcurrentHashMap<String, TmdbVideoDto>()
+
+    /** The trailer (or teaser) to play from a title's page, or null when it has none. */
+    suspend fun fetchTitleTrailer(
+        mediaId: String,
+        apiKey: String,
+        language: String?,
+        originalLanguage: String?
+    ): TmdbVideoDto? = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext null
+        val cacheKey = "$mediaId|$language"
+        titleTrailers[cacheKey]?.let { return@withContext it }
+        try {
+            val include = com.example.util.TrailerPick.languagesToAsk(language, originalLanguage)
+            val ask = include.substringBefore(',')
+            val videos = when {
+                mediaId.startsWith("tmdb_m_") -> mediaId.removePrefix("tmdb_m_").toLongOrNull()
+                    ?.let { TmdbClient.api.getMovieVideos(it, apiKey, language = ask, includeVideoLanguage = include) }
+                mediaId.startsWith("tmdb_tv_") -> mediaId.removePrefix("tmdb_tv_").toLongOrNull()
+                    ?.let { TmdbClient.api.getTvVideos(it, apiKey, language = ask, includeVideoLanguage = include) }
+                else -> null
+            } ?: return@withContext null
+            com.example.util.TrailerPick.ranked(videos.results, language, originalLanguage)
+                .take(3)
+                .firstOrNull { TmdbClient.isYouTubeVideoPlayable(it.key) }
+                ?.also { titleTrailers[cacheKey] = it }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
     private fun normalizeTrailerTitle(title: String): String {
         return title.lowercase()
             .replace(Regex("[^a-z0-9]"), "")
@@ -3672,12 +3707,7 @@ class MediaRepository(
 
                                 if (!isWithinWindow) return@withPermit null
 
-                                val includeLangs = listOfNotNull(
-                                    safeLang?.substringBefore('|')?.lowercase(),
-                                    media.originalLanguage?.lowercase(),
-                                    "en",
-                                    "null"
-                                ).distinct().joinToString(",")
+                                val includeLangs = com.example.util.TrailerPick.languagesToAsk(safeLang, media.originalLanguage)
 
                                 val videos = if (isMovie) {
                                     TmdbClient.api.getMovieVideos(
@@ -3695,32 +3725,7 @@ class MediaRepository(
                                     )
                                 }
 
-                                val youtubeVideos = videos.results.filter {
-                                    it.site.equals("YouTube", ignoreCase = true) &&
-                                    it.key.isNotBlank() &&
-                                    (it.type.equals("Trailer", ignoreCase = true) || it.type.equals("Teaser", ignoreCase = true))
-                                }
-
-                                if (youtubeVideos.isEmpty()) return@withPermit null
-
-                                // Strictly prioritize Official Trailers -> Trailers -> Official Teasers -> Teasers
-                                // So if a title has BOTH Trailer and Teaser, ONLY Trailer is selected!
-                                val prioritizedVideos = youtubeVideos.sortedWith(
-                                    compareBy<TmdbVideoDto>(
-                                        { if (it.type.equals("Trailer", ignoreCase = true)) 0 else 1 },
-                                        { if (it.official != false) 0 else 1 },
-                                        {
-                                            val vLang = it.iso6391?.lowercase()
-                                            when {
-                                                !safeLang.isNullOrBlank() && vLang == safeLang.substringBefore('|').lowercase() -> 0
-                                                !media.originalLanguage.isNullOrBlank() && vLang == media.originalLanguage.lowercase() -> 1
-                                                vLang == "en" -> 2
-                                                else -> 3
-                                            }
-                                        }
-                                    ).thenByDescending { it.size ?: 0 }
-                                     .thenByDescending { it.publishedAt.orEmpty() }
-                                )
+                                val prioritizedVideos = com.example.util.TrailerPick.ranked(videos.results, safeLang, media.originalLanguage)
 
                                 val playableVideo = prioritizedVideos.take(5).firstOrNull { video ->
                                     TmdbClient.isYouTubeVideoPlayable(video.key)

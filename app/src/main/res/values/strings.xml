@@ -417,6 +417,8 @@
     <string name="toast_internal_test_device_on" translatable="false">Test device: analytics from this device are labelled internal</string>
     <string name="toast_internal_test_device_off" translatable="false">Test device off: analytics from this device count as a real user</string>
     <string name="toast_welcome_name">Welcome, %1$s!</string>
+    <string name="title_trailer">Trailer</string>
+    <string name="title_teaser">Teaser</string>
     <string name="toast_trailer_unavailable">Trailer not available</string>
     <string name="toast_video_player_failed">Could not open the video player</string>
     <string name="toast_episode_alerts_on">New episode alerts on</string>

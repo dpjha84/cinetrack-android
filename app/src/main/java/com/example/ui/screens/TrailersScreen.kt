@@ -387,6 +387,7 @@ fun TrailersScreen(
                                         activity = activity,
                                         isPro = monetizationState.isPro
                                     ) {
+                                        com.example.util.AnalyticsTracker.logTrailerPlayed(trailer.mediaId, trailer.mediaType, "trailers_tab")
                                         playYouTubeVideo(context, trailer.videoKey)
                                     }
                                 },
@@ -451,6 +452,7 @@ fun TrailersScreen(
                                         activity = activity,
                                         isPro = monetizationState.isPro
                                     ) {
+                                        com.example.util.AnalyticsTracker.logTrailerPlayed(trailer.mediaId, trailer.mediaType, "trailers_tab")
                                         playYouTubeVideo(context, trailer.videoKey)
                                     }
                                 },
@@ -742,7 +744,7 @@ fun TrailerCard(
     }
 }
 
-private fun playYouTubeVideo(context: Context, videoKey: String) {
+internal fun playYouTubeVideo(context: Context, videoKey: String) {
     if (videoKey.isBlank()) {
         Toast.makeText(context, R.string.toast_trailer_unavailable, Toast.LENGTH_SHORT).show()
         return

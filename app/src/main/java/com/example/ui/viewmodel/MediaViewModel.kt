@@ -756,6 +756,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val isLoadingWatchProviders = MutableStateFlow(false)
     val currentMediaCast = MutableStateFlow<List<CastMemberItem>>(emptyList())
     private var castLoadJob: kotlinx.coroutines.Job? = null
+    /** The open title's trailer; null until found, or when it has none. */
+    val currentTitleTrailer = MutableStateFlow<com.example.data.remote.tmdb.TmdbVideoDto?>(null)
+    private var titleTrailerJob: kotlinx.coroutines.Job? = null
 
     // TV Seasons & Episodes State
     val selectedSeasonForDetail = MutableStateFlow<SeasonItem?>(null)
@@ -3293,6 +3296,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         activeWatchProviders.value = null
         currentMediaCast.value = emptyList()
         castLoadJob?.cancel()
+        titleTrailerJob?.cancel()
+        currentTitleTrailer.value = null
         selectedSeasonForDetail.value = null
         selectedEpisodeDetail.value = null
         currentTvSeasons.value = emptyList()
@@ -3322,6 +3327,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val key = getActiveTmdbApiKey()
             val lang = userPreferences.value.languageCode
             if (id.startsWith("tmdb_m_") || id.startsWith("tmdb_tv_")) {
+                titleTrailerJob = viewModelScope.launch {
+                    val trailer = repository.fetchTitleTrailer(id, key, lang, media?.originalLanguage)
+                    if (selectedMediaId.value == id) currentTitleTrailer.value = trailer
+                }
                 castLoadJob = viewModelScope.launch {
                     if (media != null) {
                         repository.ensureMediaCached(media)

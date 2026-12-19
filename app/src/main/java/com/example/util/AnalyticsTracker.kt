@@ -212,6 +212,18 @@ object AnalyticsTracker {
         )
     }
 
+    /** A trailer was played; [surface] is trailers_tab or title_page, to compare the two. */
+    fun logTrailerPlayed(mediaId: String, mediaType: MediaType, surface: String) {
+        logEvent(
+            name = "trailer_played",
+            params = mapOf(
+                FirebaseAnalytics.Param.ITEM_ID to mediaId,
+                FirebaseAnalytics.Param.CONTENT_TYPE to if (mediaType == MediaType.TV_SHOW) "tv_show" else "movie",
+                "surface" to surface
+            )
+        )
+    }
+
     fun logPersonOpened(personId: Long, name: String) {
         logEvent(
             name = FirebaseAnalytics.Event.SELECT_ITEM,

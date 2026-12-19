@@ -160,6 +160,7 @@ fun MediaDetailScreen(
     val activeWatchProviders by viewModel.activeWatchProviders.collectAsStateWithLifecycle()
     val isLoadingWatchProviders by viewModel.isLoadingWatchProviders.collectAsStateWithLifecycle()
     val currentMediaCast by viewModel.currentMediaCast.collectAsStateWithLifecycle()
+    val titleTrailer by viewModel.currentTitleTrailer.collectAsStateWithLifecycle()
     val seasons by viewModel.currentTvSeasons.collectAsStateWithLifecycle()
     val isLoadingSeasons by viewModel.isLoadingSeasons.collectAsStateWithLifecycle()
     val userPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
@@ -447,6 +448,50 @@ fun MediaDetailScreen(
                                 contentScale = ContentScale.Crop,
                                 alignment = Alignment.Center
                             )
+                        }
+
+                        // Sits on the poster, so the page doesn't move when the trailer is found.
+                        titleTrailer?.let { trailer ->
+                            val trailerLabel = stringResource(
+                                if (com.example.util.TrailerPick.isTeaser(trailer)) R.string.title_teaser else R.string.title_trailer
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clickable(
+                                        onClickLabel = trailerLabel,
+                                        role = androidx.compose.ui.semantics.Role.Button
+                                    ) {
+                                        com.example.util.AnalyticsTracker.logTrailerPlayed(media.id, media.getMediaTypeEnum(), "title_page")
+                                        playYouTubeVideo(context, trailer.key)
+                                    }
+                                    .testTag("btn_title_trailer"),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(Color.Black.copy(alpha = 0.75f))
+                                        .padding(vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = trailerLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
 
