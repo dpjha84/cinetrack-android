@@ -245,7 +245,7 @@
     <string name="ui_watched">%1$s / %2$s watched</string>
     <string name="ui_episode_progress">Episode progress</string>
     <string name="ui_watch_status">Watch status</string>
-    <string name="ui_availability_by_justwatch_data_by_tmdb">Availability by JustWatch • Data by TMDB</string>
+    <string name="ui_availability_by_justwatch_data_by_tmdb">Data by JustWatch and TMDB</string>
     <string name="ui_check_digital_stores">Check digital stores</string>
     <string name="ui_not_on_subscription_in">Streaming info for %1$s not available yet. It may still be on an app.</string>
     <string name="ui_rent_or_buy">RENT OR BUY</string>

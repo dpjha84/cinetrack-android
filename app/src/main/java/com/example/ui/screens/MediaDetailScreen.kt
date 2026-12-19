@@ -1301,7 +1301,7 @@ private fun MediaWhereToWatchCard(
                                 text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp)
                             )
                             Text(
                                 text = stringResource(R.string.report_title_action_short),
