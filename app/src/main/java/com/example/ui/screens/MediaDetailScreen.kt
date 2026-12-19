@@ -1243,21 +1243,32 @@ private fun MediaWhereToWatchCard(
                                 Text(stringResource(R.string.ui_check_digital_stores), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-                        )
                         var showReportDialog by remember { mutableStateOf(false) }
-                        TextButton(
-                            onClick = { showReportDialog = true },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_report_title_problem")
+                        val reportLabel = stringResource(R.string.report_title_action)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                stringResource(R.string.report_title_action),
-                                style = MaterialTheme.typography.labelLarge
+                                text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Text(
+                                text = stringResource(R.string.report_title_action_short),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(WpShapes.small)
+                                    .clickable(
+                                        onClickLabel = reportLabel,
+                                        role = androidx.compose.ui.semantics.Role.Button
+                                    ) { showReportDialog = true }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                    .testTag("btn_report_title_problem")
                             )
                         }
                         if (showReportDialog) {
