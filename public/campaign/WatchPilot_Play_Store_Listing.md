@@ -1,7 +1,7 @@
-# WatchPilot (v5.8.0 • Build 1026) — Google Play Store Listing Pack
+# WatchPilot (v5.8.1 • Build 1028) — Google Play Store Listing Pack
 
 **Package ID:** `com.dpjha.moviebuddy`  
-**Version:** `5.8.0` (`versionCode: 1026`)  
+**Version:** `5.8.1` (`versionCode: 1028`)  
 **App Category:** Entertainment  
 **Pricing Model:** Free with In-App Purchases (`pro_monthly`, `pro_annual`, `pro_lifetime`) & Ads (Ad-Free on Pro)
 
@@ -57,6 +57,94 @@ WATCHPILOT PRO
 WatchPilot does not stream movies or TV shows. WatchPilot uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming availability data is powered by JustWatch.
 
 Monthly and annual Pro subscriptions renew automatically through Google Play unless cancelled before renewal. A one-time lifetime purchase is also available.
+```
+
+#### 5.8.1 release notes for Play Console, all languages (paste as is)
+
+Covers 5.8.0 too, which only went to testers.
+
+```
+<en-GB>
+What's new in 5.8.1
+• Tonight puts your first language first, and every pick is still on your apps
+• Play the trailer right from a title's page
+• Alerts for new episodes, new seasons and titles arriving on your apps, even with the app closed
+• Home lists now lead with well-rated titles
+• Your country's own streaming apps and languages, set up for you
+• Invite friends to Swipe Match, and fixes
+</en-GB>
+<de-DE>
+Neu in 5.8.1
+• Tonight zeigt zuerst deine Hauptsprache, und jeder Tipp läuft weiterhin in deinen Apps
+• Trailer direkt auf der Seite eines Titels starten
+• Benachrichtigungen zu neuen Folgen, neuen Staffeln und Titeln in deinen Apps, auch bei geschlossener App
+• Listen auf Home beginnen mit gut bewerteten Titeln
+• Die Streaming-Apps und Sprachen deines Landes, schon für dich eingerichtet
+• Freunde zu Swipe Match einladen, und Fehlerbehebungen
+</de-DE>
+<fr-FR>
+Nouveautés de la 5.8.1
+• Tonight met votre langue principale en premier, et chaque suggestion reste sur vos apps
+• Lancez la bande-annonce depuis la page d’un titre
+• Alertes : nouveaux épisodes, nouvelles saisons et titres arrivés sur vos apps, même app fermée
+• Les listes de Home commencent par les titres les mieux notés
+• Les apps de streaming et les langues de votre pays, déjà configurées
+• Invitez vos amis dans Swipe Match, et corrections
+</fr-FR>
+<id>
+Yang baru di 5.8.1
+• Tonight mengutamakan bahasa utama Anda, dan setiap pilihan tetap ada di aplikasi Anda
+• Putar trailer langsung dari halaman judul
+• Notifikasi episode baru, musim baru, dan judul yang hadir di aplikasi Anda, meski aplikasi tertutup
+• Daftar di Home kini dimulai dengan judul berating tinggi
+• Aplikasi streaming dan bahasa negara Anda, sudah disiapkan
+• Ajak teman ke Swipe Match, dan perbaikan
+</id>
+<it-IT>
+Novità della 5.8.1
+• Tonight mette prima la tua lingua principale, e ogni proposta resta sulle tue app
+• Guarda il trailer direttamente dalla pagina di un titolo
+• Avvisi per nuovi episodi, nuove stagioni e titoli in arrivo sulle tue app, anche ad app chiusa
+• Le liste di Home partono dai titoli più votati
+• Le app di streaming e le lingue del tuo Paese, già impostate
+• Invita gli amici a Swipe Match, e correzioni
+</it-IT>
+<ja-JP>
+5.8.1 の新機能
+• Tonight はメインの言語の作品を優先。おすすめはすべてご利用のアプリで視聴できます
+• 作品ページから予告編をすぐに再生
+• 新しいエピソード、新シーズン、ご利用のアプリに配信された作品を、アプリを閉じていても通知
+• Home のリストは評価の高い作品から表示
+• お住まいの国のストリーミングアプリと言語をあらかじめ設定
+• Swipe Match に友だちを招待、および不具合の修正
+</ja-JP>
+<pt-BR>
+Novidades da 5.8.1
+• Tonight coloca seu idioma principal em primeiro, e cada sugestão continua nos seus apps
+• Veja o trailer direto na página do título
+• Alertas de novos episódios, novas temporadas e títulos que chegam aos seus apps, mesmo com o app fechado
+• As listas da Home começam pelos títulos mais bem avaliados
+• Os apps de streaming e os idiomas do seu país, já configurados
+• Convide amigos para o Swipe Match, e correções
+</pt-BR>
+<th>
+มีอะไรใหม่ใน 5.8.1
+• Tonight แสดงภาษาหลักของคุณก่อน และทุกเรื่องที่แนะนำยังดูได้ในแอปของคุณ
+• ดูตัวอย่างได้จากหน้าของเรื่องนั้นเลย
+• แจ้งเตือนตอนใหม่ ซีซันใหม่ และเรื่องที่เพิ่งมีในแอปของคุณ แม้ปิดแอปอยู่
+• รายการบน Home เริ่มจากเรื่องที่ได้คะแนนดี
+• แอปสตรีมมิงและภาษาของประเทศคุณ ตั้งค่าไว้ให้แล้ว
+• ชวนเพื่อนมาเล่น Swipe Match และแก้ไขข้อผิดพลาด
+</th>
+<zh-CN>
+5.8.1 新功能
+• Tonight 优先推荐你的主要语言，每个推荐仍然可在你的应用上观看
+• 在影片页面直接播放预告片
+• 新剧集、新一季以及上线到你的应用的影片，即使应用已关闭也会提醒
+• Home 列表优先显示高分影片
+• 自动设置你所在国家的流媒体应用和语言
+• 邀请好友加入 Swipe Match，并修复了一些问题
+</zh-CN>
 ```
 
 ### Release Notes / What's New (`v5.8.0` — max 500 characters)
