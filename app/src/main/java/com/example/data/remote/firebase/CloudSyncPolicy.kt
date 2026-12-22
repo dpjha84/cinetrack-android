@@ -3,6 +3,7 @@ package com.example.data.remote.firebase
 import com.example.data.local.CustomCollectionEntity
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaEntity
+import com.example.data.local.TvProgressEntity
 import com.example.data.local.UserPreferencesEntity
 
 /**
@@ -10,6 +11,15 @@ import com.example.data.local.UserPreferencesEntity
  * unchanged data does not use up Firestore reads and writes.
  */
 object CloudSyncPolicy {
+    /** Episodes in the cloud that this phone doesn't have yet, or has an older version of. */
+    fun newerInCloud(cloud: List<TvProgressEntity>, local: List<TvProgressEntity>): List<TvProgressEntity> {
+        val here = local.associate { Triple(it.mediaId, it.seasonNumber, it.episodeNumber) to it.updatedAt }
+        return cloud.filter { c ->
+            val mine = here[Triple(c.mediaId, c.seasonNumber, c.episodeNumber)]
+            mine == null || c.updatedAt > mine
+        }
+    }
+
     /** Automatic syncs (app start, reconnect) run at most this often. Manual sync ignores it. */
     const val AUTO_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000L
 

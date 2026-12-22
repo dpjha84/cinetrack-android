@@ -324,7 +324,7 @@ class MainActivity : ComponentActivity() {
                                 LaunchedEffect(restoring) {
                                     if (restoring) {
                                         restoreTimedOut = false
-                                        delay(15_000)
+                                        delay(30_000) // a big library takes about 20 seconds
                                         restoreTimedOut = true
                                     } else {
                                         restoreTimedOut = false
