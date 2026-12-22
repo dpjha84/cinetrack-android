@@ -368,8 +368,9 @@ fun HomeScreen(
                             }
                         }
 
-                        // No plan chip while every feature is free for everyone (see ProAccess).
-                        if (monetizationState.planType != com.example.data.model.PlanType.PRO_FREE_FOR_NOW) Surface(
+                        // No plan chip while every feature is free for everyone (see ProAccess), not even for
+                        // people who once bought Pro: they manage their plan in Profile.
+                        if (!com.example.data.billing.ProAccess.FREE_FOR_EVERYONE) Surface(
                             shape = WpShapes.large,
                             color = if (monetizationState.isPro) themeColors.goldSolidBg else themeColors.goldChipContainer,
                             border = BorderStroke(1.dp, themeColors.goldChipBorder),
