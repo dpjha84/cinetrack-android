@@ -14,6 +14,7 @@ import com.example.data.local.CustomCollectionEntity
 import com.example.data.local.FavoritePersonDao
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaDao
+import com.example.data.local.HomeFeedEntryEntity
 import com.example.data.local.MediaEntity
 import com.example.data.local.PopularPersonDao
 import com.example.data.local.PopularPersonEntity
@@ -63,6 +64,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
@@ -87,7 +90,8 @@ class MediaRepository(
     private val tvEpisodeCacheDao: TvEpisodeCacheDao? = null,
     private val cachedPersonDao: CachedPersonDao? = null,
     private val cachedSearchDao: CachedSearchDao? = null,
-    private val earlierStatusStore: EarlierStatusStore? = null
+    private val earlierStatusStore: EarlierStatusStore? = null,
+    private val homeFeedDao: com.example.data.local.HomeFeedDao? = null
 ) {
 
     private val syncMutex = Mutex()
@@ -98,6 +102,8 @@ class MediaRepository(
     val continueWatching: Flow<List<MediaEntity>> = mediaDao.getContinueWatching()
     val favorites: Flow<List<MediaEntity>> = mediaDao.getFavorites()
     val favoritePeople: Flow<List<FavoritePersonEntity>> = favoritePersonDao.getAllFavoritePeople()
+    /** What is in Home's "In cinemas" and "Upcoming" lists now. */
+    val homeFeed: Flow<List<HomeFeedEntryEntity>> = homeFeedDao?.observeAll() ?: flowOf(emptyList())
     val popularPeople: Flow<List<PopularPersonEntity>> = popularPersonDao?.getAllPopularPeople() ?: flowOf(emptyList())
     val watchlistMedia: Flow<List<MediaEntity>> = mediaDao.getWatchlistMedia()
     val userPreferences: Flow<UserPreferencesEntity?> = preferencesDao.getPreferences()
@@ -457,18 +463,8 @@ class MediaRepository(
         return parts.joinToString(",")
     }
 
-    private fun isExcludedLegacyCatalogTitle(item: MediaEntity, enforceRecentYear: Boolean = true): Boolean {
-        val titleLower = item.title.lowercase().trim()
-        val legacyTitle = titleLower.contains("panchayat") ||
-            titleLower == "rrr" ||
-            titleLower == "inception" ||
-            titleLower == "fight club" ||
-            titleLower == "parasite" ||
-            titleLower == "the dark knight" ||
-            titleLower == "pulp fiction" ||
-            titleLower == "the shawshank redemption"
-        return legacyTitle || (enforceRecentYear && item.releaseYear < 2023 && !item.isCustom)
-    }
+    /** Home's lists are about what's current, so films from before 2023 are left out of most of them. */
+    private fun isTooOldForHome(item: MediaEntity): Boolean = item.releaseYear < 2023 && !item.isCustom
 
     suspend fun upsertWithFeedTag(items: List<MediaEntity>, feedTag: String) = withContext(Dispatchers.IO) {
         if (items.isEmpty()) return@withContext
@@ -557,6 +553,23 @@ class MediaRepository(
         val wantMovies = mediaType == null || mediaType == MediaType.MOVIE
         val wantTv = mediaType == null || mediaType == MediaType.TV_SHOW
 
+        // What TMDB said about each title listed here: Home orders "In cinemas" and "Upcoming" by it.
+        val scope = "${safeRegion.orEmpty()}|${safeLanguage.orEmpty()}|${strictLanguage != null}"
+        val listedAt = System.currentTimeMillis()
+        val entries = java.util.concurrent.ConcurrentHashMap<String, HomeFeedEntryEntity>()
+        fun listed(dto: com.example.data.remote.tmdb.TmdbMediaDto): MediaEntity = TmdbClient.toMediaEntity(dto).also { m ->
+            entries[m.id] = HomeFeedEntryEntity(
+                section = section.feedTag,
+                mediaId = m.id,
+                scope = scope,
+                date = (dto.releaseDate ?: dto.firstAirDate).orEmpty(),
+                popularity = dto.popularity ?: 0.0,
+                rating = dto.voteAverage ?: 0.0,
+                votes = dto.voteCount ?: 0,
+                seenAt = listedAt
+            )
+        }
+
         try {
             val (movieEntities, tvEntities) = coroutineScope {
                 val moviesDeferred = async {
@@ -594,7 +607,7 @@ class MediaRepository(
                                     page = page
                                 ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                             }.getOrNull()?.let { list.addAll(it) }
-                            list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = true) }
+                            list.filter { !isTooOldForHome(it) }
                                 .distinctBy { it.id }
                         }
 
@@ -606,7 +619,7 @@ class MediaRepository(
                                     region = safeRegion,
                                     language = safeLanguage,
                                     page = page
-                                ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
+                                ).results.rankedByQuality().map { listed(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             // With a region chosen, only films actually in that country's cinemas are listed.
                             if (safeRegion == null && list.size < 10) {
@@ -616,7 +629,7 @@ class MediaRepository(
                                         region = null,
                                         language = safeLanguage,
                                         page = page
-                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
+                                    ).results.rankedByQuality().map { listed(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
                             // Now-playing lists ignore the strict language filter, so with it on most titles were
@@ -633,11 +646,10 @@ class MediaRepository(
                                         primaryReleaseDateLte = todayStr,
                                         sortBy = "popularity.desc",
                                         page = page
-                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
+                                    ).results.rankedByQuality().map { listed(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
-                            list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
-                                .distinctBy { it.id }
+                            list.distinctBy { it.id }
                         }
 
                         HomeCatalogSection.UPCOMING -> {
@@ -648,7 +660,7 @@ class MediaRepository(
                                     region = safeRegion,
                                     language = safeLanguage,
                                     page = page
-                                ).results.filter { it.releaseDate.isNullOrBlank() || it.releaseDate >= tomorrowStr }.map { TmdbClient.toMediaEntity(it) }
+                                ).results.filter { it.releaseDate.isNullOrBlank() || it.releaseDate >= tomorrowStr }.map { listed(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             // The upcoming list ignores the language filter, so with it on, also ask for
                             // upcoming films in those languages; otherwise the row is nearly empty.
@@ -662,10 +674,10 @@ class MediaRepository(
                                         primaryReleaseDateGte = tomorrowStr,
                                         sortBy = "popularity.desc",
                                         page = page
-                                    ).results.map { TmdbClient.toMediaEntity(it) }
+                                    ).results.map { listed(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
-                            list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = true) }
+                            list.filter { !isTooOldForHome(it) }
                                 .distinctBy { it.id }
                         }
 
@@ -718,8 +730,7 @@ class MediaRepository(
                                     ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
                                 }
                             }.getOrNull()?.let { list.addAll(it) }
-                            list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
-                                .distinctBy { it.id }
+                            list.distinctBy { it.id }
                         }
 
                         HomeCatalogSection.NOW_PLAYING -> {
@@ -738,14 +749,14 @@ class MediaRepository(
                                         airDateLte = todayStr,
                                         voteCountGte = 3,
                                         page = page
-                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                                    ).results.rankedByQuality().map { listed(it.copy(mediaType = "tv")) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             } else runCatching {
                                 TmdbClient.api.getOnTheAirTv(
                                     apiKey = apiKey,
                                     language = safeLanguage,
                                     page = page
-                                ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
+                                ).results.rankedByQuality().map { listed(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             if (page == 1 && safeRegion == null) {
                                 runCatching {
@@ -753,11 +764,10 @@ class MediaRepository(
                                         apiKey = apiKey,
                                         language = safeLanguage,
                                         page = 1
-                                    ).results.rankedByQuality().map { TmdbClient.toMediaEntity(it) }
+                                    ).results.rankedByQuality().map { listed(it) }
                                 }.getOrNull()?.let { list.addAll(it) }
                             }
-                            list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
-                                .distinctBy { it.id }
+                            list.distinctBy { it.id }
                         }
 
                         HomeCatalogSection.UPCOMING -> {
@@ -772,7 +782,7 @@ class MediaRepository(
                                     firstAirDateGte = todayStr,
                                     sortBy = "popularity.desc",
                                     page = page
-                                ).results.map { TmdbClient.toMediaEntity(it) }
+                                ).results.map { listed(it) }
                             }.getOrNull()?.let { list.addAll(it) }
                             val windowEnd = dateFmt.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, com.example.util.SeriesFreshness.UPCOMING_WINDOW_DAYS) }.time)
                             runCatching {
@@ -785,11 +795,14 @@ class MediaRepository(
                                     voteCountGte = 3,
                                     sortBy = "popularity.desc",
                                     page = page
-                                ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
-                                keepUpcomingSeries(apiKey, candidates)
+                                ).results.map { listed(it.copy(mediaType = "tv")) }
+                                // A returning series is "coming" on its next episode, not the day it first aired.
+                                keepUpcomingSeries(apiKey, candidates).map { (item, nextDate) ->
+                                    entries.computeIfPresent(item.id) { _, entry -> entry.copy(date = nextDate) }
+                                    item
+                                }
                             }.getOrNull()?.let { list.addAll(it) }
-                            list.filter { !isExcludedLegacyCatalogTitle(it, enforceRecentYear = false) }
-                                .distinctBy { it.id }
+                            list.distinctBy { it.id }
                         }
 
                         HomeCatalogSection.POPULAR_PEOPLE -> emptyList()
@@ -811,6 +824,22 @@ class MediaRepository(
 
             if (combined.isNotEmpty()) {
                 upsertWithFeedTag(combined, section.feedTag)
+                // A fetch replaced by one for a new country or language must not overwrite it.
+                currentCoroutineContext().ensureActive()
+                val current = combined.mapNotNull { entries[it.id] }
+                if (current.isNotEmpty()) {
+                    homeFeedDao?.savePage(
+                        entries = current,
+                        section = section.feedTag,
+                        scope = scope,
+                        before = listedAt - com.example.util.HomeFeedRules.LEAVES_AFTER_MS,
+                        // Only the first page can tell that a title has left.
+                        idPrefixes = if (page != 1) emptyList() else listOfNotNull(
+                            "tmdb_m_".takeIf { movieEntities.isNotEmpty() },
+                            "tmdb_tv_".takeIf { tvEntities.isNotEmpty() }
+                        )
+                    )
+                }
             }
             combined
         } catch (e: Exception) {
@@ -1081,25 +1110,27 @@ class MediaRepository(
         }.mapNotNull { it.await() }.toMap()
     }
 
-    private val upcomingSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
+    private val upcomingSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, String?>>()
 
     /** Keeps series whose next episode is ahead and that are not already airing weekly. Cached 12 hours. */
-    private suspend fun keepUpcomingSeries(apiKey: String, series: List<MediaEntity>, limit: Int = 20): List<MediaEntity> =
+    private suspend fun keepUpcomingSeries(apiKey: String, series: List<MediaEntity>, limit: Int = 20): List<Pair<MediaEntity, String>> =
         coroutineScope {
             val now = System.currentTimeMillis()
             series.take(limit).map { item ->
                 async {
                     val cached = upcomingSeriesCache[item.id]
                     if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async item to cached.second
-                    val tvId = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@async item to false
-                    val ok = runCatching {
-                        val d = TmdbClient.api.getTvDetails(tvId, apiKey, appendToResponse = "")
-                        com.example.util.SeriesFreshness.isUpcoming(d.nextEpisodeToAir?.airDate, d.lastEpisodeToAir?.airDate, now)
-                    }.getOrNull() ?: return@async item to false
-                    upcomingSeriesCache[item.id] = now to ok
-                    item to ok
+                    val tvId = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@async item to null
+                    val details = runCatching { TmdbClient.api.getTvDetails(tvId, apiKey, appendToResponse = "") }.getOrNull()
+                        ?: return@async item to null
+                    // The next episode's date, or null when the series isn't "upcoming".
+                    val next = details.nextEpisodeToAir?.airDate?.takeIf {
+                        com.example.util.SeriesFreshness.isUpcoming(it, details.lastEpisodeToAir?.airDate, now)
+                    }
+                    upcomingSeriesCache[item.id] = now to next
+                    item to next
                 }
-            }.map { it.await() }.filter { it.second }.map { it.first }
+            }.mapNotNull { job -> job.await().let { (item, next) -> next?.let { item to it } } }
         }
 
     private val freshSeriesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
@@ -3672,10 +3703,7 @@ class MediaRepository(
             val seenTitles = HashSet<String>()
             val uniqueCandidates = orderedSources.filter { src ->
                 val rawTitle = (src.dto.title ?: src.dto.name ?: "").trim()
-                val titleLower = rawTitle.lowercase()
-                if (rawTitle.isBlank() || titleLower.contains("panchayat") || titleLower == "rrr") {
-                    return@filter false
-                }
+                if (rawTitle.isBlank()) return@filter false
                 val idKey = "${if (src.isMovie) "m" else "tv"}_${src.dto.id}"
                 val titleKey = "${if (src.isMovie) "m" else "tv"}_${normalizeTrailerTitle(rawTitle)}"
                 seenIds.add(idKey) && seenTitles.add(titleKey)
@@ -3840,10 +3868,12 @@ class MediaRepository(
         )
     }
 
+    /** Page 1 puts the stars of [region]'s own titles before TMDB's worldwide list. */
     suspend fun fetchPopularPeoplePage(
         apiKey: String,
         language: String?,
-        page: Int
+        page: Int,
+        region: String? = null
     ): List<TmdbSearchResultItem.Person> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") {
             if (page == 1) {
@@ -3854,7 +3884,16 @@ class MediaRepository(
         }
         try {
             val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true) && language.isNotBlank()) language else null
-            val response = TmdbClient.api.getPopularPeople(apiKey = apiKey, language = safeLanguage, page = page)
+            val safeRegion = OnboardingRegionalPolicy.normalizeRegionCode(region)
+            val (localStars, response) = coroutineScope {
+                val local = async {
+                    if (page != 1 || safeRegion == null) emptyList()
+                    else runCatching { regionalStarsForHome(apiKey, safeLanguage, safeRegion) }.getOrDefault(emptyList())
+                }
+                val worldwide = TmdbClient.api.getPopularPeople(apiKey = apiKey, language = safeLanguage, page = page)
+                local.await() to worldwide
+            }
+            currentCoroutineContext().ensureActive()
             val entitiesToCache = mutableListOf<MediaEntity>()
             val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
             val livePeople = com.example.util.PeopleQuality.keepCurrent(response.results, { it.knownFor }, currentYear).mapNotNull { dto ->
@@ -3878,10 +3917,12 @@ class MediaRepository(
                 // A fresh first page replaces the cache: rows are insert-or-ignore, so people from an
                 // older list would otherwise stay on Home for good.
                 if (page == 1) popularPersonDao?.clearAll()
+                // Page 0 sorts first, and a person in both lists keeps that place.
                 popularPersonDao?.insertAll(
-                    livePeople.map { PopularPersonEntity.fromPerson(it, pageLoaded = page) }
+                    localStars.map { PopularPersonEntity.fromPerson(it, pageLoaded = 0) } +
+                        livePeople.map { PopularPersonEntity.fromPerson(it, pageLoaded = page) }
                 )
-                return@withContext livePeople
+                return@withContext (localStars + livePeople).distinctBy { it.id }
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -3893,11 +3934,40 @@ class MediaRepository(
         emptyList()
     }
 
-    private suspend fun fetchRegionalStarsForOnboarding(
+    private val regionalStarsCache = ConcurrentHashMap<String, Pair<Long, List<TmdbSearchResultItem.Person>>>()
+
+    /**
+     * Who stars in the country's own well-rated films and series of the last two years, for Home's
+     * Popular people. TMDB's popular list is worldwide only. Remembered for 12 hours.
+     */
+    private suspend fun regionalStarsForHome(apiKey: String, language: String?, region: String): List<TmdbSearchResultItem.Person> {
+        val languages = strictLanguageSelection()
+        val key = "$region|${languages.orEmpty()}"
+        regionalStarsCache[key]?.takeIf { System.currentTimeMillis() - it.first < 12L * 60 * 60 * 1000 }?.let { return it.second }
+        val since = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            .format(Calendar.getInstance().apply { add(Calendar.YEAR, -2) }.time)
+        val stars = fetchRegionalStars(
+            apiKey, language, region,
+            films = 8, series = 4, limit = 24, since = since, originalLanguage = languages, wellRatedOnly = true
+        )
+        if (stars.isNotEmpty()) regionalStarsCache[key] = System.currentTimeMillis() to stars
+        return stars
+    }
+
+    private suspend fun fetchRegionalStars(
         apiKey: String,
         safeLanguage: String?,
-        safeRegion: String
+        safeRegion: String,
+        films: Int = 4,
+        series: Int = 3,
+        limit: Int = 18,
+        /** Only titles released (films) or with an episode (series) since this "yyyy-MM-dd". */
+        since: String? = null,
+        originalLanguage: String? = null,
+        wellRatedOnly: Boolean = false
     ): List<TmdbSearchResultItem.Person> = coroutineScope {
+        val minVotes = if (wellRatedOnly) com.example.util.CatalogQuality.MIN_VOTES else null
+        val minRating = if (wellRatedOnly) com.example.util.CatalogQuality.MIN_RATING else null
         val (regionalMovies, regionalTv) = run {
             val mDef = async {
                 withTimeoutOrNull(5000L) {
@@ -3908,6 +3978,10 @@ class MediaRepository(
                             region = safeRegion,
                             watchRegion = safeRegion,
                             withOriginCountry = safeRegion,
+                            withLanguage = originalLanguage,
+                            primaryReleaseDateGte = since,
+                            voteCountGte = minVotes,
+                            voteAverageGte = minRating,
                             sortBy = "popularity.desc",
                             page = 1
                         ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")).copy(originCountry = safeRegion) }
@@ -3922,6 +3996,10 @@ class MediaRepository(
                             language = safeLanguage,
                             region = safeRegion,
                             withOriginCountry = safeRegion,
+                            withLanguage = originalLanguage,
+                            airDateGte = since,
+                            voteCountGte = minVotes,
+                            voteAverageGte = minRating,
                             sortBy = "popularity.desc",
                             page = 1
                         ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")).copy(originCountry = safeRegion) }
@@ -3931,8 +4009,8 @@ class MediaRepository(
             mDef.await() to tDef.await()
         }
 
-        val topMovies = regionalMovies.filter { it.posterUrl.isNotBlank() || it.backdropUrl.isNotBlank() }.take(4)
-        val topTv = regionalTv.filter { it.posterUrl.isNotBlank() || it.backdropUrl.isNotBlank() }.take(3)
+        val topMovies = regionalMovies.filter { it.posterUrl.isNotBlank() || it.backdropUrl.isNotBlank() }.take(films)
+        val topTv = regionalTv.filter { it.posterUrl.isNotBlank() || it.backdropUrl.isNotBlank() }.take(series)
         if (topMovies.isEmpty() && topTv.isEmpty()) return@coroutineScope emptyList()
 
         val allSourceMedia = (topMovies + topTv).distinctBy { it.id }
@@ -3999,7 +4077,7 @@ class MediaRepository(
 
         starMap.values
             .sortedByDescending { it.score }
-            .take(18)
+            .take(limit)
             .map { acc ->
                 TmdbSearchResultItem.Person(
                     id = acc.id,
@@ -4042,7 +4120,7 @@ class MediaRepository(
             val (regionalStars, livePeople) = coroutineScope {
                 val regionalDeferred = async {
                     if (safeRegion != null) {
-                        runCatching { fetchRegionalStarsForOnboarding(apiKey, safeLanguage, safeRegion) }
+                        runCatching { fetchRegionalStars(apiKey, safeLanguage, safeRegion) }
                             .getOrDefault(emptyList())
                     } else {
                         emptyList()

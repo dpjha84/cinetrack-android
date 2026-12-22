@@ -584,6 +584,24 @@ class RoomDatabaseTest {
     }
 
     @Test
+    fun titlesThatLeftTheHomeListAreDropped() = runTest {
+        val dao = db.homeFeedDao()
+        fun entry(id: String, seenAt: Long, scope: String = "IN") =
+            HomeFeedEntryEntity("NOW_PLAYING", id, scope, "2026-12-01", 1.0, 7.0, 50, seenAt)
+        dao.insertAll(listOf(
+            entry("tmdb_m_1", seenAt = 10), entry("tmdb_m_2", seenAt = 90), entry("tmdb_m_3", seenAt = 90, scope = "US"),
+            entry("tmdb_tv_4", seenAt = 10), entry("tmdb_m_5", seenAt = 10).copy(section = "UPCOMING")
+        ))
+        dao.savePage(listOf(entry("tmdb_m_6", seenAt = 100)), "NOW_PLAYING", "IN", before = 50, idPrefixes = listOf("tmdb_m_"))
+        // Gone: the film not listed lately and the one from another country. The series stays (no
+        // series came back in this fetch), and so does the other list.
+        assertEquals(
+            setOf("tmdb_m_2", "tmdb_tv_4", "tmdb_m_5", "tmdb_m_6"),
+            dao.observeAll().first().map { it.mediaId }.toSet()
+        )
+    }
+
+    @Test
     fun popularPeopleRoomCachingAndPaging() = runTest {
         val movieEntity = MediaEntity(
             id = "tmdb_m_901",

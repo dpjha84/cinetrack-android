@@ -21,9 +21,19 @@ object TmdbClient {
 
     private val moshi: Moshi = Moshi.Builder().build()
 
-    private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
+    private val logging = HttpLoggingInterceptor().apply {
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
+    }
+
+    private val baseClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
+        .build()
+
+    /** Sends one language of a several-language request; shares its connections with [okHttpClient]. */
+    private val perLanguageClient: OkHttpClient = baseClient.newBuilder().addInterceptor(logging).build()
+
+    private val okHttpClient: OkHttpClient = baseClient.newBuilder()
         // Indian-language options filter by original language; text is requested in English.
         .addInterceptor(Interceptor { chain ->
             val request = chain.request()
@@ -39,12 +49,8 @@ object TmdbClient {
                 chain.proceed(request)
             }
         })
-        .addInterceptor(TmdbMultiLanguageInterceptor())
-        .addInterceptor(
-            HttpLoggingInterceptor().apply {
-                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
-            }
-        )
+        .addInterceptor(TmdbMultiLanguageInterceptor { perLanguageClient.newCall(it).execute() })
+        .addInterceptor(logging)
         .build()
 
     val api: TmdbApiService = Retrofit.Builder()

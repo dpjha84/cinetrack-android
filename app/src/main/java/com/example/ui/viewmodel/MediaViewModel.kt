@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import com.example.util.AlertChoices
 import com.example.util.OnboardingTitleGoal
 import com.example.util.CaughtUpRules
+import com.example.util.HomeFeedRules
 import com.example.util.UpcomingCalendarRules
 import com.example.util.WhatsNewRules
 import com.example.util.LanguageSelection
@@ -34,6 +35,7 @@ import com.example.data.billing.MonetizationManager
 import com.example.data.billing.ProAccess
 import com.example.data.local.AppDatabase
 import com.example.data.local.FavoritePersonEntity
+import com.example.data.local.HomeFeedEntryEntity
 import com.example.data.local.MediaEntity
 import com.example.data.local.OnboardingPreferences
 import com.example.data.local.PopularPersonEntity
@@ -264,7 +266,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             db.tvEpisodeCacheDao(),
             db.cachedPersonDao(),
             db.cachedSearchDao(),
-            earlierStatusStore = com.example.data.repository.EarlierStatusStore(application)
+            earlierStatusStore = com.example.data.repository.EarlierStatusStore(application),
+            homeFeedDao = db.homeFeedDao()
         )
     }
 
@@ -988,8 +991,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         section: HomeCatalogSection?,
         filters: SearchFilters,
         prefs: UserPreferencesEntity,
-        regionCode: String
+        regionCode: String,
+        feed: List<HomeFeedEntryEntity> = emptyList()
     ): List<MediaEntity> {
+        val nowPlaying = feed.filter { it.section == HomeCatalogSection.NOW_PLAYING.feedTag }.associateBy { it.mediaId }
+        val upcoming = feed.filter { it.section == HomeCatalogSection.UPCOMING.feedTag }.associateBy { it.mediaId }
+        val isLocal: (MediaEntity) -> Boolean = {
+            it.originCountry.equals(regionCode, ignoreCase = true) ||
+                (!LanguageSelection.isAll(prefs.languageCode) && LanguageSelection.matches(prefs.languageCode, it.originalLanguage))
+        }
         val query = filters.query.trim()
         val typeFilter = filters.type
         val genreFilter = filters.genre
@@ -998,9 +1008,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val matchesSection = when (section) {
                 null -> true
                 HomeCatalogSection.POPULAR -> item.hasFeedTag(HomeCatalogSection.POPULAR.feedTag) || item.feedTags.isBlank()
-                HomeCatalogSection.NOW_PLAYING -> item.hasFeedTag(HomeCatalogSection.NOW_PLAYING.feedTag)
-                HomeCatalogSection.UPCOMING -> item.hasFeedTag(HomeCatalogSection.UPCOMING.feedTag) &&
-                    !item.hasFeedTag(HomeCatalogSection.NOW_PLAYING.feedTag)
+                HomeCatalogSection.NOW_PLAYING -> item.id in nowPlaying
+                HomeCatalogSection.UPCOMING -> item.id in upcoming && item.id !in nowPlaying
                 HomeCatalogSection.POPULAR_PEOPLE -> false
             }
 
@@ -1022,22 +1031,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 true
             }
 
-            val allowPre2023LiveSeries = section != HomeCatalogSection.UPCOMING &&
-                item.getMediaTypeEnum() == MediaType.TV_SHOW &&
+            // A series' year is its first season, so a returning one is not old.
+            val allowPre2023LiveSeries = item.getMediaTypeEnum() == MediaType.TV_SHOW &&
                 item.id.startsWith("tmdb_tv_")
 
             val allowTbaUpcoming = section == HomeCatalogSection.UPCOMING && item.releaseYear == 0
 
             val isExcludedLegacy = query.isBlank() && (
-                (!allowPre2023LiveSeries && !allowTbaUpcoming && item.releaseYear < 2023) ||
-                    item.title.equals("inception", ignoreCase = true) ||
-                    item.title.equals("fight club", ignoreCase = true) ||
-                    item.title.equals("parasite", ignoreCase = true) ||
-                    item.title.equals("the dark knight", ignoreCase = true) ||
-                    item.title.equals("pulp fiction", ignoreCase = true) ||
-                    item.title.equals("the shawshank redemption", ignoreCase = true) ||
-                    item.title.contains("panchayat", ignoreCase = true) ||
-                    item.title.equals("rrr", ignoreCase = true)
+                !allowPre2023LiveSeries && !allowTbaUpcoming && item.releaseYear < 2023
                 )
 
             matchesSection && matchesQuery && matchesType && matchesGenre && matchesLanguage && !isExcludedLegacy
@@ -1059,14 +1060,18 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     else -> 1
                 }
             }
-        }.sortedWith(
-            compareByDescending<MediaEntity> {
-                if (it.originCountry.equals(regionCode, ignoreCase = true) ||
-                    (!LanguageSelection.isAll(prefs.languageCode) && LanguageSelection.matches(prefs.languageCode, it.originalLanguage))
-                ) 1 else 0
-            }.thenByDescending { it.releaseYear }
-                .thenByDescending { it.communityRating }
-        )
+        }.let { shown ->
+            when (section) {
+                HomeCatalogSection.NOW_PLAYING -> HomeFeedRules.inCinemas(shown, nowPlaying, isLocal)
+                HomeCatalogSection.UPCOMING ->
+                    HomeFeedRules.upcoming(shown, upcoming, UpcomingCalendarRules.todayString(), isLocal)
+                else -> shown.sortedWith(
+                    compareByDescending<MediaEntity> { isLocal(it) }
+                        .thenByDescending { it.releaseYear }
+                        .thenByDescending { it.communityRating }
+                )
+            }
+        }
     }
 
     // Filtered Discover list respecting search, type, genre, and regional language preferences
@@ -1085,9 +1090,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         allMedia,
         searchFilters,
         userPreferences,
-        effectiveRegionCode
-    ) { items, filters, prefs, regionCode ->
-        filterHomeSectionList(items, HomeCatalogSection.NOW_PLAYING, filters, prefs, regionCode)
+        effectiveRegionCode,
+        repository.homeFeed
+    ) { items, filters, prefs, regionCode, feed ->
+        filterHomeSectionList(items, HomeCatalogSection.NOW_PLAYING, filters, prefs, regionCode, feed)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** App logo per title in the home "In cinemas" row, for titles that also stream in the user's country. */
@@ -1100,9 +1106,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         allMedia,
         searchFilters,
         userPreferences,
-        effectiveRegionCode
-    ) { items, filters, prefs, regionCode ->
-        filterHomeSectionList(items, HomeCatalogSection.UPCOMING, filters, prefs, regionCode)
+        effectiveRegionCode,
+        repository.homeFeed
+    ) { items, filters, prefs, regionCode, feed ->
+        filterHomeSectionList(items, HomeCatalogSection.UPCOMING, filters, prefs, regionCode, feed)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val popularPeopleHomeItems: StateFlow<List<TmdbSearchResultItem.Person>> = combine(
@@ -1775,10 +1782,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
 
-        // Refresh Home's lists when the region or the catalog language changes. The language matters too:
-        // at cold start the lists were fetched before saved preferences loaded (language "all"), and with
-        // "Only show my languages" on, most of those titles were then hidden, leaving a row of one or two.
+        // Refresh Home's lists when the region or the catalog language changes. It waits for the saved
+        // preferences: fetching with the defaults first loaded everything twice, and with "Only show my
+        // languages" on, most of the first load was then hidden, leaving a row of one or two.
         viewModelScope.launch {
+            awaitSavedPreferences()
             combine(effectiveRegionCode, userPreferences) { region, prefs ->
                 Triple(region, prefs.languageCode, prefs.filterCatalogByLanguage)
             }
@@ -1800,6 +1808,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
         // Prefetch page 1 per media type when switching top filter chips so Movies/TV tabs are rich for all 3 lists
         viewModelScope.launch {
+            awaitSavedPreferences()
             selectedTypeFilter.collect { typeFilter ->
                 val key = getActiveTmdbApiKey()
                 if (key.isNotBlank() && key != "YOUR_TMDB_API_KEY") {
@@ -1833,7 +1842,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     if (popularPeopleHomeItems.value.size < 12) {
                         launch {
                             try {
-                                repository.fetchPopularPeoplePage(key, lang, page = 1)
+                                repository.fetchPopularPeoplePage(key, lang, page = 1, region = reg)
                                 if (popularPeopleHomeItems.value.size < 12) {
                                     repository.fetchPopularPeoplePage(key, lang, page = 2)
                                 }
@@ -2040,6 +2049,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Returns once [userPreferences] holds what is saved, not its defaults (none are saved on a first run). */
+    private suspend fun awaitSavedPreferences() {
+        // A failed read must not leave Home without lists.
+        withTimeoutOrNull(3_000L) {
+            val saved = repository.userPreferences.first() ?: return@withTimeoutOrNull
+            userPreferences.first { it == saved }
+        }
+    }
+
     private var homeCatalogFetchJob: Job? = null
 
     fun fetchPopularMedia() {
@@ -2067,7 +2085,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     launch {
                         // Only people known for recent titles are kept (PeopleQuality), so one page can
                         // leave a short row: read on until there are enough.
-                        var people = repository.fetchPopularPeoplePage(apiKey = key, language = lang, page = 1).size
+                        var people = repository.fetchPopularPeoplePage(apiKey = key, language = lang, page = 1, region = reg).size
                         var page = 2
                         while (people < 12 && page <= 4 && isActive) {
                             val more = repository.fetchPopularPeoplePage(apiKey = key, language = lang, page = page).size

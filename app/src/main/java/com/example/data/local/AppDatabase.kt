@@ -18,9 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PopularPersonEntity::class,
         CachedTvEpisodeEntity::class,
         CachedPersonEntity::class,
-        CachedSearchResultEntity::class
+        CachedSearchResultEntity::class,
+        HomeFeedEntryEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun tvEpisodeCacheDao(): TvEpisodeCacheDao
     abstract fun cachedPersonDao(): CachedPersonDao
     abstract fun cachedSearchDao(): CachedSearchDao
+    abstract fun homeFeedDao(): HomeFeedDao
 
     companion object {
         @Volatile
@@ -88,6 +90,26 @@ abstract class AppDatabase : RoomDatabase() {
                         `pageLoaded` INTEGER NOT NULL,
                         `updatedAt` INTEGER NOT NULL,
                         PRIMARY KEY(`personId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `home_feed_entries` (
+                        `section` TEXT NOT NULL,
+                        `mediaId` TEXT NOT NULL,
+                        `scope` TEXT NOT NULL,
+                        `date` TEXT NOT NULL,
+                        `popularity` REAL NOT NULL,
+                        `rating` REAL NOT NULL,
+                        `votes` INTEGER NOT NULL,
+                        `seenAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`section`, `mediaId`)
                     )
                     """.trimIndent()
                 )
@@ -169,7 +191,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_12_13,
                         MIGRATION_13_14,
                         MIGRATION_14_15,
-                        MIGRATION_15_16
+                        MIGRATION_15_16,
+                        MIGRATION_16_17
                     )
                     // Only versions older than the first migration may be rebuilt. Any later version
                     // bump without a migration now fails loudly instead of erasing libraries.
