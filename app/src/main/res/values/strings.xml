@@ -268,7 +268,7 @@
     <string name="onboarding_see_picks">See picks</string>
     <string name="onboarding_apps_why">We\'ll pick something you can play tonight.</string>
     <string name="apps_more">More apps</string>
-    <string name="welcome_start">Start watching</string>
+    <string name="welcome_start">Find something to watch</string>
     <string name="welcome_no_account">No account needed</string>
     <string name="welcome_sign_in">Already have an account? Sign in</string>
     <string name="first_picks_empty">Couldn\'t load picks. Try again from Home.</string>

@@ -187,7 +187,7 @@ class OnboardingConciseUiTest {
         composeTestRule.onNode(
             hasTestTag("welcome_center_poster") and hasContentDescription(showcase[0].title)
         ).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Start watching").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Find something to watch").assertIsDisplayed()
         composeTestRule.onNodeWithText("Already have an account? Sign in").assertIsDisplayed()
         composeTestRule.onNodeWithTag("icon_google_onboarding_signin", useUnmergedTree = true).assertIsDisplayed()
 
@@ -214,7 +214,7 @@ class OnboardingConciseUiTest {
             featuresBounds.bottom <= showcaseBounds.top + 8.dp
         )
         assertTrue(
-            "Expected title cards above Start watching button",
+            "Expected title cards above Find something to watch button",
             showcaseBounds.bottom <= startBounds.top + 4.dp
         )
         assertTrue(
@@ -227,7 +227,7 @@ class OnboardingConciseUiTest {
         )
         val gapAboveButton = startBounds.top - showcaseBounds.bottom
         assertTrue(
-            "Expected no empty space above Start watching (<= 24.dp), was $gapAboveButton",
+            "Expected no empty space above Find something to watch (<= 24.dp), was $gapAboveButton",
             gapAboveButton <= 24.dp
         )
 

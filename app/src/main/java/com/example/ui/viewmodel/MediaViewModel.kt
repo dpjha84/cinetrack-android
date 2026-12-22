@@ -3283,7 +3283,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    /** "Start watching" on Welcome: no account, one question (apps), then picks. */
+    /** "Find something to watch" on Welcome: no account, one question (apps), then picks. */
     fun startWatching() {
         continueAsGuest()
         AnalyticsTracker.logEvent("onboarding_start")
