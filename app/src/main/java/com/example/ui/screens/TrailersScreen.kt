@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.quickButtonLabel
 import com.example.ui.components.isBeyondWatchlist
 import com.example.ui.components.icon
@@ -505,7 +506,7 @@ fun TrailerCard(
     val onQuickAction = if (status.isBeyondWatchlist) onCardClick else onToggleWatchlist
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()

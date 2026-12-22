@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.isBeyondWatchlist
 import com.example.ui.components.icon
 import androidx.compose.ui.res.stringResource
@@ -49,7 +50,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -754,9 +754,7 @@ private fun PersonCreditCard(
             .clickable(onClick = onCardClick)
             .testTag("person_filmography_${media.id}"),
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        )
+        colors = wpCardColors(alpha = 0.55f)
     ) {
         Row(
             modifier = Modifier

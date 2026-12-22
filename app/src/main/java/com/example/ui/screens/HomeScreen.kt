@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.FinishSetupCardPrefs
 import com.example.ui.components.TodayStrip
 import com.example.ui.components.FinishSetupCard
@@ -1139,9 +1140,7 @@ private fun HomeHorizontalPeopleSection(
                     item(key = "popular_people_see_all") {
                         Card(
                             shape = WpShapes.large,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-                            ),
+                            colors = wpCardColors(alpha = 0.72f),
                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
                             modifier = Modifier
                                 .width(92.dp)
@@ -1303,9 +1302,7 @@ private fun HomeHorizontalCatalogSection(
                     item(key = "${section.name}_see_all") {
                         Card(
                             shape = WpShapes.small,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-                            ),
+                            colors = wpCardColors(alpha = 0.72f),
                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
                             modifier = Modifier
                                 .width(92.dp)
@@ -1363,7 +1360,7 @@ fun SpotlightBannerCard(
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     Card(
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         modifier = modifier
             .width(if (adaptive.isTabletOrWide) 340.dp else 290.dp)
@@ -1568,7 +1565,7 @@ private fun PickedForYouCard(
     val isStarReason = reasonLabel.startsWith("★")
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = modifier
             .width(if (adaptive.isTabletOrWide) 156.dp else 136.dp)

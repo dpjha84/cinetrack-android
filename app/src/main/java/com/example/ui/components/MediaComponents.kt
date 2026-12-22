@@ -80,9 +80,7 @@ fun MediaPosterCard(
             .clickable(onClick = onClick)
             .testTag("media_card_${media.id}"),
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -310,9 +308,7 @@ fun CompactMediaPosterCard(
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${media.id}"),
         shape = WpShapes.small,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -508,10 +504,8 @@ fun CompactPersonCircleCard(
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${person.id}"),
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(
-            // Opaque: a see-through card lets its own shadow show as a lighter box in light mode.
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        // Opaque: a see-through card lets its own shadow show as a lighter box in light mode.
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -593,9 +587,7 @@ fun ContinueWatchingCard(
             .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("continue_card_${media.id}"),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         shape = WpShapes.medium
     ) {
         Row(

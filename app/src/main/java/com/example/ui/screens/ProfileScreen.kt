@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.NotificationSettingsCard
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -91,7 +92,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -163,7 +163,7 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -389,7 +389,7 @@ fun ProfileScreen(
 
                     Card(
                         shape = WpShapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -834,7 +834,7 @@ fun ProfileScreen(
 
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -941,7 +941,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     border = if (!monetizationState.isPro) BorderStroke(1.dp, profileColors.goldChipBorder) else null,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1112,7 +1112,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Card(
                         shape = WpShapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = wpCardColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(sectionWidthMod)
@@ -1192,7 +1192,7 @@ fun ProfileScreen(
 
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -1375,7 +1375,7 @@ fun ProfileScreen(
                         // Import & Export Library Card
                         Card(
                             shape = WpShapes.large,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = wpCardColors(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -1527,7 +1527,7 @@ fun ProfileScreen(
 
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -1768,7 +1768,7 @@ private fun ProfileMetricCard(
 ) {
     Card(
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

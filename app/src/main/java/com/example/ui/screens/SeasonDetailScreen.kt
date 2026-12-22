@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
+import com.example.ui.components.wpCardColors
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
@@ -660,7 +661,7 @@ private fun SeasonWatchStatusCard(
     val context = LocalContext.current
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = modifier
             .testTag("season_status_card")
     ) {
@@ -950,13 +951,7 @@ fun EpisodeCard(
     val aired = remember(episode.airDate) { SeasonProgressRules.hasAired(episode.airDate, todayIsoDate()) }
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = if (episode.watchStatus == TvWatchStatus.WATCHED) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
-        ),
+        colors = wpCardColors(alpha = if (episode.watchStatus == TvWatchStatus.WATCHED) 0.75f else 1f),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()

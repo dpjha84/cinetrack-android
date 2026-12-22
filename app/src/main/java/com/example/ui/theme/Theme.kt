@@ -130,7 +130,11 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerLow = DarkSurface,
     surfaceContainerHighest = DarkSurfaceHighlight,
     surfaceBright = DarkSurfaceHighlight,
-    surfaceDim = DarkBackground
+    surfaceDim = DarkBackground,
+    // The message bar ("Added to Watchlist · Undo · View")
+    inverseSurface = DarkSurfaceHighlight,
+    inverseOnSurface = DarkOnBackground,
+    inversePrimary = CinemaGold
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -158,7 +162,10 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerLow = LightSurface,
     surfaceContainerHighest = Color(0xFFE2E8F0),
     surfaceBright = LightSurface,
-    surfaceDim = Color(0xFFE2E8F0)
+    surfaceDim = Color(0xFFE2E8F0),
+    inverseSurface = LightOnSurface,
+    inverseOnSurface = LightBackground,
+    inversePrimary = CinemaGoldSolidLight
 )
 
 // Same scrims androidx.activity uses for 3-button navigation on Android 9 and earlier

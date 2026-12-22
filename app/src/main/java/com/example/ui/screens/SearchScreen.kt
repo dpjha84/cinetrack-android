@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.quickButtonLabel
 import com.example.ui.components.isBeyondWatchlist
 import com.example.ui.components.icon
@@ -703,7 +704,7 @@ fun SearchResultMediaCard(
             .fillMaxWidth()
             .clickable(onClick = onCardClick)
             .testTag("search_card_${media.id}"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         shape = WpShapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -881,7 +882,7 @@ fun SearchResultPersonCard(
             .fillMaxWidth()
             .clickable(onClick = onPersonClick)
             .testTag("person_card_${person.id}"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         shape = WpShapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -1117,6 +1118,7 @@ fun EmptyQueryView(
                 Surface(
                     shape = WpShapes.small,
                     color = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
@@ -1443,7 +1445,7 @@ private fun TopRatedEntryCard(
     val onQuickAction = if (status.isBeyondWatchlist) onMediaClick else onToggleWatchlist
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onMediaClick)

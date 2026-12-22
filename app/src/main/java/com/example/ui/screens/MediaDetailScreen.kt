@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.TitleExtrasSections
 
 import com.example.ui.components.icon
@@ -897,7 +898,7 @@ private fun MediaWhereToWatchCard(
     val whereColors = WatchPilotColors.current
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("card_where_to_watch")
@@ -1496,7 +1497,7 @@ private fun MediaEpisodeProgressCard(
 
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier.fillMaxWidth()
     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -1871,7 +1872,7 @@ private fun MediaRatingAndReviewCard(
     Card(
         onClick = onEditRating,
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -1959,7 +1960,7 @@ private fun MediaCustomCollectionCard(
                 val collectionColors = WatchPilotColors.current
                 Card(
                     shape = WpShapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -2156,7 +2157,7 @@ fun SeasonOverviewCard(
     val cardColors = WatchPilotColors.current
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()

@@ -102,6 +102,7 @@ private fun UpdateRow(alert: WatchAlertEvent, onClick: () -> Unit) {
     Surface(
         shape = WpShapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)

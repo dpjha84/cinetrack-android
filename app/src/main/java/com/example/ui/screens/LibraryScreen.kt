@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.icon
 import com.example.ui.components.ScreenTitle
 import androidx.compose.foundation.layout.heightIn
@@ -645,9 +646,7 @@ fun FavoritePersonLibraryCard(
             .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("library_person_card_${person.id}"),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         shape = WpShapes.medium
     ) {
         Row(
@@ -767,9 +766,7 @@ fun LibraryItemCard(
             .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("library_card_${media.id}"),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         shape = WpShapes.medium
     ) {
         Row(

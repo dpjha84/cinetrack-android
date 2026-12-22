@@ -155,7 +155,7 @@ fun SwipeToMatchSheet(
 
             if (currentUser == null) {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     shape = WpShapes.medium
                 ) {
                     Column(
@@ -233,7 +233,7 @@ fun SwipeToMatchSheet(
 
                     // Host Card
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = wpCardColors(),
                         shape = WpShapes.medium
                     ) {
                         Column(
@@ -340,7 +340,7 @@ fun SwipeToMatchSheet(
 
                     // Join Card (100% Free for Guests!)
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = wpCardColors(),
                         shape = WpShapes.medium
                     ) {
                         Column(
@@ -452,7 +452,7 @@ fun SwipeToMatchSheet(
                     // Room Code Banner
                     val roomBannerColors = WatchPilotColors.current
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = wpCardColors(),
                         shape = WpShapes.medium,
                         border = BorderStroke(1.dp, roomBannerColors.goldChipBorder)
                     ) {
@@ -623,7 +623,7 @@ fun SwipeToMatchSheet(
                         }
                     } else if (room.status == "OPEN" && MatchRoomRules.isExpired(room, System.currentTimeMillis())) {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = wpCardColors(),
                             shape = WpShapes.medium
                         ) {
                             Column(
@@ -651,7 +651,7 @@ fun SwipeToMatchSheet(
 
                         if (nextCandidate == null) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = wpCardColors(),
                                 shape = WpShapes.medium
                             ) {
                                 Column(
@@ -699,7 +699,7 @@ fun SwipeToMatchSheet(
                                 onDecision = { liked -> onSwipeCandidate(nextCandidate, liked) }
                             ) { decide ->
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = wpCardColors(),
                                 shape = WpShapes.large
                             ) {
                                 Column(
@@ -817,7 +817,7 @@ private fun MostLikedCard(room: MatchRoomState, isHost: Boolean, onPick: (String
     val tallies = MatchRoomRules.mostLiked(room)
     val colors = WatchPilotColors.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         shape = WpShapes.medium,
         modifier = Modifier.fillMaxWidth().testTag("match_most_liked")
     ) {
@@ -896,7 +896,7 @@ private fun MostLikedCard(room: MatchRoomState, isHost: Boolean, onPick: (String
 private fun GuestHostUpsellCard(remainingFreeRooms: Int, onUpgrade: () -> Unit) {
     val colors = WatchPilotColors.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         border = BorderStroke(1.dp, colors.goldChipBorder),
         shape = WpShapes.medium,
         modifier = Modifier.fillMaxWidth().testTag("match_guest_pro_card")
