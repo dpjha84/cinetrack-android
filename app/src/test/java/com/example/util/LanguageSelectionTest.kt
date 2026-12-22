@@ -29,4 +29,11 @@ class LanguageSelectionTest {
         assertTrue(LanguageSelection.matches("hi|en", "EN"))
         assertFalse(LanguageSelection.matches("hi|en", "mr"))
     }
+
+    @Test fun shortLabelNamesTwoLanguagesAndCountsTheRest() {
+        val short = com.example.data.model.RegionalDefaults::getShortLanguageLabel
+        assertEquals("हिन्दी, English +2", short("hi|en|ta|ml"))
+        assertEquals("हिन्दी, English +1", short("hi|en|ta"))
+        assertEquals("हिन्दी, English", short("hi|en"))
+    }
 }

@@ -263,7 +263,8 @@ fun HomeScreen(
 
     // Action center: the bell on Home. Same setup steps as the Home line, plus updates on saved titles.
     val watchAlerts by viewModel.watchAlerts.collectAsStateWithLifecycle()
-    var actionCenterOpen by remember { mutableStateOf(false) }
+    val actionCenterOpen by viewModel.actionCenterOpen.collectAsStateWithLifecycle()
+    val openTitleId by viewModel.selectedMediaId.collectAsStateWithLifecycle()
     var actionCenterLastOpened by remember { mutableStateOf(ActionCenterPrefs.lastOpened(context)) }
     var setupStepsSeen by remember { mutableStateOf(ActionCenterPrefs.setupStepsSeen(context)) }
     // A number for news (updates); otherwise a dot while setup is unfinished, cleared by opening the bell.
@@ -281,11 +282,11 @@ fun HomeScreen(
         )
         actionCenterLastOpened = ActionCenterPrefs.markOpened(context, if (libraryLoaded) setupProgress.missing else emptyList())
         setupStepsSeen = ActionCenterPrefs.setupStepsSeen(context)
-        actionCenterOpen = true
+        viewModel.actionCenterOpen.value = true
     }
     val onSetupStep: (SetupChecklist.Step) -> Unit = { step ->
         AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
-        actionCenterOpen = false
+        viewModel.actionCenterOpen.value = false
         when (step) {
             SetupChecklist.Step.APPS -> viewModel.openStreamingApps("setup")
             SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
@@ -614,7 +615,7 @@ fun HomeScreen(
                         rowTag = "home_my_apps_row",
                         headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
                         badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } },
-                        otherLanguagesNote = if (myApps.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
+                        otherLanguagesNote = if (myApps.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getShortLanguageLabel(rowsPrefs.languageCode)) else null
                     )
                 }
             }
@@ -625,8 +626,11 @@ fun HomeScreen(
                 // Says which languages the lists below follow, with one tap to change them.
                 val languagesOn = rowsPrefs.filterCatalogByLanguage &&
                     !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                // One line when both fit; otherwise the languages move under the label. In a plain
+                // Row, long language names squeezed the label to a letter per line.
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 4.dp, top = 12.dp)
@@ -636,7 +640,9 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f).testTag("home_discover_label")
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterVertically).testTag("home_discover_label")
                     )
                     TextButton(
                         onClick = {
@@ -647,7 +653,7 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = if (languagesOn) {
-                                stringResource(R.string.home_languages_showing, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode))
+                                stringResource(R.string.home_languages_showing, RegionalDefaults.getShortLanguageLabel(rowsPrefs.languageCode))
                             } else {
                                 stringResource(R.string.home_languages_all)
                             },
@@ -670,7 +676,7 @@ fun HomeScreen(
                         onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
                         rowTag = "home_provider_row_${row.canonicalName}",
                         headerLogoUrl = row.logoUrl,
-                        otherLanguagesNote = if (row.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
+                        otherLanguagesNote = if (row.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getShortLanguageLabel(rowsPrefs.languageCode)) else null
                     )
                 }
             }
@@ -1039,7 +1045,7 @@ fun HomeScreen(
         }
     }
 
-    if (actionCenterOpen) {
+    if (actionCenterOpen && openTitleId == null) {
         ActionCenterSheet(
             setupProgress = setupProgress,
             titlesAdded = titlesAdded,
@@ -1047,11 +1053,11 @@ fun HomeScreen(
             alertsOn = monetizationState.proAlertsEnabled,
             onStep = onSetupStep,
             onOpenUpdate = { alert ->
-                actionCenterOpen = false
+                // Left open, so Back from the title returns to the bell.
                 viewModel.selectMedia(alert.mediaId)
             },
             onTurnOnAlerts = { viewModel.setProAlertsEnabled(true) },
-            onDismiss = { actionCenterOpen = false }
+            onDismiss = { viewModel.actionCenterOpen.value = false }
         )
     }
 

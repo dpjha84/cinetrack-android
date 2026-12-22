@@ -159,6 +159,8 @@ enum class MainNavDestination(
     PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
 }
 
+private const val OVERLAY_TONIGHT = "tonight"
+private const val OVERLAY_CALENDAR = "calendar"
 private const val EXTRA_CONTENT_RETRY = "com.example.extra.CONTENT_RETRY"
 
 class MainActivity : ComponentActivity() {
@@ -520,6 +522,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val paywallReason by viewModel.paywallTriggerReason.collectAsStateWithLifecycle()
     val tonightWatchlistOnly by viewModel.tonightPickerWatchlistOnly.collectAsStateWithLifecycle()
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
+    val swipeMatchBehindTitle by viewModel.swipeMatchBehindTitle.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
     val showStreamingApps by viewModel.showStreamingAppsSheet.collectAsStateWithLifecycle()
     val providerLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
@@ -557,8 +560,18 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val activeHomeSection = activeSectionGridState.section
     val activeCollection by viewModel.activeHomeCollection.collectAsStateWithLifecycle()
     val languageFilter by viewModel.selectedLanguageFilter.collectAsStateWithLifecycle()
+    // Screens that sit under title pages, whatever tab they were opened from.
+    val overlay = when {
+        tonightWatchlistOnly != null -> OVERLAY_TONIGHT
+        showUpcomingCalendar -> OVERLAY_CALENDAR
+        else -> null
+    }
+    // A new visit starts at the top; coming back from a title keeps the place.
+    val tonightScroll = remember(tonightWatchlistOnly) { androidx.compose.foundation.ScrollState(0) }
+    val calendarListState = remember(showUpcomingCalendar) { androidx.compose.foundation.lazy.LazyListState() }
     val showTopNav = selectedMedia == null &&
         selectedPerson == null &&
+        overlay == null &&
         !(currentNav == MainNavDestination.HOME && (activeHomeSection != null || activeCollection != null))
     val useNavigationRail = adaptive.isTabletOrWide
 
@@ -570,19 +583,21 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         selectedSeasonForDetail,
         showPaywall,
         showSwipeMatch,
+        swipeMatchBehindTitle,
         showOttMoneySaver,
         showStreamingApps,
-        showUpcomingCalendar
+        overlay
     ) {
         when {
             showPaywall -> "sheet_paywall"
-            showSwipeMatch -> "sheet_swipe_match"
+            showSwipeMatch && !swipeMatchBehindTitle -> "sheet_swipe_match"
             showOttMoneySaver -> "sheet_ott_money_saver"
             showStreamingApps -> "sheet_streaming_apps"
-            showUpcomingCalendar -> "sheet_upcoming_calendar"
             selectedPerson != null -> "person_detail"
             selectedMedia != null && selectedSeasonForDetail != null -> "season_detail"
             selectedMedia != null -> "media_detail"
+            overlay == OVERLAY_TONIGHT -> "tonight_picker"
+            overlay == OVERLAY_CALENDAR -> "sheet_upcoming_calendar" // name kept so reports stay comparable
             currentNav == MainNavDestination.HOME && activeHomeSection != null ->
                 "section_${activeHomeSection.name.lowercase()}"
             else -> currentNav.name.lowercase()
@@ -805,11 +820,12 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             AnimatedContent(
                 targetState = Pair(
                     Triple(selectedPerson, selectedMedia, selectedSeasonForDetail),
-                    if (currentNav == MainNavDestination.HOME) activeHomeSection else null
+                    Pair(if (currentNav == MainNavDestination.HOME) activeHomeSection else null, overlay)
                 ),
-                contentKey = { (detailTriple, sectionKey) ->
+                contentKey = { (detailTriple, under) ->
+                    val (sectionKey, overlayKey) = under
                     val (person, media, season) = detailTriple
-                    "${person != null}|${media?.id}|${season?.seasonNumber}|${sectionKey?.name}"
+                    "${person != null}|${media?.id}|${season?.seasonNumber}|${sectionKey?.name}|$overlayKey"
                 },
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "screenTransition",
@@ -824,7 +840,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 } else {
                     Modifier.padding(innerPadding)
                 }
-            ) { (detailTriple, activeSection) ->
+            ) { (detailTriple, under) ->
+            val (activeSection, activeOverlay) = under
             val (activePerson, activeMedia, activeSeason) = detailTriple
             if (activePerson != null) {
                 val resolvedId = personDetail?.id?.takeIf { it > 0L } ?: activePerson.id
@@ -866,6 +883,60 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         onBack = { viewModel.closeMediaDetail() }
                     )
                 }
+            } else if (activeOverlay == OVERLAY_TONIGHT) {
+                val tonightUi by viewModel.tonightUi.collectAsStateWithLifecycle()
+                val trialUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
+                com.example.ui.components.TonightPickerScreen(
+                    ui = tonightUi,
+                    watchlistOnly = tonightWatchlistOnly == true,
+                    hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
+                    scrollState = tonightScroll,
+                    onOptions = { mood, time, audience -> viewModel.setTonightOptions(mood, time, audience) },
+                    onPage = { viewModel.setTonightPage(it) },
+                    // Guests keep their apps on this phone; they move to the account at sign-in.
+                    onAddApps = { viewModel.openStreamingApps("tonight") },
+                    onBack = { viewModel.closeTonightPicker() },
+                    onOpen = { entity ->
+                        viewModel.onTonightPickChosen(entity, action = "open")
+                        viewModel.openMediaFromSearch(entity)
+                    },
+                    onAddToWatchlist = { entity ->
+                        viewModel.onTonightPickChosen(entity, action = "watchlist")
+                        viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH)
+                    },
+                    logoFor = { name -> viewModel.logoForProvider(name) },
+                    onWatch = { entity, provider ->
+                        viewModel.onTonightPickChosen(entity, action = "watch", provider = provider)
+                        com.example.util.WatchProviderLauncher.launchProvider(
+                            context = context,
+                            providerName = provider,
+                            mediaId = entity.id,
+                            title = entity.title,
+                            releaseYear = entity.releaseYear,
+                            regionCode = viewModel.effectiveRegionCode.value
+                        )
+                    },
+                    trialNote = com.example.util.GuestTonightTrial.note(currentUser != null, trialUsed),
+                    onSwipeTogether = {
+                        com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
+                        viewModel.openSwipeMatch()
+                    }
+                )
+            } else if (activeOverlay == OVERLAY_CALENDAR) {
+                // A status changed on a title page opened from here changes what is coming up.
+                LaunchedEffect(trackedMedia) { viewModel.loadUpcomingCalendar() }
+                com.example.ui.components.UpcomingCalendarScreen(
+                    loading = upcomingCalendar.loading,
+                    today = upcomingCalendar.today,
+                    days = upcomingCalendar.days,
+                    listState = calendarListState,
+                    onOpenTitle = { id -> viewModel.selectMedia(id) },
+                    onFindShows = {
+                        viewModel.closeUpcomingCalendar()
+                        currentNav = MainNavDestination.SEARCH
+                    },
+                    onBack = { viewModel.closeUpcomingCalendar() }
+                )
             } else if (activeCollection != null && currentNav == MainNavDestination.HOME) {
                 val trackedMediaById = remember(trackedMedia) { trackedMedia.associateBy { it.id } }
                 HomeCollectionGridScreen(
@@ -969,56 +1040,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             )
         }
 
-        tonightWatchlistOnly?.let { watchlistOnly ->
-            val trialUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
-            val signedInForTonight by viewModel.currentUser.collectAsStateWithLifecycle()
-            com.example.ui.components.TonightPickerSheet(
-                watchlistOnly = watchlistOnly,
-                trialNote = com.example.util.GuestTonightTrial.note(signedInForTonight != null, trialUsed),
-                onSwipeTogether = {
-                    com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
-                    viewModel.closeTonightPicker()
-                    viewModel.openSwipeMatch()
-                },
-                hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
-                compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
-                onAddApps = {
-                    // Guests keep their apps on this phone; they move to the account at sign-in.
-                    viewModel.closeTonightPicker()
-                    viewModel.openStreamingApps("tonight")
-                },
-                onDismiss = { viewModel.closeTonightPicker() },
-                onOpen = { entity ->
-                    viewModel.onTonightPickChosen(entity, action = "open")
-                    viewModel.closeTonightPicker()
-                    viewModel.openMediaFromSearch(entity)
-                },
-                onAddToWatchlist = { entity ->
-                    viewModel.onTonightPickChosen(entity, action = "watchlist")
-                    viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH)
-                },
-                logoFor = { name -> viewModel.logoForProvider(name) },
-                onWatch = { entity, provider ->
-                    viewModel.onTonightPickChosen(entity, action = "watch", provider = provider)
-                    com.example.util.WatchProviderLauncher.launchProvider(
-                        context = context,
-                        providerName = provider,
-                        mediaId = entity.id,
-                        title = entity.title,
-                        releaseYear = entity.releaseYear,
-                        regionCode = viewModel.effectiveRegionCode.value
-                    )
-                }
-            )
-        }
-
         val pendingMatchInviteCode by viewModel.pendingMatchInviteCode.collectAsStateWithLifecycle()
         // MovieverseApp only renders after onboarding, so an invite never interrupts it.
         LaunchedEffect(pendingMatchInviteCode) {
             if (pendingMatchInviteCode != null) viewModel.openMatchInvite()
         }
 
-        if (showSwipeMatch) {
+        if (showSwipeMatch && !swipeMatchBehindTitle) {
             SwipeToMatchSheet(
                 currentUser = currentUser,
                 matchRoomState = matchRoomState,
@@ -1084,23 +1112,6 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     viewModel.openPaywall("Turn on Streaming Autopilot with WatchPilot Pro: a 3-month plan of which apps to keep, start and pause, with a reminder before each renewal you don't need.")
                 },
                 onSetRenewalDay = { name, day -> viewModel.setRenewalDay(name, day) }
-            )
-        }
-
-        if (showUpcomingCalendar) {
-            com.example.ui.components.UpcomingCalendarSheet(
-                loading = upcomingCalendar.loading,
-                today = upcomingCalendar.today,
-                days = upcomingCalendar.days,
-                onOpenTitle = { id ->
-                    viewModel.closeUpcomingCalendar()
-                    viewModel.selectMedia(id)
-                },
-                onFindShows = {
-                    viewModel.closeUpcomingCalendar()
-                    currentNav = MainNavDestination.SEARCH
-                },
-                onDismiss = { viewModel.closeUpcomingCalendar() }
             )
         }
 

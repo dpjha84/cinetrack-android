@@ -343,8 +343,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             requestSignIn(com.example.util.GuestTonightTrial.signInReason(trackedMedia.value.size))
             return
         }
+        // Tonight is a screen under title pages, so a title left open (say, when a notification
+        // opens Tonight) would cover it.
+        closeOverlays()
+        selectPersonForDetail(null)
+        selectMedia(null)
         tonightPickerWatchlistOnly.value = watchlistOnly
         tonightSessionCounted = false
+        _tonightUi.value = TonightUiState()
+        loadTonightPicks()
         AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to if (watchlistOnly) "library" else "home"))
     }
 
@@ -430,7 +437,63 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeTonightPicker() {
+        tonightJob?.cancel()
         tonightPickerWatchlistOnly.value = null
+    }
+
+    /** What the Tonight screen shows. Kept here so it is unchanged after opening a title and coming back. */
+    data class TonightUiState(
+        val mood: String = com.example.util.TonightOptions.moods[0],
+        val time: String = com.example.util.TonightOptions.ANY_LENGTH_MOVIE,
+        val audience: String = com.example.util.TonightOptions.audiences[0],
+        val page: Int = 0,
+        /** Null while the picks are being checked against live data. */
+        val picks: List<com.example.util.TonightPick>? = null,
+        /** The user's apps when [picks] were asked for. */
+        val apps: Set<String> = emptySet()
+    )
+
+    private val _tonightUi = MutableStateFlow(TonightUiState())
+    private var tonightJob: Job? = null
+
+    fun setTonightOptions(mood: String, time: String, audience: String) {
+        val current = _tonightUi.value
+        if (current.mood == mood && current.time == time && current.audience == audience) return
+        _tonightUi.value = current.copy(mood = mood, time = time, audience = audience)
+        loadTonightPicks()
+    }
+
+    fun setTonightPage(page: Int) {
+        _tonightUi.value = _tonightUi.value.copy(page = page)
+    }
+
+    private fun loadTonightPicks(afterHomeRows: Boolean = false) {
+        tonightJob?.cancel()
+        val apps = monetizationState.value.subscribedProviders
+        _tonightUi.value = _tonightUi.value.copy(page = 0, picks = null, apps = apps)
+        val asked = _tonightUi.value
+        tonightJob = viewModelScope.launch {
+            if (afterHomeRows) homeRowsJob?.join()
+            val picks = try {
+                tonightPicks(asked.mood, asked.time, asked.audience)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                emptyList()
+            }
+            ensureActive()
+            _tonightUi.value = _tonightUi.value.copy(picks = picks)
+        }
+    }
+
+    /** The bell on Home. Kept here so it is open again after Back from a title opened in it. */
+    val actionCenterOpen = MutableStateFlow(false)
+
+    private fun closeOverlays() {
+        closeTonightPicker()
+        upcomingCalendarOpen.value = false
+        actionCenterOpen.value = false
     }
 
     /** Logo for a streaming app name, as seen in Tonight's live provider checks. */
@@ -453,6 +516,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 homeMyApps.value?.byApp?.values?.flatten().orEmpty() +
                 homeProviderRows.value.flatMap { it.items }
         }).distinctBy { it.id }
+        // Everything fetched goes through this: fetched copies don't know what the user has finished.
+        fun current(items: List<MediaEntity>) =
+            com.example.util.TonightPicker.candidatesWithLibraryStatus(items, trackedMedia.value)
         val prefs = userPreferences.value
         val language = prefs.languageCode.takeIf {
             prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it)
@@ -466,7 +532,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         // which Home rows happen to have loaded (Home mixes all chosen languages in one list).
         val languagePool = if (watchlistOnly) emptyList()
             else firstLanguageTitlesOnMyApps(com.example.util.TonightPicker.poolLanguage(lang), effectiveRegionCode.value, subscribed)
-        val pool = (basePool + languagePool).distinctBy { it.id }
+        val pool = current((basePool + languagePool).distinctBy { it.id })
 
         var shortlist = com.example.util.TonightPicker.rank(
             pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 60, strict = false
@@ -478,7 +544,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val moodTitles = firstLanguageMoodTitlesOnMyApps(poolLang, mood, timeBudget, region, subscribed)
             if (moodTitles.isNotEmpty()) {
                 shortlist = com.example.util.TonightPicker.rank(
-                    (pool + moodTitles).distinctBy { it.id }, mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
+                    current((pool + moodTitles).distinctBy { it.id }), mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
                     limit = 60, strict = false
                 ).map { it.media }
             }
@@ -487,7 +553,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val verified = mutableListOf<MediaEntity>()
         var picks = emptyList<com.example.util.TonightPick>()
         for (batch in shortlist.chunked(20)) {
-            verified += repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20)
+            // Checked titles are remembered for hours with the status they had then.
+            verified += current(repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20))
             picks = com.example.util.TonightPicker.rank(
                 verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang
             )
@@ -604,6 +671,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         SharingStarted.Eagerly,
         emptyList()
     )
+
+    /** Tonight's picks follow the library: a title marked completed leaves the list at once. */
+    val tonightUi: StateFlow<TonightUiState> = combine(_tonightUi, trackedMedia) { ui, library ->
+        ui.copy(picks = ui.picks?.let { com.example.util.TonightPicker.picksWithLibraryStatus(it, library) })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TonightUiState())
 
     val continueWatching: StateFlow<List<MediaEntity>> = repository.continueWatching.stateIn(
         viewModelScope,
@@ -728,6 +800,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Leaves any open title or person and selects the given Library tab. */
     fun showInLibrary(tab: LibraryTab) {
+        closeOverlays()
         selectPersonForDetail(null)
         selectMedia(null)
         closeHomeCatalogSection()
@@ -3293,6 +3366,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun showMedia(id: String?) {
         selectedMediaId.value = id
+        if (id == null) swipeMatchBehindTitle.value = false
         activeWatchProviders.value = null
         currentMediaCast.value = emptyList()
         castLoadJob?.cancel()
@@ -3951,6 +4025,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var upcomingCalendarJob: Job? = null
 
     fun openUpcomingCalendar(source: String) {
+        closeOverlays()
+        selectPersonForDetail(null)
+        selectMedia(null)
         upcomingCalendarOpen.value = true
         loadUpcomingCalendar(force = false) { count ->
             AnalyticsTracker.logCalendarOpened(source, count)
@@ -4003,8 +4080,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         if (!requireAccount("Sign in to swipe and match with friends.")) return
         monetizationManager.refreshQuotasIfRolledOver()
         RewardedTrialAdManager.preload(getApplication(), monetizationState.value.isPro)
+        swipeMatchBehindTitle.value = false
         showSwipeMatchSheet.value = true
     }
+
+    /** True while a title opened from the room is on screen: the room comes back when it is closed. */
+    val swipeMatchBehindTitle = MutableStateFlow(false)
 
     fun closeSwipeMatch() {
         showSwipeMatchSheet.value = false
@@ -4269,6 +4350,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             )
         )
         if (monetizationState.value.subscribedProviders.isNotEmpty()) refreshOttAuditProviders()
+        // Apps added from Tonight: pick again from the new apps, once Home's rows for them are in.
+        if (tonightPickerWatchlistOnly.value != null && monetizationState.value.subscribedProviders != _tonightUi.value.apps) {
+            loadHomeProviderRows()
+            loadTonightPicks(afterHomeRows = true)
+        }
     }
 
     fun openLegalCompliance() {
@@ -4682,9 +4768,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openMatchedMediaFromRoom(mediaId: String, title: String, year: Int, mediaTypeStr: String) {
-        showSwipeMatchSheet.value = false
         viewModelScope.launch {
-            resolveMatchMedia(mediaId, title, year, mediaTypeStr)?.let { selectMedia(it.id) }
+            resolveMatchMedia(mediaId, title, year, mediaTypeStr)?.let {
+                selectMedia(it.id)
+                swipeMatchBehindTitle.value = true
+            }
         }
     }
 
@@ -4766,6 +4854,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         if (pendingMatchInviteCode.value == null) return
         AnalyticsTracker.logEvent("match_invite_opened")
         monetizationManager.refreshQuotasIfRolledOver()
+        swipeMatchBehindTitle.value = false
         showSwipeMatchSheet.value = true
     }
 

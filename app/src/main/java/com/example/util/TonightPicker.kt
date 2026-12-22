@@ -229,6 +229,41 @@ object TonightPicker {
     private fun hasAny(genres: Set<String>, wanted: Set<String>) =
         genres.any { g -> wanted.any { w -> g.contains(w) } }
 
+    private fun titleKey(m: MediaEntity) =
+        Triple(m.title.lowercase().filter { it.isLetterOrDigit() }, m.mediaType, m.releaseYear)
+
+    /** Finished, dropped, or rated without a status: the user has seen it (or doesn't want it). */
+    private fun isDone(m: MediaEntity): Boolean = when (m.getWatchStatusEnum()) {
+        WatchStatus.COMPLETED, WatchStatus.DROPPED -> true
+        WatchStatus.NONE -> m.userRating > 0f
+        else -> false
+    }
+
+    /**
+     * [items] with the watch status the library has now, minus titles the user is done with.
+     * Fetched and cached copies carry no status, or an old one, so a title marked completed kept
+     * coming back. A title is matched by id, or by name, type and year when the library holds it
+     * under another id (an imported or custom entry).
+     */
+    fun <T> withLibraryStatus(items: List<T>, library: List<MediaEntity>, media: (T) -> MediaEntity, copy: (T, MediaEntity) -> T): List<T> {
+        val byId = library.associateBy { it.id }
+        val doneKeys = library.filter(::isDone).mapTo(HashSet(), ::titleKey)
+        return items.mapNotNull { item ->
+            val m = media(item)
+            val saved = byId[m.id]
+            if (saved?.let(::isDone) ?: (titleKey(m) in doneKeys)) return@mapNotNull null
+            val status = saved?.status ?: WatchStatus.NONE.name
+            if (m.status == status) item else copy(item, m.copy(status = status))
+        }
+    }
+
+    fun candidatesWithLibraryStatus(items: List<MediaEntity>, library: List<MediaEntity>): List<MediaEntity> =
+        withLibraryStatus(items, library, { it }, { _, m -> m })
+
+    /** Picks already on screen, brought up to date after the user changed a title's status. */
+    fun picksWithLibraryStatus(picks: List<TonightPick>, library: List<MediaEntity>): List<TonightPick> =
+        withLibraryStatus(picks, library, { it.media }, { p, m -> p.copy(media = m) })
+
     /** Names of the providers streaming [m] in [region], empty when unknown. */
     private fun providersIn(m: MediaEntity, region: String): List<String> =
         m.streamingProviders.split("|").firstNotNullOfOrNull { block ->

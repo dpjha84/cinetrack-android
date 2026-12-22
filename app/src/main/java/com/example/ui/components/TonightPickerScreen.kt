@@ -1,41 +1,36 @@
 package com.example.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -47,21 +42,26 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
+import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.TonightOptions
 import com.example.util.TonightPick
 
 /**
  * "What should we watch tonight?" Three chips (mood, time, who is watching) give three picks,
- * with a plain reason for each. Free, works offline, and needs no AI call.
+ * with a plain reason for each. Free, and needs no AI call.
+ *
+ * A screen, not a sheet: titles open on top of it, so Back returns to the same picks.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TonightPickerSheet(
+fun TonightPickerScreen(
+    ui: MediaViewModel.TonightUiState,
     watchlistOnly: Boolean,
     hasMyApps: Boolean,
-    compute: suspend (mood: String, time: String, audience: String) -> List<TonightPick>,
+    scrollState: ScrollState,
+    onOptions: (mood: String, time: String, audience: String) -> Unit,
+    onPage: (Int) -> Unit,
     onAddApps: () -> Unit,
-    onDismiss: () -> Unit,
+    onBack: () -> Unit,
     onOpen: (MediaEntity) -> Unit,
     onAddToWatchlist: (MediaEntity) -> Unit,
     /** Logo URL for a provider name, or null when TMDB has none. */
@@ -73,20 +73,13 @@ fun TonightPickerSheet(
     /** Watching with others: start a Swipe Match room instead. Null hides the link. */
     onSwipeTogether: (() -> Unit)? = null
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var mood by rememberSaveable { mutableStateOf(TonightOptions.moods[0]) }
-    var time by rememberSaveable { mutableStateOf(TonightOptions.ANY_LENGTH_MOVIE) }
-    var audience by rememberSaveable { mutableStateOf(TonightOptions.audiences[0]) }
-    var page by remember { mutableIntStateOf(0) }
-
-    // null while the picks are being checked against live data. Picks are always limited to the
-    // user's apps once they have chosen any.
-    val ranked by produceState<List<TonightPick>?>(null, mood, time, audience, hasMyApps) {
-        value = null
-        value = compute(mood, time, audience)
-    }
+    BackHandler(onBack = onBack)
+    val (mood, time, audience) = Triple(ui.mood, ui.time, ui.audience)
+    val ranked = ui.picks
     // Three picks per page, each title on one page only: a short last page shows just what is left.
     val pageCount = ((ranked?.size ?: 0) + 2) / 3
+    // Finishing a title removes it, which can empty the last page.
+    val page = ui.page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     val shown = remember(ranked, page) { ranked.orEmpty().drop(page * 3).take(3) }
 
     @Composable
@@ -96,27 +89,25 @@ fun TonightPickerSheet(
             options.forEach { o ->
                 FilterChip(
                     selected = o == selected,
-                    onClick = { onSelect(o); page = 0 },
+                    onClick = { onSelect(o) },
                     label = { Text(o, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
                 )
             }
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    Column(Modifier.fillMaxSize().testTag("screen_tonight"), horizontalAlignment = Alignment.CenterHorizontally) {
+        SubScreenHeader(
+            title = if (watchlistOnly) "Pick from my watchlist" else "What to watch tonight",
+            subtitle = if (watchlistOnly) "Tell us the mood and we'll choose from what you already saved."
+                else "Pick a mood and time. Based on your taste and your apps.",
+            onBack = onBack
+        )
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f).verticalScroll(scrollState)
+                .padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                if (watchlistOnly) "Pick from my watchlist" else "What to watch tonight",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
-            )
-            Text(
-                if (watchlistOnly) "Tell us the mood and we'll choose from what you already saved."
-                else "Answer three quick things. Free, instant, and based on your taste and your apps.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             if (trialNote != null) {
                 Text(
                     trialNote,
@@ -126,9 +117,9 @@ fun TonightPickerSheet(
                     modifier = Modifier.testTag("tonight_trial_note")
                 )
             }
-            chips("Mood", TonightOptions.moods, mood) { mood = it }
-            chips("Time", TonightOptions.budgets, time) { time = it }
-            chips("Watching with", TonightOptions.audiences, audience) { audience = it }
+            chips("Mood", TonightOptions.moods, mood) { onOptions(it, time, audience) }
+            chips("Time", TonightOptions.budgets, time) { onOptions(mood, it, audience) }
+            chips("Watching with", TonightOptions.audiences, audience) { onOptions(mood, time, it) }
             if (!hasMyApps) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -172,7 +163,7 @@ fun TonightPickerSheet(
                 if (pageCount > 1) {
                     val lastPage = page >= pageCount - 1
                     // After the last page, offer going back to the best picks rather than looping silently.
-                    TextButton(onClick = { page = if (lastPage) 0 else page + 1 }) {
+                    TextButton(onClick = { onPage(if (lastPage) 0 else page + 1) }) {
                         Text(if (lastPage) "Back to top picks" else "Show me others")
                     }
                 }

@@ -56,6 +56,37 @@ class TonightPickerTest {
         assertEquals(listOf("Netflix", "Disney Plus", "Hulu"), rank(listOf(m)).first().providers)
     }
 
+    @Test fun aTitleFinishedInTheLibraryIsDroppedFromFetchedCopies() {
+        // Fetched copies always arrive without a status, whatever the library says.
+        val fetched = listOf(movie("done", "Comedy"), movie("dropped", "Comedy"), movie("rated", "Comedy"), movie("new", "Comedy"))
+        val library = listOf(
+            movie("done", "Comedy", status = WatchStatus.COMPLETED.name),
+            movie("dropped", "Comedy", status = WatchStatus.DROPPED.name),
+            movie("rated", "Comedy").copy(userRating = 4f)
+        )
+        assertEquals(listOf("new"), TonightPicker.candidatesWithLibraryStatus(fetched, library).map { it.id })
+    }
+
+    @Test fun aFinishedTitleSavedUnderAnotherIdIsDroppedButItsRemakeIsNot() {
+        val library = listOf(movie("csv_1", "Comedy", status = WatchStatus.COMPLETED.name).copy(title = "Don", releaseYear = 2006))
+        val fetched = listOf(
+            movie("tmdb_m_1", "Comedy").copy(title = "DON", releaseYear = 2006),
+            movie("tmdb_m_2", "Comedy").copy(title = "Don", releaseYear = 1978)
+        )
+        assertEquals(listOf("tmdb_m_2"), TonightPicker.candidatesWithLibraryStatus(fetched, library).map { it.id })
+    }
+
+    @Test fun picksOnScreenFollowTheLibrary() {
+        val picks = rank(listOf(movie("a", "Comedy"), movie("b", "Comedy"), movie("c", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name)))
+        val library = listOf(
+            movie("a", "Comedy", status = WatchStatus.COMPLETED.name),
+            movie("b", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name)
+        )
+        val now = TonightPicker.picksWithLibraryStatus(picks, library).associate { it.media.id to it.media.status }
+        // Finished leaves, saved shows as saved, and one taken off the watchlist no longer does.
+        assertEquals(mapOf("b" to WatchStatus.PLAN_TO_WATCH.name, "c" to WatchStatus.NONE.name), now)
+    }
+
     @Test fun completedTitlesNeverReturn() {
         val r = rank(listOf(movie("done", "Comedy", status = WatchStatus.COMPLETED.name)))
         assertTrue(r.isEmpty())
