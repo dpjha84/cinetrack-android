@@ -200,7 +200,7 @@
     <string name="finish_setup_titles_why">%1$d of 3 added</string>
     <string name="finish_setup_signin">Save your %1$d titles</string>
     <string name="finish_setup_signin_why">Sign in free so they are safe if you change or reset your phone</string>
-    <string name="finish_setup_dismiss">Not now</string>
+    <string name="question_not_now">Not now</string>
     <string name="where_to_watch_apps_nudge">Have any of these? Add your apps, and Tonight picks from what you can already watch.</string>
     <string name="where_to_watch_apps_nudge_action">Add apps</string>
     <string name="home_taste_nudge">Picks get better once we know your taste. Tap to pick genres and people you like.</string>
@@ -210,7 +210,6 @@
     <string name="action_center_alerts_off">Get told when a saved title lands on your apps or gets a new season.</string>
     <string name="action_center_turn_on_alerts">Turn on alerts</string>
     <string name="action_center_bell">Updates and setup</string>
-    <string name="action_center_home_line">Finish setting up · %1$d of %2$d done</string>
     <string name="ui_continue_watching">Continue watching</string>
     <string name="ui_track_decide_stream">Track • Decide • Stream</string>
     <string name="ui_all_loaded">All %1$s loaded</string>
@@ -262,20 +261,40 @@
     <string name="ui_series">Series</string>
     <string name="ui_all">All</string>
     <string name="ui_search_titles">Search titles</string>
-    <string name="ui_titles_you_love">Titles you love</string>
+    <string name="titles_tap_enjoyed">Tap a few you\'ve enjoyed</string>
+    <string name="titles_close_search">Close search</string>
+    <string name="titles_done">Done</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_see_picks">See picks</string>
+    <string name="onboarding_apps_why">We\'ll pick something you can play tonight.</string>
+    <string name="apps_more">More apps</string>
+    <string name="welcome_start">Start watching</string>
+    <string name="welcome_no_account">No account needed</string>
+    <string name="welcome_sign_in">Already have an account? Sign in</string>
+    <string name="first_picks_empty">Couldn\'t load picks. Try again from Home.</string>
+    <string name="tonight_seen_title">Seen any of these?</string>
+    <string name="tonight_seen_hint">Tap the ones you enjoyed, and your next picks get closer to your taste.</string>
+    <plurals name="tonight_seen_saved">
+        <item quantity="one">%1$d saved to your favorites. Your next picks will use it.</item>
+        <item quantity="other">%1$d saved to your favorites. Your next picks will use them.</item>
+    </plurals>
+    <string name="tonight_seen_done">Done</string>
+    <string name="question_liked">%1$s. Did you like it?</string>
+    <string name="question_rated">Rated %1$d of 5</string>
+    <string name="question_star">%1$d of 5 stars</string>
+    <string name="question_episodes">%1$s. Tell you when a new episode is out?</string>
+    <string name="question_episodes_show">Tell you when “%1$s” has a new episode?</string>
+    <string name="question_yes_tell_me">Yes, tell me</string>
     <string name="ui_no_people_found">No people found</string>
     <string name="ui_search_people">Search people</string>
     <string name="ui_shape_your_top_picks">Shape your top picks.</string>
     <string name="ui_genres_stars">Genres &amp; stars</string>
-    <string name="ui_2_quick_steps_next">3 quick steps after you sign in. Guests keep their list on this phone.</string>
-    <string name="ui_continue_as_guest">Browse as guest</string>
     <string name="ui_continue_with_google">Continue with Google</string>
     <string name="ui_signing_in">Signing in...</string>
     <string name="ui_continue">Continue</string>
     <string name="ui_cloud_sync_active">Cloud sync active</string>
     <string name="ui_your_cinema_guide_personalized_and_synced">Your cinema guide. Personalized and synced.</string>
     <string name="ui_welcome_to_watchpilot">Welcome to WatchPilot</string>
-    <string name="ui_step_of">STEP %1$s OF %2$s</string>
     <string name="ui_no_credits_available">No credits available.</string>
     <plurals name="ui_titles">
         <item quantity="one">%d title</item>
@@ -498,10 +517,6 @@
     <string name="onboarding_restoring">Syncing your data…</string>
     <string name="ui_region_and_language">Region and language</string>
     <string name="ui_region_and_language_hint">Where to watch, prices, and title language</string>
-    <string name="onboarding_apps_title">Which apps do you pay for?</string>
-    <string name="onboarding_apps_body">We\'ll show what\'s new on your apps and tell you which ones are worth keeping. You can change this anytime.</string>
-    <string name="onboarding_apps_skip">Skip</string>
-    <string name="onboarding_apps_continue">Continue</string>
     <string name="home_popular_on">Popular on %1$s</string>
     <string name="home_languages_showing">%1$s · Change</string>
     <string name="home_languages_all">All languages · Pick yours</string>
@@ -569,9 +584,6 @@
     <string name="ui_episode_not_out_yet">Not out yet</string>
     <string name="ui_episode_not_out_yet_detail">This episode comes out %1$s. You can watch and mark it once it is out.</string>
     <!-- Onboarding: last step asks for a few titles. %1$d is the goal, such as 3. -->
-    <string name="onboarding_title_goal">Add %1$d titles to build your Home</string>
-    <string name="onboarding_title_goal_done">Your Home is ready. Add more or tap Finish.</string>
-    <string name="onboarding_title_watching_now">Watching now</string>
     <!-- 5.7 Upcoming calendar: next episodes and release dates of library titles. -->
     <string name="calendar_title">Coming up</string>
     <string name="calendar_subtitle">New episodes and release dates for the titles in your library.</string>

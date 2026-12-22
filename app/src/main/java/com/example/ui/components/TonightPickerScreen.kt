@@ -44,6 +44,17 @@ import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
 import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.TonightOptions
+import com.example.R
+import com.example.data.model.RegionalDefaults
+import com.example.util.LanguageSelection
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.example.util.TonightPick
 
 /**
@@ -68,6 +79,15 @@ fun TonightPickerScreen(
     logoFor: (String) -> String? = { null },
     /** Opens [MediaEntity] in the named streaming app. */
     onWatch: (MediaEntity, String) -> Unit = { _, _ -> },
+    /** The languages picks come from, as stored ("hi|en"); null hides the line (picking from the watchlist). */
+    languageCodes: String? = null,
+    regionCode: String = "",
+    onLanguagesChange: (List<String>) -> Unit = {},
+    /** "Seen any of these?" under the picks; empty hides it. */
+    seenTitles: List<MediaEntity> = emptyList(),
+    seenSaved: Int = 0,
+    onSeen: (MediaEntity) -> Unit = {},
+    onSeenDismiss: () -> Unit = {},
     /** For guests: how many free picks are left (see GuestTonightTrial); null for signed-in people. */
     trialNote: String? = null,
     /** Watching with others: start a Swipe Match room instead. Null hides the link. */
@@ -136,7 +156,7 @@ fun TonightPickerScreen(
                     Text("Can't agree? Swipe together and match on a pick")
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            if (languageCodes != null) LanguageLine(languageCodes, regionCode, onLanguagesChange)
             if (ranked == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -167,6 +187,73 @@ fun TonightPickerScreen(
                         Text(if (lastPage) "Back to top picks" else "Show me others")
                     }
                 }
+                if (seenTitles.isNotEmpty()) SeenQuestion(seenTitles, seenSaved, onSeen, onSeenDismiss)
+            }
+        }
+    }
+}
+
+/** "Hindi, English · Change": the same setting as on Home. New picks come once the picker closes. */
+@Composable
+private fun LanguageLine(codes: String, regionCode: String, onChange: (List<String>) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val chosen = LanguageSelection.parse(codes)
+    TextButton(
+        onClick = { picking = true },
+        contentPadding = PaddingValues(horizontal = 0.dp),
+        modifier = Modifier.testTag("tonight_languages")
+    ) {
+        Text(
+            if (chosen.isEmpty()) stringResource(R.string.home_languages_all)
+            else stringResource(R.string.home_languages_showing, RegionalDefaults.getShortLanguageLabel(codes)),
+            style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+    }
+    if (picking) {
+        var selected by remember { mutableStateOf(chosen) }
+        LanguagePickerDialog(
+            selected = chosen,
+            regionCode = regionCode,
+            onSelectionChange = { selected = it },
+            onDismiss = {
+                picking = false
+                if (selected != chosen) onChange(selected)
+            }
+        )
+    }
+}
+
+/** Three posters under the picks. A tap saves one and another takes its place. */
+@Composable
+private fun SeenQuestion(titles: List<MediaEntity>, saved: Int, onSeen: (MediaEntity) -> Unit, onDismiss: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().testTag("tonight_seen_question")
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.tonight_seen_title), fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onDismiss, modifier = Modifier.testTag("tonight_seen_dismiss")) {
+                    Text(stringResource(if (saved == 0) R.string.question_not_now else R.string.tonight_seen_done))
+                }
+            }
+            Text(
+                if (saved == 0) stringResource(R.string.tonight_seen_hint)
+                else pluralStringResource(R.plurals.tonight_seen_saved, saved, saved),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                titles.forEach { m ->
+                    key(m.id) {
+                        SeenPosterTile(m, selected = false, onToggle = { onSeen(m) }, modifier = Modifier.weight(1f).testTag("tonight_seen_${m.id}"))
+                    }
+                }
+                repeat(com.example.util.SeenTitles.SLOTS - titles.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

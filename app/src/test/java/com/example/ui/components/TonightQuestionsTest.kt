@@ -1,0 +1,87 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.example.data.local.MediaEntity
+import com.example.data.local.SampleMediaData
+import com.example.ui.theme.WatchPilotTheme
+import com.example.ui.viewmodel.MediaViewModel
+import com.example.util.TonightPick
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The language line and "Seen any of these?" on Tonight. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w412dp-h840dp-xhdpi")
+class TonightQuestionsTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val catalog = SampleMediaData.getInitialCatalog()
+    private val picks = catalog.take(3).map { TonightPick(it, 5f, "A good fit for tonight", listOf("Netflix"), emptySet()) }
+    private val seen = mutableStateOf(emptyList<MediaEntity>())
+    private val saved = mutableStateOf(0)
+    private val tapped = mutableListOf<String>()
+
+    private fun show(languages: String?, watchlistOnly: Boolean = false) = composeTestRule.setContent {
+        WatchPilotTheme {
+            TonightPickerScreen(
+                ui = MediaViewModel.TonightUiState(picks = picks),
+                watchlistOnly = watchlistOnly,
+                hasMyApps = true,
+                scrollState = ScrollState(0),
+                onOptions = { _, _, _ -> },
+                onPage = {},
+                onAddApps = {},
+                onBack = {},
+                onOpen = {},
+                onAddToWatchlist = {},
+                languageCodes = languages,
+                regionCode = "IN",
+                seenTitles = seen.value,
+                seenSaved = saved.value,
+                onSeen = { tapped += it.id },
+                onSeenDismiss = { seen.value = emptyList() }
+            )
+        }
+    }
+
+    @Test
+    fun chosenLanguagesAreShownAboveThePicks() {
+        show("hi|en")
+        composeTestRule.onNodeWithTag("tonight_languages").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Change", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun pickingFromTheWatchlistHasNoLanguageLine() {
+        show(null, watchlistOnly = true)
+        composeTestRule.onNodeWithTag("tonight_languages").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSeenQuestionSavesWithOneTapAndCanBeTurnedDown() {
+        seen.value = catalog.drop(3).take(3)
+        show("hi|en")
+        composeTestRule.onNodeWithText("Seen any of these?").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("tonight_seen_${seen.value[1].id}").performScrollTo().performClick()
+        assertEquals(listOf(seen.value[1].id), tapped)
+        saved.value = 1
+        composeTestRule.onNodeWithText("1 saved to your favorites. Your next picks will use it.").assertExists()
+        composeTestRule.onNodeWithText("Done").assertExists()
+        saved.value = 0
+        composeTestRule.onNodeWithText("Not now").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("tonight_seen_question").assertDoesNotExist()
+    }
+}

@@ -19,7 +19,9 @@ object GuestTonightTrial {
     fun canOpen(isSignedIn: Boolean, used: Int): Boolean = isSignedIn || used < FREE_SESSIONS
 
     /** Whether a session with picks shown should use up one of the guest's free sessions. */
-    fun shouldCount(isSignedIn: Boolean, firstPicksInSession: Boolean): Boolean = !isSignedIn && firstPicksInSession
+    /** [firstOpening]: Tonight opened by first setup, which isn't one of the free sessions. */
+    fun shouldCount(isSignedIn: Boolean, firstPicksInSession: Boolean, firstOpening: Boolean = false): Boolean =
+        !isSignedIn && firstPicksInSession && !firstOpening
 
     /** The line in the picker for a guest, or null for signed-in people. */
     fun note(isSignedIn: Boolean, used: Int): String? {

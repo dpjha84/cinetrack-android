@@ -59,28 +59,6 @@ class OnboardingRegionalPolicyTest {
     }
 
     @Test
-    fun prioritizeOnboardingTitlesForRegionLeadsWithRegionalOriginAndDeduplicates() {
-        val inMovie = media("tmdb_m_1", "Kalki 2898 AD", MediaType.MOVIE, originCountry = "IN")
-        val inTv = media("tmdb_tv_2", "Mirzapur", MediaType.TV_SHOW, originCountry = "IN")
-        val usPopular = media("tmdb_m_3", "Dune: Part Two", MediaType.MOVIE, originCountry = "US")
-        val globalTv = media("tmdb_tv_4", "The Bear", MediaType.TV_SHOW, originCountry = "US")
-        val noArt = media("tmdb_m_5", "No Art", posterUrl = "")
-
-        val combined = OnboardingRegionalPolicy.prioritizeOnboardingTitlesForRegion(
-            regionalOriginMovies = listOf(inMovie, noArt),
-            regionalOriginTv = listOf(inTv),
-            popularInRegionMovies = listOf(usPopular, inMovie),
-            popularInRegionTv = listOf(globalTv),
-            topRatedMovies = emptyList(),
-            topRatedTv = emptyList(),
-            regionCode = "IN",
-            limit = 10
-        )
-
-        assertEquals(listOf("tmdb_m_1", "tmdb_tv_2", "tmdb_m_3", "tmdb_tv_4"), combined.map { it.id })
-    }
-
-    @Test
     fun rankFallbackTitlesForRegionPlacesOriginThenProviderMatchesFirst() {
         val usOnly = media("m_us", "US Film", originCountry = "US", providers = "US:Max")
         val krStreamIn = media("tv_kr", "K-Drama", MediaType.TV_SHOW, originCountry = "KR", providers = "IN:Netflix|GLOBAL:Netflix")

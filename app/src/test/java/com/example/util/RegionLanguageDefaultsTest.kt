@@ -33,8 +33,25 @@ class RegionLanguageDefaultsTest {
         listOf("US", "GB", "AU", "NZ", "IE").forEach {
             assertEquals(listOf("en"), RegionLanguageDefaults.defaultsFor(it, "en"))
         }
-        // A Spanish phone in the US still starts on English: Spanish isn't on the US list.
-        assertEquals(listOf("en"), RegionLanguageDefaults.defaultsFor("US", "es"))
+    }
+
+    @Test
+    fun aPhoneLanguageFromElsewhereGoesFirst() {
+        assertEquals(listOf("hi", "en"), RegionLanguageDefaults.defaultsFor("US", "hi"))
+        assertEquals(listOf("es", "en"), RegionLanguageDefaults.defaultsFor("US", "es-MX"))
+        assertEquals(listOf("hi", "ar", "en"), RegionLanguageDefaults.defaultsFor("AE", "hi"))
+        assertEquals(listOf("tr", "de", "en"), RegionLanguageDefaults.defaultsFor("DE", "tr"))
+        assertEquals(listOf("fr", "hi", "en"), RegionLanguageDefaults.defaultsFor("IN", "fr"))
+        // Never more than the picker allows.
+        assertEquals(listOf("tr", "de", "fr", "it"), RegionLanguageDefaults.defaultsFor("CH", "tr"))
+        // A language the picker has no name for could not be changed there.
+        assertEquals(listOf("en"), RegionLanguageDefaults.defaultsFor("US", "xx"))
+    }
+
+    @Test
+    fun anEnglishPhoneOnlyMovesEnglishFirstWhereItIsALocalLanguage() {
+        assertEquals(listOf("en", "tl"), RegionLanguageDefaults.defaultsFor("PH", "en"))
+        assertEquals(listOf("de", "en"), RegionLanguageDefaults.defaultsFor("DE", "en"))
     }
 
     @Test

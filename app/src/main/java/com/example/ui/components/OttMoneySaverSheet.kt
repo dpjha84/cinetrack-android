@@ -63,6 +63,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -437,12 +438,19 @@ internal fun StreamingAppPicker(
     logos: Map<String, String>,
     onToggle: (String) -> Unit,
     tagPrefix: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Show only the first apps, the rest behind "More apps". Null shows all. */
+    showFirst: Int? = null,
+    services: List<com.example.data.model.OttServiceCatalogItem> = OttMoneySaverCalculator.servicesForRegion(regionCode)
 ) {
-    val services = OttMoneySaverCalculator.servicesForRegion(regionCode)
-    val perRow = 4
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    // An app already chosen is never hidden.
+    val short = showFirst != null && !expanded && services.size > showFirst && services.drop(showFirst).none { it.canonicalName in selected }
+    val shown = if (short) services.take(showFirst ?: services.size) else services
+    // Three at large text sizes, so names like "Crunchyroll" stay in one piece.
+    val perRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) 3 else 4
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
-        services.chunked(perRow).forEach { rowServices ->
+        shown.chunked(perRow).forEach { rowServices ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 rowServices.forEach { svc ->
                     ProviderTile(
@@ -458,6 +466,12 @@ internal fun StreamingAppPicker(
                 }
                 repeat(perRow - rowServices.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
+        }
+        if (short) {
+            TextButton(
+                onClick = { expanded = true },
+                modifier = Modifier.align(Alignment.CenterHorizontally).testTag("${tagPrefix}more")
+            ) { Text(stringResource(R.string.apps_more)) }
         }
     }
 }

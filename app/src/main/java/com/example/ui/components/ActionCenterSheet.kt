@@ -32,7 +32,7 @@ import com.example.util.SetupChecklist
 
 /**
  * The action center behind the bell on Home: what is left to set up, and updates about titles the
- * person saved. Reuses the Home setup card and the alert rows from Profile, so it looks the same.
+ * person saved. Reuses the setup card and the alert rows from Profile, so it looks the same.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,8 +67,7 @@ fun ActionCenterSheet(
                 FinishSetupCard(
                     progress = setupProgress,
                     titlesAdded = titlesAdded,
-                    onStep = onStep,
-                    onDismiss = null
+                    onStep = onStep
                 )
             }
 

@@ -1,11 +1,8 @@
 package com.example.ui.screens
 
 import com.example.ui.theme.WpShapes
-import com.example.ui.components.formatRating
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -21,7 +18,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import com.example.ui.components.ProviderTile
 import com.example.util.OttMoneySaverCalculator
 import com.example.util.OnboardingTitleGoal
 import androidx.compose.foundation.BorderStroke
@@ -30,7 +26,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -60,7 +55,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -68,26 +62,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -95,7 +83,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -134,7 +121,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -146,17 +132,19 @@ import com.example.data.model.MediaType
 import com.example.data.model.RegionOption
 import com.example.data.model.RegionalDefaults
 import com.example.data.model.TmdbSearchResultItem
-import com.example.data.model.WatchStatus
 import com.example.ui.components.LocalizationPreferencesDialog
-import com.example.ui.theme.CinemaCyan
-import com.example.ui.theme.CinemaGold
-import com.example.ui.theme.CinemaGreen
-import com.example.ui.theme.CinemaRed
 import com.example.ui.theme.DarkBackground
 import com.example.ui.theme.LightBackground
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.MediaViewModel
+import com.example.ui.viewmodel.STEP_APPS
+import com.example.ui.viewmodel.STEP_TASTE
+import com.example.ui.viewmodel.STEP_TITLES
+import com.example.ui.viewmodel.STEP_WELCOME
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.example.util.findActivity
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.delay
@@ -193,7 +181,6 @@ fun OnboardingScreen(
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val authLoading by viewModel.onboardingAuthLoading.collectAsStateWithLifecycle()
     val authError by viewModel.onboardingAuthError.collectAsStateWithLifecycle()
-    val syncNotice by viewModel.onboardingSyncNotice.collectAsStateWithLifecycle()
 
     val selectedGenres by viewModel.onboardingSelectedGenres.collectAsStateWithLifecycle()
     val favoritePeople by viewModel.favoritePeople.collectAsStateWithLifecycle()
@@ -207,7 +194,6 @@ fun OnboardingScreen(
     val titleSearchResults by viewModel.onboardingTitleSearchResults.collectAsStateWithLifecycle()
     val isLoadingTitles by viewModel.isLoadingOnboardingTitles.collectAsStateWithLifecycle()
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
-    val trackedMedia by viewModel.trackedMedia.collectAsStateWithLifecycle()
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
 
@@ -247,21 +233,21 @@ fun OnboardingScreen(
         label = "onboardingBackdropAlpha"
     )
 
-    val hasAnyPersonalizationSignal = remember(selectedGenres, favoritePeople, trackedMedia, allMedia) {
-        selectedGenres.isNotEmpty() ||
-            favoritePeople.isNotEmpty() ||
-            trackedMedia.isNotEmpty() ||
-            allMedia.any { it.isFavorite || it.getWatchStatusEnum() != WatchStatus.NONE }
-    }
+    val enjoyedIds = remember(allMedia) { allMedia.filter { it.isFavorite }.mapTo(HashSet()) { it.id } }
 
     val isRetune by viewModel.onboardingIsRetune.collectAsStateWithLifecycle()
+    // Already while Welcome is on screen: the apps question comes next.
+    LaunchedEffect(effectiveRegion, isRetune) { if (!isRetune) viewModel.loadSetupApps() }
     val titlesOnly by viewModel.onboardingTitlesOnly.collectAsStateWithLifecycle()
-    if (step > 0) {
-        BackHandler {
-            if (titlesOnly) viewModel.completeOnboarding()
-            else viewModel.setOnboardingStep(if (isRetune && step == 3) 1 else step - 1)
+    // Opened from Home, Back ends there; in first setup it goes to Welcome.
+    val goBack: () -> Unit = {
+        when {
+            step == STEP_TITLES && !titlesOnly -> viewModel.setOnboardingStep(STEP_TASTE)
+            isRetune -> viewModel.completeOnboarding()
+            else -> viewModel.setOnboardingStep(STEP_WELCOME)
         }
     }
+    if (step > STEP_WELCOME) BackHandler(onBack = goBack)
 
     val adaptive = LocalAdaptiveLayoutInfo.current
     val containerMaxWidth = when {
@@ -304,17 +290,6 @@ fun OnboardingScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            if (!titlesOnly) OnboardingProgressBar(
-                currentStep = if (isRetune && step == 3) 2 else step,
-                totalSteps = if (isRetune) 3 else 4,
-                isRetune = isRetune,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(max = containerMaxWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
@@ -328,7 +303,7 @@ fun OnboardingScreen(
                     .fillMaxWidth()
             ) { activeStep ->
                 when (activeStep) {
-                    0 -> OnboardingWelcomeStep(
+                    STEP_WELCOME -> OnboardingWelcomeStep(
                         currentUser = currentUser,
                         isLoading = authLoading,
                         errorMessage = authError,
@@ -342,10 +317,10 @@ fun OnboardingScreen(
                             }
                         },
                         onContinueSignedIn = { viewModel.advanceFromOnboardingWelcome() },
-                        onContinueAsGuest = { viewModel.continueAsGuestDuringOnboarding() }
+                        onStart = { viewModel.startWatching() }
                     )
 
-                    1 -> Box(
+                    STEP_TASTE -> Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.TopCenter
                     ) {
@@ -355,8 +330,6 @@ fun OnboardingScreen(
                                 .fillMaxSize()
                         ) {
                             OnboardingFavoritePeopleStep(
-                                syncNotice = syncNotice,
-                                onDismissSyncNotice = { viewModel.dismissOnboardingSyncNotice() },
                                 detectedRegion = detectedRegionOption,
                                 onRegionClick = { showLocalizationDialog = true },
                                 selectedGenres = selectedGenres,
@@ -368,13 +341,13 @@ fun OnboardingScreen(
                                 isLoading = isLoadingPeople,
                                 onTogglePerson = { person -> viewModel.toggleOnboardingPerson(person) },
                                 onRemoveFavoritePerson = { fav -> viewModel.removeFavoritePerson(fav) },
-                                onBack = { viewModel.setOnboardingStep(0) },
-                                onNext = { viewModel.setOnboardingStep(if (isRetune) 3 else 2) }
+                                onBack = goBack,
+                                onNext = { viewModel.setOnboardingStep(STEP_TITLES) }
                             )
                         }
                     }
 
-                    2 -> Box(
+                    STEP_APPS -> Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.TopCenter
                     ) {
@@ -385,26 +358,21 @@ fun OnboardingScreen(
                         ) {
                             val appsMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
                             val appLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
-                            LaunchedEffect(effectiveRegion) { viewModel.loadProviderLogos() }
+                            // The country's own list and the logos come together. Wait for them a little, so
+                            // apps don't change places under a finger; offline the built-in list has to do.
+                            var waited by remember { mutableStateOf(false) }
+                            LaunchedEffect(Unit) {
+                                delay(5_000)
+                                waited = true
+                            }
                             OnboardingStreamingAppsStep(
                                 regionCode = effectiveRegion,
                                 selected = appsMonetization.subscribedProviders,
                                 logos = appLogos,
+                                isLoading = appLogos.isEmpty() && !waited,
                                 onToggle = { viewModel.toggleSubscribedProvider(it) },
-                                monetization = appsMonetization,
-                                onSetPrice = { name, price, months -> viewModel.setSubscriptionPrice(name, price, months) },
-                                languageCodes = userPreferences.languageCode,
-                                onLanguagesChange = { codes ->
-                                    val chosen = com.example.util.LanguageSelection.parse(codes)
-                                    viewModel.updatePreferences(
-                                        userPreferences.copy(
-                                            languageCode = com.example.util.LanguageSelection.join(chosen),
-                                            filterCatalogByLanguage = chosen.isNotEmpty()
-                                        )
-                                    )
-                                },
-                                onBack = { viewModel.setOnboardingStep(1) },
-                                onNext = { viewModel.setOnboardingStep(3) }
+                                onBack = goBack,
+                                onNext = { viewModel.finishAppsQuestion() }
                             )
                         }
                     }
@@ -422,24 +390,13 @@ fun OnboardingScreen(
                                 OnboardingTitleGoal.rankForTaste(popularTitles, selectedGenres)
                             }
                             OnboardingWatchedTitlesStep(
-                                syncNotice = syncNotice,
-                                onDismissSyncNotice = { viewModel.dismissOnboardingSyncNotice() },
-                                detectedRegion = detectedRegionOption,
-                                onRegionClick = { showLocalizationDialog = true },
                                 query = titleQuery,
                                 onQueryChange = { viewModel.updateOnboardingTitleQuery(it) },
                                 titles = if (titleQuery.isNotBlank()) titleSearchResults else rankedPopularTitles,
-                                allMedia = allMedia,
-                                hasAnyTasteSignal = hasAnyPersonalizationSignal,
+                                enjoyedIds = enjoyedIds,
                                 isLoading = isLoadingTitles,
-                                onToggleFavorite = { media -> viewModel.toggleOnboardingTitleFavorite(media) },
-                                onToggleStatus = { media, status ->
-                                    viewModel.toggleOnboardingTitleStatus(media, status)
-                                },
-                                onBack = {
-                                    if (titlesOnly) viewModel.completeOnboarding()
-                                    else viewModel.setOnboardingStep(if (isRetune) 1 else 2)
-                                },
+                                onToggle = { media -> viewModel.toggleOnboardingTitleFavorite(media) },
+                                onBack = goBack,
                                 onFinish = { viewModel.completeOnboarding() }
                             )
                         }
@@ -468,75 +425,6 @@ fun OnboardingScreen(
                     showLocalizationDialog = false
                 }
             )
-        }
-    }
-}
-
-@Composable
-internal fun OnboardingProgressBar(
-    currentStep: Int,
-    totalSteps: Int,
-    modifier: Modifier = Modifier,
-    isRetune: Boolean = false
-) {
-    val colors = WatchPilotColors.current
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.ui_step_of, (currentStep + 1).toString(), totalSteps.toString()),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-                color = colors.goldAccent
-            )
-            Text(
-                text = when (currentStep) {
-                    0 -> "Welcome"
-                    1 -> "Genres & Stars"
-                    2 -> if (isRetune) "Favorites" else "Your apps"
-                    else -> "Favorites"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            for (index in 0 until totalSteps) {
-                val isCompleted = index < currentStep
-                val isActive = index == currentStep
-                val barColor by animateColorAsState(
-                    targetValue = when {
-                        isActive -> colors.goldSolidBg
-                        isCompleted -> colors.cyanSolidBg
-                        else -> if (colors.isDark) {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        }
-                    },
-                    animationSpec = tween(260),
-                    label = "stepBarColor_$index"
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(5.dp)
-                        .clip(WpShapes.small)
-                        .background(barColor)
-                )
-            }
         }
     }
 }
@@ -664,7 +552,7 @@ internal fun OnboardingWelcomeStep(
     errorMessage: String?,
     onGoogleSignIn: () -> Unit,
     onContinueSignedIn: () -> Unit,
-    onContinueAsGuest: () -> Unit,
+    onStart: () -> Unit,
     showcaseTitles: List<MediaEntity> = emptyList(),
     sharedActiveIndex: Int? = null,
     onSelectShowcaseIndex: ((Int) -> Unit)? = null,
@@ -750,7 +638,7 @@ internal fun OnboardingWelcomeStep(
                             errorMessage = errorMessage,
                             onGoogleSignIn = onGoogleSignIn,
                             onContinueSignedIn = onContinueSignedIn,
-                            onContinueAsGuest = onContinueAsGuest
+                            onStart = onStart
                         )
                     }
                 }
@@ -824,7 +712,7 @@ internal fun OnboardingWelcomeStep(
                                 errorMessage = errorMessage,
                                 onGoogleSignIn = onGoogleSignIn,
                                 onContinueSignedIn = onContinueSignedIn,
-                                onContinueAsGuest = onContinueAsGuest
+                                onStart = onStart
                             )
                         }
                     }
@@ -870,7 +758,7 @@ internal fun OnboardingWelcomeStep(
                                 errorMessage = errorMessage,
                                 onGoogleSignIn = onGoogleSignIn,
                                 onContinueSignedIn = onContinueSignedIn,
-                                onContinueAsGuest = onContinueAsGuest
+                                onStart = onStart
                             )
                         }
                     }
@@ -1240,7 +1128,7 @@ private fun WelcomeAuthActionsSection(
     errorMessage: String?,
     onGoogleSignIn: () -> Unit,
     onContinueSignedIn: () -> Unit,
-    onContinueAsGuest: () -> Unit
+    onStart: () -> Unit
 ) {
     val colors = WatchPilotColors.current
     Column(
@@ -1324,7 +1212,7 @@ private fun WelcomeAuthActionsSection(
             }
         } else {
             Button(
-                onClick = onGoogleSignIn,
+                onClick = onStart,
                 enabled = !isLoading,
                 shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
@@ -1333,65 +1221,48 @@ private fun WelcomeAuthActionsSection(
                 ),
                 modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
-                    .testTag("onboarding_btn_google_signin")
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = colors.onGoldSolid
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.ui_signing_in),
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    com.example.ui.components.GoogleSignInIcon(
-                        modifier = Modifier.testTag("icon_google_onboarding_signin")
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.ui_continue_with_google),
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            OutlinedButton(
-                onClick = onContinueAsGuest,
-                enabled = !isLoading,
-                shape = WpShapes.medium,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (colors.isDark) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (colors.isDark) 0.55f else 0.70f)),
-                modifier = Modifier.heightIn(min = 48.dp)
-                    .fillMaxWidth()
-                    .testTag("onboarding_btn_guest")
+                    .testTag("onboarding_btn_start")
             ) {
                 Text(
-                    text = stringResource(R.string.ui_continue_as_guest),
+                    text = stringResource(R.string.welcome_start),
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Text(
-                text = stringResource(R.string.ui_2_quick_steps_next),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.welcome_no_account),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                TextButton(
+                    onClick = onGoogleSignIn,
+                    enabled = !isLoading,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("onboarding_btn_google_signin")
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = colors.goldAccent
+                        )
+                    } else {
+                        com.example.ui.components.GoogleSignInIcon(
+                            modifier = Modifier.testTag("icon_google_onboarding_signin")
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(if (isLoading) R.string.ui_signing_in else R.string.welcome_sign_in),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }
@@ -1473,62 +1344,9 @@ private fun OnboardingBenefitRow(
     }
 }
 
-@Composable
-private fun OnboardingSyncBanner(
-    message: String?,
-    onDismiss: () -> Unit
-) {
-    val colors = WatchPilotColors.current
-    AnimatedVisibility(visible = !message.isNullOrBlank()) {
-        if (!message.isNullOrBlank()) {
-            Surface(
-                shape = WpShapes.medium,
-                color = colors.greenChipContainer,
-                border = BorderStroke(1.dp, colors.greenChipBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.CloudSync,
-                        contentDescription = null,
-                        tint = colors.greenAccent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Dismiss sync notice",
-                            tint = colors.greenAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OnboardingFavoritePeopleStep(
-    syncNotice: String?,
-    onDismissSyncNotice: () -> Unit,
     detectedRegion: RegionOption = RegionalDefaults.detectDeviceRegion(),
     onRegionClick: () -> Unit = {},
     selectedGenres: Set<String>,
@@ -1555,8 +1373,6 @@ internal fun OnboardingFavoritePeopleStep(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OnboardingSyncBanner(message = syncNotice, onDismiss = onDismissSyncNotice)
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1924,251 +1740,104 @@ private fun OnboardingPersonCard(
     }
 }
 
+/** "Tap a few you've enjoyed": posters only. One tap ticks a title, another clears it. */
 @Composable
 internal fun OnboardingWatchedTitlesStep(
-    syncNotice: String?,
-    onDismissSyncNotice: () -> Unit,
-    detectedRegion: RegionOption = RegionalDefaults.detectDeviceRegion(),
-    onRegionClick: () -> Unit = {},
     query: String,
     onQueryChange: (String) -> Unit,
     titles: List<MediaEntity>,
-    allMedia: List<MediaEntity>,
-    hasAnyTasteSignal: Boolean,
+    enjoyedIds: Set<String>,
     isLoading: Boolean,
-    onToggleFavorite: (MediaEntity) -> Unit,
-    onToggleStatus: (MediaEntity, WatchStatus) -> Unit,
+    onToggle: (MediaEntity) -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    var selectedType by remember { mutableStateOf<MediaType?>(null) }
-
-    val statusById = remember(allMedia) {
-        allMedia.associate { it.id to it.getWatchStatusEnum() }
+    val colors = WatchPilotColors.current
+    var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+    val searchFocus = remember { FocusRequester() }
+    fun closeSearch() {
+        searching = false
+        onQueryChange("")
+        keyboardController?.hide()
     }
-    val favoriteIds = remember(allMedia) {
-        allMedia.filter { it.isFavorite }.map { it.id }.toHashSet()
-    }
-    val favoriteCount = remember(allMedia) { allMedia.count { it.isFavorite } }
-    val watchedCount = remember(allMedia) {
-        allMedia.count { it.getWatchStatusEnum() == WatchStatus.COMPLETED }
-    }
-    val watchlistCount = remember(allMedia) {
-        allMedia.count { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
-    }
-    val goalCount = remember(allMedia) { OnboardingTitleGoal.addedCount(allMedia) }
-
-    val displayedTitles = remember(titles, selectedType) {
-        if (selectedType == null) titles
-        else titles.filter { it.getMediaTypeEnum() == selectedType }
-    }
+    if (searching) BackHandler { closeSearch() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OnboardingSyncBanner(message = syncNotice, onDismiss = onDismissSyncNotice)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_titles_you_love),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = buildList {
-                            if (favoriteCount > 0) add("$favoriteCount ♥")
-                            if (watchedCount > 0) add("$watchedCount watched")
-                            if (watchlistCount > 0) add("$watchlistCount saved")
-                        }.joinToString(" • ").ifEmpty { "Heart favorites, mark watched, or save." },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                OnboardingRegionBadge(
-                    region = detectedRegion,
-                    onClick = onRegionClick,
-                    testTag = "onboarding_region_chip_titles"
-                )
-            }
-
-            OnboardingTitleGoalRow(count = goalCount)
-
-            val colors = WatchPilotColors.current
+        if (searching) {
+            LaunchedEffect(Unit) { searchFocus.requestFocus() }
             OutlinedTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.ui_search_titles),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(
-                                onClick = { onQueryChange("") },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear search")
-                            }
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                    shape = WpShapes.medium,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.goldAccent,
-                        unfocusedBorderColor = if (colors.isDark) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant,
-                        focusedContainerColor = if (colors.isDark) Color(0xAA131A26) else MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = if (colors.isDark) Color(0x99131A26) else MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("onboarding_titles_search")
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                placeholder = {
+                    Text(stringResource(R.string.ui_search_titles), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    IconButton(onClick = { closeSearch() }) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.titles_close_search))
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+                shape = WpShapes.medium,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.goldAccent),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .focusRequester(searchFocus)
+                    .testTag("onboarding_titles_search")
+            )
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.titles_tap_enjoyed),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f)
                 )
-
-                val chipColors = FilterChipDefaults.filterChipColors(
-                    containerColor = colors.neutralChipContainer,
-                    labelColor = MaterialTheme.colorScheme.onSurface,
-                    iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    selectedContainerColor = colors.goldSolidBg,
-                    selectedLabelColor = colors.onGoldSolid,
-                    selectedLeadingIconColor = colors.onGoldSolid
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilterChip(
-                        selected = selectedType == null,
-                        onClick = { selectedType = null },
-                        label = { Text(stringResource(R.string.ui_all), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selectedType == null,
-                            borderColor = colors.neutralChipBorder,
-                            selectedBorderColor = colors.goldChipBorder
-                        )
-                    )
-                    FilterChip(
-                        selected = selectedType == MediaType.MOVIE,
-                        onClick = {
-                            selectedType = if (selectedType == MediaType.MOVIE) null else MediaType.MOVIE
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Movie,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.ui_movies), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selectedType == MediaType.MOVIE,
-                            borderColor = colors.neutralChipBorder,
-                            selectedBorderColor = colors.goldChipBorder
-                        )
-                    )
-                    FilterChip(
-                        selected = selectedType == MediaType.TV_SHOW,
-                        onClick = {
-                            selectedType = if (selectedType == MediaType.TV_SHOW) null else MediaType.TV_SHOW
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Tv,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        label = { Text(stringResource(R.string.ui_series), maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold) },
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selectedType == MediaType.TV_SHOW,
-                            borderColor = colors.neutralChipBorder,
-                            selectedBorderColor = colors.goldChipBorder
-                        )
+                IconButton(onClick = { searching = true }, modifier = Modifier.testTag("onboarding_titles_search_open")) {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = stringResource(R.string.ui_search_titles),
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                if (isLoading && displayedTitles.isEmpty()) {
-                    CircularProgressIndicator(
-                        color = WatchPilotColors.current.goldAccent,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-            } else if (displayedTitles.isEmpty()) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (isLoading && titles.isEmpty()) {
+                CircularProgressIndicator(color = colors.goldAccent, modifier = Modifier.align(Alignment.Center))
+            } else if (titles.isEmpty()) {
                 Text(
                     text = stringResource(R.string.ui_no_titles_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(24.dp)
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp)
                 )
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = if (adaptive.isTabletOrWide) 174.dp else 152.dp),
+                    columns = if (adaptive.isTabletOrWide) GridCells.Adaptive(minSize = 132.dp) else GridCells.Fixed(3),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
-                    modifier = Modifier.fillMaxSize()
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize().testTag("onboarding_titles_grid")
                 ) {
-                    items(
-                        items = displayedTitles,
-                        key = { it.id }
-                    ) { media ->
-                        val status = statusById[media.id] ?: WatchStatus.NONE
-                        val isFav = favoriteIds.contains(media.id)
-                        OnboardingTitlePickerCard(
+                    items(items = titles, key = { it.id }) { media ->
+                        com.example.ui.components.SeenPosterTile(
                             media = media,
-                            currentStatus = status,
-                            isFavorite = isFav,
-                            onToggleFavorite = { onToggleFavorite(media) },
-                            onMarkWatching = { onToggleStatus(media, WatchStatus.WATCHING) },
-                            onMarkWatched = { onToggleStatus(media, WatchStatus.COMPLETED) },
-                            onMarkWatchlist = { onToggleStatus(media, WatchStatus.PLAN_TO_WATCH) }
+                            selected = media.id in enjoyedIds,
+                            onToggle = { onToggle(media) },
+                            modifier = Modifier.fillMaxWidth().testTag("onboarding_title_${media.id}")
                         )
                     }
                 }
@@ -2178,371 +1847,11 @@ internal fun OnboardingWatchedTitlesStep(
         OnboardingBottomActionBar(
             backTag = "onboarding_btn_back_titles",
             nextTag = "onboarding_btn_finish",
-            nextLabel = if (hasAnyTasteSignal) "Finish" else "Explore",
+            nextLabel = stringResource(if (enjoyedIds.isEmpty()) R.string.onboarding_skip else R.string.titles_done),
             onBack = onBack,
-            onNext = onFinish
+            onNext = onFinish,
+            isSkip = enjoyedIds.isEmpty()
         )
-    }
-}
-
-@Composable
-private fun OnboardingTitleGoalRow(count: Int) {
-    val colors = WatchPilotColors.current
-    val reached = OnboardingTitleGoal.reached(count)
-    val progress by animateFloatAsState(
-        targetValue = OnboardingTitleGoal.progress(count),
-        animationSpec = tween(durationMillis = 320),
-        label = "onboardingTitleGoal"
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("onboarding_title_goal"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = if (reached) {
-                    stringResource(R.string.onboarding_title_goal_done)
-                } else {
-                    stringResource(R.string.onboarding_title_goal, OnboardingTitleGoal.TARGET)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (reached) colors.greenAccent else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { progress },
-                drawStopIndicator = {},
-                color = if (reached) colors.greenAccent else colors.goldAccent,
-                trackColor = colors.neutralChipContainer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-            )
-        }
-        Text(
-            text = "${count.coerceAtMost(OnboardingTitleGoal.TARGET)}/${OnboardingTitleGoal.TARGET}",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (reached) colors.greenAccent else colors.goldAccent
-        )
-    }
-}
-
-@Composable
-private fun OnboardingTitlePickerCard(
-    media: MediaEntity,
-    currentStatus: WatchStatus,
-    isFavorite: Boolean,
-    onToggleFavorite: () -> Unit,
-    onMarkWatching: () -> Unit,
-    onMarkWatched: () -> Unit,
-    onMarkWatchlist: () -> Unit
-) {
-    val context = LocalContext.current
-    val isWatching = currentStatus == WatchStatus.WATCHING
-    val isWatched = currentStatus == WatchStatus.COMPLETED
-    val isWatchlist = currentStatus == WatchStatus.PLAN_TO_WATCH
-    val isShow = media.getMediaTypeEnum() == MediaType.TV_SHOW
-    val heartScale by animateFloatAsState(
-        targetValue = if (isFavorite) 1.12f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "heartScale_${media.id}"
-    )
-
-    val colors = WatchPilotColors.current
-    Card(
-        shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = if (colors.isDark) Color(0x99131A26) else MaterialTheme.colorScheme.surface
-        ),
-        border = when {
-            isFavorite -> BorderStroke(1.5.dp, colors.redAccent)
-            isWatching -> BorderStroke(1.5.dp, colors.goldAccent)
-            isWatched -> BorderStroke(1.5.dp, colors.greenAccent)
-            isWatchlist -> BorderStroke(1.5.dp, colors.cyanAccent)
-            else -> BorderStroke(1.dp, if (colors.isDark) Color.White.copy(alpha = 0.09f) else MaterialTheme.colorScheme.outlineVariant)
-        },
-        elevation = CardDefaults.cardElevation(defaultElevation = if (colors.isDark) 0.dp else 2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("onboarding_title_card_${media.id}")
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(2f / 3f)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(onClick = onToggleFavorite)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Movie,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f),
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                val poster = media.posterUrl.ifBlank { media.backdropUrl }
-                if (poster.isNotBlank()) {
-                    val req = remember(poster, context) {
-                        ImageRequest.Builder(context)
-                            .data(poster)
-                            .crossfade(true)
-                            .build()
-                    }
-                    AsyncImage(
-                        model = req,
-                        contentDescription = media.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.banner_cinema),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Black.copy(alpha = 0.25f),
-                                    Color.Transparent,
-                                    Color.Black.copy(alpha = 0.85f)
-                                )
-                            )
-                        )
-                )
-
-                // Top-Start Type + Rating pill
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = WpShapes.small,
-                        color = Color.Black.copy(alpha = 0.72f)
-                    ) {
-                        Text(
-                            text = if (media.getMediaTypeEnum() == MediaType.MOVIE) "Movie" else "TV",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (media.getMediaTypeEnum() == MediaType.MOVIE) CinemaGold else CinemaCyan,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                    if (media.communityRating > 0f) {
-                        Surface(
-                            shape = WpShapes.small,
-                            color = Color.Black.copy(alpha = 0.72f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = null,
-                                    tint = CinemaGold,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(2.dp))
-                                Text(
-                                    text = formatRating(media.communityRating),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Top-End 48dp Favorite Heart Button
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(48.dp)
-                        .testTag("onboarding_title_fav_${media.id}")
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isFavorite) CinemaRed.copy(alpha = 0.92f) else Color.Black.copy(alpha = 0.65f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isFavorite) Color.White.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.28f)
-                        ),
-                        modifier = Modifier
-                            .size(32.dp)
-                            .scale(heartScale)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                contentDescription = if (isFavorite) {
-                                    "Remove ${media.title} from favorites"
-                                } else {
-                                    "Favorite ${media.title}"
-                                },
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(8.dp)
-                ) {
-                    Text(
-                        text = media.title,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = listOfNotNull(media.releaseYear.takeIf { it > 0 }?.toString(), media.genres.substringBefore(",").trim().takeIf { it.isNotBlank() }).joinToString(" • "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.8f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            // Shows can be marked Watching: that is what fills Continue Watching, Today and new-episode alerts.
-            if (isShow) {
-                Surface(
-                    onClick = onMarkWatching,
-                    shape = WpShapes.small,
-                    color = if (isWatching) colors.goldSolidBg else colors.neutralChipContainer,
-                    border = BorderStroke(1.dp, if (isWatching) colors.goldChipBorder else colors.neutralChipBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 8.dp)
-                        .heightIn(min = 48.dp)
-                        .testTag("onboarding_title_watching_${media.id}")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LiveTv,
-                            contentDescription = "Mark ${media.title} as watching",
-                            tint = if (isWatching) colors.onGoldSolid else colors.goldAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.onboarding_title_watching_now),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isWatching) colors.onGoldSolid else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            // Quick Watched & Watchlist 48dp accessible toggles
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    onClick = onMarkWatched,
-                    shape = WpShapes.small,
-                    color = if (isWatched) colors.greenSolidBg else colors.neutralChipContainer,
-                    border = BorderStroke(1.dp, if (isWatched) colors.greenChipBorder else colors.neutralChipBorder),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("onboarding_title_watched_${media.id}")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-                            contentDescription = "Mark ${media.title} as watched",
-                            tint = if (isWatched) colors.onGreenSolid else colors.greenAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.ui_watched_2),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isWatched) colors.onGreenSolid else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = onMarkWatchlist,
-                    shape = WpShapes.small,
-                    color = if (isWatchlist) colors.cyanSolidBg else colors.neutralChipContainer,
-                    border = BorderStroke(1.dp, if (isWatchlist) colors.cyanChipBorder else colors.neutralChipBorder),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("onboarding_title_watchlist_${media.id}")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = if (isWatchlist) Icons.Filled.Bookmark else Icons.Outlined.BookmarkAdd,
-                            contentDescription = "Add ${media.title} to watchlist",
-                            tint = if (isWatchlist) colors.onCyanSolid else colors.cyanAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.ui_save),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isWatchlist) colors.onCyanSolid else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -2552,7 +1861,9 @@ private fun OnboardingBottomActionBar(
     nextTag: String,
     nextLabel: String,
     onBack: () -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    /** Nothing chosen yet: the button only skips, so it isn't gold. */
+    isSkip: Boolean = false
 ) {
     val colors = WatchPilotColors.current
     Surface(
@@ -2591,9 +1902,10 @@ private fun OnboardingBottomActionBar(
                     onClick = onNext,
                     shape = WpShapes.medium,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.goldSolidBg,
-                        contentColor = colors.onGoldSolid
+                        containerColor = if (isSkip) Color.Transparent else colors.goldSolidBg,
+                        contentColor = if (isSkip) MaterialTheme.colorScheme.onSurface else colors.onGoldSolid
                     ),
+                    border = if (isSkip) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
                     modifier = Modifier.heightIn(min = 48.dp)
                         .testTag(nextTag)
                 ) {
@@ -2657,102 +1969,63 @@ private fun OnboardingRegionBadge(
     }
 }
 
-/** Optional step: which streaming apps the person pays for. Feeds Home rows and Money saver. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The only question of first setup: which streaming apps the person has. Tonight opens on them next. */
 @Composable
 internal fun OnboardingStreamingAppsStep(
     regionCode: String,
     selected: Set<String>,
     logos: Map<String, String>,
     onToggle: (String) -> Unit,
-    monetization: com.example.data.model.MonetizationState,
-    onSetPrice: (String, Float?, Int) -> Unit,
-    languageCodes: String,
-    onLanguagesChange: (String) -> Unit,
     onBack: () -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    isLoading: Boolean = false
 ) {
-    val services = OttMoneySaverCalculator.servicesForRegion(regionCode)
     Column(modifier = Modifier.fillMaxSize().testTag("onboarding_apps_step")) {
         Column(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Languages you watch in",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "Pick one or more. Home and Trending will match.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            com.example.ui.components.LanguageChoiceChips(
-                selected = com.example.util.LanguageSelection.parse(languageCodes),
-                regionCode = regionCode,
-                onSelectionChange = { onLanguagesChange(com.example.util.LanguageSelection.join(it)) }
-            )
-            Text(
-                text = stringResource(R.string.onboarding_apps_title),
+                text = stringResource(R.string.apps_sheet_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = stringResource(R.string.onboarding_apps_body),
+                text = stringResource(R.string.onboarding_apps_why),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            com.example.ui.components.StreamingAppPicker(
+            Spacer(modifier = Modifier.height(4.dp))
+            if (isLoading) CircularProgressIndicator(
+                color = WatchPilotColors.current.goldAccent,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 48.dp)
+            ) else com.example.ui.components.StreamingAppPicker(
                 regionCode = regionCode,
                 selected = selected,
                 logos = logos,
                 onToggle = onToggle,
-                tagPrefix = "onboarding_app_"
+                tagPrefix = "onboarding_app_",
+                // Kept as first shown: the full list may arrive while someone is choosing.
+                // The services known everywhere first, so none of them hides behind "More apps".
+                services = remember(regionCode) {
+                    val big = OttMoneySaverCalculator.supportedServices.mapTo(HashSet()) { it.canonicalName }
+                    OttMoneySaverCalculator.servicesForRegion(regionCode).sortedBy { it.canonicalName !in big }
+                },
+                showFirst = OttMoneySaverCalculator.MAIN_APPS
             )
-            if (selected.isNotEmpty()) {
-                // Same rows and editor as Money saver, so both always agree on what each app costs.
-                var editing by remember { mutableStateOf<String?>(null) }
-                Text(
-                    text = "What do you pay? (optional)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Tap an app to enter your price, monthly or for 3, 6 or 12 months. Stays on this phone.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                com.example.ui.components.AppPriceList(
-                    prices = services.filter { it.canonicalName in selected }
-                        .map { com.example.ui.components.appPrice(monetization, regionCode, it.canonicalName) },
-                    regionCode = regionCode,
-                    logos = logos,
-                    onEdit = { editing = it }
-                )
-                editing?.let { provider ->
-                    com.example.ui.components.AppPriceEditorDialog(
-                        price = com.example.ui.components.appPrice(monetization, regionCode, provider),
-                        regionCode = regionCode,
-                        onSave = { amount, months -> onSetPrice(provider, amount, months); editing = null },
-                        onUseEstimate = { onSetPrice(provider, null, 1); editing = null },
-                        onDismiss = { editing = null }
-                    )
-                }
-            }
         }
         OnboardingBottomActionBar(
             backTag = "onboarding_apps_back",
             nextTag = "onboarding_apps_next",
-            nextLabel = if (selected.isEmpty()) stringResource(R.string.onboarding_apps_skip) else stringResource(R.string.onboarding_apps_continue),
+            nextLabel = stringResource(if (selected.isEmpty()) R.string.onboarding_skip else R.string.onboarding_see_picks),
             onBack = onBack,
-            onNext = onNext
+            onNext = onNext,
+            isSkip = selected.isEmpty()
         )
     }
 }

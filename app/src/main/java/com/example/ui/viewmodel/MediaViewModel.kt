@@ -12,6 +12,7 @@ import com.example.util.WeeklySummaryWorker
 import kotlinx.coroutines.flow.retry
 import com.example.R
 import com.example.util.LibraryNotice
+import com.example.util.MomentAsk
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -122,6 +123,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
+
+/** Pages of OnboardingScreen. First setup is Welcome, then the apps question; the other two open later, from Home. */
+const val STEP_WELCOME = 0
+const val STEP_TASTE = 1
+const val STEP_APPS = 2
+const val STEP_TITLES = 3
 
 enum class LibraryTab(val label: String) {
     WATCHING("Watching"),
@@ -337,10 +344,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** Guests' free Tonight sessions used so far (see [GuestTonightTrial]); signed-in people are never limited. */
     val guestTonightSessionsUsed = MutableStateFlow(com.example.util.GuestTonightTrial.used(application))
 
-    fun openTonightPicker(watchlistOnly: Boolean) {
+    /** True while Tonight is open as the last step of first setup: a gift, not one of a guest's free sessions. */
+    val tonightIsFirstOpening = MutableStateFlow(false)
+
+    /** [firstOpening]: opened by first setup, straight after the apps question. */
+    fun openTonightPicker(watchlistOnly: Boolean, firstOpening: Boolean = false) {
         val signedIn = currentUser.value != null
         val used = guestTonightSessionsUsed.value
-        if (!com.example.util.GuestTonightTrial.canOpen(signedIn, used)) {
+        if (!firstOpening && !com.example.util.GuestTonightTrial.canOpen(signedIn, used)) {
             // The ask comes here, when Tonight is opened after the last free session, never mid-pick.
             AnalyticsTracker.logEvent("tonight_trial_wall", mapOf("used" to used.toString()))
             requestSignIn(com.example.util.GuestTonightTrial.signInReason(trackedMedia.value.size))
@@ -351,13 +362,15 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         closeOverlays()
         selectPersonForDetail(null)
         selectMedia(null)
+        tonightIsFirstOpening.value = firstOpening
         tonightPickerWatchlistOnly.value = watchlistOnly
         tonightSessionCounted = false
+        seenQuestionTitles.value = emptyList()
         tonightSeed = System.nanoTime()
         tonightSeenBefore = com.example.util.TonightHistory.recent(getApplication())
         _tonightUi.value = TonightUiState()
-        loadTonightPicks()
-        AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to if (watchlistOnly) "library" else "home"))
+        loadTonightPicks(homeIfEmpty = firstOpening)
+        AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to tonightSource()))
     }
 
     /** New for each opening: picks vary from one evening to the next but stay put while Tonight is open. */
@@ -482,7 +495,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** Set once picks have been shown since the picker was last opened: one Tonight session. */
     private var tonightSessionCounted = false
 
-    private fun tonightSource(): String = if (tonightPickerWatchlistOnly.value == true) "library" else "home"
+    private fun tonightSource(): String = when {
+        tonightPickerWatchlistOnly.value == true -> "library"
+        tonightIsFirstOpening.value -> "setup"
+        else -> "home"
+    }
 
     /** A pick was acted on: [action] is "open", "watchlist" or "watch". The Google Ads in-app conversion. */
     fun onTonightPickChosen(media: MediaEntity, action: String, provider: String? = null) {
@@ -493,11 +510,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             provider = provider,
             source = tonightSource()
         )
+        askWhichWereSeen()
     }
 
     fun closeTonightPicker() {
         tonightJob?.cancel()
         tonightPickerWatchlistOnly.value = null
+        tonightIsFirstOpening.value = false
     }
 
     /** What the Tonight screen shows. Kept here so it is unchanged after opening a title and coming back. */
@@ -525,6 +544,73 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun setTonightPage(page: Int) {
         _tonightUi.value = _tonightUi.value.copy(page = page)
         recordTonightShown()
+        askWhichWereSeen()
+    }
+
+    /** The languages chosen on Tonight: the same setting as Home and Profile, then new picks. */
+    fun setTonightLanguages(codes: List<String>) {
+        val prefs = userPreferences.value
+        val chosen = com.example.util.LanguageSelection.join(codes)
+        val filter = !com.example.util.LanguageSelection.isAll(chosen)
+        if (chosen == prefs.languageCode && filter == prefs.filterCatalogByLanguage) return
+        AnalyticsTracker.logEvent(
+            "tonight_language_change",
+            mapOf("languages" to com.example.util.LanguageSelection.parse(chosen).size.toString(), "source" to tonightSource())
+        )
+        tonightJob?.cancel()
+        _tonightUi.value = _tonightUi.value.copy(page = 0, picks = null)
+        viewModelScope.launch {
+            updatePreferences(prefs.copy(languageCode = chosen, filterCatalogByLanguage = filter))
+            // The picks read the saved setting, so wait until it is there.
+            withTimeoutOrNull(3_000) { userPreferences.first { it.languageCode == chosen && it.filterCatalogByLanguage == filter } }
+            if (tonightPickerWatchlistOnly.value != null) loadTonightPicks()
+        }
+    }
+
+    // ---- "Seen any of these?" under the picks
+
+    /** The titles asked about; empty while the question isn't shown. */
+    val seenQuestionTitles = MutableStateFlow<List<MediaEntity>>(emptyList())
+    /** Titles saved from the question since it appeared. */
+    val seenQuestionSaved = MutableStateFlow(0)
+    private val seenQuestionShown = mutableSetOf<String>()
+
+    /** Called once the picks have been looked at: "Show me others", or a pick was acted on. */
+    private fun askWhichWereSeen() {
+        if (tonightPickerWatchlistOnly.value != false || seenQuestionTitles.value.isNotEmpty()) return
+        if (OnboardingTitleGoal.addedCount(trackedMedia.value) >= com.example.util.SeenTitles.ENOUGH_TITLES) return
+        if (!mayAsk(MomentAsk.Question.SEEN)) return
+        viewModelScope.launch {
+            if (seenTitlesOutdated()) loadSeenTitles()
+            val picks = _tonightUi.value.picks.orEmpty().mapTo(HashSet()) { it.media.id }
+            val titles = com.example.util.SeenTitles.first(onboardingPopularTitles.value, trackedMedia.value, picks)
+            // One or two posters would look like leftovers; Tonight may also have been closed meanwhile.
+            if (titles.size < com.example.util.SeenTitles.SLOTS || tonightPickerWatchlistOnly.value != false) return@launch
+            if (!claimAsk(MomentAsk.Question.SEEN)) return@launch
+            seenQuestionShown.clear()
+            seenQuestionShown += titles.map { it.id } + picks
+            seenQuestionSaved.value = 0
+            seenQuestionTitles.value = titles
+        }
+    }
+
+    /** One tap on "Seen any of these?": saved like a tick on "Tap a few you've enjoyed", and another takes its place. */
+    fun onSeenTitleTapped(media: MediaEntity) {
+        if (seenQuestionTitles.value.none { it.id == media.id }) return
+        val next = com.example.util.SeenTitles.replace(
+            seenQuestionTitles.value, media.id, onboardingPopularTitles.value, trackedMedia.value, seenQuestionShown
+        )
+        seenQuestionShown += next.map { it.id }
+        seenQuestionTitles.value = next
+        seenQuestionSaved.value += 1
+        answerAsk(MomentAsk.Question.SEEN, yes = true)
+        viewModelScope.launch { setEnjoyed(media, enjoyed = true, surface = "tonight_seen") }
+    }
+
+    fun dismissSeenQuestion() {
+        seenQuestionTitles.value = emptyList()
+        // After a few taps "Done" is not a no.
+        if (seenQuestionSaved.value == 0) answerAsk(MomentAsk.Question.SEEN, yes = false)
     }
 
     /** Remembers the three titles on screen, so the next opening starts with others. */
@@ -534,7 +620,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         com.example.util.TonightHistory.record(getApplication(), ui.picks.orEmpty().drop(ui.page * size).take(size).map { it.media.id })
     }
 
-    private fun loadTonightPicks(afterHomeRows: Boolean = false) {
+    private fun loadTonightPicks(afterHomeRows: Boolean = false, homeIfEmpty: Boolean = false) {
         tonightJob?.cancel()
         val apps = monetizationState.value.subscribedProviders
         _tonightUi.value = _tonightUi.value.copy(page = 0, picks = null, apps = apps)
@@ -550,6 +636,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 emptyList()
             }
             ensureActive()
+            if (homeIfEmpty && picks.isEmpty()) {
+                // Offline or nothing found: a new user should meet Home, not an empty page.
+                AnalyticsTracker.logEvent("onboarding_picks_empty")
+                closeTonightPicker()
+                Toast.makeText(getApplication(), R.string.first_picks_empty, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             _tonightUi.value = _tonightUi.value.copy(picks = picks)
             recordTonightShown()
         }
@@ -610,6 +703,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             if (watchlistOnly || poolLang == null || !com.example.util.TonightPicker.wantsMoodPool(poolLang, mood)) emptyList()
             else firstLanguageMoodTitlesOnMyApps(poolLang, mood, timeBudget, region, subscribed)
         }
+        val likelyApps = if (subscribed.isEmpty()) com.example.util.TonightPicker.likelyApps(region) else emptySet()
         val discovery = if (watchlistOnly) TonightDiscovery(emptyList(), emptyMap())
             else discoverForTonight(mood, timeBudget, region, lang, subscribed, liked)
         // Catalog copies first: the same title from Home doesn't say it is on the user's apps.
@@ -617,7 +711,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
         val shortlist = com.example.util.TonightPicker.rank(
             pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 80, strict = false,
-            similarTo = discovery.similarTo, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed
+            similarTo = discovery.similarTo, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed,
+            likelyApps = likelyApps
         ).map { it.media }
         // Verify in batches of 20 and stop as soon as there are enough confirmed picks.
         val verified = mutableListOf<MediaEntity>()
@@ -627,7 +722,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             verified += current(repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20))
             picks = com.example.util.TonightPicker.rank(
                 verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
-                similarTo = discovery.similarTo, facts = repository.tonightFacts, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed
+                similarTo = discovery.similarTo, facts = repository.tonightFacts, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed,
+                likelyApps = likelyApps
             )
             if (picks.size >= 9) break
         }
@@ -641,7 +737,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
         val firstInSession = picks.isNotEmpty() && !tonightSessionCounted
         if (firstInSession) tonightSessionCounted = true
-        if (com.example.util.GuestTonightTrial.shouldCount(currentUser.value != null, firstInSession)) {
+        if (com.example.util.GuestTonightTrial.shouldCount(currentUser.value != null, firstInSession, tonightIsFirstOpening.value)) {
             val usedNow = com.example.util.GuestTonightTrial.recordSession(getApplication())
             guestTonightSessionsUsed.value = usedNow
             AnalyticsTracker.logEvent(
@@ -717,7 +813,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val onboardingTitlesOnly = MutableStateFlow(false)
     val onboardingAuthLoading = MutableStateFlow(false)
     val onboardingAuthError = MutableStateFlow<String?>(null)
-    val onboardingSyncNotice = MutableStateFlow<String?>(null)
 
     private val _onboardingSelectedGenres = MutableStateFlow(
         OnboardingPreferences.getSelectedGenres(application)
@@ -793,7 +888,85 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     val libraryNotices: SharedFlow<LibraryNotice> = _libraryNotices.asSharedFlow()
 
-    private fun announceStatus(status: WatchStatus, showId: String? = null, undoToken: Long? = null) {
+    // ---- One question at the right moment (see MomentAsk)
+
+    private var askedThisVisit = false
+    private var leftAppAt = 0L
+
+    fun onAppLeft(now: Long = System.currentTimeMillis()) { leftAppAt = now }
+
+    fun onAppShown(now: Long = System.currentTimeMillis()) {
+        if (MomentAsk.isNewVisit(leftAppAt, now)) askedThisVisit = false
+    }
+
+    private fun mayAsk(question: MomentAsk.Question): Boolean = MomentAsk.mayAsk(
+        question, MomentAsk.answers(getApplication(), question), askedThisVisit, System.currentTimeMillis()
+    )
+
+    /** True when [question] may be shown now; it then is this visit's one question. */
+    private fun claimAsk(question: MomentAsk.Question): Boolean {
+        if (!mayAsk(question)) return false
+        askedThisVisit = true
+        AnalyticsTracker.logMomentAsk(question.key, "shown")
+        return true
+    }
+
+    fun answerAsk(question: MomentAsk.Question, yes: Boolean) {
+        AnalyticsTracker.logMomentAsk(question.key, if (yes) "yes" else "no")
+        if (yes) MomentAsk.recordYes(getApplication(), question) else MomentAsk.recordNo(getApplication(), question)
+    }
+
+    /** The question that goes with the message about [id]'s new [status], or null. */
+    private suspend fun questionAfter(status: WatchStatus, id: String, alertsOn: Boolean): MomentAsk.Question? {
+        // Backing up a guest's library and the Play review card are asked less often, so they go first.
+        if (guestBackupMilestone(repository.trackedMedia.first().size) != null) return null
+        return when (status) {
+            WatchStatus.COMPLETED -> MomentAsk.Question.LIKED.takeIf {
+                !reviewCardDue() && (repository.getMediaByIdDirect(id)?.userRating ?: 0f) <= 0f && claimAsk(it)
+            }
+            WatchStatus.WATCHING, WatchStatus.PLAN_TO_WATCH -> MomentAsk.Question.EPISODES.takeIf {
+                !alertsOn && mayAskAboutEpisodes(id) && isRunning(id) && claimAsk(it)
+            }
+            else -> null
+        }
+    }
+
+    private fun mayAskAboutEpisodes(id: String): Boolean {
+        if (!EpisodeAlerts.supports(id) || id in _episodeAlertShows.value) return false
+        // Until 5.8 Android's own request came up after the first save; whoever turned that down said no.
+        val refused = !notificationsAllowed() && getApplication<Application>()
+            .getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE).getBoolean("notif_first_ask_done", false)
+        return !refused && mayAsk(MomentAsk.Question.EPISODES)
+    }
+
+    /** A series that ended has no new episodes to tell about. Quick, because the message waits for it. */
+    private suspend fun isRunning(id: String): Boolean =
+        withTimeoutOrNull(2_000) { repository.isSeriesRunning(id, getActiveTmdbApiKey()) } == true
+
+    /** After the titles page or a restored library, on Home: the first of [shows] that is still running. */
+    private fun askAboutEpisodesOnHome(shows: List<MediaEntity>) {
+        viewModelScope.launch {
+            val show = shows.asSequence().filter { mayAskAboutEpisodes(it.id) }.take(5).toList()
+                .firstOrNull { isRunning(it.id) } ?: return@launch
+            _libraryNotices.subscriptionCount.first { it > 0 } // Home is still being drawn
+            if (tonightPickerWatchlistOnly.value == null && claimAsk(MomentAsk.Question.EPISODES)) {
+                _libraryNotices.tryEmit(LibraryNotice.AskEpisodes(show.id, show.title))
+            }
+        }
+    }
+
+    /** A star tapped in the "Marked as Completed" message. */
+    fun rateFromMessage(id: String, stars: Int) {
+        answerAsk(MomentAsk.Question.LIKED, yes = true)
+        viewModelScope.launch {
+            updateRatingAndReview(id, stars.toFloat(), repository.getMediaByIdDirect(id)?.userReview.orEmpty())
+            val app = getApplication<Application>()
+            Toast.makeText(app, app.getString(R.string.question_rated, stars), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private suspend fun announceStatus(status: WatchStatus, id: String, offerAlerts: Boolean, undoToken: Long? = null) {
+        val showId = id.takeIf { offerAlerts }
         var alertShowId = showId?.takeIf {
             status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
         }
@@ -807,7 +980,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
         val tab = libraryTabFor(status)
         if (tab != null) {
-            _libraryNotices.tryEmit(LibraryNotice.Status(status, tab, alertShowId, turnedOn, undoToken))
+            val question = questionAfter(status, id, turnedOn)
+            _libraryNotices.tryEmit(LibraryNotice.Status(status, tab, alertShowId, turnedOn, undoToken, id, question))
         } else if (undoToken != null) {
             _libraryNotices.tryEmit(LibraryNotice.Removed(undoToken))
         }
@@ -2761,7 +2935,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val wasEmpty = libraryIsEmpty()
             repository.toggleWatchlistForEntity(entity)
             noteFirstTitle(wasEmpty, entity.id, "quick_add")
-            announceStatus(nextStatus, undoToken = undoToken)
+            announceStatus(nextStatus, entity.id, offerAlerts = false, undoToken = undoToken)
             if (nextStatus != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(entity.id)
             }
@@ -2789,7 +2963,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 val wasEmpty = libraryIsEmpty()
                 repository.updateStatus(mediaId, nextStatus)
                 noteFirstTitle(wasEmpty, mediaId, "quick_add")
-                announceStatus(nextStatus, undoToken = undoToken)
+                announceStatus(nextStatus, mediaId, offerAlerts = false, undoToken = undoToken)
                 if (nextStatus != WatchStatus.NONE) {
                     triggerOfflineHydrationIfOnline(mediaId)
                 }
@@ -2858,9 +3032,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 lastRealSyncUid = uid
                 lastRealSyncAtMs = System.currentTimeMillis()
                 syncStatusMessage.value = "Synced with cloud successfully"
-                if (!_hasCompletedOnboarding.value && repository.hasAnyUserTrackedData()) {
-                    onboardingSyncNotice.value = "Cloud synced — review or add picks"
-                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -2952,13 +3123,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             delay(600) // let the save reach the library first
             val count = trackedMedia.value.size
-            val prefs = getApplication<Application>().getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE)
-            val asked = prefs.getInt("backup_asked_at", 0)
-            val milestone = com.example.util.GuestBackupRules.milestoneToAsk(count, asked) ?: return@launch
-            prefs.edit().putInt("backup_asked_at", milestone).apply()
+            // One question per visit: asked with the next save of another visit instead.
+            if (askedThisVisit) return@launch
+            val milestone = guestBackupMilestone(count) ?: return@launch
+            askedThisVisit = true
+            getApplication<Application>().getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE)
+                .edit().putInt("backup_asked_at", milestone).apply()
             AnalyticsTracker.logEvent("guest_backup_prompt")
             requestSignIn(com.example.util.GuestBackupRules.message(count))
         }
+    }
+
+    /** The library size a guest should now be asked to back up, or null. */
+    private fun guestBackupMilestone(count: Int): Int? {
+        if (currentUser.value != null) return null
+        val asked = getApplication<Application>().getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE)
+            .getInt("backup_asked_at", 0)
+        return com.example.util.GuestBackupRules.milestoneToAsk(count, asked)
     }
 
     /**
@@ -2994,6 +3175,33 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     // New-User Onboarding & Home Personalization Actions
     // =========================================================================
 
+    /** The languages and country the offered titles were loaded for. */
+    private var seenTitlesFor: String? = null
+
+    private fun seenTitlesKey() = "${userPreferences.value.languageCode}|${effectiveRegionCode.value}"
+
+    /** Nothing loaded yet, or the languages or country changed since. */
+    private fun seenTitlesOutdated() = onboardingPopularTitles.value.isEmpty() || seenTitlesFor != seenTitlesKey()
+
+    private suspend fun loadSeenTitles() {
+        isLoadingOnboardingTitles.value = true
+        try {
+            val key = seenTitlesKey()
+            // Titles for other languages would only change under the finger a moment later.
+            if (seenTitlesFor != key) onboardingPopularTitles.value = emptyList()
+            seenTitlesFor = key
+            onboardingPopularTitles.value = repository.fetchOnboardingPopularTitles(
+                getActiveTmdbApiKey(), userPreferences.value.languageCode, effectiveRegionCode.value
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.printStackTrace()
+        } finally {
+            isLoadingOnboardingTitles.value = false
+        }
+    }
+
     fun loadOnboardingCatalog() {
         onboardingCatalogJob?.cancel()
         onboardingCatalogJob = viewModelScope.launch {
@@ -3017,16 +3225,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             val titlesJob = async {
-                isLoadingOnboardingTitles.value = true
-                try {
-                    onboardingPopularTitles.value = repository.fetchOnboardingPopularTitles(key, lang, reg)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                } finally {
-                    isLoadingOnboardingTitles.value = false
-                }
+                loadSeenTitles()
             }
             peopleJob.await()
             titlesJob.await()
@@ -3037,10 +3236,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         if (onboardingAuthLoading.value) return
         onboardingAuthLoading.value = true
         onboardingAuthError.value = null
-        onboardingSyncNotice.value = null
-        if (onboardingPopularPeople.value.isEmpty() || onboardingPopularTitles.value.isEmpty()) {
-            loadOnboardingCatalog()
-        }
         FirebaseAuthHelper.signInWithGoogle(
             activity = activity,
             scope = viewModelScope,
@@ -3067,17 +3262,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             uploadAlertChoices(user.uid)
                         }
-                        val hasExistingData = repository.hasAnyUserTrackedData()
                         startCountingSetupSteps()
-                        onboardingSyncNotice.value = if (hasExistingData) {
-                            "Cloud restored — review or add picks"
-                        } else {
-                            "Sync active — pick your favorites"
-                        }
-                        onboardingStep.value = 1
+                        continueSignedInSetup()
                     } catch (e: Exception) {
+                        // Signed in, but the library couldn't be fetched yet; the app syncs again later.
                         onboardingAuthError.value = e.localizedMessage ?: "Sync delayed — continuing setup"
-                        onboardingStep.value = 1
+                        onboardingStep.value = STEP_APPS
                     } finally {
                         onboardingAuthLoading.value = false
                     }
@@ -3093,32 +3283,46 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun continueAsGuestDuringOnboarding() {
+    /** "Start watching" on Welcome: no account, one question (apps), then picks. */
+    fun startWatching() {
         continueAsGuest()
+        AnalyticsTracker.logEvent("onboarding_start")
         AnalyticsTracker.logSignInChoice(method = "guest", isOnboarding = true)
         AnalyticsTracker.setAuthModeUserProperty(false)
         onboardingAuthError.value = null
-        onboardingSyncNotice.value = null
-        // Guests browse: the taste, apps and titles steps all save personal data, which needs an
-        // account, so they go straight to Home. "Finish setting up" asks them to sign in.
-        completeOnboarding()
+        viewModelScope.launch { startCountingSetupSteps() }
+        onboardingStep.value = STEP_APPS
     }
 
+    /** Already signed in on Welcome (setup was left half way). */
     fun advanceFromOnboardingWelcome() {
         onboardingAuthError.value = null
-        if (onboardingPopularPeople.value.isEmpty() || onboardingPopularTitles.value.isEmpty()) {
-            loadOnboardingCatalog()
+        viewModelScope.launch {
+            startCountingSetupSteps()
+            continueSignedInSetup()
         }
-        viewModelScope.launch { startCountingSetupSteps() }
-        onboardingStep.value = 1
+    }
+
+    /** After signing in: people whose apps came back go straight to their library; others get the apps question. */
+    private suspend fun continueSignedInSetup() {
+        val hasApps = withTimeoutOrNull(500) { monetizationState.first { it.subscribedProviders.isNotEmpty() } } != null
+        if (hasApps) completeOnboarding() else onboardingStep.value = STEP_APPS
+    }
+
+    /** "Skip" or "See picks" under the apps question: setup is over and Tonight opens on their apps. */
+    fun finishAppsQuestion() {
+        val apps = monetizationState.value.subscribedProviders.size
+        AnalyticsTracker.logEvent(
+            "onboarding_apps",
+            mapOf("answer" to if (apps == 0) "skipped" else "picked", "apps" to apps.toString())
+        )
+        // Tonight first, so Home doesn't flash by before it.
+        openTonightPicker(watchlistOnly = false, firstOpening = true)
+        completeOnboarding()
     }
 
     fun setOnboardingStep(step: Int) {
         onboardingStep.value = step.coerceIn(0, 3)
-    }
-
-    fun dismissOnboardingSyncNotice() {
-        onboardingSyncNotice.value = null
     }
 
     fun toggleOnboardingGenre(genre: String) {
@@ -3204,32 +3408,40 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleOnboardingTitleStatus(media: MediaEntity, targetStatus: WatchStatus) {
+    private val enjoyedLock = kotlinx.coroutines.sync.Mutex()
+    /** Series ticked on the titles page since it opened, latest first. */
+    private var showsTicked = emptyList<MediaEntity>()
+
+    /** A tap on "Tap a few you've enjoyed": the heart on, or off again. A status the title already has stays. */
+    fun toggleOnboardingTitleFavorite(media: MediaEntity) {
         viewModelScope.launch {
-            repository.ensureMediaCached(media)
-            val currentStatus = repository.getMediaByIdDirect(media.id)?.getWatchStatusEnum() ?: WatchStatus.NONE
-            val nextStatus = if (currentStatus == targetStatus) WatchStatus.NONE else targetStatus
-            val wasEmpty = libraryIsEmpty()
-            repository.updateStatus(media.id, nextStatus, getActiveTmdbApiKey())
-            noteFirstTitle(wasEmpty, media.id, "setup")
+            // One at a time, so two quick taps on a poster are a tick and an untick.
+            enjoyedLock.withLock {
+                val enjoyed = repository.getMediaByIdDirect(media.id)?.isFavorite != true
+                setEnjoyed(media, enjoyed, surface = "setup")
+                showsTicked = showsTicked.filter { it.id != media.id }
+                if (enjoyed && media.getMediaTypeEnum() == MediaType.TV_SHOW) showsTicked = listOf(media) + showsTicked
+            }
         }
     }
 
-    fun toggleOnboardingTitleFavorite(media: MediaEntity) {
-        viewModelScope.launch {
-            repository.ensureMediaCached(media)
-            val currentFav = repository.getMediaByIdDirect(media.id)?.isFavorite ?: false
-            val wasEmpty = libraryIsEmpty()
-            repository.toggleFavorite(media.id, currentFav)
-            noteFirstTitle(wasEmpty, media.id, "setup")
-        }
+    /**
+     * Saved as a favourite, not as "Completed": a tap says "I enjoyed this", not "I have seen every
+     * episode". It counts as added, teaches the taste, and Tonight doesn't offer it.
+     */
+    private suspend fun setEnjoyed(media: MediaEntity, enjoyed: Boolean, surface: String) {
+        repository.ensureMediaCached(media)
+        if ((repository.getMediaByIdDirect(media.id)?.isFavorite == true) == enjoyed) return
+        val wasEmpty = libraryIsEmpty()
+        repository.toggleFavorite(media.id, current = !enjoyed)
+        noteFirstTitle(wasEmpty, media.id, surface)
     }
 
     /** "Add 3 titles you watch" on Home: the poster page from setup, on its own. */
     fun reopenTitlesStep() {
         reopenTastePersonalization()
         onboardingTitlesOnly.value = true
-        onboardingStep.value = 3
+        onboardingStep.value = STEP_TITLES
     }
 
     fun reopenTastePersonalization() {
@@ -3237,22 +3449,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         onboardingTitlesOnly.value = false
         onboardingIsRetune.value = true
         onboardingAuthError.value = null
-        onboardingSyncNotice.value = null
+        showsTicked = emptyList()
         // Guests and signed-in users retune from the same first step (genres and people).
-        onboardingStep.value = 1
+        onboardingStep.value = STEP_TASTE
         OnboardingPreferences.setCompletedOnboarding(getApplication(), false)
         _hasCompletedOnboarding.value = false
-        if (onboardingPopularPeople.value.isEmpty() || onboardingPopularTitles.value.isEmpty()) {
+        if (onboardingPopularPeople.value.isEmpty() || seenTitlesOutdated()) {
             loadOnboardingCatalog()
         }
-    }
-
-    /** Set once onboarding finishes; MainActivity uses it to offer alerts for the shows just added. */
-    private val _onboardingJustCompleted = MutableStateFlow(false)
-    val onboardingJustCompleted: StateFlow<Boolean> = _onboardingJustCompleted.asStateFlow()
-
-    fun consumeOnboardingJustCompleted() {
-        _onboardingJustCompleted.value = false
     }
 
     fun completeOnboarding() {
@@ -3281,7 +3485,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             watchlistCount = libraryNow.count { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH },
             isRetune = wasRetune
         )
-        if (!wasRetune) _onboardingJustCompleted.value = true
+        if (tonightPickerWatchlistOnly.value == null) {
+            askAboutEpisodesOnHome(
+                showsTicked + if (wasRetune) emptyList() else currentTracked.filter { it.getWatchStatusEnum() == WatchStatus.WATCHING }
+            )
+        }
+        showsTicked = emptyList()
         val region = effectiveRegionCode.value
         if (currentTracked.isNotEmpty() || currentPeople.isNotEmpty() || currentGenres.isNotEmpty()) {
             viewModelScope.launch {
@@ -3307,9 +3516,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun skipOnboarding() {
-        completeOnboarding()
-    }
 
     fun refreshPickedForYou() {
         val currentTracked = trackedMedia.value
@@ -3807,7 +4013,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val wasEmpty = libraryIsEmpty()
             repository.updateStatus(id, status, getActiveTmdbApiKey())
             noteFirstTitle(wasEmpty, id, "status")
-            if (status != prevStatus) announceStatus(status, id, undoToken)
+            if (status != prevStatus) announceStatus(status, id, offerAlerts = true, undoToken = undoToken)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
             }
@@ -4113,14 +4319,22 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val (updatedState, shouldPrompt) = RateAppEngagementPolicy.recordWatched(
             state = currentState,
             delta = delta,
-            alreadyPromptedThisSession = rateAppPromptShownThisSession
+            alreadyPromptedThisSession = rateAppPromptShownThisSession || askedThisVisit
         )
         OnboardingPreferences.saveRateAppPromptState(getApplication(), updatedState)
         if (shouldPrompt) {
             rateAppPromptShownThisSession = true
+            askedThisVisit = true
             reviewRequested.value = true
         }
     }
+
+    /** Whether finishing one more title brings up the Play review card. */
+    private fun reviewCardDue(): Boolean = RateAppEngagementPolicy.recordWatched(
+        state = OnboardingPreferences.getRateAppPromptState(getApplication()),
+        delta = 1,
+        alreadyPromptedThisSession = rateAppPromptShownThisSession || askedThisVisit
+    ).second
 
     /**
      * Called once the review card has been requested. Play does not report the outcome,
@@ -4283,6 +4497,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             .putString("apps_$region", com.example.util.RegionalApps.encode(apps))
             .putLong("apps_at_$region", com.example.util.RegionalApps.countedAt(region))
             .apply()
+    }
+
+    /** Logos and apps for the question in first setup, quickly; Home completes them later. */
+    fun loadSetupApps() {
+        viewModelScope.launch {
+            val logos = repository.fetchSetupApps(effectiveRegionCode.value, getActiveTmdbApiKey())
+            if (logos.isNotEmpty() && providerLogos.value.isEmpty()) providerLogos.value = logos
+        }
     }
 
     fun loadProviderLogos() {
@@ -4701,8 +4923,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** For guests too: the alerts, like a guest's library, are kept and checked on this phone. */
     fun toggleEpisodeAlert(showId: String) {
-        if (!requireAccount("Sign in to get new-episode alerts.")) return
         val (next, result) = EpisodeAlertRules.toggle(
             _episodeAlertShows.value,
             showId,

@@ -53,12 +53,21 @@ object TmdbClient {
         .addInterceptor(logging)
         .build()
 
-    val api: TmdbApiService = Retrofit.Builder()
+    private fun service(client: OkHttpClient): TmdbApiService = Retrofit.Builder()
         .baseUrl(BASE_URL)
-        .client(okHttpClient)
+        .client(client)
         .addConverterFactory(MoshiConverterFactory.create(moshi))
         .build()
         .create(TmdbApiService::class.java)
+
+    val api: TmdbApiService = service(okHttpClient)
+
+    /**
+     * For what someone is waiting for on screen (the apps question, Tonight's picks). Same connections,
+     * but its own queue: on a first start hundreds of Home requests wait in [api]'s, and the apps
+     * question stood behind them for up to nine seconds.
+     */
+    val waitingApi: TmdbApiService = service(okHttpClient.newBuilder().dispatcher(okhttp3.Dispatcher()).build())
 
     private val videoCheckClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS)

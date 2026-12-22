@@ -489,6 +489,23 @@ class TonightPickerTest {
         assertEquals("stree", picks.first().media.id)
     }
 
+    @Test
+    fun beforeTheAppsAreKnownTheMainAndFreeOnesComeFirst() {
+        val niche = movie("niche", "Comedy", rating = 7.5f, providers = "US:Kanopy Kids Club")
+        val main = movie("main", "Comedy", rating = 7f, providers = "US:Some Small App,Netflix")
+        val free = movie("free", "Comedy", rating = 7f, providers = "US:Pluto TV")
+        fun ids(subs: Set<String>, likely: Set<String>) = TonightPicker.rank(
+            listOf(niche, main, free), "Make Me Laugh", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), subs, "US",
+            likelyApps = likely
+        )
+        val picks = ids(emptySet(), TonightPicker.likelyApps("US"))
+        assertEquals(setOf("main", "free"), picks.take(2).map { it.media.id }.toSet())
+        assertEquals("niche", picks.last().media.id) // still offered
+        assertEquals("Netflix", picks.first { it.media.id == "main" }.providers.first())
+        // Once the person's own apps are known, only those count.
+        assertEquals(listOf("free"), ids(setOf("Pluto TV"), emptySet()).map { it.media.id })
+    }
+
     private fun pick(id: String, year: Int, lang: String = "hi", score: Float = 1f, status: String = WatchStatus.NONE.name) =
         TonightPick(movie(id, "Comedy", status = status).copy(releaseYear = year, originalLanguage = lang), score, "")
 

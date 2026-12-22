@@ -145,6 +145,8 @@ data class TmdbTvDetailDto(
     val seasons: List<TmdbSeasonSummaryDto>? = null,
     @Json(name = "last_episode_to_air") val lastEpisodeToAir: TmdbEpisodeDto? = null,
     @Json(name = "next_episode_to_air") val nextEpisodeToAir: TmdbEpisodeDto? = null,
+    /** "Returning Series", "Ended", "Canceled", … */
+    @Json(name = "status") val showStatus: String? = null,
     @Json(name = "content_ratings") val contentRatings: TmdbContentRatingsDto? = null,
     val credits: TmdbCreditsDto? = null,
     @Json(name = "watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null

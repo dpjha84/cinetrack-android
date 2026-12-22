@@ -237,8 +237,9 @@ fun HomeScreen(
         }
     }
 
-    var setupDismissedAt by remember { mutableStateOf(FinishSetupCardPrefs.dismissedAt(context)) }
-    var setupDismissCount by remember { mutableStateOf(FinishSetupCardPrefs.dismissCount(context)) }
+    // "Not now" taps on the setup line Home had until 5.8 still quiet the bell's dot.
+    val setupDismissedAt = remember { FinishSetupCardPrefs.dismissedAt(context) }
+    val setupDismissCount = remember { FinishSetupCardPrefs.dismissCount(context) }
     val titlesAdded = com.example.util.OnboardingTitleGoal.addedCount(trackedMediaList)
     val setupProgress = SetupChecklist.progress(
         isSignedIn = currentUser != null,
@@ -246,11 +247,6 @@ fun HomeScreen(
         pickedGenresOrPeople = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
         titlesAdded = titlesAdded
     )
-    val setupSnoozed = SetupChecklist.isSnoozed(setupDismissedAt, setupDismissCount, System.currentTimeMillis())
-    val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() && !setupSnoozed
-    LaunchedEffect(showSetupCard, setupProgress.done) {
-        if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
-    }
     var reportedSetup by remember { mutableStateOf(false) }
     LaunchedEffect(libraryLoaded, setupProgress.missing) {
         if (!libraryLoaded) return@LaunchedEffect
@@ -258,7 +254,7 @@ fun HomeScreen(
         reportedSetup = true
     }
 
-    // Action center: the bell on Home. Same setup steps as the Home line, plus updates on saved titles.
+    // Action center: the bell on Home, with what is left to set up and updates on saved titles.
     val watchAlerts by viewModel.watchAlerts.collectAsStateWithLifecycle()
     val actionCenterOpen by viewModel.actionCenterOpen.collectAsStateWithLifecycle()
     val openTitleId by viewModel.selectedMediaId.collectAsStateWithLifecycle()
@@ -277,6 +273,7 @@ fun HomeScreen(
             "action_center_open",
             mapOf("badge" to if (actionCenterDot) "dot" else actionCenterBadge.toString(), "auth_mode" to if (currentUser == null) "guest" else "google")
         )
+        if (libraryLoaded && setupProgress.missing.isNotEmpty()) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
         actionCenterLastOpened = ActionCenterPrefs.markOpened(context, if (libraryLoaded) setupProgress.missing else emptyList())
         setupStepsSeen = ActionCenterPrefs.setupStepsSeen(context)
         viewModel.actionCenterOpen.value = true
@@ -429,45 +426,6 @@ fun HomeScreen(
                                 testTag = "home_btn_ott_saver"
                             )
                         
-                    }
-                }
-            }
-
-            if (showSetupCard) {
-                item(key = "home_finish_setup", span = { GridItemSpan(gridColumns) }) {
-                    // One compact line on Home; the steps themselves live in the action center.
-                    Surface(
-                        shape = WpShapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(WpShapes.medium)
-                            .clickable {
-                                AnalyticsTracker.logSetupChecklist("tapped", step = "home_line", doneCount = setupProgress.done)
-                                openActionCenter()
-                            }
-                            .testTag("card_finish_setup")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                stringResource(R.string.action_center_home_line, setupProgress.done, setupProgress.total),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(
-                                onClick = {
-                                    setupDismissCount = FinishSetupCardPrefs.dismiss(context)
-                                    setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
-                                    AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done, dismissCount = setupDismissCount)
-                                },
-                                modifier = Modifier.testTag("finish_setup_not_now")
-                            ) { Text(stringResource(R.string.finish_setup_dismiss)) }
-                        }
                     }
                 }
             }

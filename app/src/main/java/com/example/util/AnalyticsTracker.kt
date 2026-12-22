@@ -531,7 +531,12 @@ object AnalyticsTracker {
         )
     }
 
-    /** The Home setup checklist: [action] is "shown", "tapped" or "dismissed". */
+    /** One question at the right moment (see MomentAsk); [answer] is shown, yes or no. */
+    fun logMomentAsk(question: String, answer: String) {
+        logEvent("moment_ask", mapOf("question" to question, "answer" to answer))
+    }
+
+    /** The setup checklist in the bell: [action] is "shown" or "tapped". */
     fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null, dismissCount: Int? = null) {
         val params = mutableMapOf("action" to action)
         step?.let { params["step"] = it }

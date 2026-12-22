@@ -28,8 +28,17 @@ sealed interface LibraryNotice {
         val alertShowId: String? = null,
         /** True when new-episode alerts were switched on for this show automatically. */
         val alertsTurnedOn: Boolean = false,
-        override val undoToken: Long? = null
+        override val undoToken: Long? = null,
+        val mediaId: String? = null,
+        /** Asked in the same message, with buttons that answer it. */
+        val question: MomentAsk.Question? = null
     ) : LibraryNotice
+
+    /** Only the question: a series ticked on the titles page, asked once back on Home. */
+    data class AskEpisodes(val showId: String, val title: String) : LibraryNotice {
+        override val tab: LibraryTab? = null
+        override val undoToken: Long? = null
+    }
 
     data object FavoriteTitle : LibraryNotice {
         override val tab = LibraryTab.FAVORITES

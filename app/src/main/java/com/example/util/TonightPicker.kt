@@ -198,6 +198,14 @@ object TonightPicker {
     /** Add-on channels sold inside another store (e.g. "Sonyliv Amazon Channel") need a separate subscription. */
     private fun isAddOnChannel(name: String): Boolean = name.lowercase().contains("channel")
 
+    private val freeServices = setOf("tubi tv", "tubi", "pluto tv", "the roku channel", "plex", "mx player", "amazon mx player")
+
+    /** The country's main apps and the free services, for someone who hasn't told us their apps. */
+    fun likelyApps(region: String): Set<String> =
+        OttMoneySaverCalculator.servicesForRegion(region).take(OttMoneySaverCalculator.MAIN_APPS)
+            .mapTo(HashSet()) { it.canonicalName.lowercase() } +
+            freeServices.map { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() }
+
     /**
      * Where to watch, as shown to the user: direct services first, and an add-on channel only when the
      * same service is not available directly.
@@ -376,7 +384,9 @@ object TonightPicker {
         /** Ids TMDB tags with the mood's keyword (see [moodKeywordIds]). */
         moodTagged: Set<String> = emptySet(),
         seenBefore: Set<String> = emptySet(),
-        seed: Long? = null
+        seed: Long? = null,
+        /** The country's main apps, used only while the user's own are unknown (see [likelyApps]). */
+        likelyApps: Set<String> = emptySet()
     ): List<TonightPick> {
         val audienceSet = audienceBoost[audience].orEmpty()
         val liked = likedGenres.map { it.lowercase() }.toSet()
@@ -448,6 +458,8 @@ object TonightPicker {
                 // known to be on them; otherwise the shortlist would favour new titles.
                 if (owned.isNotEmpty() || (!strict && providers.isEmpty() && isSaved(m))) score += 3f
                 else if (subs.isNotEmpty()) score -= 1f
+                // Apps not known yet: what most people here have, or what is free, goes first.
+                else if (providers.any { !isAddOnChannel(it) && OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in likelyApps }) score += 3f
 
                 // The user's first language comes first (see FIRST_LANGUAGE_BOOST).
                 score += languageBoost(languageSelection, m.originalLanguage)
@@ -481,7 +493,7 @@ object TonightPicker {
 
                 // Once the user has chosen apps, only those are shown: Tonight is about what they can
                 // play now, not every service the title is on.
-                val shown = displayProviders(providers, subs).let { all ->
+                val shown = displayProviders(providers, subs.ifEmpty { likelyApps }).let { all ->
                     if (subs.isEmpty()) all
                     else all.filter { !isAddOnChannel(it) && OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() in subs }
                 }

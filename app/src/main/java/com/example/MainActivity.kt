@@ -16,6 +16,9 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.Manifest
 import com.example.util.LibraryNotice
+import com.example.util.MomentAsk
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.IconButton
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
@@ -198,8 +201,14 @@ class MainActivity : ComponentActivity() {
         viewModel.selectMedia(id)
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onAppShown()
+    }
+
     override fun onStop() {
         super.onStop()
+        viewModel.onAppLeft()
         // Progress may have changed while the app was open.
         com.example.util.NextEpisodeWidget.requestUpdate(applicationContext)
     }
@@ -275,8 +284,9 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(hasCompletedOnboarding, onboardingStep) {
                         if (!hasCompletedOnboarding) {
                             val stepScreen = when (onboardingStep) {
-                                0 -> "onboarding_welcome"
-                                1 -> "onboarding_genres_stars"
+                                com.example.ui.viewmodel.STEP_WELCOME -> "onboarding_welcome"
+                                com.example.ui.viewmodel.STEP_TASTE -> "onboarding_genres_stars"
+                                com.example.ui.viewmodel.STEP_APPS -> "onboarding_apps"
                                 else -> "onboarding_watched"
                             }
                             AnalyticsTracker.logScreenView(stepScreen)
@@ -633,44 +643,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             viewModel.toggleEpisodeAlert(showId)
         }
     }
-    // Ask for notifications once, right after the first title is saved: the moment alerts make sense.
-    var firstAskShowId by rememberSaveable { mutableStateOf<String?>(null) }
-    val firstAskPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        com.example.util.AnalyticsTracker.logEvent(if (granted) "notif_permission_granted" else "notif_permission_denied")
-        firstAskShowId?.let { if (granted) viewModel.autoEnableEpisodeAlert(it) }
-        firstAskShowId = null
-    }
-    fun maybeAskForNotificationsOnce(showId: String?) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (ContextCompat.checkSelfPermission(alertContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
-        val prefs = alertContext.getSharedPreferences("watchpilot_guest", android.content.Context.MODE_PRIVATE)
-        if (prefs.getBoolean("notif_first_ask_done", false)) return
-        prefs.edit().putBoolean("notif_first_ask_done", true).apply()
-        firstAskShowId = showId
-        firstAskPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-    // After onboarding, offer alerts for the shows just added (once ever; see maybeAskForNotificationsOnce).
-    val onboardingJustCompleted by viewModel.onboardingJustCompleted.collectAsStateWithLifecycle()
-    LaunchedEffect(onboardingJustCompleted) {
-        if (!onboardingJustCompleted) return@LaunchedEffect
-        viewModel.consumeOnboardingJustCompleted()
-        val library = viewModel.allMedia.value
-        val active = library.filter {
-            val status = it.getWatchStatusEnum()
-            status == WatchStatus.WATCHING || status == WatchStatus.PLAN_TO_WATCH
-        }
-        if (active.isNotEmpty()) {
-            val showId = active.firstOrNull { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }?.id
-            maybeAskForNotificationsOnce(showId)
-        }
-    }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
         viewModel.libraryNotices.collectLatest { notice ->
-            (notice as? LibraryNotice.Status)?.let { st ->
-                if (st.status == WatchStatus.WATCHING || st.status == WatchStatus.PLAN_TO_WATCH) maybeAskForNotificationsOnce(st.alertShowId)
+            val question = when (notice) {
+                is LibraryNotice.Status -> notice.question
+                is LibraryNotice.AskEpisodes -> MomentAsk.Question.EPISODES
+                else -> null
             }
             val message = when (notice) {
                 is LibraryNotice.Status -> if (notice.status == WatchStatus.PLAN_TO_WATCH) {
@@ -678,8 +657,14 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 } else {
                     resources.getString(R.string.status_marked_as, notice.status.label)
                 }.let { base ->
-                    if (notice.alertsTurnedOn) resources.getString(R.string.status_alerts_turned_on, base) else base
+                    when {
+                        question == MomentAsk.Question.LIKED -> resources.getString(R.string.question_liked, base)
+                        question == MomentAsk.Question.EPISODES -> resources.getString(R.string.question_episodes, base)
+                        notice.alertsTurnedOn -> resources.getString(R.string.status_alerts_turned_on, base)
+                        else -> base
+                    }
                 }
+                is LibraryNotice.AskEpisodes -> resources.getString(R.string.question_episodes_show, notice.title)
                 LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
                 is LibraryNotice.FavoritePerson ->
                     resources.getString(R.string.favorite_person_added, notice.name)
@@ -689,9 +674,19 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 )
             }
             val viewLabel = notice.tab?.let { resources.getString(R.string.status_view_in_library) }
-            val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId
-            val result = if (alertShowId != null || notice.undoToken != null) {
-                snackbarHostState.showSnackbar(NoticeSnackbarVisuals(message, viewLabel, alertShowId, notice.undoToken))
+            // The episode question replaces "Alert me", which offers the same thing.
+            val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId.takeIf { question != MomentAsk.Question.EPISODES }
+            val askedAbout = (notice as? LibraryNotice.Status)?.mediaId ?: (notice as? LibraryNotice.AskEpisodes)?.showId
+            val result = if (alertShowId != null || notice.undoToken != null || question != null) {
+                val visuals = NoticeSnackbarVisuals(
+                    // Yes, Not now and Undo fill the row; Library is one tap away in the bar below.
+                    message, viewLabel.takeIf { question != MomentAsk.Question.EPISODES }, alertShowId, notice.undoToken,
+                    question = question, mediaId = askedAbout
+                )
+                val shown = snackbarHostState.showSnackbar(visuals)
+                // Left to pass: a no, so it doesn't come back tomorrow.
+                if (question != null && !visuals.answered && shown == SnackbarResult.Dismissed) viewModel.answerAsk(question, yes = false)
+                shown
             } else {
                 snackbarHostState.showSnackbar(
                     message = message,
@@ -742,7 +737,28 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                             modifier = Modifier.padding(12.dp),
                             actionOnNewLine = true,
                             action = {
-                                Row {
+                                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                androidx.compose.foundation.layout.FlowRow {
+                                    val askedShow = notice.mediaId.takeIf { notice.question == MomentAsk.Question.EPISODES }
+                                    if (askedShow != null) {
+                                        TextButton(
+                                            onClick = {
+                                                notice.answered = true
+                                                viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = true)
+                                                onAlertMe(askedShow)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("question_yes")
+                                        ) { Text(stringResource(R.string.question_yes_tell_me), color = buttonColor) }
+                                        TextButton(
+                                            onClick = {
+                                                notice.answered = true
+                                                viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = false)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("question_not_now")
+                                        ) { Text(stringResource(R.string.question_not_now), color = buttonColor) }
+                                    }
                                     notice.alertShowId?.let { showId ->
                                         TextButton(
                                             onClick = {
@@ -755,6 +771,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                     notice.undoToken?.let { token ->
                                         TextButton(
                                             onClick = {
+                                                notice.answered = true
                                                 viewModel.undoLastChange(token)
                                                 data.dismiss()
                                             },
@@ -768,7 +785,30 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                     }
                                 }
                             }
-                        ) { Text(notice.message) }
+                        ) {
+                            Column {
+                                Text(notice.message)
+                                val rated = notice.mediaId.takeIf { notice.question == MomentAsk.Question.LIKED }
+                                if (rated != null) Row {
+                                    (1..5).forEach { star ->
+                                        IconButton(
+                                            onClick = {
+                                                notice.answered = true
+                                                viewModel.rateFromMessage(rated, star)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("question_star_$star")
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.StarOutline,
+                                                contentDescription = stringResource(R.string.question_star, star),
+                                                tint = buttonColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -886,6 +926,11 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             } else if (activeOverlay == OVERLAY_TONIGHT) {
                 val tonightUi by viewModel.tonightUi.collectAsStateWithLifecycle()
                 val trialUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
+                val firstOpening by viewModel.tonightIsFirstOpening.collectAsStateWithLifecycle()
+                val seenTitles by viewModel.seenQuestionTitles.collectAsStateWithLifecycle()
+                val seenSaved by viewModel.seenQuestionSaved.collectAsStateWithLifecycle()
+                val tonightPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
+                val tonightLanguages = if (tonightPrefs.filterCatalogByLanguage) tonightPrefs.languageCode else com.example.util.LanguageSelection.ALL
                 com.example.ui.components.TonightPickerScreen(
                     ui = tonightUi,
                     watchlistOnly = tonightWatchlistOnly == true,
@@ -916,7 +961,15 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                             regionCode = viewModel.effectiveRegionCode.value
                         )
                     },
-                    trialNote = com.example.util.GuestTonightTrial.note(currentUser != null, trialUsed),
+                    languageCodes = tonightLanguages.takeIf { tonightWatchlistOnly != true },
+                    regionCode = effectiveRegion,
+                    onLanguagesChange = { viewModel.setTonightLanguages(it) },
+                    seenTitles = seenTitles,
+                    seenSaved = seenSaved,
+                    onSeen = { viewModel.onSeenTitleTapped(it) },
+                    onSeenDismiss = { viewModel.dismissSeenQuestion() },
+                    // The opening that ends first setup isn't one of the free sessions, so nothing to count there.
+                    trialNote = if (firstOpening) null else com.example.util.GuestTonightTrial.note(currentUser != null, trialUsed),
                     onSwipeTogether = {
                         com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
                         viewModel.openSwipeMatch()
@@ -1263,8 +1316,13 @@ private class NoticeSnackbarVisuals(
     /** Set to offer "Alert me" for this show. */
     val alertShowId: String?,
     /** Set to offer "Undo" for the change. */
-    val undoToken: Long?
+    val undoToken: Long?,
+    /** Asked in the message, about [mediaId]. */
+    val question: MomentAsk.Question? = null,
+    val mediaId: String? = null
 ) : SnackbarVisuals {
+    /** Set when a button was used, so closing the message doesn't also count as "no". */
+    var answered = false
     override val withDismissAction: Boolean = false
     override val duration: SnackbarDuration = SnackbarDuration.Long
 }

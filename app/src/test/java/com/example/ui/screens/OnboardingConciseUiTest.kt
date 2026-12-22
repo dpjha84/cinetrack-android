@@ -6,6 +6,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -43,8 +46,6 @@ class OnboardingConciseUiTest {
                     AdaptiveLayoutProvider {
                         Box(modifier = Modifier.width(340.dp)) {
                             OnboardingFavoritePeopleStep(
-                                syncNotice = "Cloud synced — review or add picks",
-                                onDismissSyncNotice = {},
                                 selectedGenres = setOf("Crime", "Mystery"),
                                 onToggleGenre = {},
                                 query = "",
@@ -77,27 +78,24 @@ class OnboardingConciseUiTest {
         )
     }
 
+    private fun poster(id: String) = com.example.data.local.SampleMediaData.getInitialCatalog().first().copy(id = id, title = "Title $id")
+
     @Test
-    fun titlesStepSearchAndCopyAreConciseAndCompact() {
+    fun titlesPageIsPostersOnlyAndSkipBecomesDoneAfterATap() {
+        val enjoyed = androidx.compose.runtime.mutableStateOf(emptySet<String>())
         composeTestRule.setContent {
             val baseDensity = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.2f)
-            ) {
+            CompositionLocalProvider(LocalDensity provides Density(density = baseDensity.density, fontScale = 1.3f)) {
                 WatchPilotTheme {
                     AdaptiveLayoutProvider {
                         Box(modifier = Modifier.width(340.dp)) {
                             OnboardingWatchedTitlesStep(
-                                syncNotice = null,
-                                onDismissSyncNotice = {},
                                 query = "",
                                 onQueryChange = {},
-                                titles = emptyList(),
-                                allMedia = emptyList(),
-                                hasAnyTasteSignal = false,
+                                titles = listOf("a", "b", "c", "d").map(::poster),
+                                enjoyedIds = enjoyed.value,
                                 isLoading = false,
-                                onToggleFavorite = {},
-                                onToggleStatus = { _, _ -> },
+                                onToggle = { m -> enjoyed.value = if (m.id in enjoyed.value) enjoyed.value - m.id else enjoyed.value + m.id },
                                 onBack = {},
                                 onFinish = {}
                             )
@@ -107,37 +105,59 @@ class OnboardingConciseUiTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Titles you love").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Heart favorites, mark watched, or save.").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Search titles").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tap a few you've enjoyed").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("onboarding_titles_search").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Skip").assertIsDisplayed()
+        // Three side by side, the fourth below.
+        val tops = listOf("a", "b", "c", "d").map { composeTestRule.onNodeWithTag("onboarding_title_$it").getUnclippedBoundsInRoot().top }
+        assertTrue(tops[0] == tops[1] && tops[1] == tops[2] && tops[3] > tops[0])
 
-        val searchBounds = composeTestRule
-            .onNodeWithTag("onboarding_titles_search")
-            .getUnclippedBoundsInRoot()
-        assertTrue(
-            "Expected single-line compact title search field (<= 72.dp), was ${searchBounds.height}",
-            searchBounds.height <= 72.dp
-        )
+        composeTestRule.onNodeWithTag("onboarding_title_a").assertIsOff().performClick().assertIsOn()
+        composeTestRule.onNodeWithText("Done").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("onboarding_title_a").performClick().assertIsOff()
+        composeTestRule.onNodeWithText("Skip").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("onboarding_titles_search_open").performClick()
+        val search = composeTestRule.onNodeWithTag("onboarding_titles_search").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Expected a single-line search field, was ${search.height}", search.height <= 80.dp)
     }
 
     @Test
-    fun onboardingProgressBarUsesConciseStepLabels() {
+    @Config(qualifiers = "w412dp-h1200dp-xhdpi")
+    fun appsPageIsOneQuestionWithTheMainAppsFirst() {
+        val chosen = androidx.compose.runtime.mutableStateOf(emptySet<String>())
+        val apps = com.example.util.OttMoneySaverCalculator.servicesForRegion("US").map { it.canonicalName }
+        assertTrue(apps.size > com.example.util.OttMoneySaverCalculator.MAIN_APPS)
         composeTestRule.setContent {
             WatchPilotTheme {
-                OnboardingProgressBar(
-                    currentStep = 1,
-                    totalSteps = 3
-                )
+                AdaptiveLayoutProvider {
+                    OnboardingStreamingAppsStep(
+                        regionCode = "US",
+                        selected = chosen.value,
+                        logos = emptyMap(),
+                        onToggle = { chosen.value = chosen.value + it },
+                        onBack = {},
+                        onNext = {}
+                    )
+                }
             }
         }
+        composeTestRule.onNodeWithText("Which apps do you have?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Skip").assertIsDisplayed()
+        composeTestRule.onNodeWithText("What do you pay? (optional)").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Languages you watch in").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("onboarding_app_${apps[7]}").assertExists()
+        composeTestRule.onNodeWithTag("onboarding_app_${apps[8]}").assertDoesNotExist()
 
-        composeTestRule.onNodeWithText("STEP 2 OF 3").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Genres & Stars").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("onboarding_app_${apps[0]}").performClick()
+        composeTestRule.onNodeWithText("See picks").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("onboarding_app_more").performClick()
+        composeTestRule.onNodeWithTag("onboarding_app_${apps[8]}").assertExists()
     }
 
     @Test
     @Config(qualifiers = "w412dp-h840dp-xhdpi")
-    fun welcomeAmbientShowcaseRendersMoviesAndSeriesAboveGoogleSignIn() {
+    fun welcomeAmbientShowcaseRendersMoviesAndSeriesAboveStart() {
         val showcase = com.example.data.local.SampleMediaData.getInitialCatalog().take(4)
         composeTestRule.setContent {
             WatchPilotTheme {
@@ -148,7 +168,7 @@ class OnboardingConciseUiTest {
                         errorMessage = null,
                         onGoogleSignIn = {},
                         onContinueSignedIn = {},
-                        onContinueAsGuest = {},
+                        onStart = {},
                         showcaseTitles = showcase
                     )
                 }
@@ -160,13 +180,15 @@ class OnboardingConciseUiTest {
         val featuresNode = composeTestRule.onNodeWithTag("welcome_features_row").assertIsDisplayed()
         val showcaseNode = composeTestRule.onNodeWithTag("welcome_ambient_showcase").assertIsDisplayed()
         val centerPosterNode = composeTestRule.onNodeWithTag("welcome_center_poster").assertIsDisplayed()
-        val googleBtnNode = composeTestRule.onNodeWithTag("onboarding_btn_google_signin").assertIsDisplayed()
+        val startNode = composeTestRule.onNodeWithTag("onboarding_btn_start").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("welcome_showcase_title").assertDoesNotExist()
         composeTestRule.onNodeWithText(showcase[0].title).assertDoesNotExist()
         composeTestRule.onNode(
             hasTestTag("welcome_center_poster") and hasContentDescription(showcase[0].title)
         ).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Start watching").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Already have an account? Sign in").assertIsDisplayed()
         composeTestRule.onNodeWithTag("icon_google_onboarding_signin", useUnmergedTree = true).assertIsDisplayed()
 
         // Confirm low-level header and poster badges were removed for pure immersion
@@ -181,7 +203,7 @@ class OnboardingConciseUiTest {
         val featuresBounds = featuresNode.getUnclippedBoundsInRoot()
         val showcaseBounds = showcaseNode.getUnclippedBoundsInRoot()
         val posterBounds = centerPosterNode.getUnclippedBoundsInRoot()
-        val googleBounds = googleBtnNode.getUnclippedBoundsInRoot()
+        val startBounds = startNode.getUnclippedBoundsInRoot()
 
         assertTrue(
             "Expected Welcome headline above feature pills",
@@ -192,8 +214,8 @@ class OnboardingConciseUiTest {
             featuresBounds.bottom <= showcaseBounds.top + 8.dp
         )
         assertTrue(
-            "Expected title cards above Continue with Google button",
-            showcaseBounds.bottom <= googleBounds.top + 4.dp
+            "Expected title cards above Start watching button",
+            showcaseBounds.bottom <= startBounds.top + 4.dp
         )
         assertTrue(
             "Expected full-width showcase (>= 410.dp), was ${showcaseBounds.width}",
@@ -203,9 +225,9 @@ class OnboardingConciseUiTest {
             "Expected expanded center poster (width >= 200.dp), was ${posterBounds.width}",
             posterBounds.width >= 200.dp
         )
-        val gapAboveButton = googleBounds.top - showcaseBounds.bottom
+        val gapAboveButton = startBounds.top - showcaseBounds.bottom
         assertTrue(
-            "Expected no empty space above Continue with Google (<= 24.dp), was $gapAboveButton",
+            "Expected no empty space above Start watching (<= 24.dp), was $gapAboveButton",
             gapAboveButton <= 24.dp
         )
 
@@ -230,8 +252,6 @@ class OnboardingConciseUiTest {
                             isInteractiveStep = true
                         )
                         OnboardingFavoritePeopleStep(
-                            syncNotice = null,
-                            onDismissSyncNotice = {},
                             selectedGenres = emptySet(),
                             onToggleGenre = {},
                             query = "",
