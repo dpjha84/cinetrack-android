@@ -27,6 +27,10 @@ object AnalyticsTracker {
     @Volatile
     internal var testEventObserver: ((eventName: String, params: Map<String, String>) -> Unit)? = null
 
+    /** The same for user properties. */
+    @Volatile
+    internal var testUserPropertyObserver: ((name: String, value: String) -> Unit)? = null
+
     /**
      * True on Google's test devices (Play pre-launch reports and Firebase Test Lab run there).
      * Their robot sessions would otherwise count as real installs in Analytics.
@@ -122,8 +126,20 @@ object AnalyticsTracker {
 
     /** How many languages are set, and whether by the app or the person; see [LanguageSelection.analyticsValue]. */
     fun setLanguagesUserProperty(value: String) {
+        setUserProperty("languages_set", value)
+    }
+
+    /** Whether the system would show the app's notifications: "true" or "false". */
+    fun setNotificationsAllowedUserProperty(allowed: Boolean) {
+        setUserProperty("notif_allowed", allowed.toString())
+    }
+
+    private fun setUserProperty(name: String, value: String) {
         if (!analyticsEnabled) return
-        runCatching { Firebase.analytics.setUserProperty("languages_set", value) }
+        testUserPropertyObserver?.invoke(name, value)
+        // Shows them while testing: adb logcat -s WatchPilotEvents
+        if (com.example.BuildConfig.DEBUG) runCatching { android.util.Log.d("WatchPilotEvents", "property $name=$value") }
+        runCatching { Firebase.analytics.setUserProperty(name, value) }
     }
 
     fun setRegionUserProperty(regionCode: String) {
@@ -576,6 +592,11 @@ object AnalyticsTracker {
                 "first_in_session" to firstInSession.toString()
             )
         )
+    }
+
+    /** "Show me others" on Tonight. [page] is the set they move to, counted from 1, so the first tap is 2. */
+    fun logTonightMorePicks(page: Int, source: String) {
+        logEvent("tonight_more_picks", mapOf("page" to page.toString(), "source" to source))
     }
 
     /** Someone acted on a Tonight pick: [action] is open, watchlist or watch. Used as the Ads in-app conversion. */

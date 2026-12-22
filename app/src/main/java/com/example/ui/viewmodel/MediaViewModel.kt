@@ -542,6 +542,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setTonightPage(page: Int) {
+        // Forward is "Show me others"; the way back to the top picks isn't counted.
+        if (page > _tonightUi.value.page) AnalyticsTracker.logTonightMorePicks(page + 1, tonightSource())
         _tonightUi.value = _tonightUi.value.copy(page = page)
         recordTonightShown()
         askWhichWereSeen()

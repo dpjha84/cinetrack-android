@@ -37,8 +37,29 @@ class AnalyticsTrackerTest {
     @After
     fun tearDown() {
         AnalyticsTracker.testEventObserver = null
+        AnalyticsTracker.testUserPropertyObserver = null
         OnboardingPreferences.setAnalyticsEnabled(context, true)
         AnalyticsTracker.init(context)
+    }
+
+    @Test
+    fun morePicksSaysWhichSetAndWhereTonightWasOpened() {
+        AnalyticsTracker.logTonightMorePicks(page = 2, source = "home")
+        assertEquals(listOf("tonight_more_picks" to mapOf("page" to "2", "source" to "home")), recordedEvents)
+    }
+
+    @Test
+    fun userPropertiesUseTheNamesRegisteredInGoogleAnalytics() {
+        val set = mutableListOf<Pair<String, String>>()
+        AnalyticsTracker.testUserPropertyObserver = { name, value -> set.add(name to value) }
+        AnalyticsTracker.setNotificationsAllowedUserProperty(true)
+        AnalyticsTracker.setNotificationsAllowedUserProperty(false)
+        AnalyticsTracker.setLanguagesUserProperty("default_2")
+        assertEquals(listOf("notif_allowed" to "true", "notif_allowed" to "false", "languages_set" to "default_2"), set)
+        set.clear()
+        AnalyticsTracker.setCollectionEnabled(context, false)
+        AnalyticsTracker.setNotificationsAllowedUserProperty(true)
+        assertEquals(emptyList<Pair<String, String>>(), set)
     }
 
     @Test

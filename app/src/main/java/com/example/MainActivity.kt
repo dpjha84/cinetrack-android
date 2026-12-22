@@ -224,6 +224,8 @@ class MainActivity : ComponentActivity() {
         com.example.util.TonightNudgeWorker.noteAppOpened(this)
         AnalyticsTracker.trackAppOpen(this, com.example.util.AdPolicy.firstInstallMs(this))
         viewModel.refreshHomeIfStale()
+        // Also runs after a permission prompt and on the way back from system settings.
+        AnalyticsTracker.setNotificationsAllowedUserProperty(RichNotifications.canPost(this))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
