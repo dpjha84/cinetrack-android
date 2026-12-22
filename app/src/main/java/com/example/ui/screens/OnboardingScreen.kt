@@ -1106,7 +1106,7 @@ private fun WelcomeHeadlineAndPills(
         )
         WelcomeFeaturePill(
             icon = Icons.Filled.LiveTv,
-            label = "Streaming",
+            label = "Where to watch",
             accent = colors.cyanAccent,
             containerColor = colors.cyanChipContainer,
             borderColor = colors.cyanChipBorder
@@ -1239,10 +1239,20 @@ private fun WelcomeAuthActionsSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                TextButton(
+                Spacer(modifier = Modifier.height(8.dp))
+                // Outlined like "Skip" on the next pages: clearly a button, but second to the gold one.
+                Button(
                     onClick = onGoogleSignIn,
                     enabled = !isLoading,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("onboarding_btn_google_signin")
+                    shape = WpShapes.medium,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        disabledContainerColor = Color.Transparent
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth().testTag("onboarding_btn_google_signin")
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
@@ -1258,6 +1268,7 @@ private fun WelcomeAuthActionsSection(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(if (isLoading) R.string.ui_signing_in else R.string.welcome_sign_in),
+                        fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

@@ -293,7 +293,7 @@
     <string name="ui_signing_in">Signing in...</string>
     <string name="ui_continue">Continue</string>
     <string name="ui_cloud_sync_active">Cloud sync active</string>
-    <string name="ui_your_cinema_guide_personalized_and_synced">Your cinema guide. Personalized and synced.</string>
+    <string name="ui_your_cinema_guide_personalized_and_synced">Find what to watch, and which app has it.</string>
     <string name="ui_welcome_to_watchpilot">Welcome to WatchPilot</string>
     <string name="ui_no_credits_available">No credits available.</string>
     <plurals name="ui_titles">
