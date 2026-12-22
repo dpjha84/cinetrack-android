@@ -1260,6 +1260,14 @@ private fun WelcomeAuthActionsSection(
                     .fillMaxWidth()
                     .testTag("onboarding_btn_start")
             ) {
+                // Home's "What to watch tonight?" icon: this button leads to the same page.
+                Icon(
+                    imageVector = Icons.Filled.AutoAwesome,
+                    contentDescription = null,
+                    tint = WatchPilotColors.current.cyanAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.welcome_start),
                     fontWeight = FontWeight.SemiBold,
@@ -1875,7 +1883,9 @@ private fun OnboardingBottomActionBar(
     onBack: () -> Unit,
     onNext: () -> Unit,
     /** Nothing chosen yet: the button only skips, so it isn't gold. */
-    isSkip: Boolean = false
+    isSkip: Boolean = false,
+    /** False greys the button out until something is chosen. */
+    nextEnabled: Boolean = true
 ) {
     val colors = WatchPilotColors.current
     Surface(
@@ -1912,6 +1922,7 @@ private fun OnboardingBottomActionBar(
 
                 Button(
                     onClick = onNext,
+                    enabled = nextEnabled,
                     shape = WpShapes.medium,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isSkip) Color.Transparent else colors.goldSolidBg,
@@ -2031,13 +2042,20 @@ internal fun OnboardingStreamingAppsStep(
                 showFirst = OttMoneySaverCalculator.MAIN_APPS
             )
         }
+        // An answer rather than a skip, and always in view: nobody gets stuck for lack of a listed app.
+        if (selected.isEmpty()) TextButton(
+            onClick = onNext,
+            modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp).testTag("onboarding_apps_none")
+        ) {
+            Text(stringResource(R.string.onboarding_apps_none), fontWeight = FontWeight.SemiBold)
+        }
         OnboardingBottomActionBar(
             backTag = "onboarding_apps_back",
             nextTag = "onboarding_apps_next",
-            nextLabel = stringResource(if (selected.isEmpty()) R.string.onboarding_skip else R.string.onboarding_see_picks),
+            nextLabel = stringResource(R.string.onboarding_see_picks),
             onBack = onBack,
             onNext = onNext,
-            isSkip = selected.isEmpty()
+            nextEnabled = selected.isNotEmpty()
         )
     }
 }

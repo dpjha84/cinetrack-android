@@ -3314,7 +3314,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val apps = monetizationState.value.subscribedProviders.size
         AnalyticsTracker.logEvent(
             "onboarding_apps",
-            mapOf("answer" to if (apps == 0) "skipped" else "picked", "apps" to apps.toString())
+            mapOf("answer" to if (apps == 0) "none" else "picked", "apps" to apps.toString())
         )
         // Tonight first, so Home doesn't flash by before it.
         openTonightPicker(watchlistOnly = false, firstOpening = true)

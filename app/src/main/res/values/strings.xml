@@ -265,6 +265,7 @@
     <string name="titles_close_search">Close search</string>
     <string name="titles_done">Done</string>
     <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_apps_none">I don\'t have any of these</string>
     <string name="onboarding_see_picks">See picks</string>
     <string name="onboarding_apps_why">We\'ll pick something you can play tonight.</string>
     <string name="apps_more">More apps</string>

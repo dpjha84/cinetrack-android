@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.example.ui.theme.WatchPilotTheme
 import com.example.ui.util.AdaptiveLayoutProvider
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -126,6 +128,7 @@ class OnboardingConciseUiTest {
     @Config(qualifiers = "w412dp-h1200dp-xhdpi")
     fun appsPageIsOneQuestionWithTheMainAppsFirst() {
         val chosen = androidx.compose.runtime.mutableStateOf(emptySet<String>())
+        var finished = 0
         val apps = com.example.util.OttMoneySaverCalculator.servicesForRegion("US").map { it.canonicalName }
         assertTrue(apps.size > com.example.util.OttMoneySaverCalculator.MAIN_APPS)
         composeTestRule.setContent {
@@ -137,20 +140,27 @@ class OnboardingConciseUiTest {
                         logos = emptyMap(),
                         onToggle = { chosen.value = chosen.value + it },
                         onBack = {},
-                        onNext = {}
+                        onNext = { finished++ }
                     )
                 }
             }
         }
         composeTestRule.onNodeWithText("Which apps do you have?").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Skip").assertIsDisplayed()
+        // No skipping: pick an app, or say you have none of them.
+        composeTestRule.onNodeWithText("Skip").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("onboarding_apps_next").assertIsNotEnabled().performClick()
+        assertEquals(0, finished)
+        composeTestRule.onNodeWithText("I don't have any of these").assertIsDisplayed().performClick()
+        assertEquals(1, finished)
         composeTestRule.onNodeWithText("What do you pay? (optional)").assertDoesNotExist()
         composeTestRule.onNodeWithText("Languages you watch in").assertDoesNotExist()
         composeTestRule.onNodeWithTag("onboarding_app_${apps[7]}").assertExists()
         composeTestRule.onNodeWithTag("onboarding_app_${apps[8]}").assertDoesNotExist()
 
         composeTestRule.onNodeWithTag("onboarding_app_${apps[0]}").performClick()
-        composeTestRule.onNodeWithText("See picks").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("onboarding_apps_none").assertDoesNotExist()
+        composeTestRule.onNodeWithText("See picks").assertIsDisplayed().performClick()
+        assertEquals(2, finished)
         composeTestRule.onNodeWithTag("onboarding_app_more").performClick()
         composeTestRule.onNodeWithTag("onboarding_app_${apps[8]}").assertExists()
     }
