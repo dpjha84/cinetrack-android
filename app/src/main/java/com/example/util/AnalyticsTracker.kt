@@ -500,10 +500,12 @@ object AnalyticsTracker {
     }
 
     /**
-     * Once per device: the first title saved from the app (not onboarding, not a cloud restore) while
-     * the library was empty. With `day_index` 0 this is "added a title in the first session/day".
+     * Once per device: the first title the person saved while the library was empty (never a cloud
+     * restore or an import). With `day_index` 0 this is "added a title in the first session/day".
+     * [surface] is where: "status" (all that was counted up to 5.8), "setup", "quick_add", "favorite",
+     * "rating", "episodes", "list" or "custom".
      */
-    fun logFirstTitleAddedOnce(context: Context, status: WatchStatus, isGuest: Boolean, installMs: Long, nowMs: Long = System.currentTimeMillis()) {
+    fun logFirstTitleAddedOnce(context: Context, status: WatchStatus, surface: String, isGuest: Boolean, installMs: Long, nowMs: Long = System.currentTimeMillis()) {
         if (!analyticsEnabled) return
         runCatching {
             val prefs = context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE)
@@ -513,6 +515,7 @@ object AnalyticsTracker {
                 name = "first_title_added",
                 params = mapOf(
                     "status" to status.name.lowercase(),
+                    "surface" to surface,
                     "auth_mode" to if (isGuest) "guest" else "google",
                     "day_index" to AppOpenRules.dayIndex(installMs, nowMs).toString()
                 )
@@ -520,7 +523,7 @@ object AnalyticsTracker {
         }
     }
 
-    /** A setup step got done ([step]: apps, taste, titles, languages, sign_in), from [surface]. */
+    /** A setup step got done ([step]: apps, taste, titles, languages, sign_in), from [surface]: home, setup or app (elsewhere). */
     fun logSetupStepDone(step: String, surface: String, isGuest: Boolean) {
         logEvent(
             name = "setup_step_done",
@@ -636,6 +639,9 @@ object AnalyticsTracker {
             .filterKeys { it.isNotBlank() }
 
         testEventObserver?.invoke(safeName, sanitizedMap + sanitizedAmounts.mapValues { it.value.toString() })
+
+        // Shows events while testing: adb logcat -s WatchPilotEvents
+        if (com.example.BuildConfig.DEBUG) runCatching { android.util.Log.d("WatchPilotEvents", "$safeName $sanitizedMap") }
 
         runCatching {
             val bundle = Bundle().apply {

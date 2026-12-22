@@ -251,14 +251,11 @@ fun HomeScreen(
     LaunchedEffect(showSetupCard, setupProgress.done) {
         if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
     }
-    // A step that leaves the missing list while Home is open was just done (not on first load).
-    var previousMissing by remember { mutableStateOf<List<SetupChecklist.Step>?>(null) }
+    var reportedSetup by remember { mutableStateOf(false) }
     LaunchedEffect(libraryLoaded, setupProgress.missing) {
         if (!libraryLoaded) return@LaunchedEffect
-        previousMissing?.filterNot { it in setupProgress.missing }?.forEach { step ->
-            AnalyticsTracker.logSetupStepDone(step.name.lowercase(), surface = "home", isGuest = currentUser == null)
-        }
-        previousMissing = setupProgress.missing
+        viewModel.noteSetupProgress(setupProgress.missing, homeStayedOpen = reportedSetup)
+        reportedSetup = true
     }
 
     // Action center: the bell on Home. Same setup steps as the Home line, plus updates on saved titles.

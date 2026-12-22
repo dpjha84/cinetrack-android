@@ -2682,7 +2682,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 source = "quick_toggle"
             )
             val undoToken = rememberForUndo(entity.id)
+            val wasEmpty = libraryIsEmpty()
             repository.toggleWatchlistForEntity(entity)
+            noteFirstTitle(wasEmpty, entity.id, "quick_add")
             announceStatus(nextStatus, undoToken = undoToken)
             if (nextStatus != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(entity.id)
@@ -2708,7 +2710,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     source = "quick_toggle"
                 )
                 val undoToken = rememberForUndo(mediaId)
+                val wasEmpty = libraryIsEmpty()
                 repository.updateStatus(mediaId, nextStatus)
+                noteFirstTitle(wasEmpty, mediaId, "quick_add")
                 announceStatus(nextStatus, undoToken = undoToken)
                 if (nextStatus != WatchStatus.NONE) {
                     triggerOfflineHydrationIfOnline(mediaId)
@@ -2810,6 +2814,56 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissSignInPrompt() {
         signInPrompt.value = null
+    }
+
+    /** Read before a save: true when the next saved title would be this person's first. */
+    private suspend fun libraryIsEmpty(): Boolean =
+        trackedMedia.value.isEmpty() && repository.trackedMedia.first().isEmpty()
+
+    /** Call after a save, with what [libraryIsEmpty] said before it. Counts only if [id] really is in the library now. */
+    private suspend fun noteFirstTitle(wasEmpty: Boolean, id: String, surface: String) {
+        if (!wasEmpty) return
+        val saved = repository.trackedMedia.first().firstOrNull { it.id == id } ?: return
+        AnalyticsTracker.logFirstTitleAddedOnce(
+            context = getApplication(),
+            status = saved.getWatchStatusEnum(),
+            surface = surface,
+            isGuest = currentUser.value == null,
+            installMs = com.example.util.AdPolicy.firstInstallMs(getApplication())
+        )
+    }
+
+    private val setupStepCounter = com.example.util.SetupStepCounter()
+    private var setupPagesJustClosed = false
+
+    private fun setupMissing(library: List<MediaEntity>) = com.example.util.SetupChecklist.progress(
+        isSignedIn = currentUser.value != null,
+        hasApps = monetizationState.value.subscribedProviders.isNotEmpty(),
+        pickedGenresOrPeople = _onboardingSelectedGenres.value.isNotEmpty() || favoritePeople.value.isNotEmpty(),
+        titlesAdded = OnboardingTitleGoal.addedCount(library)
+    ).missing
+
+    /** Home reports what is still missing; [homeStayedOpen] is false for its first report after it was away. */
+    fun noteSetupProgress(missing: List<com.example.util.SetupChecklist.Step>, homeStayedOpen: Boolean) {
+        val surface = when {
+            setupPagesJustClosed -> "setup"
+            homeStayedOpen -> "home"
+            else -> "app"
+        }
+        setupPagesJustClosed = false
+        logSetupStepsDone(missing, surface)
+    }
+
+    private fun logSetupStepsDone(missing: List<com.example.util.SetupChecklist.Step>, surface: String) {
+        val signedIn = currentUser.value != null
+        setupStepCounter.update(missing, signedIn).forEach {
+            AnalyticsTracker.logSetupStepDone(it.name.lowercase(), surface, isGuest = !signedIn)
+        }
+    }
+
+    /** First setup after signing in: what a cloud restore already filled in is not a step done here. */
+    private suspend fun startCountingSetupSteps() {
+        setupStepCounter.update(setupMissing(repository.trackedMedia.first()), currentUser.value != null)
     }
 
     /**
@@ -2938,6 +2992,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                             uploadAlertChoices(user.uid)
                         }
                         val hasExistingData = repository.hasAnyUserTrackedData()
+                        startCountingSetupSteps()
                         onboardingSyncNotice.value = if (hasExistingData) {
                             "Cloud restored — review or add picks"
                         } else {
@@ -2978,6 +3033,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         if (onboardingPopularPeople.value.isEmpty() || onboardingPopularTitles.value.isEmpty()) {
             loadOnboardingCatalog()
         }
+        viewModelScope.launch { startCountingSetupSteps() }
         onboardingStep.value = 1
     }
 
@@ -3077,7 +3133,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             repository.ensureMediaCached(media)
             val currentStatus = repository.getMediaByIdDirect(media.id)?.getWatchStatusEnum() ?: WatchStatus.NONE
             val nextStatus = if (currentStatus == targetStatus) WatchStatus.NONE else targetStatus
+            val wasEmpty = libraryIsEmpty()
             repository.updateStatus(media.id, nextStatus, getActiveTmdbApiKey())
+            noteFirstTitle(wasEmpty, media.id, "setup")
         }
     }
 
@@ -3085,7 +3143,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.ensureMediaCached(media)
             val currentFav = repository.getMediaByIdDirect(media.id)?.isFavorite ?: false
+            val wasEmpty = libraryIsEmpty()
             repository.toggleFavorite(media.id, currentFav)
+            noteFirstTitle(wasEmpty, media.id, "setup")
         }
     }
 
@@ -3097,6 +3157,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun reopenTastePersonalization() {
+        logSetupStepsDone(setupMissing(trackedMedia.value), surface = "app") // done before these pages opened
         onboardingTitlesOnly.value = false
         onboardingIsRetune.value = true
         onboardingAuthError.value = null
@@ -3122,6 +3183,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val wasRetune = onboardingIsRetune.value
         onboardingIsRetune.value = false
         onboardingTitlesOnly.value = false
+        setupPagesJustClosed = true
         OnboardingPreferences.setCompletedOnboarding(getApplication(), true)
         _hasCompletedOnboarding.value = true
         val currentTracked = trackedMedia.value.ifEmpty {
@@ -3517,10 +3579,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 .find { it.seasonNumber == seasonNumber }
                 ?.watchedEpisodesCount ?: 0
             val apiKey = getActiveTmdbApiKey()
+            val wasEmpty = libraryIsEmpty()
             if (!repository.setSeasonWatchStatus(media, seasonNumber, status, apiKey)) {
                 Toast.makeText(getApplication(), R.string.season_not_aired, Toast.LENGTH_SHORT).show()
                 return@launch
             }
+            noteFirstTitle(wasEmpty, media.id, "episodes")
             val seasons = repository.getSeasonsForTvShow(media, apiKey)
             currentTvSeasons.value = seasons
             selectedSeasonForDetail.value?.let { current ->
@@ -3559,7 +3623,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             watched = status == TvWatchStatus.WATCHED
         )
         viewModelScope.launch {
+            val wasEmpty = libraryIsEmpty()
             repository.setEpisodeWatchStatus(media, seasonNumber, episodeNumber, status)
+            noteFirstTitle(wasEmpty, media.id, "episodes")
             val apiKey = getActiveTmdbApiKey()
             val episodes = repository.getEpisodesForSeason(media, seasonNumber, apiKey)
             currentSeasonEpisodes.value = episodes
@@ -3587,7 +3653,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             ensureMediaInDb(media.id)
             val undoToken = rememberForUndo(media.id)
+            val wasEmpty = libraryIsEmpty()
             val count = repository.markEpisodesWatchedUpTo(media, seasonNumber, episodeNumber, getActiveTmdbApiKey())
+            noteFirstTitle(wasEmpty, media.id, "episodes")
             refreshActiveTvSeasonsIfSelected(media.id)
             if (count == 0) {
                 if (pendingUndo?.token == undoToken) pendingUndo = null
@@ -3646,14 +3714,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateStatus(id: String, status: WatchStatus) {
-        if (status != WatchStatus.NONE && trackedMedia.value.isEmpty()) {
-            AnalyticsTracker.logFirstTitleAddedOnce(
-                context = getApplication(),
-                status = status,
-                isGuest = currentUser.value == null,
-                installMs = com.example.util.AdPolicy.firstInstallMs(getApplication())
-            )
-        }
         noteGuestSave()
         viewModelScope.launch {
             val existingBeforeDb = findKnownMedia(id)
@@ -3668,7 +3728,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 source = "status_action"
             )
             val undoToken = rememberForUndo(id)
+            val wasEmpty = libraryIsEmpty()
             repository.updateStatus(id, status, getActiveTmdbApiKey())
+            noteFirstTitle(wasEmpty, id, "status")
             if (status != prevStatus) announceStatus(status, id, undoToken)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
@@ -3685,10 +3747,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val prevMedia = findKnownMedia(id)
             ensureMediaInDb(id)
+            val wasEmpty = libraryIsEmpty()
             if (!repository.incrementEpisode(id, getActiveTmdbApiKey())) {
                 Toast.makeText(getApplication(), R.string.next_episode_not_aired, Toast.LENGTH_SHORT).show()
                 return@launch
             }
+            noteFirstTitle(wasEmpty, id, "episodes")
             refreshActiveTvSeasonsIfSelected(id)
             val canAdvance = prevMedia == null ||
                 prevMedia.totalEpisodes <= 0 ||
@@ -3711,7 +3775,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val prevWatched = findKnownMedia(id)?.watchedEpisodes ?: 0
             ensureMediaInDb(id)
+            val wasEmpty = libraryIsEmpty()
             repository.updateWatchedEpisodes(id, episodes, getActiveTmdbApiKey())
+            noteFirstTitle(wasEmpty, id, "episodes")
             refreshActiveTvSeasonsIfSelected(id)
             val delta = episodes - prevWatched
             if (delta > 0) {
@@ -3724,7 +3790,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         noteGuestSave()
         viewModelScope.launch {
             ensureMediaInDb(id)
+            val wasEmpty = libraryIsEmpty()
             repository.updateRatingAndReview(id, rating, review)
+            noteFirstTitle(wasEmpty, id, "rating")
         }
     }
 
@@ -3739,7 +3807,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 mediaType = resolvedType,
                 isFavorite = !current
             )
+            val wasEmpty = libraryIsEmpty()
             repository.toggleFavorite(id, current)
+            noteFirstTitle(wasEmpty, id, "favorite")
             if (!current) {
                 _libraryNotices.tryEmit(LibraryNotice.FavoriteTitle)
                 triggerOfflineHydrationIfOnline(id)
@@ -3803,7 +3873,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             if (!watchlist.isNullOrBlank()) {
                 repository.createCustomCollection(watchlist)
             }
+            val wasEmpty = libraryIsEmpty()
             repository.updateCustomWatchlist(id, watchlist)
+            noteFirstTitle(wasEmpty, id, "list")
             if (!watchlist.isNullOrBlank()) {
                 triggerOfflineHydrationIfOnline(id)
             }
@@ -3950,7 +4022,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 originalLanguage = language,
                 originCountry = originCountry
             )
+            val wasEmpty = libraryIsEmpty()
             repository.saveMedia(item)
+            noteFirstTitle(wasEmpty, id, "custom")
             if (status == WatchStatus.COMPLETED) {
                 val delta = if (mediaType == MediaType.TV_SHOW) totalEpisodes.coerceAtLeast(1) else 1
                 recordWatchedMilestone(delta)
