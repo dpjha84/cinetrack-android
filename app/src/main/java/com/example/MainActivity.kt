@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.example.util.EpisodeAlerts
 import android.content.Intent
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SnackbarVisuals
@@ -16,6 +17,7 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.Manifest
 import com.example.util.LibraryNotice
+import com.example.util.RichNotifications
 import com.example.util.MomentAsk
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.IconButton
@@ -104,6 +106,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,6 +118,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.data.model.RegionalDefaults
@@ -188,7 +192,8 @@ class MainActivity : ComponentActivity() {
         }
         if (intent?.getBooleanExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT, false) == true) {
             intent.removeExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT)
-            viewModel.openTonightPicker(watchlistOnly = false)
+            // Setup not finished: it comes first, and opens Tonight itself at the end.
+            if (viewModel.hasCompletedOnboarding.value) viewModel.openTonightPicker(watchlistOnly = false)
             return
         }
         if (intent?.getBooleanExtra(com.example.util.RenewalReminderWorker.EXTRA_OPEN_MONEY_SAVER, false) == true) {
@@ -620,7 +625,19 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
     val alertContext = LocalContext.current
+    val alertScope = rememberCoroutineScope()
     var pendingAlertShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The show whose alert goes on if the person comes back from system settings with notifications allowed.
+    var settingsAlertShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    LifecycleResumeEffect(Unit) {
+        settingsAlertShowId?.let { showId ->
+            settingsAlertShowId = null
+            if (RichNotifications.canPost(alertContext) && showId !in viewModel.episodeAlertShows.value) {
+                viewModel.toggleEpisodeAlert(showId)
+            }
+        }
+        onPauseOrDispose { }
+    }
     val alertPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -629,7 +646,26 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         if (granted && showId != null) {
             viewModel.toggleEpisodeAlert(showId)
         } else if (!granted) {
-            Toast.makeText(alertContext, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
+            // After "Don't allow" twice Android stops showing the prompt; only system settings can help.
+            val askable = alertContext.findActivity()?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+            } == true
+            if (askable || showId == null) {
+                Toast.makeText(alertContext, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
+            } else {
+                alertScope.launch {
+                    val choice = snackbarHostState.showSnackbar(
+                        message = resources.getString(R.string.alert_blocked_message),
+                        actionLabel = resources.getString(R.string.alert_blocked_action),
+                        duration = SnackbarDuration.Long
+                    )
+                    if (choice == SnackbarResult.ActionPerformed) {
+                        settingsAlertShowId = showId
+                        runCatching { alertContext.startActivity(RichNotifications.settingsIntent(alertContext)) }
+                            .onFailure { settingsAlertShowId = null }
+                    }
+                }
+            }
         }
     }
     val onAlertMe: (String) -> Unit = { showId ->

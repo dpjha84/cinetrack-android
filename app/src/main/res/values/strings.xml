@@ -426,6 +426,8 @@
         <item quantity="other">Marked %1$d episodes watched, up to S%2$d E%3$d</item>
     </plurals>
     <string name="alert_permission_needed">Allow notifications to get episode alerts</string>
+    <string name="alert_blocked_message">Notifications are off for WatchPilot</string>
+    <string name="alert_blocked_action">Turn on</string>
     <string name="weekly_summary_title">Weekly summary</string>
     <string name="tonight_nudge_title">Evening pick</string>
     <string name="tonight_nudge_desc">One idea a day for tonight: the next episode you left, or a watchlist title on your apps. Skipped on days you open the app.</string>

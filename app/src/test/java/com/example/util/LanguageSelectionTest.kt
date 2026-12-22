@@ -36,4 +36,13 @@ class LanguageSelectionTest {
         assertEquals("हिन्दी, English +1", short("hi|en|ta"))
         assertEquals("हिन्दी, English", short("hi|en"))
     }
+
+    @Test
+    fun analyticsValueTellsTheAppsDefaultFromAChoice() {
+        val india = listOf("hi", "en")
+        assertEquals("default_2", LanguageSelection.analyticsValue("hi|en", india))
+        assertEquals("chosen_1", LanguageSelection.analyticsValue("hi", india))
+        assertEquals("chosen_3", LanguageSelection.analyticsValue("hi|en|ta", india))
+        assertEquals("chosen_0", LanguageSelection.analyticsValue("all", india))
+    }
 }

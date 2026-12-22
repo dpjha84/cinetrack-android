@@ -4,6 +4,7 @@ import com.example.util.LifecycleNudgeRules.Destination
 import com.example.util.LifecycleNudgeRules.Input
 import com.example.util.LifecycleNudgeRules.Kind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,14 +46,32 @@ class LifecycleNudgeRulesTest {
         assertEquals(1, LifecycleNudgeRules.stageAfter(Kind.CALENDAR, 1))
     }
 
-    @Test fun copySaysHowManyAreLeftAndWhereItLeads() {
-        val build = LifecycleNudgeRules.copy(Kind.BUILD_LIBRARY, trackedCount = 1, watchingCount = 0, watchlistCount = 0)
-        assertTrue(build.body.startsWith("Add 2 more"))
-        assertEquals(Destination.HOME, build.destination)
-        val back = LifecycleNudgeRules.copy(Kind.WIN_BACK_WEEK, trackedCount = 4, watchingCount = 2, watchlistCount = 0)
+    @Test fun dayOneInvitesToTonightsPicks() {
+        for (tracked in 0 until OnboardingTitleGoal.TARGET) {
+            val copy = LifecycleNudgeRules.copy(Kind.BUILD_LIBRARY, tracked, watchingCount = 0, watchlistCount = 0, canOpenTonight = true)
+            assertEquals("What to watch tonight?", copy.title)
+            assertEquals("Pick a mood and time, and get 3 picks for tonight.", copy.body)
+            assertEquals(Destination.TONIGHT, copy.destination)
+        }
+    }
+
+    @Test fun dayOneLeadsHomeWhenTonightWouldAskToSignIn() {
+        val used = GuestTonightTrial.FREE_SESSIONS
+        val copy = LifecycleNudgeRules.copy(
+            Kind.BUILD_LIBRARY, trackedCount = 1, watchingCount = 0, watchlistCount = 0,
+            canOpenTonight = GuestTonightTrial.canOpen(isSignedIn = false, used = used)
+        )
+        assertEquals(Destination.HOME, copy.destination)
+        assertFalse("must not promise picks", copy.body.contains("3 picks"))
+        // Signing in lifts the limit.
+        assertTrue(GuestTonightTrial.canOpen(isSignedIn = true, used = used))
+    }
+
+    @Test fun winBackCopyFitsTheLibraryAndSaysWhereItLeads() {
+        val back = LifecycleNudgeRules.copy(Kind.WIN_BACK_WEEK, trackedCount = 4, watchingCount = 2, watchlistCount = 0, canOpenTonight = true)
         assertTrue(back.body.contains("2 shows"))
         assertEquals(Destination.CALENDAR, back.destination)
-        val empty = LifecycleNudgeRules.copy(Kind.WIN_BACK_FORTNIGHT, trackedCount = 0, watchingCount = 0, watchlistCount = 0)
+        val empty = LifecycleNudgeRules.copy(Kind.WIN_BACK_FORTNIGHT, trackedCount = 0, watchingCount = 0, watchlistCount = 0, canOpenTonight = true)
         assertEquals(Destination.HOME, empty.destination)
     }
 }

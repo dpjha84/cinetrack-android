@@ -120,6 +120,12 @@ object AnalyticsTracker {
         }
     }
 
+    /** How many languages are set, and whether by the app or the person; see [LanguageSelection.analyticsValue]. */
+    fun setLanguagesUserProperty(value: String) {
+        if (!analyticsEnabled) return
+        runCatching { Firebase.analytics.setUserProperty("languages_set", value) }
+    }
+
     fun setRegionUserProperty(regionCode: String) {
         if (!analyticsEnabled) return
         val clean = sanitizeParamValue(regionCode).ifBlank { "US" }

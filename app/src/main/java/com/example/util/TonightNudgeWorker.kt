@@ -143,7 +143,10 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
             .putLong(KEY_WINBACK_FOR_OPEN, lastOpened)
             .putInt(KEY_WINBACK_STAGE, LifecycleNudgeRules.stageAfter(kind, stage))
             .apply()
-        val copy = LifecycleNudgeRules.copy(kind, tracked.size, watching.size, watchlist.size)
+        val copy = LifecycleNudgeRules.copy(
+            kind, tracked.size, watching.size, watchlist.size,
+            canOpenTonight = GuestTonightTrial.canOpen(input.signedIn, GuestTonightTrial.used(context))
+        )
         val picture = (watching + watchlist + tracked).firstOrNull { it.backdropUrl.isNotBlank() }
         val openExtra = when (copy.destination) {
             LifecycleNudgeRules.Destination.CALENDAR -> EXTRA_OPEN_CALENDAR

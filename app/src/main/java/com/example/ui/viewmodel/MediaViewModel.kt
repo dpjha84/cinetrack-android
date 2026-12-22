@@ -2151,6 +2151,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 AnalyticsTracker.setRegionUserProperty(region)
             }
         }
+        viewModelScope.launch {
+            repository.userPreferences.filterNotNull().map { prefs ->
+                val region = if (prefs.autoDetect || prefs.regionCode.equals("AUTO", ignoreCase = true)) {
+                    RegionalDefaults.detectDeviceRegion().code
+                } else prefs.regionCode
+                com.example.util.LanguageSelection.analyticsValue(
+                    prefs.languageCode,
+                    com.example.util.RegionLanguageDefaults.defaultsFor(region, RegionalDefaults.deviceLocale().language)
+                )
+            }.distinctUntilChanged().collect { AnalyticsTracker.setLanguagesUserProperty(it) }
+        }
 
         // Live TMDB Search Debounce
         viewModelScope.launch {

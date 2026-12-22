@@ -29,6 +29,15 @@ object LanguageSelection {
 
     fun isAll(stored: String?): Boolean = parse(stored).isEmpty()
 
+    /**
+     * How many languages are set, for analytics: "default_2" while they are what the app fills in for
+     * the country ([defaults]), "chosen_2" once they differ. "chosen_0" is every language.
+     */
+    fun analyticsValue(stored: String?, defaults: List<String>): String {
+        val selected = parse(stored)
+        return (if (selected == parse(defaults.joinToString(SEPARATOR))) "default_" else "chosen_") + selected.size
+    }
+
     /** True when the title's original language is one the user chose (or no language is chosen). */
     fun matches(stored: String?, originalLanguage: String?): Boolean {
         val selected = parse(stored)
