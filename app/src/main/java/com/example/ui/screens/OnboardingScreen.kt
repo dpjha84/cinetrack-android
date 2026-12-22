@@ -82,6 +82,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -1211,14 +1212,50 @@ private fun WelcomeAuthActionsSection(
                 )
             }
         } else {
+            // Signing in is preferred; using the app without an account stays one tap away.
             Button(
-                onClick = onStart,
+                onClick = onGoogleSignIn,
                 enabled = !isLoading,
                 shape = WpShapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.goldSolidBg,
                     contentColor = colors.onGoldSolid
                 ),
+                modifier = Modifier.heightIn(min = 48.dp)
+                    .fillMaxWidth()
+                    .testTag("onboarding_btn_google_signin")
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current
+                    )
+                } else {
+                    com.example.ui.components.GoogleSignInIcon(
+                        modifier = Modifier.testTag("icon_google_onboarding_signin")
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(if (isLoading) R.string.ui_signing_in else R.string.ui_continue_with_google),
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Button(
+                onClick = onStart,
+                enabled = !isLoading,
+                shape = WpShapes.medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    disabledContainerColor = Color.Transparent
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.heightIn(min = 48.dp)
                     .fillMaxWidth()
                     .testTag("onboarding_btn_start")
@@ -1232,48 +1269,12 @@ private fun WelcomeAuthActionsSection(
                 )
             }
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = stringResource(R.string.welcome_no_account),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                // Outlined like "Skip" on the next pages: clearly a button, but second to the gold one.
-                Button(
-                    onClick = onGoogleSignIn,
-                    enabled = !isLoading,
-                    shape = WpShapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        disabledContainerColor = Color.Transparent
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth().testTag("onboarding_btn_google_signin")
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = colors.goldAccent
-                        )
-                    } else {
-                        com.example.ui.components.GoogleSignInIcon(
-                            modifier = Modifier.testTag("icon_google_onboarding_signin")
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(if (isLoading) R.string.ui_signing_in else R.string.welcome_sign_in),
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
+            Text(
+                text = stringResource(R.string.welcome_no_account),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

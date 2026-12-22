@@ -180,6 +180,8 @@ class OnboardingConciseUiTest {
         val featuresNode = composeTestRule.onNodeWithTag("welcome_features_row").assertIsDisplayed()
         val showcaseNode = composeTestRule.onNodeWithTag("welcome_ambient_showcase").assertIsDisplayed()
         val centerPosterNode = composeTestRule.onNodeWithTag("welcome_center_poster").assertIsDisplayed()
+        // Google first, then using the app without an account, then the note that belongs to it.
+        val signInNode = composeTestRule.onNodeWithTag("onboarding_btn_google_signin").assertIsDisplayed()
         val startNode = composeTestRule.onNodeWithTag("onboarding_btn_start").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("welcome_showcase_title").assertDoesNotExist()
@@ -188,7 +190,7 @@ class OnboardingConciseUiTest {
             hasTestTag("welcome_center_poster") and hasContentDescription(showcase[0].title)
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText("Find something to watch").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Already have an account? Sign in").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Continue with Google").assertIsDisplayed()
         composeTestRule.onNodeWithTag("icon_google_onboarding_signin", useUnmergedTree = true).assertIsDisplayed()
 
         // Confirm low-level header and poster badges were removed for pure immersion
@@ -203,7 +205,11 @@ class OnboardingConciseUiTest {
         val featuresBounds = featuresNode.getUnclippedBoundsInRoot()
         val showcaseBounds = showcaseNode.getUnclippedBoundsInRoot()
         val posterBounds = centerPosterNode.getUnclippedBoundsInRoot()
+        val signInBounds = signInNode.getUnclippedBoundsInRoot()
         val startBounds = startNode.getUnclippedBoundsInRoot()
+        val noteBounds = composeTestRule.onNodeWithText("No account needed").getUnclippedBoundsInRoot()
+        assertTrue("Expected Continue with Google above Find something to watch", signInBounds.bottom <= startBounds.top)
+        assertTrue("Expected No account needed below Find something to watch", startBounds.bottom <= noteBounds.top)
 
         assertTrue(
             "Expected Welcome headline above feature pills",
@@ -214,8 +220,8 @@ class OnboardingConciseUiTest {
             featuresBounds.bottom <= showcaseBounds.top + 8.dp
         )
         assertTrue(
-            "Expected title cards above Find something to watch button",
-            showcaseBounds.bottom <= startBounds.top + 4.dp
+            "Expected title cards above Continue with Google button",
+            showcaseBounds.bottom <= signInBounds.top + 4.dp
         )
         assertTrue(
             "Expected full-width showcase (>= 410.dp), was ${showcaseBounds.width}",
@@ -225,9 +231,9 @@ class OnboardingConciseUiTest {
             "Expected expanded center poster (width >= 200.dp), was ${posterBounds.width}",
             posterBounds.width >= 200.dp
         )
-        val gapAboveButton = startBounds.top - showcaseBounds.bottom
+        val gapAboveButton = signInBounds.top - showcaseBounds.bottom
         assertTrue(
-            "Expected no empty space above Find something to watch (<= 24.dp), was $gapAboveButton",
+            "Expected no empty space above Continue with Google (<= 24.dp), was $gapAboveButton",
             gapAboveButton <= 24.dp
         )
 

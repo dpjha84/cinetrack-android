@@ -270,7 +270,6 @@
     <string name="apps_more">More apps</string>
     <string name="welcome_start">Find something to watch</string>
     <string name="welcome_no_account">No account needed</string>
-    <string name="welcome_sign_in">Already have an account? Sign in</string>
     <string name="first_picks_empty">Couldn\'t load picks. Try again from Home.</string>
     <string name="tonight_seen_title">Seen any of these?</string>
     <string name="tonight_seen_hint">Tap the ones you enjoyed, and your next picks get closer to your taste.</string>
