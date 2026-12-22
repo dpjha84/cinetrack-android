@@ -40,8 +40,8 @@ import com.example.util.NextEpisodeWidget
 import com.example.util.TonightNudgeWorker
 
 /**
- * Shown once after an update: what is new in this version (5.8, compared with 5.7). [onChooseLanguages],
- * [onOpenCalendar] and [onOpenAutopilot] are kept for callers; 5.8 has no item for them.
+ * Shown once after an update: what is new in this version (5.9, compared with 5.8). [onChooseLanguages],
+ * [onOpenCalendar] and [onOpenAutopilot] are kept for callers; 5.9 has no item for them.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,18 +89,16 @@ fun WhatsNewSheet(
             Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
             item(
-                stringResource(R.string.whats_new_58_tonight_title),
-                stringResource(R.string.whats_new_58_tonight_body),
+                stringResource(R.string.whats_new_59_tonight_title),
+                stringResource(R.string.whats_new_59_tonight_body),
                 stringResource(R.string.whats_new_tonight_button)
             ) {
                 onTryTonight()
             }
 
-            item(stringResource(R.string.whats_new_58_alerts_title), stringResource(R.string.whats_new_58_alerts_body), null)
+            item(stringResource(R.string.whats_new_59_fixed_title), stringResource(R.string.whats_new_59_fixed_body), null)
 
-            item(stringResource(R.string.whats_new_58_bell_title), stringResource(R.string.whats_new_58_bell_body), null)
-
-            item(stringResource(R.string.whats_new_58_lists_title), stringResource(R.string.whats_new_58_lists_body), null)
+            item(stringResource(R.string.whats_new_59_lists_title), stringResource(R.string.whats_new_59_lists_body), null)
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Button(colors = wpButtonColors(), onClick = onDismiss, modifier = Modifier.testTag("button_whats_new_done")) {
