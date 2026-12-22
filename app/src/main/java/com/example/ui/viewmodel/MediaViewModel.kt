@@ -3645,6 +3645,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             ?: pickedForYouItems.value.find { it.id == id }
             ?: onboardingPopularTitles.value.find { it.id == id }
             ?: onboardingTitleSearchResults.value.find { it.id == id }
+            // Tonight's picks come from live lists and are often on no other page: without this
+            // "Add to watchlist" said "Added" and saved nothing.
+            ?: _tonightUi.value.picks?.firstOrNull { it.media.id == id }?.media
     }
 
     private suspend fun ensureMediaInDb(id: String) {
@@ -4013,6 +4016,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val wasEmpty = libraryIsEmpty()
             repository.updateStatus(id, status, getActiveTmdbApiKey())
             noteFirstTitle(wasEmpty, id, "status")
+            // Never say "Added" for a title that isn't in the library.
+            if (repository.getMediaByIdDirect(id)?.getWatchStatusEnum() != status) return@launch
             if (status != prevStatus) announceStatus(status, id, offerAlerts = true, undoToken = undoToken)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
