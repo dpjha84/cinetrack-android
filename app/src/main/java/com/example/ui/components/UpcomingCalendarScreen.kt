@@ -70,7 +70,7 @@ fun UpcomingCalendarScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
-                    Button(onClick = onFindShows, modifier = Modifier.testTag("calendar_find_shows")) {
+                    Button(colors = wpButtonColors(), onClick = onFindShows, modifier = Modifier.testTag("calendar_find_shows")) {
                         Text(stringResource(R.string.calendar_find_shows))
                     }
                 }

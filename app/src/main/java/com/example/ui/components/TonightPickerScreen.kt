@@ -5,11 +5,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,9 +22,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
+import com.example.ui.theme.WatchPilotColors
 import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.TonightOptions
 import com.example.R
@@ -91,7 +99,9 @@ fun TonightPickerScreen(
     /** For guests: how many free picks are left (see GuestTonightTrial); null for signed-in people. */
     trialNote: String? = null,
     /** Watching with others: start a Swipe Match room instead. Null hides the link. */
-    onSwipeTogether: (() -> Unit)? = null
+    onSwipeTogether: (() -> Unit)? = null,
+    /** "Nothing for tonight?" at the end: people sent here by first setup haven't seen Home yet. Null hides it. */
+    onGoHome: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
     val (mood, time, audience) = Triple(ui.mood, ui.time, ui.audience)
@@ -101,20 +111,6 @@ fun TonightPickerScreen(
     // Finishing a title removes it, which can empty the last page.
     val page = ui.page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     val shown = remember(ranked, page) { ranked.orEmpty().drop(page * 3).take(3) }
-
-    @Composable
-    fun chips(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
-        Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { o ->
-                FilterChip(
-                    selected = o == selected,
-                    onClick = { onSelect(o) },
-                    label = { Text(o, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
-                )
-            }
-        }
-    }
 
     Column(Modifier.fillMaxSize().testTag("screen_tonight"), horizontalAlignment = Alignment.CenterHorizontally) {
         SubScreenHeader(
@@ -137,9 +133,7 @@ fun TonightPickerScreen(
                     modifier = Modifier.testTag("tonight_trial_note")
                 )
             }
-            chips("Mood", TonightOptions.moods, mood) { onOptions(it, time, audience) }
-            chips("Time", TonightOptions.budgets, time) { onOptions(mood, it, audience) }
-            chips("Watching with", TonightOptions.audiences, audience) { onOptions(mood, time, it) }
+            TonightChoices(mood, time, audience, onOptions)
             if (!hasMyApps) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -188,6 +182,22 @@ fun TonightPickerScreen(
                     }
                 }
                 if (seenTitles.isNotEmpty()) SeenQuestion(seenTitles, seenSaved, onSeen, onSeenDismiss)
+            }
+            // Not while the picks are still loading: it would jump down the page when they arrive.
+            if (ranked != null && onGoHome != null) {
+                val colors = WatchPilotColors.current
+                HomeEntryCard(
+                    icon = Icons.Filled.Home,
+                    accent = colors.cyanAccent,
+                    container = colors.cyanChipContainer,
+                    border = colors.cyanChipBorder,
+                    title = stringResource(R.string.tonight_home_title),
+                    subtitle = stringResource(R.string.tonight_home_hint),
+                    action = stringResource(R.string.tonight_home_open),
+                    onClick = onGoHome,
+                    modifier = Modifier.testTag("tonight_go_home"),
+                    margins = PaddingValues(0.dp)
+                )
             }
         }
     }
@@ -328,10 +338,62 @@ private fun PickCard(
                 }
                 Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
                 if (!tracked) {
-                    OutlinedButton(onClick = onAdd, modifier = Modifier.height(32.dp)) {
+                    OutlinedButton(onClick = onAdd, modifier = Modifier.heightIn(min = 32.dp)) {
                         Text("Add to watchlist", style = MaterialTheme.typography.labelSmall)
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Mood, time and company as three chips in one line, so the picks start near the top. A tap shows all the
+ * options of that one, wrapped, with nothing hidden off the side; choosing closes it again.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TonightChoices(mood: String, time: String, audience: String, onOptions: (String, String, String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val choices = listOf(
+        Triple("Mood", mood, TonightOptions.moods),
+        Triple("Time", time, TonightOptions.budgets),
+        Triple("Watching with", audience, TonightOptions.audiences)
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { (title, chosen, _) ->
+            val expanded = open == title
+            val state = stringResource(if (expanded) R.string.tonight_choice_open else R.string.tonight_choice_closed, title)
+            WpFilterChip(
+                selected = false,
+                onClick = { open = if (expanded) null else title },
+                label = chosen,
+                trailingIcon = {
+                    Icon(
+                        if (expanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
+                        contentDescription = null, modifier = Modifier.size(18.dp)
+                    )
+                },
+                modifier = Modifier.testTag("tonight_choice_$title").semantics { stateDescription = state }
+            )
+        }
+    }
+    choices.firstOrNull { it.first == open }?.let { (title, chosen, options) ->
+        Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("tonight_options")) {
+            options.forEach { o ->
+                WpFilterChip(
+                    selected = o == chosen,
+                    onClick = {
+                        open = null
+                        if (o != chosen) when (title) {
+                            "Mood" -> onOptions(o, time, audience)
+                            "Time" -> onOptions(mood, o, audience)
+                            else -> onOptions(mood, time, o)
+                        }
+                    },
+                    label = o
+                )
             }
         }
     }

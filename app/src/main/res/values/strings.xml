@@ -271,6 +271,11 @@
     <string name="welcome_start">Find something to watch</string>
     <string name="welcome_no_account">No account needed</string>
     <string name="first_picks_empty">Couldn\'t load picks. Try again from Home.</string>
+    <string name="tonight_choice_open">%1$s, options shown</string>
+    <string name="tonight_choice_closed">%1$s, tap to change</string>
+    <string name="tonight_home_title">Nothing for tonight?</string>
+    <string name="tonight_home_hint">See what\'s trending and new on Home.</string>
+    <string name="tonight_home_open">Go to Home</string>
     <string name="tonight_seen_title">Seen any of these?</string>
     <string name="tonight_seen_hint">Tap the ones you enjoyed, and your next picks get closer to your taste.</string>
     <plurals name="tonight_seen_saved">

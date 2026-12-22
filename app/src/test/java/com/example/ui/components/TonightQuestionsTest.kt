@@ -12,6 +12,7 @@ import com.example.data.local.MediaEntity
 import com.example.data.local.SampleMediaData
 import com.example.ui.theme.WatchPilotTheme
 import com.example.ui.viewmodel.MediaViewModel
+import com.example.util.TonightOptions
 import com.example.util.TonightPick
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -34,14 +35,17 @@ class TonightQuestionsTest {
     private val saved = mutableStateOf(0)
     private val tapped = mutableListOf<String>()
 
-    private fun show(languages: String?, watchlistOnly: Boolean = false) = composeTestRule.setContent {
+    private var wentHome = 0
+    private val options = mutableListOf<Triple<String, String, String>>()
+
+    private fun show(languages: String?, watchlistOnly: Boolean = false, picks: List<TonightPick>? = this.picks) = composeTestRule.setContent {
         WatchPilotTheme {
             TonightPickerScreen(
                 ui = MediaViewModel.TonightUiState(picks = picks),
                 watchlistOnly = watchlistOnly,
                 hasMyApps = true,
                 scrollState = ScrollState(0),
-                onOptions = { _, _, _ -> },
+                onOptions = { m, t, a -> options += Triple(m, t, a) },
                 onPage = {},
                 onAddApps = {},
                 onBack = {},
@@ -52,7 +56,8 @@ class TonightQuestionsTest {
                 seenTitles = seen.value,
                 seenSaved = saved.value,
                 onSeen = { tapped += it.id },
-                onSeenDismiss = { seen.value = emptyList() }
+                onSeenDismiss = { seen.value = emptyList() },
+                onGoHome = if (watchlistOnly) null else { { wentHome++ } }
             )
         }
     }
@@ -68,6 +73,42 @@ class TonightQuestionsTest {
     fun pickingFromTheWatchlistHasNoLanguageLine() {
         show(null, watchlistOnly = true)
         composeTestRule.onNodeWithTag("tonight_languages").assertDoesNotExist()
+    }
+
+    @Test
+    fun everyMoodIsInViewAfterOneTapAndChoosingClosesTheList() {
+        show("hi|en")
+        composeTestRule.onNodeWithText("Scary").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("tonight_choice_Mood").performClick()
+        TonightOptions.moods.drop(1).forEach { composeTestRule.onNodeWithText(it).assertIsDisplayed() }
+        composeTestRule.onNodeWithText("Scary").performClick()
+        assertEquals(listOf(Triple("Scary", TonightOptions.ANY_LENGTH_MOVIE, "Solo")), options)
+        composeTestRule.onNodeWithTag("tonight_options").assertDoesNotExist()
+    }
+
+    @Test
+    fun thePicksEndWithAWayToHome() {
+        show("hi|en")
+        composeTestRule.onNodeWithTag("tonight_go_home").performScrollTo().performClick()
+        assertEquals(1, wentHome)
+    }
+
+    @Test
+    fun homeIsOfferedWhenNothingFits() {
+        show("hi|en", picks = emptyList())
+        composeTestRule.onNodeWithTag("tonight_go_home").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun homeIsNotOfferedWhileLoading() {
+        show("hi|en", picks = null)
+        composeTestRule.onNodeWithTag("tonight_go_home").assertDoesNotExist()
+    }
+
+    @Test
+    fun pickingFromTheWatchlistGoesBackToLibraryInstead() {
+        show(null, watchlistOnly = true)
+        composeTestRule.onNodeWithTag("tonight_go_home").assertDoesNotExist()
     }
 
     @Test

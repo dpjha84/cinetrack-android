@@ -79,7 +79,7 @@ fun HomeCollectionGridScreen(
     val activeCount = listOfNotNull(type, genre, language, appId, minRating).size
 
     Column(modifier = modifier.fillMaxSize().testTag("home_collection_grid_${collection.id}")) {
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+        Surface(color = MaterialTheme.colorScheme.background) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically

@@ -103,7 +103,7 @@ fun WhatsNewSheet(
             item(stringResource(R.string.whats_new_58_lists_title), stringResource(R.string.whats_new_58_lists_body), null)
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = onDismiss, modifier = Modifier.testTag("button_whats_new_done")) {
+                Button(colors = wpButtonColors(), onClick = onDismiss, modifier = Modifier.testTag("button_whats_new_done")) {
                     Text(stringResource(R.string.whats_new_done))
                 }
             }

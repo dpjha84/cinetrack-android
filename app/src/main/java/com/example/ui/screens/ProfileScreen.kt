@@ -565,10 +565,7 @@ fun ProfileScreen(
                                                 viewModel.setProAlertsEnabled(true)
                                             }
                                         },
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = profileColors.onCyanSolid,
-                                            checkedTrackColor = profileColors.cyanSolidBg
-                                        ),
+                                        colors = com.example.ui.components.wpSwitchColors(),
                                         modifier = Modifier.testTag("switch_pro_alerts")
                                     )
                                 }

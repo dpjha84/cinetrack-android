@@ -21,10 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** Back arrow, title and one line under it: the same bar as the "See all" pages. */
+/** Back arrow, title and one line under it, on the page background like Home's title and the "See all" pages. */
 @Composable
 fun SubScreenHeader(title: String, subtitle: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp, modifier = modifier) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically

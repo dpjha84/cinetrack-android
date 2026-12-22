@@ -973,6 +973,14 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     onSwipeTogether = {
                         com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
                         viewModel.openSwipeMatch()
+                    },
+                    // Someone picking from the watchlist came from Library and goes back there.
+                    onGoHome = if (tonightWatchlistOnly == true) null else {
+                        {
+                            com.example.util.AnalyticsTracker.logEvent("tonight_go_home", mapOf("setup" to firstOpening.toString()))
+                            currentNav = MainNavDestination.HOME
+                            viewModel.closeTonightPicker()
+                        }
                     }
                 )
             } else if (activeOverlay == OVERLAY_CALENDAR) {

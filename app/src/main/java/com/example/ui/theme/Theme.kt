@@ -122,7 +122,15 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
     surfaceContainer = DarkSurfaceVariant,
-    surfaceContainerHigh = DarkSurfaceHighlight
+    surfaceContainerHigh = DarkSurfaceHighlight,
+    // Raised surfaces keep their own colour; the default tint is the gold primary, which turned headers beige.
+    surfaceTint = DarkSurface,
+    // Every surface level is set: the ones left out are Android's purple (sheets, switches that are off).
+    surfaceContainerLowest = DarkBackground,
+    surfaceContainerLow = DarkSurface,
+    surfaceContainerHighest = DarkSurfaceHighlight,
+    surfaceBright = DarkSurfaceHighlight,
+    surfaceDim = DarkBackground
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -144,7 +152,13 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainer = Color(0xFFF1F5F9),
     surfaceContainerHigh = Color(0xFFE2E8F0),
     outline = Color(0xFF94A3B8),
-    outlineVariant = Color(0xFFCBD5E1)
+    outlineVariant = Color(0xFFCBD5E1),
+    surfaceTint = LightSurface,
+    surfaceContainerLowest = LightSurface,
+    surfaceContainerLow = LightSurface,
+    surfaceContainerHighest = Color(0xFFE2E8F0),
+    surfaceBright = LightSurface,
+    surfaceDim = Color(0xFFE2E8F0)
 )
 
 // Same scrims androidx.activity uses for 3-button navigation on Android 9 and earlier
