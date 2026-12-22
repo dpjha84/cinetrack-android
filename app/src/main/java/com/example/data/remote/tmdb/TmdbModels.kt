@@ -95,7 +95,34 @@ data class TmdbMovieDetailDto(
     @Json(name = "imdb_id") val imdbId: String? = null,
     @Json(name = "external_ids") val externalIds: TmdbExternalIdsDto? = null,
     val credits: TmdbCreditsDto? = null,
+    @Json(name = "release_dates") val releaseDates: TmdbReleaseDatesDto? = null,
     @Json(name = "watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbReleaseDatesDto(val results: List<TmdbCountryReleasesDto>? = null) {
+    fun certificates(): List<Pair<String, String?>> =
+        results.orEmpty().flatMap { c -> c.releaseDates.orEmpty().map { c.country to it.certification } }
+}
+
+@JsonClass(generateAdapter = true)
+data class TmdbCountryReleasesDto(
+    @Json(name = "iso_3166_1") val country: String,
+    @Json(name = "release_dates") val releaseDates: List<TmdbReleaseDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class TmdbReleaseDto(val certification: String? = null)
+
+@JsonClass(generateAdapter = true)
+data class TmdbContentRatingsDto(val results: List<TmdbContentRatingDto>? = null) {
+    fun certificates(): List<Pair<String, String?>> = results.orEmpty().map { it.country to it.rating }
+}
+
+@JsonClass(generateAdapter = true)
+data class TmdbContentRatingDto(
+    @Json(name = "iso_3166_1") val country: String,
+    val rating: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -118,6 +145,7 @@ data class TmdbTvDetailDto(
     val seasons: List<TmdbSeasonSummaryDto>? = null,
     @Json(name = "last_episode_to_air") val lastEpisodeToAir: TmdbEpisodeDto? = null,
     @Json(name = "next_episode_to_air") val nextEpisodeToAir: TmdbEpisodeDto? = null,
+    @Json(name = "content_ratings") val contentRatings: TmdbContentRatingsDto? = null,
     val credits: TmdbCreditsDto? = null,
     @Json(name = "watch/providers") val watchProviders: TmdbWatchProvidersResponse? = null
 )

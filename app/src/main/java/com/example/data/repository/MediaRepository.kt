@@ -1164,6 +1164,72 @@ class MediaRepository(
 
     private val tonightCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, MediaEntity?>>()
 
+    /** Votes and age rating of the titles checked by [verifyForTonight], by id. */
+    val tonightFacts = java.util.concurrent.ConcurrentHashMap<String, com.example.util.TonightFacts>()
+
+    private fun tonightFactsOf(votes: Int?, certificates: List<Pair<String, String?>>, region: String) =
+        com.example.util.TonightFacts(
+            votes = votes ?: 0,
+            minAge = com.example.util.AgeRating.forRegion(certificates, region),
+            forSmallChildren = com.example.util.AgeRating.isForSmallChildren(certificates)
+        )
+
+    private fun castNames(credits: com.example.data.remote.tmdb.TmdbCreditsDto?): String? =
+        credits?.cast?.take(12)?.joinToString(", ") { it.name }?.takeIf { it.isNotBlank() }
+
+    /**
+     * Titles for Tonight straight from TMDB's catalog, of any year, so picks don't depend on the library
+     * or on what Home has loaded: rated well by enough people and streaming in the region, on
+     * [providerIds] when the user chose apps. [languages] is the stored selection ("hi|en"), null for all.
+     */
+    suspend fun fetchTonightCatalog(
+        regionCode: String,
+        apiKey: String,
+        languages: String?,
+        genres: String?,
+        movies: Boolean,
+        providerIds: List<Int>,
+        page: Int,
+        runtimeLte: Int? = null,
+        miniseries: Boolean = false,
+        /** Series only: TMDB keyword id for a mood that has no TV genre. */
+        keywords: String? = null
+    ): List<MediaEntity> = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
+        val region = regionCode.uppercase()
+        val providers = providerIds.takeIf { it.isNotEmpty() }?.joinToString("|")
+        val picker = com.example.util.TonightPicker
+        runCatching {
+            if (movies) TmdbClient.api.discoverMovies(
+                apiKey = apiKey, watchRegion = region, withLanguage = languages, withGenres = genres, page = page,
+                withWatchProviders = providers, withMonetizationTypes = "flatrate|free|ads", runtimeLte = runtimeLte,
+                voteCountGte = picker.MIN_VOTES, voteAverageGte = picker.MIN_RATING.toDouble()
+            ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+            else TmdbClient.api.discoverTv(
+                apiKey = apiKey, region = region, withLanguage = languages, withGenres = genres, page = page,
+                withWatchProviders = providers, withMonetizationTypes = "flatrate|free|ads", runtimeLte = runtimeLte,
+                voteCountGte = picker.MIN_VOTES, voteAverageGte = picker.MIN_RATING.toDouble(),
+                withoutGenres = "10763,10766,10767", withKeywords = keywords, withType = if (miniseries) "2" else null
+            ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+        }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
+    }
+
+    /** What TMDB recommends to people who liked [seed]; same kind (film or series) as the seed. */
+    suspend fun fetchTonightSimilar(seed: MediaEntity, apiKey: String): List<MediaEntity> = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
+        runCatching {
+            val movieId = seed.id.removePrefix("tmdb_m_").toLongOrNull()
+            val tvId = seed.id.removePrefix("tmdb_tv_").toLongOrNull()
+            when {
+                movieId != null -> TmdbClient.api.getMovieRecommendations(movieId, apiKey).results
+                    .map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                tvId != null -> TmdbClient.api.getTvRecommendations(tvId, apiKey).results
+                    .map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                else -> emptyList()
+            }
+        }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
+    }
+
     /**
      * Checks candidates against TMDB before the Tonight picker may show them. A title survives only if
      * its real runtime is known and it streams (subscription or free) in [region]. The returned copy
@@ -1187,12 +1253,16 @@ class MediaRepository(
                     val attempt = runCatching<MediaEntity?> {
                         if (item.id.startsWith("tmdb_m_")) {
                             val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
-                            val d = TmdbClient.api.getMovieDetails(id, apiKey, appendToResponse = "watch/providers")
+                            val d = TmdbClient.api.getMovieDetails(id, apiKey, appendToResponse = "credits,release_dates,watch/providers")
                             val runtime = d.runtime?.takeIf { it > 0 } ?: return@runCatching null
                             if (!com.example.util.TonightPicker.hasEnoughVotes(d.voteCount)) return@runCatching null
+                            tonightFacts[item.id] = tonightFactsOf(d.voteCount, d.releaseDates?.certificates().orEmpty(), region)
                             val names = streamingNames(d.watchProviders?.results?.get(region.uppercase()))
                             if (names.isEmpty()) null
                             else item.copy(
+                                cast = castNames(d.credits) ?: item.cast,
+                                directorOrCreator = d.credits?.crew?.filter { it.job == "Director" }?.joinToString(", ") { it.name }
+                                    ?.takeIf { it.isNotBlank() } ?: item.directorOrCreator,
                                 runtimeMinutes = runtime,
                                 communityRating = (d.voteAverage ?: 0.0).toFloat(),
                                 genres = d.genres?.joinToString(", ") { it.name }?.takeIf { it.isNotBlank() } ?: item.genres,
@@ -1200,11 +1270,13 @@ class MediaRepository(
                             )
                         } else if (item.id.startsWith("tmdb_tv_")) {
                             val id = item.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching null
-                            val d = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "watch/providers")
+                            val d = TmdbClient.api.getTvDetails(id, apiKey, appendToResponse = "credits,content_ratings,watch/providers")
                             if (!com.example.util.TonightPicker.hasEnoughVotes(d.voteCount)) return@runCatching null
+                            tonightFacts[item.id] = tonightFactsOf(d.voteCount, d.contentRatings?.certificates().orEmpty(), region)
                             val names = streamingNames(d.watchProviders?.results?.get(region.uppercase()))
                             if (names.isEmpty()) null
                             else item.copy(
+                                cast = castNames(d.credits) ?: item.cast,
                                 communityRating = (d.voteAverage ?: 0.0).toFloat(),
                                 genres = d.genres?.joinToString(", ") { it.name }?.takeIf { it.isNotBlank() } ?: item.genres,
                                 runtimeMinutes = d.episodeRunTime?.firstOrNull { it > 0 }

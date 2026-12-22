@@ -353,9 +353,65 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         selectMedia(null)
         tonightPickerWatchlistOnly.value = watchlistOnly
         tonightSessionCounted = false
+        tonightSeed = System.nanoTime()
+        tonightSeenBefore = com.example.util.TonightHistory.recent(getApplication())
         _tonightUi.value = TonightUiState()
         loadTonightPicks()
         AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to if (watchlistOnly) "library" else "home"))
+    }
+
+    /** New for each opening: picks vary from one evening to the next but stay put while Tonight is open. */
+    private var tonightSeed = 0L
+    /** Titles shown on earlier openings this week. */
+    private var tonightSeenBefore: Set<String> = emptySet()
+
+    private data class TonightDiscovery(
+        val titles: List<MediaEntity>, val similarTo: Map<String, String>, val moodTagged: Set<String> = emptySet()
+    )
+
+    /**
+     * New titles for Tonight from the whole catalog, whatever Home has loaded: of the mood (or, for Any
+     * Mood, of the genres the user likes and in general), plus titles similar to what they liked.
+     */
+    private suspend fun discoverForTonight(
+        mood: String, timeBudget: String, region: String, languages: String?, apps: Set<String>, liked: Set<String>
+    ): TonightDiscovery = coroutineScope {
+        val picker = com.example.util.TonightPicker
+        val options = com.example.util.TonightOptions
+        val movies = picker.allowsMovies(timeBudget)
+        val apiKey = getActiveTmdbApiKey()
+        val seeds = picker.tasteSeeds(trackedMedia.value, movies, tonightSeed)
+        val similar = seeds.map { s -> async { s to repository.fetchTonightSimilar(s, apiKey) } }
+
+        val providerIds = if (apps.isEmpty()) emptyList() else {
+            val catalog = runCatching { repository.fetchProviderCatalog(region, apiKey) }.getOrDefault(emptyMap())
+            apps.mapNotNull { catalog[it]?.first }
+        }
+        val moodGenres = picker.moodGenreIds(mood, movies)
+        val anyMood = mood == options.SURPRISE_ME
+        val moodKeywords = picker.moodKeywordIds(mood, movies)
+        // Apps TMDB doesn't know can't be asked for: without their ids the answer would be titles on any app.
+        val canAsk = (anyMood || moodGenres != null || moodKeywords != null) && (apps.isEmpty() || providerIds.isNotEmpty())
+        val genreSets = if (anyMood) listOfNotNull(picker.tasteGenreIds(liked, movies)) + listOf(null) else listOf(moodGenres)
+        val runtime = when (timeBudget) { options.UNDER_2H_MOVIE -> 120; options.QUICK_EPISODE -> 45; else -> null }
+        // The most popular page, and one further down that changes with each opening.
+        val pages = listOf(1, 2 + Math.floorMod(tonightSeed, 3L).toInt())
+        val catalogTitles = if (!canAsk) emptyList() else genreSets.flatMap { g ->
+            pages.map { p ->
+                async { repository.fetchTonightCatalog(region, apiKey, languages, g, movies, providerIds, p, runtime, miniseries = timeBudget == options.SHORT_SERIES, keywords = moodKeywords) }
+            }
+        }.awaitAll().flatten().distinctBy { it.id }
+            // Marked as on the user's apps so they are checked early; the check replaces this with live data.
+            .let { t -> if (apps.isEmpty()) t else picker.onApps(apps.map { it to t }, region) }
+
+        val similarTo = linkedMapOf<String, String>()
+        val similarTitles = similar.awaitAll().flatMap { (s, titles) ->
+            titles.onEach { similarTo.putIfAbsent(it.id, picker.similarReason(s)) }
+        }
+        TonightDiscovery(
+            (catalogTitles + similarTitles).distinctBy { it.id }, similarTo,
+            moodTagged = if (moodKeywords == null) emptySet() else catalogTitles.mapTo(HashSet()) { it.id }
+        )
     }
 
     private val tonightLanguagePoolLock = kotlinx.coroutines.sync.Mutex()
@@ -468,6 +524,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setTonightPage(page: Int) {
         _tonightUi.value = _tonightUi.value.copy(page = page)
+        recordTonightShown()
+    }
+
+    /** Remembers the three titles on screen, so the next opening starts with others. */
+    private fun recordTonightShown() {
+        val ui = _tonightUi.value
+        val size = com.example.util.TonightPicker.PAGE
+        com.example.util.TonightHistory.record(getApplication(), ui.picks.orEmpty().drop(ui.page * size).take(size).map { it.media.id })
     }
 
     private fun loadTonightPicks(afterHomeRows: Boolean = false) {
@@ -487,6 +551,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
             ensureActive()
             _tonightUi.value = _tonightUi.value.copy(picks = picks)
+            recordTonightShown()
         }
     }
 
@@ -506,7 +571,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
      * Picks for tonight. Candidates are shortlisted from local data, then every one is checked live
      * (real runtime, streams in the user's country) before it may be shown. Unverifiable titles are dropped.
      */
-    suspend fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> {
+    private suspend fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> = coroutineScope {
         val watchlistOnly = tonightPickerWatchlistOnly.value == true
         val tracked = trackedMedia.value
         val basePool: List<MediaEntity> = (if (watchlistOnly) {
@@ -526,32 +591,34 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val language = prefs.languageCode.takeIf {
             prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it)
         }
-        val liked = com.example.util.PersonalizationEngine.extractTopGenres(tracked, onboardingSelectedGenres.value, limit = 4).toSet()
+        val liked = com.example.util.PersonalizationEngine.extractTopGenres(
+            com.example.util.TonightPicker.likedLibrary(tracked), onboardingSelectedGenres.value, limit = 4
+        ).toSet()
         val region = effectiveRegionCode.value
         val favNames = favoritePeople.value.map { it.name }.toSet()
         val subscribed = monetizationState.value.subscribedProviders
         val lang = if (watchlistOnly) null else language
         // Titles in the user's first language on their own apps, so those picks don't depend on
         // which Home rows happen to have loaded (Home mixes all chosen languages in one list).
-        val languagePool = if (watchlistOnly) emptyList()
-            else firstLanguageTitlesOnMyApps(com.example.util.TonightPicker.poolLanguage(lang), effectiveRegionCode.value, subscribed)
-        val pool = current((basePool + languagePool).distinctBy { it.id })
-
-        var shortlist = com.example.util.TonightPicker.rank(
-            pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 60, strict = false
-        ).map { it.media }
+        val poolLang = com.example.util.TonightPicker.poolLanguage(lang)
+        val languagePool = async {
+            if (watchlistOnly) emptyList() else firstLanguageTitlesOnMyApps(poolLang, region, subscribed)
+        }
         // Well-rated titles of the mood's genres in the first language, any year, on the user's apps
         // (see TonightPicker.wantsMoodPool).
-        val poolLang = com.example.util.TonightPicker.poolLanguage(lang)
-        if (!watchlistOnly && poolLang != null && com.example.util.TonightPicker.wantsMoodPool(poolLang, mood)) {
-            val moodTitles = firstLanguageMoodTitlesOnMyApps(poolLang, mood, timeBudget, region, subscribed)
-            if (moodTitles.isNotEmpty()) {
-                shortlist = com.example.util.TonightPicker.rank(
-                    current((pool + moodTitles).distinctBy { it.id }), mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
-                    limit = 60, strict = false
-                ).map { it.media }
-            }
+        val moodPool = async {
+            if (watchlistOnly || poolLang == null || !com.example.util.TonightPicker.wantsMoodPool(poolLang, mood)) emptyList()
+            else firstLanguageMoodTitlesOnMyApps(poolLang, mood, timeBudget, region, subscribed)
         }
+        val discovery = if (watchlistOnly) TonightDiscovery(emptyList(), emptyMap())
+            else discoverForTonight(mood, timeBudget, region, lang, subscribed, liked)
+        // Catalog copies first: the same title from Home doesn't say it is on the user's apps.
+        val pool = current((discovery.titles + basePool + languagePool.await() + moodPool.await()).distinctBy { it.id })
+
+        val shortlist = com.example.util.TonightPicker.rank(
+            pool, mood, timeBudget, audience, liked, favNames, subscribed, region, lang, limit = 80, strict = false,
+            similarTo = discovery.similarTo, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed
+        ).map { it.media }
         // Verify in batches of 20 and stop as soon as there are enough confirmed picks.
         val verified = mutableListOf<MediaEntity>()
         var picks = emptyList<com.example.util.TonightPick>()
@@ -559,9 +626,18 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             // Checked titles are remembered for hours with the status they had then.
             verified += current(repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20))
             picks = com.example.util.TonightPicker.rank(
-                verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang
+                verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
+                similarTo = discovery.similarTo, facts = repository.tonightFacts, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed
             )
-            if (picks.size >= 6) break
+            if (picks.size >= 9) break
+        }
+        // Shows the ranking while testing: adb logcat -s WatchPilotTonight
+        if (BuildConfig.DEBUG) {
+            android.util.Log.d("WatchPilotTonight", "== $mood | $timeBudget | $audience: ${pool.size} found, ${shortlist.size} shortlisted, ${verified.size} confirmed")
+            picks.forEachIndexed { i, p ->
+                android.util.Log.d("WatchPilotTonight", "${i + 1}. ${p.media.title} (${p.media.releaseYear}, ${p.media.originalLanguage}) ${p.media.status} ${"%.1f".format(p.score)} " +
+                    "★${p.media.communityRating} ${repository.tonightFacts[p.media.id]} ${p.media.runtimeMinutes}m S${p.media.totalSeasons}E${p.media.totalEpisodes} [${p.media.genres}] ${p.providers} ${p.reason}")
+            }
         }
         val firstInSession = picks.isNotEmpty() && !tonightSessionCounted
         if (firstInSession) tonightSessionCounted = true
@@ -582,7 +658,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             hasApps = subscribed.isNotEmpty(),
             firstInSession = firstInSession
         )
-        return picks
+        picks
     }
     val showSwipeMatchSheet = MutableStateFlow(false)
     val showOttMoneySaverSheet = MutableStateFlow(false)
