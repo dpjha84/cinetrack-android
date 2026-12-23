@@ -23,6 +23,9 @@ class FirestoreSyncManager(
     private val injectedFirestore: FirebaseFirestore? = null
 ) {
     private val TAG = "FirestoreSyncManager"
+    private val REQUEST_TIMEOUT_MS = 30_000L
+    /** Firestore takes at most 500 writes at once. */
+    private val DELETE_BATCH_SIZE = 400
 
     private val syncPrefs by lazy {
         context.getSharedPreferences("movieverse_sync_prefs", Context.MODE_PRIVATE)
@@ -495,8 +498,8 @@ class FirestoreSyncManager(
     suspend fun deleteUserCloudData(userId: String): Boolean {
         if (userId.isBlank()) return false
         return try {
-            // Offline, Firestore would answer from cache or wait forever; require the server.
-            withTimeout(30_000) {
+            // Offline, Firestore would answer from cache or wait forever; require the server. The limit is
+            // per request: a long watch history has thousands of records and needs more than 30 s in all.
             val userRef = firestore.collection("users").document(userId)
             val subcollections = listOf(
                 "tracked_media",
@@ -508,13 +511,14 @@ class FirestoreSyncManager(
                 "monetization"
             )
             for (sub in subcollections) {
-                val snapshot = userRef.collection(sub).get(Source.SERVER).await()
-                for (doc in snapshot.documents) {
-                    doc.reference.delete().await()
+                val snapshot = withTimeout(REQUEST_TIMEOUT_MS) { userRef.collection(sub).get(Source.SERVER).await() }
+                snapshot.documents.chunked(DELETE_BATCH_SIZE).forEach { docs ->
+                    val batch = firestore.batch()
+                    docs.forEach { batch.delete(it.reference) }
+                    withTimeout(REQUEST_TIMEOUT_MS) { batch.commit().await() }
                 }
             }
-            userRef.delete().await()
-            }
+            withTimeout(REQUEST_TIMEOUT_MS) { userRef.delete().await() }
             true
         } catch (e: Exception) {
             Log.e(TAG, "Error deleting user cloud data: ${e.message}", e)
