@@ -1156,6 +1156,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val isTrendingLoading = MutableStateFlow(false)
     /** False until the first Trending list is in (or has failed): Home keeps its place. */
     val trendingReady = MutableStateFlow(false)
+    /** Whether the lists saved on the phone have been looked for yet, found or not. */
+    private val savedTrendingRead = MutableStateFlow(false)
+    private val savedHomeRowsRead = MutableStateFlow(false)
+
+    /** Returns once Home shows the lists saved on the phone, or there are none; never waits for the network. */
+    suspend fun awaitSavedHome() {
+        if (!hasCompletedOnboarding.value) return
+        savedHomeRowsRead.first { it }
+        savedTrendingRead.first { it }
+    }
     val trendingCategoryFilter = MutableStateFlow(TrendingFilterCategory.ALL)
     val trendingTimeWindow = MutableStateFlow("day")
     val trendingError = MutableStateFlow<String?>(null)
@@ -2708,7 +2718,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** [reuseSaved]: when the app opens, a recent saved list is enough. */
     fun fetchTrendingNow(timeWindow: String = trendingTimeWindow.value, reuseSaved: Boolean = false) {
         viewModelScope.launch {
-            if (reuseSaved && timeWindow == "day" && trendingItems.value.isEmpty() && restoreTrending()) return@launch
+            val recent = reuseSaved && timeWindow == "day" && trendingItems.value.isEmpty() && restoreTrending()
+            savedTrendingRead.value = true
+            if (recent) return@launch
             isTrendingLoading.value = true
             trendingError.value = null
             try {
@@ -4829,6 +4841,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     val saved = withContext(Dispatchers.IO) { com.example.util.HomeSnapshot.read(homeSnapshotDir()) }
                     if (saved != null && saved.key == key) showHomeRows(saved) else homeRowsReady.value = false
                 }
+                savedHomeRowsRead.value = true
                 if (key != homeRowsKey || !homeRowsFresh()) fetchHomeRows(key, region, apiKey)
             } catch (e: CancellationException) {
                 throw e
@@ -4836,6 +4849,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 e.printStackTrace()
             }
             homeRowsReady.value = true
+            savedHomeRowsRead.value = true
             homeRowsLoadingKey = ""
             if (key == homeRowsKey) warmTonightChecks(homeMyApps.value?.merged.orEmpty(), region, apiKey)
         }

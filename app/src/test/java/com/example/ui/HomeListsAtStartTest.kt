@@ -16,6 +16,9 @@ import com.example.util.HomeSnapshot
 import com.example.util.TodayItem
 import com.example.util.TodayRules
 import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -154,6 +157,30 @@ class HomeListsAtStartTest {
         settle { vm.continueWatching.value.isNotEmpty() }
         settle()
         assertFalse(vm.hasWrappedActivity.value)
+    }
+
+    @Test fun theOpeningLogoWaitsForTheSavedLists() {
+        HomeSnapshot.write(app.noBackupFilesDir, rows())
+        runBlocking { AppDatabase.getDatabase(app).mediaDao().insertAll(listOf(title("tmdb_tv_1"))) }
+        app.getSharedPreferences("watchpilot_home", Context.MODE_PRIVATE).edit()
+            .putString("trending_scope", "IN|hi|en").putString("trending_ids", "tmdb_tv_1").putLong("trending_at", now).commit()
+        val vm = open()
+        var shown: Pair<Int, Int>? = null
+        CoroutineScope(Dispatchers.Main).launch {
+            vm.awaitSavedHome()
+            shown = vm.homeProviderRows.value.size to vm.trendingItems.value.size
+        }
+        settle { shown != null }
+        assertEquals(2 to 1, shown)
+    }
+
+    @Test fun theOpeningLogoDoesNotWaitWhenNothingIsSaved() {
+        app.getSharedPreferences("watchpilot_home", Context.MODE_PRIVATE).edit().clear().commit()
+        val vm = open()
+        var done = false
+        CoroutineScope(Dispatchers.Main).launch { vm.awaitSavedHome(); done = true }
+        settle { done }
+        assertTrue(done)
     }
 
     @Test fun todaysEpisodesComeBackTheSame() {

@@ -307,6 +307,9 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) {
                         if (showLaunchSplash) {
                             delay(780)
+                            // On a slow phone the saved lists take a moment longer: Home shouldn't be
+                            // seen without them. Limited, so the logo can never get stuck.
+                            kotlinx.coroutines.withTimeoutOrNull(3_000L) { viewModel.awaitSavedHome() }
                             showLaunchSplash = false
                         }
                     }

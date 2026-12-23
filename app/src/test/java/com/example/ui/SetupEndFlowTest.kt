@@ -38,7 +38,8 @@ class SetupEndFlowTest {
     }
 
     private fun waitFor(what: String, condition: () -> Boolean) {
-        val end = System.currentTimeMillis() + 10_000
+        // Generous: the first test also loads everything, which takes half a minute on a busy computer.
+        val end = System.currentTimeMillis() + 60_000
         while (!condition()) {
             if (System.currentTimeMillis() > end) throw AssertionError("Never happened: $what")
             // Moves the simulated clock too, or waits inside the view model would never end.
