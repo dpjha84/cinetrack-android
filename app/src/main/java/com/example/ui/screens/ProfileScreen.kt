@@ -126,7 +126,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
-import androidx.compose.runtime.produceState
 import com.example.ui.components.ProfileAccount
 import com.example.ui.components.ProfileAccountHeader
 import com.example.BuildConfig
@@ -251,7 +250,7 @@ fun ProfileScreen(
     val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
-    val wrappedReady by produceState(false, stats) { value = viewModel.hasWrappedActivity() }
+    val wrappedReady by viewModel.hasWrappedActivity.collectAsStateWithLifecycle()
     val trackedCount by remember { viewModel.trackedMedia.map { it.size } }.collectAsStateWithLifecycle(0)
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val ottSummary by viewModel.ottMoneySaverSummary.collectAsStateWithLifecycle()

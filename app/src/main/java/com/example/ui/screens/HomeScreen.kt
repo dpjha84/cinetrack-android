@@ -77,7 +77,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -171,6 +170,8 @@ fun HomeScreen(
     val pickedForYouItems by viewModel.pickedForYouItems.collectAsStateWithLifecycle()
     val homeProviderRows by viewModel.homeProviderRows.collectAsStateWithLifecycle()
     val homeMyApps by viewModel.homeMyApps.collectAsStateWithLifecycle()
+    val homeRowsReady by viewModel.homeRowsReady.collectAsStateWithLifecycle()
+    val trendingReady by viewModel.trendingReady.collectAsStateWithLifecycle()
     val rowsRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val rowsPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val rowsMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
@@ -198,8 +199,7 @@ fun HomeScreen(
         mutableStateOf(OnboardingPreferences.getDismissedWrappedYear(context) == wrappedYear)
     }
     // Same rule as Profile: only when this year has a finished title or episode.
-    // Re-checked whenever the library changes (an episode tick updates its show), not only its size.
-    val wrappedHasActivity by produceState(false, trackedMediaList) { value = viewModel.hasWrappedActivity() }
+    val wrappedHasActivity by viewModel.hasWrappedActivity.collectAsStateWithLifecycle()
     val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } && wrappedHasActivity
 
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -577,6 +577,12 @@ fun HomeScreen(
                 }
             }
 
+            if (homeMyApps == null && !homeRowsReady && rowsMonetization.subscribedProviders.isNotEmpty()) {
+                item(key = "home_my_apps", span = { GridItemSpan(gridColumns) }) {
+                    com.example.ui.components.HomePosterRowPlaceholder("home_my_apps_loading", stringResource(R.string.home_from_my_apps))
+                }
+            }
+
             // Everything above this label plays on the user's apps; everything below is ideas from
             // anywhere in their country.
             item(key = "home_discover_label", span = { GridItemSpan(gridColumns) }) {
@@ -623,6 +629,11 @@ fun HomeScreen(
             }
 
             // The country's three most popular apps, whether or not the user has them
+            if (homeProviderRows.isEmpty() && !homeRowsReady) {
+                items(3, key = { "home_provider_loading_$it" }, span = { GridItemSpan(gridColumns) }) {
+                    com.example.ui.components.HomePosterRowPlaceholder("home_provider_loading_$it")
+                }
+            }
             homeProviderRows.forEach { row ->
                 item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
                     val rowTitle = stringResource(R.string.home_popular_on, row.displayName)
@@ -739,15 +750,7 @@ fun HomeScreen(
                                         modifier = Modifier
                                             .width(136.dp)
                                             .height(266.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            CircularProgressIndicator(
-                                                color = themeColors.cyanAccent,
-                                                strokeWidth = 2.dp,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                    }
+                                    ) {}
                                 }
                             }
                         } else {
@@ -791,7 +794,8 @@ fun HomeScreen(
             if (bannerSlot == HomeBannerSlot.TOP_PICKS) sponsoredBanner()
 
             // Top Horizontal Scrolling Spotlight Carousel (Trending & Featured)
-            if (topSpotlightItems.isNotEmpty()) {
+            val trendingOnItsWay = trendingList.isEmpty() && !trendingReady
+            if (topSpotlightItems.isNotEmpty() || trendingOnItsWay) {
                 item(span = { GridItemSpan(gridColumns) }) {
                     Column(
                         modifier = Modifier
@@ -839,6 +843,16 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .testTag("home_top_spotlight_carousel")
                         ) {
+                            // Not other titles meanwhile: they would be swapped a moment later.
+                            if (trendingOnItsWay) items(3) {
+                                Surface(
+                                    shape = WpShapes.large,
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier
+                                        .width(if (adaptive.isTabletOrWide) 340.dp else 290.dp)
+                                        .height(if (adaptive.isTabletOrWide) 204.dp else 175.dp)
+                                ) {}
+                            } else
                             itemsIndexed(
                                 items = topSpotlightItems,
                                 key = { index, item -> "top_spotlight_${item.id}_$index" }
@@ -1228,7 +1242,9 @@ private fun HomeHorizontalCatalogSection(
             }
         )
 
-        if (items.isEmpty()) {
+        if (items.isEmpty() && isRefreshing) {
+            com.example.ui.components.PosterPlaceholders("home_section_loading_${section.name.lowercase()}", cardWidth = cardWidth)
+        } else if (items.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1246,33 +1262,20 @@ private fun HomeHorizontalCatalogSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                color = accentColor,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.ui_loading),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.ui_no_matching_titles),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = onOpenSection) {
-                                Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.ui_no_matching_titles),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = onOpenSection) {
+                            Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

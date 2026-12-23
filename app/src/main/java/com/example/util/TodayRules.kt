@@ -17,6 +17,19 @@ data class TodayItem(
 
 /** Rules for Home's "Today" strip (unit tested). */
 object TodayRules {
+    /** The day's new episodes as text, to keep on the phone. */
+    fun encodeEpisodes(items: List<TodayItem>): String = org.json.JSONArray(
+        items.map { org.json.JSONArray(listOf(it.mediaId, it.title, it.posterUrl, it.detail)) }
+    ).toString()
+
+    /** Null when [raw] can't be read. */
+    fun decodeEpisodes(raw: String?): List<TodayItem>? = runCatching {
+        val array = org.json.JSONArray(raw ?: return null)
+        (0 until array.length()).map { array.getJSONArray(it) }.map {
+            TodayItem(it.getString(0), it.getString(1), it.getString(2), TodayItem.Kind.NEW_EPISODE, it.getString(3))
+        }
+    }.getOrNull()
+
     private const val DAY_MS = 24L * 60 * 60 * 1000
     const val ARRIVAL_DAYS = 7
     const val MAX_ITEMS = 8

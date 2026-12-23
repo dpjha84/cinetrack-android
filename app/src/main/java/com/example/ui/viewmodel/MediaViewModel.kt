@@ -254,6 +254,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private companion object {
         const val TODAY_PREFS = "watchpilot_today"
         const val TOP_PICKS_PREFS = "watchpilot_top_picks"
+        const val HOME_PREFS = "watchpilot_home"
     }
 
     val firestoreSyncManager = FirestoreSyncManager(application)
@@ -851,14 +852,24 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         emptyList()
     )
 
+    /**
+     * True when this year has something to show in Wrapped (a title or episode finished). Kept here, not
+     * worked out by each screen: the card then doesn't push a screen down every time it is opened.
+     * Follows the library, which changes with an episode tick too.
+     */
+    val hasWrappedActivity: StateFlow<Boolean> = trackedMedia.map { items ->
+        YearWrapped.hasActivity(YearWrapped.statsFor(YearWrapped.wrappedYear(), items, repository.allTvProgress()))
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     /** Tonight's picks follow the library: a title marked completed leaves the list at once. */
     val tonightUi: StateFlow<TonightUiState> = combine(_tonightUi, trackedMedia) { ui, library ->
         ui.copy(picks = ui.picks?.let { com.example.util.TonightPicker.picksWithLibraryStatus(it, library) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TonightUiState())
 
+    // From the start, not when Home asks: it sits above the other rows and would push them down.
     val continueWatching: StateFlow<List<MediaEntity>> = repository.continueWatching.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
+        SharingStarted.Eagerly,
         emptyList()
     )
 
@@ -1143,6 +1154,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     // Trending Now (/trending/all/day) State
     val trendingItems = MutableStateFlow<List<MediaEntity>>(emptyList())
     val isTrendingLoading = MutableStateFlow(false)
+    /** False until the first Trending list is in (or has failed): Home keeps its place. */
+    val trendingReady = MutableStateFlow(false)
     val trendingCategoryFilter = MutableStateFlow(TrendingFilterCategory.ALL)
     val trendingTimeWindow = MutableStateFlow("day")
     val trendingError = MutableStateFlow<String?>(null)
@@ -1940,6 +1953,20 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
 
+        // The app rows and the badges below, from the phone, before Home is first seen.
+        viewModelScope.launch {
+            awaitSavedPreferences()
+            kotlinx.coroutines.yield() // the rest of this class must exist first
+            val prefs = getApplication<Application>().getSharedPreferences(HOME_PREFS, Context.MODE_PRIVATE)
+            val apps = monetizationState.value.subscribedProviders
+            if (prefs.getString("badges_scope", null) == badgesScope(regionOf(userPreferences.value), apps)) {
+                nowPlayingAppBadges.value = prefs.getString("badges", null).orEmpty().lines()
+                    .mapNotNull { line -> line.split(" ", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+            }
+            hasCompletedOnboarding.first { it }
+            loadHomeProviderRows()
+        }
+
         // Which app each "In cinemas" title also streams on, in the user's country, shown as a logo
         // badge like the "On your apps" row. Only the titles on screen (first 20) are looked up.
         viewModelScope.launch {
@@ -1956,7 +1983,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     val (ids, region, apps) = req ?: return@collectLatest
                     if (ids.isEmpty()) { nowPlayingAppBadges.value = emptyMap(); return@collectLatest }
                     runCatching { repository.fetchStreamingBadges(ids, region, getActiveTmdbApiKey(), apps) }
-                        .onSuccess { nowPlayingAppBadges.value = it }
+                        .onSuccess {
+                            nowPlayingAppBadges.value = it
+                            if (it.isNotEmpty()) getApplication<Application>().getSharedPreferences(HOME_PREFS, Context.MODE_PRIVATE).edit()
+                                .putString("badges_scope", badgesScope(region, apps))
+                                .putString("badges", it.entries.joinToString("\n") { (id, logo) -> "$id $logo" })
+                                .apply()
+                        }
                         .onFailure { if (it is CancellationException) throw it }
                 }
         }
@@ -2062,7 +2095,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     sectionPageStateMap.value = emptyMap()
                     fetchPopularMedia()
-                    fetchTrendingNow()
+                    fetchTrendingNow(reuseSaved = true)
                     fetchTrailers()
                     homeContentLoadedAt = System.currentTimeMillis()
                     if (!_hasCompletedOnboarding.value) {
@@ -2654,24 +2687,59 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         fetchTrendingNow(window)
     }
 
-    fun fetchTrendingNow(timeWindow: String = trendingTimeWindow.value) {
+    /** Country and languages of the Trending list on screen. */
+    private var trendingShownScope = ""
+
+    private fun trendingScope(): String = userPreferences.value.let { "${regionOf(it)}|${it.languageCode}" }
+
+    /** Shows the Trending list saved for this country and language. True when it is recent enough to keep. */
+    private suspend fun restoreTrending(): Boolean {
+        val prefs = getApplication<Application>().getSharedPreferences(HOME_PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString("trending_scope", null) != trendingScope()) return false
+        val ids = prefs.getString("trending_ids", null)?.split("\n")?.filter { it.isNotBlank() }.orEmpty()
+        val items = repository.getMediaInOrder(ids).filter { it.getWatchStatusEnum() != WatchStatus.COMPLETED }
+        if (items.isEmpty()) return false
+        trendingItems.value = items
+        trendingShownScope = trendingScope()
+        trendingReady.value = true
+        return !com.example.util.HomeFreshness.isStale(prefs.getLong("trending_at", 0L), System.currentTimeMillis())
+    }
+
+    /** [reuseSaved]: when the app opens, a recent saved list is enough. */
+    fun fetchTrendingNow(timeWindow: String = trendingTimeWindow.value, reuseSaved: Boolean = false) {
         viewModelScope.launch {
+            if (reuseSaved && timeWindow == "day" && trendingItems.value.isEmpty() && restoreTrending()) return@launch
             isTrendingLoading.value = true
             trendingError.value = null
             try {
                 val key = getActiveTmdbApiKey()
+                val scope = trendingScope()
                 val items = repository.getTrendingNow(
                     apiKey = key,
                     language = userPreferences.value.languageCode,
                     region = effectiveRegionCode.value,
                     timeWindow = timeWindow
                 )
-                trendingItems.value = items
-                trendingTimeWindow.value = timeWindow
+                // Empty means the fetch failed: the list on screen stays, unless it is another country's.
+                if (items.isEmpty()) {
+                    if (trendingShownScope != scope) trendingItems.value = emptyList()
+                } else {
+                    trendingItems.value = items
+                    trendingShownScope = scope
+                    trendingTimeWindow.value = timeWindow
+                    if (timeWindow == "day") {
+                        getApplication<Application>().getSharedPreferences(HOME_PREFS, Context.MODE_PRIVATE).edit()
+                            .putString("trending_scope", scope)
+                            .putString("trending_ids", items.joinToString("\n") { it.id })
+                            .putLong("trending_at", System.currentTimeMillis())
+                            .apply()
+                    }
+                }
             } catch (e: Exception) {
                 trendingError.value = e.message ?: "Failed to fetch trending"
             } finally {
                 isTrendingLoading.value = false
+                trendingReady.value = true
             }
         }
     }
@@ -3555,6 +3623,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
 
+    private fun badgesScope(region: String, apps: Set<String>) = "${region.uppercase()}|${apps.sorted().joinToString(",")}"
+
     private fun regionOf(prefs: UserPreferencesEntity): String =
         if (prefs.autoDetect || prefs.regionCode.equals("AUTO", ignoreCase = true)) {
             RegionalDefaults.detectDeviceRegion().code
@@ -3726,6 +3796,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         pickedForYouJob?.cancel()
         pickedForYouItems.value = emptyList()
         getApplication<Application>().getSharedPreferences(TOP_PICKS_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        getApplication<Application>().getSharedPreferences(HOME_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        homeRowsJob?.cancel() // or it could save its rows again after this
+        withContext(Dispatchers.IO) { com.example.util.HomeSnapshot.clear(homeSnapshotDir()) }
         todayJob?.cancel()
         todayEpisodes = emptyList()
         todayEpisodesDay = ""
@@ -4705,6 +4778,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     val homeProviderRows = MutableStateFlow<List<HomeProviderRow>>(emptyList())
     val homeMyApps = MutableStateFlow<HomeMyApps?>(null)
+    /** False while app rows that aren't on the phone yet are fetched: Home keeps their place. */
+    val homeRowsReady = MutableStateFlow(false)
+    private var homeRowsByApp: Map<String, HomeProviderRow> = emptyMap()
+    private var homeRowsLoadingKey = ""
     private var homeRowsKey = ""
     private var homeRowsLoadedAt = 0L
     private var homeRowsJob: Job? = null
@@ -4731,69 +4808,110 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * "On your apps" from the user's own apps, plus rows for the region's three most popular apps
-     * (whether or not the user has them). Cached 12 hours.
+     * (whether or not the user has them). Kept on the phone and fetched again after 12 hours.
      */
     fun loadHomeProviderRows() {
-        val region = effectiveRegionCode.value.uppercase()
+        val asked = homeRowsKeyNow()
+        if (asked == homeRowsKey && homeRowsFresh() && (homeProviderRows.value.isNotEmpty() || homeMyApps.value != null)) return
+        // Already on its way: Home asks again whenever it is drawn.
+        if (asked == homeRowsLoadingKey && homeRowsJob?.isActive == true) return
+        homeRowsJob?.cancel()
+        homeRowsLoadingKey = asked
+        homeRowsJob = viewModelScope.launch {
+            awaitSavedPreferences()
+            val key = homeRowsKeyNow()
+            homeRowsLoadingKey = key
+            val region = regionOf(userPreferences.value).uppercase()
+            val apiKey = getActiveTmdbApiKey()
+            try {
+                restoreRegionalApps(region)
+                if (key != homeRowsKey) {
+                    val saved = withContext(Dispatchers.IO) { com.example.util.HomeSnapshot.read(homeSnapshotDir()) }
+                    if (saved != null && saved.key == key) showHomeRows(saved) else homeRowsReady.value = false
+                }
+                if (key != homeRowsKey || !homeRowsFresh()) fetchHomeRows(key, region, apiKey)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+            homeRowsReady.value = true
+            homeRowsLoadingKey = ""
+            if (key == homeRowsKey) warmTonightChecks(homeMyApps.value?.merged.orEmpty(), region, apiKey)
+        }
+    }
+
+    private fun homeRowsKeyNow(): String {
+        val prefs = userPreferences.value
+        val language = if (prefs.filterCatalogByLanguage && !LanguageSelection.isAll(prefs.languageCode)) prefs.languageCode else null
+        return "${regionOf(prefs).uppercase()}|$language|${monetizationState.value.subscribedProviders.sorted().joinToString(",")}"
+    }
+
+    private fun homeRowsFresh() = System.currentTimeMillis() - homeRowsLoadedAt < 12L * 60 * 60 * 1000
+
+    private fun homeSnapshotDir() = getApplication<Application>().noBackupFilesDir
+
+    private suspend fun fetchHomeRows(key: String, region: String, apiKey: String) = coroutineScope {
         val prefs = userPreferences.value
         val language = if (prefs.filterCatalogByLanguage && !LanguageSelection.isAll(prefs.languageCode)) prefs.languageCode else null
         val selected = monetizationState.value.subscribedProviders
-        val key = "$region|$language|${selected.sorted().joinToString(",")}"
-        val fresh = System.currentTimeMillis() - homeRowsLoadedAt < 12L * 60 * 60 * 1000
-        if (key == homeRowsKey && fresh && (homeProviderRows.value.isNotEmpty() || homeMyApps.value != null)) return
-        homeRowsJob?.cancel()
-        homeRowsJob = viewModelScope.launch {
-            val apiKey = getActiveTmdbApiKey()
-            restoreRegionalApps(region)
-            val catalog = repository.fetchProviderCatalog(region, apiKey)
-            saveRegionalApps(region)
-            if (catalog.isEmpty()) return@launch
-            if (providerLogos.value.isEmpty()) {
-                providerLogos.value = catalog.mapNotNull { (n, v) -> v.second?.let { n to it } }.toMap()
-            }
-            val services = OttMoneySaverCalculator.servicesForRegion(region).associateBy { it.canonicalName }
-            // The catalog comes ordered by how popular each app is in the region.
-            val ranked = catalog.keys.filter { it in services }
-            val mine = ranked.filter { it in selected }.take(6)
-            // The per-app rows are always the region's most popular apps, whether or not the user has them;
-            // a couple of extra candidates cover an app with too few recent titles to fill a row.
-            val top = ranked.take(5)
-            val loaded = (mine + top).distinct().map { name ->
-                async {
-                    val (id, logo) = catalog.getValue(name)
-                    val titles = repository.fetchTitlesOnProvider(id, region, apiKey, language)
-                    HomeProviderRow(
-                        canonicalName = name,
-                        displayName = OttMoneySaverCalculator.displayLabelForRegion(services.getValue(name), region),
-                        logoUrl = logo,
-                        items = titles.items,
-                        includesOtherLanguages = titles.includesOtherLanguages
-                    )
-                }
-            }.awaitAll().associateBy { it.canonicalName }
-            val rows = top.mapNotNull { loaded[it] }.filter { it.items.size >= 6 }.take(3)
-            val myRows = mine.mapNotNull { loaded[it] }
-            // Round-robin across the user's apps so one busy app doesn't crowd out the rest
-            val merged = buildList {
-                val seen = HashSet<String>()
-                val longest = myRows.maxOfOrNull { it.items.size } ?: 0
-                for (i in 0 until longest) myRows.forEach { r -> r.items.getOrNull(i)?.let { if (seen.add(it.id)) add(it) } }
-            }
-            val badges = HashMap<String, String>()
-            myRows.forEach { r -> r.items.forEach { badges.putIfAbsent(it.id, r.canonicalName) } }
-            homeMyApps.value = if (merged.size >= 6) HomeMyApps(
-                merged = merged,
-                byApp = myRows.associate { it.canonicalName to it.items },
-                appNames = myRows.associate { it.canonicalName to it.displayName },
-                logos = myRows.associate { it.canonicalName to it.logoUrl },
-                badgeById = badges,
-                includesOtherLanguages = myRows.any { it.includesOtherLanguages }
-            ) else null
-            homeProviderRows.value = rows
-            homeRowsKey = key
-            homeRowsLoadedAt = System.currentTimeMillis()
-            warmTonightChecks(merged, region, apiKey)
+        val catalog = repository.fetchProviderCatalog(region, apiKey)
+        saveRegionalApps(region)
+        if (catalog.isEmpty()) return@coroutineScope
+        if (providerLogos.value.isEmpty()) {
+            providerLogos.value = catalog.mapNotNull { (n, v) -> v.second?.let { n to it } }.toMap()
         }
+        val services = OttMoneySaverCalculator.servicesForRegion(region).associateBy { it.canonicalName }
+        // The catalog comes ordered by how popular each app is in the region.
+        val ranked = catalog.keys.filter { it in services }
+        val mine = ranked.filter { it in selected }.take(6)
+        // The per-app rows are always the region's most popular apps, whether or not the user has them;
+        // a couple of extra candidates cover an app with too few recent titles to fill a row.
+        val top = ranked.take(5)
+        val fetched = (mine + top).distinct().map { name ->
+            async {
+                val (id, logo) = catalog.getValue(name)
+                val titles = repository.fetchTitlesOnProvider(id, region, apiKey, language)
+                HomeProviderRow(
+                    canonicalName = name,
+                    displayName = OttMoneySaverCalculator.displayLabelForRegion(services.getValue(name), region),
+                    logoUrl = logo,
+                    items = titles.items,
+                    includesOtherLanguages = titles.includesOtherLanguages
+                )
+            }
+        }.awaitAll().associateBy { it.canonicalName }
+        // The connection went after the list of apps: what is on screen stays.
+        if (fetched.values.all { it.items.isEmpty() }) return@coroutineScope
+        val apps = com.example.util.HomeSnapshot.merge(fetched, if (key == homeRowsKey) homeRowsByApp else emptyMap())
+        val rows = com.example.util.HomeSnapshot.Rows(key, System.currentTimeMillis(), mine, top, apps)
+        showHomeRows(rows)
+        withContext(Dispatchers.IO) { runCatching { com.example.util.HomeSnapshot.write(homeSnapshotDir(), rows) } }
+    }
+
+    private fun showHomeRows(saved: com.example.util.HomeSnapshot.Rows) {
+        val myRows = saved.mine.mapNotNull { saved.apps[it] }
+        // Round-robin across the user's apps so one busy app doesn't crowd out the rest
+        val merged = buildList {
+            val seen = HashSet<String>()
+            val longest = myRows.maxOfOrNull { it.items.size } ?: 0
+            for (i in 0 until longest) myRows.forEach { r -> r.items.getOrNull(i)?.let { if (seen.add(it.id)) add(it) } }
+        }
+        val badges = HashMap<String, String>()
+        myRows.forEach { r -> r.items.forEach { badges.putIfAbsent(it.id, r.canonicalName) } }
+        homeMyApps.value = if (merged.size >= 6) HomeMyApps(
+            merged = merged,
+            byApp = myRows.associate { it.canonicalName to it.items },
+            appNames = myRows.associate { it.canonicalName to it.displayName },
+            logos = myRows.associate { it.canonicalName to it.logoUrl },
+            badgeById = badges,
+            includesOtherLanguages = myRows.any { it.includesOtherLanguages }
+        ) else null
+        homeProviderRows.value = saved.top.mapNotNull { saved.apps[it] }.filter { it.items.size >= 6 }.take(3)
+        homeRowsByApp = saved.apps
+        homeRowsKey = saved.key
+        homeRowsLoadedAt = saved.savedAt
+        homeRowsReady.value = true
     }
 
     /**
@@ -4928,6 +5046,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var todayEpisodesDay: String = ""
     private var todayJob: kotlinx.coroutines.Job? = null
 
+    /** Episodes already looked up today, so the strip is there when Home opens. */
+    private fun restoreTodayEpisodes(cacheKey: String) {
+        val prefs = getApplication<Application>().getSharedPreferences(TODAY_PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString("episodes_key", null) != cacheKey) return
+        todayEpisodes = TodayRules.decodeEpisodes(prefs.getString("episodes", null)) ?: return
+        todayEpisodesDay = cacheKey
+    }
+
     /** Rebuilds the strip. Episode lookups run once a day; arrivals are recomputed each time. */
     fun refreshToday() {
         todayJob?.cancel()
@@ -4942,6 +5068,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }.sortedByDescending { it.lastWatchedDate ?: 0L }.take(10)
             // Looked up again on a new day or when the shows being watched change.
             val cacheKey = today + "|" + shows.joinToString(",") { it.id }
+            if (todayEpisodesDay != cacheKey) restoreTodayEpisodes(cacheKey)
             if (todayEpisodesDay != cacheKey) {
                 val apiKey = getActiveTmdbApiKey()
                 var failed = false
@@ -4959,6 +5086,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 // A failed lookup (offline, no key) is tried again on the next refresh, not cached for the day.
                 todayEpisodesDay = if (failed) "" else cacheKey
+                if (!failed) getApplication<Application>().getSharedPreferences(TODAY_PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("episodes_key", cacheKey)
+                    .putString("episodes", TodayRules.encodeEpisodes(todayEpisodes))
+                    .apply()
             }
 
             // Watchlist titles that showed up on the person's apps this week.
@@ -5412,12 +5543,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 onFailure = { err -> csvImportMessage.value = "Export failed: ${err.localizedMessage}" }
             )
         }
-    }
-
-    /** True when this year has something to show in Wrapped (a title or episode finished). */
-    suspend fun hasWrappedActivity(): Boolean = withContext(Dispatchers.IO) {
-        val year = YearWrapped.wrappedYear()
-        YearWrapped.hasActivity(YearWrapped.statsFor(year, trackedMedia.value, repository.allTvProgress()))
     }
 
     fun shareWrappedCard(

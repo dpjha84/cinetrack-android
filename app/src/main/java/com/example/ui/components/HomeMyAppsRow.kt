@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,6 +103,58 @@ fun HomeRowHeader(
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+/** A plain card the size of [CompactMediaPosterCard], while a Home row's titles are on their way. */
+@Composable
+fun PosterPlaceholder(modifier: Modifier = Modifier) {
+    Surface(shape = WpShapes.small, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), modifier = modifier) {
+        Column {
+            Spacer(modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f))
+            // Empty lines in the card's own text styles, so the height follows the font size too.
+            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                Text("", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Spacer(modifier = Modifier.height(1.dp))
+                Text("", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Placeholder cards in a row that can't be scrolled yet. */
+@Composable
+fun PosterPlaceholders(tag: String, modifier: Modifier = Modifier, cardWidth: androidx.compose.ui.unit.Dp = 108.dp) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        userScrollEnabled = false,
+        modifier = modifier.fillMaxWidth().testTag(tag)
+    ) {
+        items(12) { PosterPlaceholder(Modifier.width(cardWidth)) }
+    }
+}
+
+/** Keeps a [HomePosterRow]'s place, so nothing below moves when it arrives. [title] is null when not known yet. */
+@Composable
+fun HomePosterRowPlaceholder(tag: String, title: String? = null) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
+        Box(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).height(24.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (title != null) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else {
+                Surface(
+                    shape = WpShapes.small,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.width(168.dp).height(18.dp)
+                ) {}
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        PosterPlaceholders(tag)
     }
 }
 

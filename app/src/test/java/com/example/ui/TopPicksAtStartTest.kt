@@ -46,10 +46,11 @@ class TopPicksAtStartTest {
             AppDatabase.getDatabase(app).mediaDao().insertAll(titles.toList())
             // A country chosen by hand, which is not this device's.
             AppDatabase.getDatabase(app).preferencesDao().savePreferences(
-                UserPreferencesEntity(id = 1, regionCode = "IN", languageCode = "hi|en", autoDetect = false)
+                UserPreferencesEntity(id = 1, regionCode = "IN", languageCode = "hi|en", autoDetect = false, customTmdbApiKey = NO_KEY)
             )
         }
         saved.edit().putString("scope", scope).putString("ids", "tmdb_m_3\ntmdb_m_2\ntmdb_m_gone\ntmdb_m_1").commit()
+        com.example.data.local.OnboardingPreferences.setCompletedOnboarding(app, true)
         return MediaViewModel(app).also { opened.put("vm", it) }
     }
 
@@ -88,5 +89,10 @@ class TopPicksAtStartTest {
         val vm = open("IN|ta|true", title("tmdb_m_1"), title("tmdb_m_3"))
         settle()
         assertEquals(emptyList<String>(), vm.pickedForYouItems.value.map { it.id })
+    }
+
+    private companion object {
+        /** Counts as no key, so nothing here goes out to TMDB: every fetch fails at once. */
+        const val NO_KEY = "YOUR_TMDB_API_KEY"
     }
 }
