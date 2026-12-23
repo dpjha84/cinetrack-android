@@ -4441,6 +4441,13 @@ class MediaRepository(
         )
     }
 
+    /** Saved titles in the order of [ids]; any no longer stored are left out. */
+    suspend fun getMediaInOrder(ids: List<String>): List<MediaEntity> = withContext(Dispatchers.IO) {
+        val byId = mediaDao.getMediaByIds(ids).associateBy { it.id }
+        ids.mapNotNull { byId[it] }
+    }
+
+    /** Null when TMDB returned nothing (offline, for example), so the picks already shown can stay. */
     suspend fun fetchPersonalizedRecommendations(
         favoritePeople: List<FavoritePersonEntity>,
         trackedMedia: List<MediaEntity>,
@@ -4448,10 +4455,11 @@ class MediaRepository(
         region: String?,
         language: String?,
         preferredGenres: Set<String> = emptySet()
-    ): List<MediaEntity> = withContext(Dispatchers.IO) {
+    ): List<MediaEntity>? = withContext(Dispatchers.IO) {
         if (favoritePeople.isEmpty() && trackedMedia.isEmpty() && preferredGenres.isEmpty()) {
             return@withContext emptyList()
         }
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext null
 
         val resolvedRegion = region?.takeIf { !it.equals("AUTO", ignoreCase = true) && !it.equals("GLOBAL", ignoreCase = true) }?.uppercase() ?: "US"
         val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true) && language.isNotBlank()) language else null
@@ -4465,126 +4473,126 @@ class MediaRepository(
             candidatePool.addAll(mediaDao.getAllMediaList().filter { streamsInRegion(it, resolvedRegion) })
         }
 
-        if (apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY") {
-            try {
-                val topGenres = PersonalizationEngine.extractTopGenres(
-                    trackedMedia = trackedMedia,
-                    preferredGenres = preferredGenres,
-                    limit = 3
+        try {
+            val topGenres = PersonalizationEngine.extractTopGenres(
+                trackedMedia = trackedMedia,
+                preferredGenres = preferredGenres,
+                limit = 3
+            )
+            val seedTitles = trackedMedia
+                .filter { it.id.startsWith("tmdb_m_") || it.id.startsWith("tmdb_tv_") }
+                .sortedWith(
+                    compareByDescending<MediaEntity> { it.isFavorite }
+                        .thenByDescending { it.getWatchStatusEnum() == WatchStatus.COMPLETED }
+                        .thenByDescending { it.userRating }
+                        .thenByDescending { it.lastWatchedDate ?: 0L }
                 )
-                val seedTitles = trackedMedia
-                    .filter { it.id.startsWith("tmdb_m_") || it.id.startsWith("tmdb_tv_") }
-                    .sortedWith(
-                        compareByDescending<MediaEntity> { it.isFavorite }
-                            .thenByDescending { it.getWatchStatusEnum() == WatchStatus.COMPLETED }
-                            .thenByDescending { it.userRating }
-                            .thenByDescending { it.lastWatchedDate ?: 0L }
-                    )
-                    .take(4)
-                val seedPeople = favoritePeople.filter { it.personId > 0L }.take(3)
+                .take(4)
+            val seedPeople = favoritePeople.filter { it.personId > 0L }.take(3)
 
-                val fetchedFromTmdb = coroutineScope {
-                    val recJobs = seedTitles.map { media ->
-                        async {
-                            runCatching {
-                                if (media.id.startsWith("tmdb_m_")) {
-                                    val movieId = media.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching emptyList()
-                                    TmdbClient.api.getMovieRecommendations(movieId, apiKey, safeLanguage)
-                                        .results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
-                                } else {
-                                    val tvId = media.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching emptyList()
-                                    TmdbClient.api.getTvRecommendations(tvId, apiKey, safeLanguage)
-                                        .results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
-                                }
-                            }.getOrDefault(emptyList())
-                        }
+            val fetchedFromTmdb = coroutineScope {
+                val recJobs = seedTitles.map { media ->
+                    async {
+                        runCatching {
+                            if (media.id.startsWith("tmdb_m_")) {
+                                val movieId = media.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching emptyList()
+                                TmdbClient.api.getMovieRecommendations(movieId, apiKey, safeLanguage)
+                                    .results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                            } else {
+                                val tvId = media.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@runCatching emptyList()
+                                TmdbClient.api.getTvRecommendations(tvId, apiKey, safeLanguage)
+                                    .results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                            }
+                        }.getOrDefault(emptyList())
                     }
-
-                    val personJobs = seedPeople.map { person ->
-                        async {
-                            runCatching {
-                                val detail = TmdbClient.api.getPersonDetails(person.personId, apiKey)
-                                // Only the work the person is known for: an actor's roles, a director's films.
-                                val knownFor = detail.knownForDepartment?.takeIf { it.isNotBlank() } ?: person.department
-                                val combinedCredits = com.example.util.FollowedPersonCredits.creditsFor(
-                                    knownFor,
-                                    detail.combinedCredits?.cast.orEmpty(),
-                                    detail.combinedCredits?.crew.orEmpty()
-                                )
-                                    .distinctBy { it.id to it.mediaType }
-                                    .filter { !it.posterPath.isNullOrBlank() }
-                                    .sortedByDescending { it.voteAverage ?: 0.0 }
-                                    .take(8)
-                                val creditEntities = combinedCredits.map { dto ->
-                                    com.example.util.FollowedPersonCredits.tag(TmdbClient.knownForToEntity(dto), person.name, knownFor)
-                                }
-                                val isActor = knownFor.equals(com.example.util.FollowedPersonCredits.ACTING, ignoreCase = true)
-                                // Only actors: TMDB's with_crew matches any crew job (producer, writer…), so
-                                // a director's films already come from their Director credits above.
-                                val discoveredByPerson = if (!isActor) emptyList() else runCatching {
-                                    TmdbClient.api.discoverMovies(
-                                        apiKey = apiKey,
-                                        language = safeLanguage,
-                                        region = safeRegion,
-                                        withCast = person.personId.toString(),
-                                        sortBy = "popularity.desc"
-                                    ).results.rankedByQuality().take(6).map {
-                                        com.example.util.FollowedPersonCredits.tag(
-                                            TmdbClient.toMediaEntity(it.copy(mediaType = "movie")), person.name, knownFor
-                                        )
-                                    }
-                                }.getOrDefault(emptyList())
-                                (creditEntities + discoveredByPerson).distinctBy { it.id }
-                            }.getOrDefault(emptyList())
-                        }
-                    }
-
-                    val genreJobs = topGenres.map { genreName ->
-                        async {
-                            val (movieGenreId, tvGenreId) = PersonalizationEngine.mapGenreNameToTmdbIds(genreName)
-                            val movieMatches = if (movieGenreId != null) {
-                                runCatching {
-                                    TmdbClient.api.discoverMovies(
-                                        apiKey = apiKey,
-                                        language = safeLanguage,
-                                        region = safeRegion,
-                                        watchRegion = safeRegion,
-                                        withMonetizationTypes = if (safeRegion != null) "flatrate|ads" else null,
-                                        voteCountGte = 100,
-                                        withGenres = movieGenreId,
-                                        sortBy = "popularity.desc"
-                                    ).results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
-                                }.getOrDefault(emptyList())
-                            } else emptyList()
-
-                            val tvMatches = if (tvGenreId != null) {
-                                runCatching {
-                                    TmdbClient.api.discoverTv(
-                                        apiKey = apiKey,
-                                        language = safeLanguage,
-                                        region = safeRegion,
-                                        withMonetizationTypes = if (safeRegion != null) "flatrate|ads" else null,
-                                        voteCountGte = 50,
-                                        withGenres = tvGenreId,
-                                        sortBy = "popularity.desc"
-                                    ).results.rankedByQuality().take(6).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
-                                }.getOrDefault(emptyList())
-                            } else emptyList()
-
-                            movieMatches + tvMatches
-                        }
-                    }
-
-                    (recJobs + personJobs + genreJobs).awaitAll().flatten()
                 }
 
-                if (fetchedFromTmdb.isNotEmpty()) {
-                    mediaDao.insertAll(fetchedFromTmdb.distinctBy { it.id })
-                    candidatePool.addAll(0, fetchedFromTmdb)
+                val personJobs = seedPeople.map { person ->
+                    async {
+                        runCatching {
+                            val detail = TmdbClient.api.getPersonDetails(person.personId, apiKey)
+                            // Only the work the person is known for: an actor's roles, a director's films.
+                            val knownFor = detail.knownForDepartment?.takeIf { it.isNotBlank() } ?: person.department
+                            val combinedCredits = com.example.util.FollowedPersonCredits.creditsFor(
+                                knownFor,
+                                detail.combinedCredits?.cast.orEmpty(),
+                                detail.combinedCredits?.crew.orEmpty()
+                            )
+                                .distinctBy { it.id to it.mediaType }
+                                .filter { !it.posterPath.isNullOrBlank() }
+                                .sortedByDescending { it.voteAverage ?: 0.0 }
+                                .take(8)
+                            val creditEntities = combinedCredits.map { dto ->
+                                com.example.util.FollowedPersonCredits.tag(TmdbClient.knownForToEntity(dto), person.name, knownFor)
+                            }
+                            val isActor = knownFor.equals(com.example.util.FollowedPersonCredits.ACTING, ignoreCase = true)
+                            // Only actors: TMDB's with_crew matches any crew job (producer, writer…), so
+                            // a director's films already come from their Director credits above.
+                            val discoveredByPerson = if (!isActor) emptyList() else runCatching {
+                                TmdbClient.api.discoverMovies(
+                                    apiKey = apiKey,
+                                    language = safeLanguage,
+                                    region = safeRegion,
+                                    withCast = person.personId.toString(),
+                                    sortBy = "popularity.desc"
+                                ).results.rankedByQuality().take(6).map {
+                                    com.example.util.FollowedPersonCredits.tag(
+                                        TmdbClient.toMediaEntity(it.copy(mediaType = "movie")), person.name, knownFor
+                                    )
+                                }
+                            }.getOrDefault(emptyList())
+                            (creditEntities + discoveredByPerson).distinctBy { it.id }
+                        }.getOrDefault(emptyList())
+                    }
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+
+                val genreJobs = topGenres.map { genreName ->
+                    async {
+                        val (movieGenreId, tvGenreId) = PersonalizationEngine.mapGenreNameToTmdbIds(genreName)
+                        val movieMatches = if (movieGenreId != null) {
+                            runCatching {
+                                TmdbClient.api.discoverMovies(
+                                    apiKey = apiKey,
+                                    language = safeLanguage,
+                                    region = safeRegion,
+                                    watchRegion = safeRegion,
+                                    withMonetizationTypes = if (safeRegion != null) "flatrate|ads" else null,
+                                    voteCountGte = 100,
+                                    withGenres = movieGenreId,
+                                    sortBy = "popularity.desc"
+                                ).results.rankedByQuality().take(8).map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
+                            }.getOrDefault(emptyList())
+                        } else emptyList()
+
+                        val tvMatches = if (tvGenreId != null) {
+                            runCatching {
+                                TmdbClient.api.discoverTv(
+                                    apiKey = apiKey,
+                                    language = safeLanguage,
+                                    region = safeRegion,
+                                    withMonetizationTypes = if (safeRegion != null) "flatrate|ads" else null,
+                                    voteCountGte = 50,
+                                    withGenres = tvGenreId,
+                                    sortBy = "popularity.desc"
+                                ).results.rankedByQuality().take(6).map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
+                            }.getOrDefault(emptyList())
+                        } else emptyList()
+
+                        movieMatches + tvMatches
+                    }
+                }
+
+                (recJobs + personJobs + genreJobs).awaitAll().flatten()
             }
+
+            if (fetchedFromTmdb.isEmpty()) return@withContext null
+            mediaDao.insertAll(fetchedFromTmdb.distinctBy { it.id })
+            candidatePool.addAll(0, fetchedFromTmdb)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return@withContext null
         }
 
         val languageSelection = strictLanguageSelection()

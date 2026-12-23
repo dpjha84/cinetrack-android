@@ -253,6 +253,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val TODAY_PREFS = "watchpilot_today"
+        const val TOP_PICKS_PREFS = "watchpilot_top_picks"
     }
 
     val firestoreSyncManager = FirestoreSyncManager(application)
@@ -835,6 +836,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val pickedForYouItems = MutableStateFlow<List<MediaEntity>>(emptyList())
     val isLoadingPickedForYou = MutableStateFlow(false)
     private var pickedForYouJob: kotlinx.coroutines.Job? = null
+    private var restoreTopPicksJob: kotlinx.coroutines.Job? = null
     private var onboardingCatalogJob: kotlinx.coroutines.Job? = null
 
     val allMedia: StateFlow<List<MediaEntity>> = repository.allMedia.stateIn(
@@ -1191,13 +1193,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     // Effective country / region code (resolves AUTO to device default)
-    val effectiveRegionCode: StateFlow<String> = userPreferences.map { prefs ->
-        if (prefs.autoDetect || prefs.regionCode.equals("AUTO", ignoreCase = true)) {
-            RegionalDefaults.detectDeviceRegion().code
-        } else {
-            prefs.regionCode
-        }
-    }.stateIn(
+    val effectiveRegionCode: StateFlow<String> = userPreferences.map(::regionOf).stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         RegionalDefaults.detectDeviceRegion().code
@@ -2016,6 +2012,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     searchOnboardingTitles(query)
                 }
         }
+
+        // The last top picks show at once; a fresh list replaces them when it arrives.
+        restoreTopPicksJob = viewModelScope.launch { restoreTopPicks() }
 
         // Keep "Top Picks For You" on Home synchronized with taste genres, tracked titles & favorite people
         viewModelScope.launch {
@@ -3556,17 +3555,61 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
 
-    fun refreshPickedForYou() {
-        val currentTracked = trackedMedia.value
-        val currentPeople = favoritePeople.value
-        val currentGenres = _onboardingSelectedGenres.value
-        if (currentTracked.isEmpty() && currentPeople.isEmpty() && currentGenres.isEmpty()) {
-            pickedForYouItems.value = emptyList()
-            return
+    private fun regionOf(prefs: UserPreferencesEntity): String =
+        if (prefs.autoDetect || prefs.regionCode.equals("AUTO", ignoreCase = true)) {
+            RegionalDefaults.detectDeviceRegion().code
+        } else {
+            prefs.regionCode
         }
+
+    /** Saved picks belong to one country and language choice. */
+    private fun topPicksScope(): String {
+        val prefs = userPreferences.value
+        return "${regionOf(prefs)}|${prefs.languageCode}|${prefs.filterCatalogByLanguage}"
+    }
+
+    private fun savedTopPicksScope(): String? =
+        getApplication<Application>().getSharedPreferences(TOP_PICKS_PREFS, Context.MODE_PRIVATE).getString("scope", null)
+
+    private fun saveTopPicks(scope: String, items: List<MediaEntity>) {
+        getApplication<Application>().getSharedPreferences(TOP_PICKS_PREFS, Context.MODE_PRIVATE).edit()
+            .putString("scope", scope)
+            .putString("ids", items.joinToString("\n") { it.id })
+            .apply()
+    }
+
+    private suspend fun restoreTopPicks() {
+        try {
+            val prefs = getApplication<Application>().getSharedPreferences(TOP_PICKS_PREFS, Context.MODE_PRIVATE)
+            val ids = prefs.getString("ids", null)?.split("\n")?.filter { it.isNotBlank() }.orEmpty()
+            if (ids.isEmpty()) return
+            awaitSavedPreferences()
+            if (savedTopPicksScope() != topPicksScope()) return
+            // Anything saved to the library since then is no longer a suggestion.
+            val inLibrary = repository.trackedMedia.first().map { it.id }.toSet()
+            val items = repository.getMediaInOrder(ids).filter { it.id !in inLibrary }
+            if (pickedForYouItems.value.isEmpty()) pickedForYouItems.value = items
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    fun refreshPickedForYou() {
         pickedForYouJob?.cancel()
         pickedForYouJob = viewModelScope.launch {
-            isLoadingPickedForYou.value = true
+            restoreTopPicksJob?.join()
+            // Right after the app opens these can still be empty while the database is read.
+            val currentTracked = trackedMedia.value.ifEmpty { repository.trackedMedia.first() }
+            val currentPeople = favoritePeople.value.ifEmpty { repository.favoritePeople.first() }
+            val currentGenres = _onboardingSelectedGenres.value
+            if (currentTracked.isEmpty() && currentPeople.isEmpty() && currentGenres.isEmpty()) {
+                pickedForYouItems.value = emptyList()
+                return@launch
+            }
+            // Only the first load for a country and language shows a spinner; later ones update quietly.
+            isLoadingPickedForYou.value = savedTopPicksScope() != topPicksScope()
             try {
                 if (pickedForYouItems.value.isEmpty()) {
                     val instant = repository.computeInstantRecommendations(
@@ -3579,6 +3622,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         pickedForYouItems.value = instant
                     }
                 }
+                val scope = topPicksScope()
                 val items = repository.fetchPersonalizedRecommendations(
                     favoritePeople = currentPeople,
                     trackedMedia = currentTracked,
@@ -3587,7 +3631,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     language = userPreferences.value.languageCode,
                     preferredGenres = currentGenres
                 )
-                pickedForYouItems.value = items
+                if (items != null) {
+                    pickedForYouItems.value = items
+                    saveTopPicks(scope, items)
+                } else {
+                    val inLibrary = currentTracked.map { it.id }.toSet()
+                    pickedForYouItems.value = pickedForYouItems.value.filter { it.id !in inLibrary }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -3673,6 +3723,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun clearAllUserData() {
         repository.clearAllUserData()
         getApplication<Application>().getSharedPreferences(TODAY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        pickedForYouJob?.cancel()
+        pickedForYouItems.value = emptyList()
+        getApplication<Application>().getSharedPreferences(TOP_PICKS_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
         todayJob?.cancel()
         todayEpisodes = emptyList()
         todayEpisodesDay = ""
