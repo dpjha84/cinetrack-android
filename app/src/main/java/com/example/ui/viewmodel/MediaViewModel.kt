@@ -3316,13 +3316,25 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** After signing in: people whose apps came back go straight to their library; others get the apps question. */
+    /**
+     * After signing in: the apps question, unless the apps are known already. Then people whose library
+     * came back go to Home, and new people (apps picked before signing in, or before closing the app)
+     * to Tonight. See [com.example.util.SetupEndRules].
+     */
     private suspend fun continueSignedInSetup() {
+        // The library decides, so a sync still bringing it back has to finish first.
+        syncJob?.join()
         val hasApps = withTimeoutOrNull(500) { monetizationState.first { it.subscribedProviders.isNotEmpty() } } != null
-        if (hasApps) completeOnboarding() else onboardingStep.value = STEP_APPS
+        // Asked of the database: trackedMedia can still be a moment behind what the sync just saved.
+        val libraryEmpty = repository.trackedMedia.first().isEmpty()
+        when (com.example.util.SetupEndRules.afterSignIn(hasApps, libraryEmpty)) {
+            com.example.util.SetupEndRules.Next.ASK_APPS -> onboardingStep.value = STEP_APPS
+            com.example.util.SetupEndRules.Next.TONIGHT -> finishAppsQuestion()
+            com.example.util.SetupEndRules.Next.HOME -> completeOnboarding()
+        }
     }
 
-    /** "Skip" or "See picks" under the apps question: setup is over and Tonight opens on their apps. */
+    /** The apps question is answered: setup is over and Tonight opens on their apps. */
     fun finishAppsQuestion() {
         val apps = monetizationState.value.subscribedProviders.size
         AnalyticsTracker.logEvent(
