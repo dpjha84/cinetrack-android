@@ -383,6 +383,8 @@ class MainActivity : ComponentActivity() {
                             WatchPilotLaunchSplash()
                         }
                         OpeningProviderDialog()
+                        val deletingAccount by viewModel.isDeletingAccount.collectAsStateWithLifecycle()
+                        com.example.ui.components.DeletingAccountDialog(deletingAccount)
                         // Guests asked to sign in when they try to save something.
                         com.example.ui.components.SignInPromptHost(viewModel)
                     }
@@ -629,6 +631,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val alertContext = LocalContext.current
     val alertScope = rememberCoroutineScope()
     var pendingAlertShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingReminder by rememberSaveable { mutableStateOf(false) }
     // The show whose alert goes on if the person comes back from system settings with notifications allowed.
     var settingsAlertShowId by rememberSaveable { mutableStateOf<String?>(null) }
     LifecycleResumeEffect(Unit) {
@@ -645,15 +648,20 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     ) { granted ->
         val showId = pendingAlertShowId
         pendingAlertShowId = null
-        if (granted && showId != null) {
+        val forReminder = pendingReminder
+        pendingReminder = false
+        if (granted && forReminder) {
+            Toast.makeText(alertContext, R.string.reminder_set, Toast.LENGTH_LONG).show()
+        } else if (granted && showId != null) {
             viewModel.toggleEpisodeAlert(showId)
         } else if (!granted) {
             // After "Don't allow" twice Android stops showing the prompt; only system settings can help.
             val askable = alertContext.findActivity()?.let {
                 ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
             } == true
-            if (askable || showId == null) {
-                Toast.makeText(alertContext, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
+            if (askable || (showId == null && !forReminder)) {
+                val needed = if (forReminder) R.string.reminder_permission_needed else R.string.alert_permission_needed
+                Toast.makeText(alertContext, needed, Toast.LENGTH_LONG).show()
             } else {
                 alertScope.launch {
                     val choice = snackbarHostState.showSnackbar(
@@ -681,6 +689,18 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             viewModel.toggleEpisodeAlert(showId)
         }
     }
+    val onRemindMe: (String) -> Unit = { mediaId ->
+        viewModel.remindTomorrow(mediaId)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(alertContext, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingReminder = true
+            alertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            Toast.makeText(alertContext, R.string.reminder_set, Toast.LENGTH_LONG).show()
+        }
+    }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
         viewModel.libraryNotices.collectLatest { notice ->
@@ -698,6 +718,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     when {
                         question == MomentAsk.Question.LIKED -> resources.getString(R.string.question_liked, base)
                         question == MomentAsk.Question.EPISODES -> resources.getString(R.string.question_episodes, base)
+                        question == MomentAsk.Question.REMINDER -> resources.getString(R.string.question_reminder, base)
                         notice.alertsTurnedOn -> resources.getString(R.string.status_alerts_turned_on, base)
                         else -> base
                     }
@@ -718,7 +739,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             val result = if (alertShowId != null || notice.undoToken != null || question != null) {
                 val visuals = NoticeSnackbarVisuals(
                     // Yes, Not now and Undo fill the row; Library is one tap away in the bar below.
-                    message, viewLabel.takeIf { question != MomentAsk.Question.EPISODES }, alertShowId, notice.undoToken,
+                    message, viewLabel.takeIf { question != MomentAsk.Question.EPISODES && question != MomentAsk.Question.REMINDER }, alertShowId, notice.undoToken,
                     question = question, mediaId = askedAbout
                 )
                 val shown = snackbarHostState.showSnackbar(visuals)
@@ -777,21 +798,34 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                             action = {
                                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                                 androidx.compose.foundation.layout.FlowRow {
-                                    val askedShow = notice.mediaId.takeIf { notice.question == MomentAsk.Question.EPISODES }
-                                    if (askedShow != null) {
+                                    val yesNo = notice.question?.takeIf {
+                                        it == MomentAsk.Question.EPISODES || it == MomentAsk.Question.REMINDER
+                                    }
+                                    val askedAbout = notice.mediaId
+                                    if (yesNo != null && askedAbout != null) {
+                                        val reminder = yesNo == MomentAsk.Question.REMINDER
                                         TextButton(
                                             onClick = {
                                                 notice.answered = true
-                                                viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = true)
-                                                onAlertMe(askedShow)
+                                                if (reminder) {
+                                                    onRemindMe(askedAbout)
+                                                } else {
+                                                    viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = true)
+                                                    onAlertMe(askedAbout)
+                                                }
                                                 data.dismiss()
                                             },
                                             modifier = Modifier.testTag("question_yes")
-                                        ) { Text(stringResource(R.string.question_yes_tell_me), color = buttonColor) }
+                                        ) {
+                                            Text(
+                                                stringResource(if (reminder) R.string.question_yes_remind_me else R.string.question_yes_tell_me),
+                                                color = buttonColor
+                                            )
+                                        }
                                         TextButton(
                                             onClick = {
                                                 notice.answered = true
-                                                viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = false)
+                                                viewModel.answerAsk(yesNo, yes = false)
                                                 data.dismiss()
                                             },
                                             modifier = Modifier.testTag("question_not_now")

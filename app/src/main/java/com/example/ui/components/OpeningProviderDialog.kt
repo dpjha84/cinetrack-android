@@ -26,11 +26,30 @@ import com.example.util.WatchProviderLauncher
 fun OpeningProviderDialog() {
     val provider by WatchProviderLauncher.opening.collectAsStateWithLifecycle()
     val name = provider ?: return
-    Dialog(onDismissRequest = { WatchProviderLauncher.cancel() }) {
+    WaitingDialog(
+        text = if (name.isBlank()) {
+            stringResource(R.string.opening_provider_generic)
+        } else {
+            stringResource(R.string.opening_provider, name)
+        },
+        testTag = "dialog_opening_provider",
+        onDismissRequest = { WatchProviderLauncher.cancel() }
+    )
+}
+
+/** Shown until the account is really gone; a large library takes a minute or two. Can't be dismissed. */
+@Composable
+fun DeletingAccountDialog(deleting: Boolean) {
+    if (deleting) WaitingDialog(stringResource(R.string.deleting_account), "dialog_deleting_account", onDismissRequest = {})
+}
+
+@Composable
+private fun WaitingDialog(text: String, testTag: String, onDismissRequest: () -> Unit) {
+    Dialog(onDismissRequest = onDismissRequest) {
         Surface(
             shape = WpShapes.large,
             color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.testTag("dialog_opening_provider")
+            modifier = Modifier.testTag(testTag)
         ) {
             Row(
                 modifier = Modifier.padding(24.dp),
@@ -38,14 +57,7 @@ fun OpeningProviderDialog() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
-                Text(
-                    text = if (name.isBlank()) {
-                        stringResource(R.string.opening_provider_generic)
-                    } else {
-                        stringResource(R.string.opening_provider, name)
-                    },
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Text(text = text, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

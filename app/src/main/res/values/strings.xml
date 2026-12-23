@@ -289,6 +289,10 @@
     <string name="question_star">%1$d of 5 stars</string>
     <string name="question_episodes">%1$s. Tell you when a new episode is out?</string>
     <string name="question_episodes_show">Tell you when “%1$s” has a new episode?</string>
+    <string name="question_reminder">%1$s. Remind you tomorrow evening?</string>
+    <string name="question_yes_remind_me">Yes, remind me</string>
+    <string name="reminder_set">We\'ll remind you tomorrow evening</string>
+    <string name="reminder_permission_needed">Allow notifications to get your reminder</string>
     <string name="question_yes_tell_me">Yes, tell me</string>
     <string name="ui_no_people_found">No people found</string>
     <string name="ui_search_people">Search people</string>
@@ -313,6 +317,7 @@
     <string name="ui_permanently_deletes_your_watchpilot_account_library">Permanently deletes your WatchPilot account, library, and ratings.</string>
     <string name="ui_delete_account">Delete account?</string>
     <string name="ui_delete_account_2">Delete account</string>
+    <string name="deleting_account">Deleting your account… This can take a minute or two. Please keep the app open.</string>
     <string name="ui_sign_out">Sign out</string>
     <string name="ui_privacy_terms_attribution">Privacy, terms &amp; attribution</string>
     <string name="ui_ad_privacy_choices">Ad privacy choices</string>

@@ -510,7 +510,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             provider = provider,
             source = tonightSource()
         )
-        askWhichWereSeen()
+        // One question per visit: after a save, the reminder about that title goes first.
+        if (action != "watchlist" || !mayAskAboutReminder()) askWhichWereSeen()
     }
 
     fun closeTonightPicker() {
@@ -928,17 +929,30 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
             WatchStatus.WATCHING, WatchStatus.PLAN_TO_WATCH -> MomentAsk.Question.EPISODES.takeIf {
                 !alertsOn && mayAskAboutEpisodes(id) && isRunning(id) && claimAsk(it)
+            } ?: MomentAsk.Question.REMINDER.takeIf {
+                status == WatchStatus.PLAN_TO_WATCH && mayAskAboutReminder() && claimAsk(it)
             }
             else -> null
         }
     }
 
+    /** Until 5.8 Android's own request came up after the first save; whoever turned that down said no. */
+    private fun refusedNotifications(): Boolean = !notificationsAllowed() && getApplication<Application>()
+        .getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE).getBoolean("notif_first_ask_done", false)
+
+    private fun mayAskAboutReminder(): Boolean =
+        com.example.util.TonightNudgeWorker.isEnabled(getApplication()) && !refusedNotifications() &&
+            mayAsk(MomentAsk.Question.REMINDER)
+
+    /** "Yes, remind me": kept even before notifications are allowed; it's only sent once they are. */
+    fun remindTomorrow(id: String) {
+        answerAsk(MomentAsk.Question.REMINDER, yes = true)
+        com.example.util.SavedReminder.save(getApplication(), id)
+    }
+
     private fun mayAskAboutEpisodes(id: String): Boolean {
         if (!EpisodeAlerts.supports(id) || id in _episodeAlertShows.value) return false
-        // Until 5.8 Android's own request came up after the first save; whoever turned that down said no.
-        val refused = !notificationsAllowed() && getApplication<Application>()
-            .getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE).getBoolean("notif_first_ask_done", false)
-        return !refused && mayAsk(MomentAsk.Question.EPISODES)
+        return !refusedNotifications() && mayAsk(MomentAsk.Question.EPISODES)
     }
 
     /** A series that ended has no new episodes to tell about. Quick, because the message waits for it. */
@@ -3602,6 +3616,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private val _isDeletingAccount = MutableStateFlow(false)
+    val isDeletingAccount: StateFlow<Boolean> = _isDeletingAccount
+
     /** Local data is removed only after the cloud data and the account are really gone. */
     fun deleteAccountAndCloudData(context: Context, onComplete: (Boolean, String?) -> Unit) {
         val uid = currentUser.value?.uid
@@ -3610,6 +3627,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             .firstOrNull()
 
         fun finish(success: Boolean, message: String) {
+            _isDeletingAccount.value = false
             syncStatusMessage.value = message
             onComplete(success, message)
         }
@@ -3623,6 +3641,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 finish(false, "Account not deleted. Confirm with the same Google account to continue.")
                 return@launch
             }
+            _isDeletingAccount.value = true
             syncJob?.cancel()
             if (!firestoreSyncManager.deleteUserCloudData(uid)) {
                 finish(false, "Couldn't delete your cloud data. Check your connection and try again.")

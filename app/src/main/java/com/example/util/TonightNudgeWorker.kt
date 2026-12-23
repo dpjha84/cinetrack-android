@@ -21,7 +21,8 @@ import java.util.concurrent.TimeUnit
  * It prefers a show the person stopped watching whose next episode is out, then a day 1/3/6
  * onboarding reminder or a win-back reminder after a week or two away ([LifecycleNudgeRules]),
  * then a watchlist title on their apps, then (Fridays and Saturdays, signed in) a plain
- * "what's on tonight". Nothing is sent on a day the app was already opened.
+ * "what's on tonight". Nothing is sent on a day the app was already opened, except a reminder the
+ * person asked for ([SavedReminder]), which comes before all others.
  */
 class TonightNudgeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -33,9 +34,30 @@ class TonightNudgeWorker(context: Context, params: WorkerParameters) : Coroutine
         // Nothing is marked as sent while notifications are blocked (permission, app or channel).
         if (!canDeliver(context)) return Result.success()
         val now = System.currentTimeMillis()
+        if (runCatching { postSavedReminder(context, now) }.getOrDefault(false)) return Result.success()
         if (EveningPickRules.openedToday(lastOpened(context), now)) return Result.success()
         runCatching { notify(context, now) }
         return Result.success()
+    }
+
+    /** The reminder asked for when saving a title; true when it was posted. */
+    private suspend fun postSavedReminder(context: Context, now: Long): Boolean {
+        val asked = SavedReminder.get(context) ?: return false
+        val media = AppDatabase.getDatabase(context).mediaDao().getMediaByIdDirect(asked.mediaId)
+        when (SavedReminder.next(asked, media, now)) {
+            SavedReminder.Next.WAIT -> return false
+            SavedReminder.Next.DROP -> { SavedReminder.clear(context); return false }
+            SavedReminder.Next.SEND -> Unit
+        }
+        if (media == null) return false
+        SavedReminder.clear(context)
+        // It stands in for the general day-1 reminder, which would only repeat it a day later.
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_LIFECYCLE_PREFIX + LifecycleNudgeRules.Kind.BUILD_LIBRARY.name, true)
+            .putLong(KEY_SUGGESTED_PREFIX + media.id, now).apply()
+        AnalyticsTracker.logEvent("saved_reminder_sent")
+        post(context, SavedReminder.title(media.title), SavedReminder.BODY, media, openMediaId = media.id, type = "saved_reminder")
+        return true
     }
 
     private suspend fun notify(context: Context, now: Long) {
