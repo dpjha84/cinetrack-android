@@ -96,6 +96,8 @@ fun WhatsNewSheet(
                 onTryTonight()
             }
 
+            item(stringResource(R.string.whats_new_59_reminder_title), stringResource(R.string.whats_new_59_reminder_body), null)
+
             item(stringResource(R.string.whats_new_59_fixed_title), stringResource(R.string.whats_new_59_fixed_body), null)
 
             item(stringResource(R.string.whats_new_59_lists_title), stringResource(R.string.whats_new_59_lists_body), null)

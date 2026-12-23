@@ -552,6 +552,8 @@
     <string name="whats_new_title">What\'s new in WatchPilot 5.9</string>
     <string name="whats_new_59_tonight_title">Tonight looks further</string>
     <string name="whats_new_59_tonight_body">Picks now go well beyond your saved titles, and change from one evening to the next. You can switch language there too.</string>
+    <string name="whats_new_59_reminder_title">A reminder for tomorrow</string>
+    <string name="whats_new_59_reminder_body">Save a title and WatchPilot can remind you about it the next evening.</string>
     <string name="whats_new_59_fixed_title">Fixed on Tonight</string>
     <string name="whats_new_59_fixed_body">“Add to watchlist” now saves every pick. If one you added is missing, please add it again. Back returns to your picks, and titles you\'ve completed stay out.</string>
     <string name="whats_new_59_lists_title">Fresher lists on Home</string>
