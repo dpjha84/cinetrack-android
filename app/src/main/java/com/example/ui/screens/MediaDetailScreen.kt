@@ -527,7 +527,7 @@ fun MediaDetailScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
 
-                        // TMDB's rating, and named so: the person's own is only in "Your rating & review" below.
+                        // TMDB's rating, as on the posters. The person's own is only in "Your rating & review" below.
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         if (media.communityRating > 0f) {
                             val ratingLabel = stringResource(R.string.detail_rating_description, formatRating(media.communityRating))
@@ -542,13 +542,6 @@ fun MediaDetailScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onBackground,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                Text(
-                                    text = " TMDB",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     softWrap = false
                                 )

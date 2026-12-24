@@ -430,7 +430,7 @@
     <string name="mark_up_to_hint">Tip: long-press an episode to mark everything up to it watched</string>
     <string name="poster_add_to_watchlist">Add %1$s to Watchlist</string>
     <string name="poster_remove_from_watchlist">Remove %1$s from Watchlist</string>
-    <string name="detail_rating_description">TMDB rating %1$s out of 10</string>
+    <string name="detail_rating_description">Rating %1$s out of 10</string>
     <string name="status_tap_to_remove">Tap to remove</string>
     <string name="question_started">Watching “%1$s”?</string>
     <string name="question_watched">Watched “%1$s”?</string>
