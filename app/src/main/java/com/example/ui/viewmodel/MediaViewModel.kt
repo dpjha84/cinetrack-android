@@ -3478,16 +3478,45 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** The apps question is answered: setup is over and Tonight opens on their apps. */
+    /**
+     * Languages picked on the apps page, null while untouched. Saved when the page is left: every saved
+     * change loads all of Home again.
+     */
+    val onboardingLanguages = MutableStateFlow<List<String>?>(null)
+    private var finishingAppsQuestion = false
+
+    /** The apps question is answered: setup is over and Tonight opens on their apps and languages. */
     fun finishAppsQuestion() {
+        if (finishingAppsQuestion) return
+        finishingAppsQuestion = true
+        val prefs = userPreferences.value
+        val languages = onboardingLanguages.value?.let { LanguageSelection.join(it) }
+        val filter = !LanguageSelection.isAll(languages)
+        val changed = languages != null && (languages != prefs.languageCode || filter != prefs.filterCatalogByLanguage)
         val apps = monetizationState.value.subscribedProviders.size
         AnalyticsTracker.logEvent(
             "onboarding_apps",
-            mapOf("answer" to if (apps == 0) "none" else "picked", "apps" to apps.toString())
+            mapOf(
+                "answer" to if (apps == 0) "none" else "picked", "apps" to apps.toString(),
+                "languages" to LanguageSelection.parse(languages ?: prefs.languageCode).size.toString(),
+                "languages_changed" to changed.toString()
+            )
         )
-        // Tonight first, so Home doesn't flash by before it.
-        openTonightPicker(watchlistOnly = false, firstOpening = true)
-        completeOnboarding()
+        viewModelScope.launch {
+            try {
+                if (changed && languages != null) {
+                    updatePreferences(prefs.copy(languageCode = languages, filterCatalogByLanguage = filter))
+                    // The picks read the saved setting, so wait until it is there.
+                    withTimeoutOrNull(3_000) { userPreferences.first { it.languageCode == languages && it.filterCatalogByLanguage == filter } }
+                }
+                onboardingLanguages.value = null
+                // Tonight first, so Home doesn't flash by before it.
+                openTonightPicker(watchlistOnly = false, firstOpening = true)
+                completeOnboarding()
+            } finally {
+                finishingAppsQuestion = false
+            }
+        }
     }
 
     fun setOnboardingStep(step: Int) {

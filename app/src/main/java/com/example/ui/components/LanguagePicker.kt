@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -230,6 +233,64 @@ private fun PickerListHeader(text: String) {
         fontWeight = FontWeight.SemiBold,
         color = WatchPilotColors.current.goldAccent,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+    )
+}
+
+/** "I watch in": the likeliest languages as buttons, and the full picker behind "More languages". */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun LanguageQuickRow(
+    selected: List<String>,
+    regionCode: String,
+    onSelectionChange: (List<String>) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val moreLanguages = stringResource(R.string.language_more)
+    // Built once, so buttons don't change places while tapping; ones added in the picker join the end.
+    val first = rememberSaveable(regionCode) { ArrayList(LanguageSelection.quickChoices(selected, regionCode)) }
+    val shown = (first + selected).distinct().mapNotNull { RegionalDefaults.languageFor(it) }
+    val atMax = selected.size >= LanguageSelection.MAX_LANGUAGES
+    Column(modifier = modifier.testTag("language_quick_row")) {
+        Text(
+            text = stringResource(if (selected.isEmpty()) R.string.language_quick_all else R.string.language_quick_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+        ) {
+            shown.forEach { lang ->
+                val on = lang.code in selected
+                WpFilterChip(
+                    selected = on,
+                    onClick = {
+                        if (on) onSelectionChange(selected - lang.code)
+                        else if (!atMax) onSelectionChange(selected + lang.code)
+                    },
+                    label = lang.name,
+                    modifier = Modifier.testTag("language_quick_${lang.code}")
+                )
+            }
+            WpFilterChip(
+                selected = false,
+                onClick = { picking = true },
+                label = stringResource(R.string.language_quick_more),
+                modifier = Modifier.testTag("language_quick_more").semantics { contentDescription = moreLanguages }
+            )
+        }
+        if (atMax) Text(
+            text = stringResource(R.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    if (picking) LanguagePickerDialog(
+        selected = selected,
+        regionCode = regionCode,
+        onSelectionChange = onSelectionChange,
+        onDismiss = { picking = false }
     )
 }
 

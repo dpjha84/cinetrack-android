@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.performClick
@@ -153,6 +155,8 @@ class OnboardingConciseUiTest {
                         selected = chosen.value,
                         logos = emptyMap(),
                         onToggle = { chosen.value = chosen.value + it },
+                        languages = listOf("en"),
+                        onLanguagesChange = {},
                         onBack = {},
                         onNext = { finished++ }
                     )
@@ -177,6 +181,37 @@ class OnboardingConciseUiTest {
         assertEquals(2, finished)
         composeTestRule.onNodeWithTag("onboarding_app_more").performClick()
         composeTestRule.onNodeWithTag("onboarding_app_${apps[8]}").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h1200dp-xhdpi")
+    fun appsPageHasTheLanguagesFilledInAndOneTapAway() {
+        val languages = androidx.compose.runtime.mutableStateOf(listOf("hi", "en"))
+        composeTestRule.setContent {
+            WatchPilotTheme {
+                AdaptiveLayoutProvider {
+                    OnboardingStreamingAppsStep(
+                        regionCode = "IN", selected = emptySet(), logos = emptyMap(), onToggle = {},
+                        languages = languages.value, onLanguagesChange = { languages.value = it }, onBack = {}, onNext = {}
+                    )
+                }
+            }
+        }
+        fun chip(code: String) = composeTestRule.onNodeWithTag("language_quick_$code")
+        composeTestRule.onNodeWithText("I watch in").assertIsDisplayed()
+        chip("hi").assertIsDisplayed().assertIsSelected()
+        chip("en").assertIsSelected().performClick().assertIsNotSelected()
+        assertEquals(listOf("hi"), languages.value)
+        chip("ta").performClick().assertIsSelected()
+        chip("te").performClick()
+        chip("en").performClick()
+        assertEquals(listOf("hi", "ta", "te", "en"), languages.value)
+        composeTestRule.onNodeWithText("You can pick up to 4 languages. Remove one to add another.").assertIsDisplayed()
+        listOf("hi", "ta", "te", "en").forEach { chip(it).performClick() }
+        assertEquals(emptyList<String>(), languages.value)
+        composeTestRule.onNodeWithText("I watch in any language").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("language_quick_more").performClick()
+        composeTestRule.onNodeWithTag("language_picker").assertIsDisplayed()
     }
 
     @Test

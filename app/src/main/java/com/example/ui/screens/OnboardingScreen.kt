@@ -319,6 +319,8 @@ fun OnboardingScreen(
                         ) {
                             val appsMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
                             val appLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
+                            val pickedLanguages by viewModel.onboardingLanguages.collectAsStateWithLifecycle()
+                            val languagePrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
                             // The country's own list and the logos come together. Wait for them a little, so
                             // apps don't change places under a finger; offline the built-in list has to do.
                             var waited by remember { mutableStateOf(false) }
@@ -332,6 +334,8 @@ fun OnboardingScreen(
                                 logos = appLogos,
                                 isLoading = appLogos.isEmpty() && !waited,
                                 onToggle = { viewModel.toggleSubscribedProvider(it) },
+                                languages = pickedLanguages ?: com.example.util.LanguageSelection.parse(languagePrefs.languageCode),
+                                onLanguagesChange = { viewModel.onboardingLanguages.value = it },
                                 onBack = goBack,
                                 onNext = { viewModel.finishAppsQuestion() }
                             )
@@ -1605,13 +1609,15 @@ private fun OnboardingBottomActionBar(
     }
 }
 
-/** The only question of first setup: which streaming apps the person has. Tonight opens on them next. */
+/** The only page of first setup: which streaming apps the person has, and the languages, filled in already. Tonight is next. */
 @Composable
 internal fun OnboardingStreamingAppsStep(
     regionCode: String,
     selected: Set<String>,
     logos: Map<String, String>,
     onToggle: (String) -> Unit,
+    languages: List<String>,
+    onLanguagesChange: (List<String>) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
     isLoading: Boolean = false
@@ -1653,6 +1659,12 @@ internal fun OnboardingStreamingAppsStep(
                     OttMoneySaverCalculator.servicesForRegion(regionCode).sortedBy { it.canonicalName !in big }
                 },
                 showFirst = OttMoneySaverCalculator.MAIN_APPS
+            )
+            if (!isLoading) com.example.ui.components.LanguageQuickRow(
+                selected = languages,
+                regionCode = regionCode,
+                onSelectionChange = onLanguagesChange,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
         // An answer rather than a skip, and always in view: nobody gets stuck for lack of a listed app.

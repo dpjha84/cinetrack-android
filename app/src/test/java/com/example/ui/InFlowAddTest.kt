@@ -118,6 +118,8 @@ class InFlowAddTest {
         waitFor("rated") { runBlocking { dao.getMediaByIdDirect("tmdb_m_1") }?.getFormattedUserRating() == "9 / 10" }
         vm.updateStatus("tmdb_m_1", WatchStatus.WATCHING)
         waitFor("watching") { notices.size == 3 }
+        // Whether a change deserves a message is judged by the list in memory, a moment behind the database.
+        waitFor("shown as watching") { vm.allMedia.value.any { it.id == "tmdb_m_1" && it.getWatchStatusEnum() == WatchStatus.WATCHING } }
         vm.updateStatus("tmdb_m_1", WatchStatus.COMPLETED)
         waitFor("completed again") { notices.size == 4 }
         assertNull("already rated", (notices.last() as LibraryNotice.Status).question)

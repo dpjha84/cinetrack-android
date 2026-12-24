@@ -45,6 +45,10 @@ object LanguageSelection {
         return originalLanguage?.trim()?.lowercase() in selected
     }
 
+    /** The language buttons on the apps page: the chosen ones, then the region's own, [atLeast] in all. */
+    fun quickChoices(selected: List<String>, regionCode: String?, atLeast: Int = 4): List<String> =
+        (selected + suggestedFor(regionCode)).distinct().take(maxOf(atLeast, selected.size))
+
     /** Languages worth offering first for a region, before the full list. */
     fun suggestedFor(regionCode: String?): List<String> {
         val device = com.example.data.model.RegionalDefaults.normalizeLanguageCode(com.example.data.model.RegionalDefaults.deviceLocale().language)

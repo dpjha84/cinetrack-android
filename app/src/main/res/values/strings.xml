@@ -694,6 +694,9 @@
     <string name="language_picker_suggested_for">Suggested for %1$s</string>
     <string name="language_picker_all">All languages</string>
     <string name="language_picker_empty">No language matches \"%1$s\".</string>
+    <string name="language_quick_title">I watch in</string>
+    <string name="language_quick_more">More</string>
+    <string name="language_quick_all">I watch in any language</string>
     <string name="language_more">More languages</string>
     <string name="language_text_english">Lists show titles in your languages. Titles and descriptions stay in English.</string>
     <string name="language_text_main">Titles and descriptions use %1$s where available.</string>
