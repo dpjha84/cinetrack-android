@@ -3998,13 +3998,14 @@ class MediaRepository(
                     if (page != 1 || safeRegion == null) emptyList()
                     else runCatching { regionalStarsForHome(apiKey, safeLanguage, safeRegion) }.getOrDefault(emptyList())
                 }
-                val worldwide = TmdbClient.api.getPopularPeople(apiKey = apiKey, language = safeLanguage, page = page)
+                // Either list may fail without taking the other one along.
+                val worldwide = runCatching { TmdbClient.api.getPopularPeople(apiKey = apiKey, language = safeLanguage, page = page) }.getOrNull()
                 local.await() to worldwide
             }
             currentCoroutineContext().ensureActive()
             val entitiesToCache = mutableListOf<MediaEntity>()
             val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
-            val livePeople = com.example.util.PeopleQuality.keepCurrent(response.results, { it.knownFor }, currentYear).mapNotNull { dto ->
+            val livePeople = com.example.util.PeopleQuality.keepCurrent(response?.results.orEmpty(), { it.knownFor }, currentYear).mapNotNull { dto ->
                 val personName = dto.name?.trim().orEmpty()
                 if (personName.isBlank()) return@mapNotNull null
                 val knownForEntities = dto.knownFor?.map { TmdbClient.knownForToEntity(it) }.orEmpty()
@@ -4021,16 +4022,12 @@ class MediaRepository(
             if (entitiesToCache.isNotEmpty()) {
                 mediaDao.insertAll(entitiesToCache.distinctBy { it.id })
             }
-            if (livePeople.isNotEmpty()) {
-                // A fresh first page replaces the cache: rows are insert-or-ignore, so people from an
-                // older list would otherwise stay on Home for good.
-                if (page == 1) popularPersonDao?.clearAll()
-                // Page 0 sorts first, and a person in both lists keeps that place.
-                popularPersonDao?.insertAll(
-                    localStars.map { PopularPersonEntity.fromPerson(it, pageLoaded = 0) } +
-                        livePeople.map { PopularPersonEntity.fromPerson(it, pageLoaded = page) }
-                )
-                return@withContext (localStars + livePeople).distinctBy { it.id }
+            if (livePeople.isNotEmpty() || localStars.isNotEmpty()) {
+                val shownLocal = if (page == 1) savePeopleFirstPage(localStars, livePeople, safeRegion) else {
+                    popularPersonDao?.insertAll(livePeople.map { PopularPersonEntity.fromPerson(it, pageLoaded = page) })
+                    localStars
+                }
+                return@withContext (shownLocal + livePeople).distinctBy { it.id }
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -4042,26 +4039,116 @@ class MediaRepository(
         emptyList()
     }
 
+    /** Fewer means the list was cut short; Home's row shows about three at a time. */
+    private val ENOUGH_COUNTRY_STARS = 8
+
     private val regionalStarsCache = ConcurrentHashMap<String, Pair<Long, List<TmdbSearchResultItem.Person>>>()
 
     /**
-     * Who stars in the country's own well-rated films and series of the last two years, for Home's
-     * Popular people and "Tap a few stars you love". TMDB's popular list is worldwide only. Remembered for 12 hours.
+     * Stores the first page of Home's Popular people: the country's stars first, then everyone else. When
+     * the stars didn't arrive, the ones stored before stay, as long as they fit the country and languages.
      */
-    private suspend fun regionalStarsForHome(apiKey: String, language: String?, region: String): List<TmdbSearchResultItem.Person> {
+    internal suspend fun savePeopleFirstPage(
+        localStars: List<TmdbSearchResultItem.Person>,
+        livePeople: List<TmdbSearchResultItem.Person>,
+        region: String?
+    ): List<TmdbSearchResultItem.Person> {
+        val dao = popularPersonDao ?: return localStars
+        val local = if (localStars.size >= ENOUGH_COUNTRY_STARS || region == null) localStars
+        else (localStars + storedCountryStars(region)).distinctBy { it.id }
+        // A fresh first page replaces the cache, so people from an older list don't stay on Home for good.
+        if (livePeople.isNotEmpty()) dao.clearAll()
+        // Page 0 sorts first, and a person in both lists keeps that place.
+        dao.replaceAll(local.map { PopularPersonEntity.fromPerson(it, pageLoaded = 0) })
+        dao.insertAll(livePeople.map { PopularPersonEntity.fromPerson(it, pageLoaded = 1) })
+        return local
+    }
+
+    private suspend fun storedCountryStars(region: String): List<TmdbSearchResultItem.Person> {
+        val stored = popularPersonDao?.countryStars().orEmpty()
+        if (stored.isEmpty()) return emptyList()
+        val languages = strictLanguageSelection()?.split('|')
+        val mediaById = mediaDao.getAllMediaList().associateBy { it.id }
+        return stored.map { it.toSearchResultPerson(mediaById) }.filter { person ->
+            person.knownFor.any { it.originCountry == region && (languages == null || it.originalLanguage in languages) }
+        }
+    }
+
+    private val regionalStarsMutex = Mutex()
+    private var regionalStarsFailedAt = 0L
+    private val shortStarLists = ConcurrentHashMap<String, Int>()
+
+    /** Replaced in tests, to fail on purpose. */
+    internal var loadCountryStars: suspend (apiKey: String, language: String?, region: String, languages: String?) -> List<TmdbSearchResultItem.Person> =
+        { apiKey, language, region, languages ->
+            val since = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                .format(Calendar.getInstance().apply { add(Calendar.YEAR, -2) }.time)
+            fetchRegionalStars(
+                apiKey, language, region,
+                films = 8, series = 4, limit = 24, since = since, originalLanguage = languages, wellRatedOnly = true
+            )
+        }
+
+    private suspend fun countryStarsKey(region: String) = "$region|${strictLanguageSelection().orEmpty()}"
+
+    /** False while the country's stars are missing or only partly loaded, so it's worth asking again. */
+    suspend fun hasCountryStars(region: String?): Boolean {
+        val safeRegion = OnboardingRegionalPolicy.normalizeRegionCode(region) ?: return true
+        return regionalStarsCache.containsKey(countryStarsKey(safeRegion))
+    }
+
+    /**
+     * Who stars in the country's own well-rated films and series of the last two years, for Home's
+     * Popular people and "Tap a few stars you love". TMDB's popular list is worldwide only. Remembered for
+     * 12 hours, but only a full list: one cut short by a slow connection is asked for again (see
+     * [awaitCountryStars]).
+     */
+    private suspend fun regionalStarsForHome(
+        apiKey: String, language: String?, region: String, again: Boolean = false
+    ): List<TmdbSearchResultItem.Person> = regionalStarsMutex.withLock {
+        // Home and the stars page ask at the same time at the first start: the second one gets the first one's answer.
         val languages = strictLanguageSelection()
-        val key = "$region|${languages.orEmpty()}"
-        regionalStarsCache[key]?.takeIf { System.currentTimeMillis() - it.first < 12L * 60 * 60 * 1000 }?.let { return it.second }
-        val since = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            .format(Calendar.getInstance().apply { add(Calendar.YEAR, -2) }.time)
-        suspend fun load() = fetchRegionalStars(
-            apiKey, language, region,
-            films = 8, series = 4, limit = 24, since = since, originalLanguage = languages, wellRatedOnly = true
-        )
-        // At the first start much is loading at once and this can time out: without it the list has no local stars.
-        val stars = load().ifEmpty { kotlinx.coroutines.delay(1_500); load() }
-        if (stars.isNotEmpty()) regionalStarsCache[key] = System.currentTimeMillis() to stars
-        return stars
+        val key = countryStarsKey(region)
+        val known = regionalStarsCache[key]
+        if (known != null && System.currentTimeMillis() - known.first < 12L * 60 * 60 * 1000) return known.second
+        if (!again && System.currentTimeMillis() - regionalStarsFailedAt < 2_000) return known?.second.orEmpty()
+        val stars = loadCountryStars(apiKey, language, region, languages)
+        when {
+            // The same few twice is all there is: some languages have only a handful.
+            stars.size >= ENOUGH_COUNTRY_STARS || (stars.isNotEmpty() && shortStarLists.put(key, stars.size) == stars.size) -> regionalStarsCache[key] = System.currentTimeMillis() to stars
+            else -> regionalStarsFailedAt = System.currentTimeMillis()
+        }
+        if (stars.size < ENOUGH_COUNTRY_STARS && known != null) known.second else stars
+    }
+
+    /**
+     * Asks again, with longer and longer pauses, until the country's stars are there, and puts them first
+     * in Home's Popular people. Returns them, or nothing when they never came.
+     */
+    suspend fun awaitCountryStars(
+        apiKey: String,
+        language: String?,
+        region: String?,
+        pausesMs: List<Long> = listOf(3_000, 10_000, 30_000, 60_000, 120_000)
+    ): List<TmdbSearchResultItem.Person> = withContext(Dispatchers.IO) {
+        val safeRegion = OnboardingRegionalPolicy.normalizeRegionCode(region)
+        if (safeRegion == null || apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
+        val safeLanguage = language?.takeIf { it.isNotBlank() && !it.equals("all", ignoreCase = true) }
+        pausesMs.forEach { pause ->
+            kotlinx.coroutines.delay(pause)
+            val stars = try {
+                regionalStarsForHome(apiKey, safeLanguage, safeRegion, again = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            if (hasCountryStars(safeRegion)) {
+                popularPersonDao?.replaceAll(stars.map { PopularPersonEntity.fromPerson(it, pageLoaded = 0) })
+                return@withContext stars
+            }
+        }
+        emptyList()
     }
 
     private suspend fun fetchRegionalStars(
@@ -4080,9 +4167,9 @@ class MediaRepository(
         val minRating = if (wellRatedOnly) com.example.util.CatalogQuality.MIN_RATING else null
         val (regionalMovies, regionalTv) = run {
             val mDef = async {
-                withTimeoutOrNull(5000L) {
+                withTimeoutOrNull(10_000L) {
                     runCatching {
-                        TmdbClient.api.discoverMovies(
+                        TmdbClient.starsApi.discoverMovies(
                             apiKey = apiKey,
                             language = safeLanguage,
                             region = safeRegion,
@@ -4099,9 +4186,9 @@ class MediaRepository(
                 } ?: emptyList()
             }
             val tDef = async {
-                withTimeoutOrNull(5000L) {
+                withTimeoutOrNull(10_000L) {
                     runCatching {
-                        TmdbClient.api.discoverTv(
+                        TmdbClient.starsApi.discoverTv(
                             apiKey = apiKey,
                             language = safeLanguage,
                             region = safeRegion,
@@ -4143,8 +4230,8 @@ class MediaRepository(
         val movieCastCalls = topMovies.map { media ->
             async {
                 val numericId = media.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@async null
-                val detail = withTimeoutOrNull(4500L) {
-                    runCatching { TmdbClient.api.getMovieDetails(numericId, apiKey) }.getOrNull()
+                val detail = withTimeoutOrNull(10_000L) {
+                    runCatching { TmdbClient.starsApi.getMovieDetails(numericId, apiKey) }.getOrNull()
                 } ?: return@async null
                 media to (detail.credits?.cast.orEmpty().take(5))
             }
@@ -4152,8 +4239,8 @@ class MediaRepository(
         val tvCastCalls = topTv.map { media ->
             async {
                 val numericId = media.id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@async null
-                val detail = withTimeoutOrNull(4500L) {
-                    runCatching { TmdbClient.api.getTvDetails(numericId, apiKey) }.getOrNull()
+                val detail = withTimeoutOrNull(10_000L) {
+                    runCatching { TmdbClient.starsApi.getTvDetails(numericId, apiKey) }.getOrNull()
                 } ?: return@async null
                 media to (detail.credits?.cast.orEmpty().take(5))
             }

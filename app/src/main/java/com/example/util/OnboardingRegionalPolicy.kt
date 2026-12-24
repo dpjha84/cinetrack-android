@@ -86,6 +86,22 @@ object OnboardingRegionalPolicy {
             .take(limit)
     }
 
+    /**
+     * The country's stars, arriving after the page was filled. First when nobody is looking; otherwise
+     * below the faces already on screen, so none moves away from under a finger.
+     */
+    fun withLateStars(
+        shown: List<TmdbSearchResultItem.Person>,
+        stars: List<TmdbSearchResultItem.Person>,
+        onScreen: Boolean
+    ): List<TmdbSearchResultItem.Person> {
+        val fixed = if (onScreen) shown.take(ON_SCREEN) else emptyList()
+        return (fixed + stars.take(15) + shown).distinctBy { it.id }
+    }
+
+    /** Four rows of three, about what a phone shows. */
+    private const val ON_SCREEN = 12
+
     fun prioritizeOnboardingPeopleForRegion(
         regionalStars: List<TmdbSearchResultItem.Person>,
         globalPopularPeople: List<TmdbSearchResultItem.Person>,

@@ -2187,6 +2187,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                                 if (popularPeopleHomeItems.value.size < 12) {
                                     repository.fetchPopularPeoplePage(key, lang, page = 2)
                                 }
+                                fetchMissingCountryStars()
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -2410,6 +2411,21 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var countryStarsJob: Job? = null
+
+    /** The country's stars didn't all come with the lists: ask again quietly, and add them when they arrive. */
+    private fun fetchMissingCountryStars() {
+        countryStarsJob?.cancel()
+        countryStarsJob = viewModelScope.launch {
+            val region = effectiveRegionCode.value
+            if (repository.hasCountryStars(region)) return@launch
+            val stars = repository.awaitCountryStars(getActiveTmdbApiKey(), userPreferences.value.languageCode, region)
+            if (stars.isEmpty() || onboardingPopularPeople.value.isEmpty()) return@launch
+            val onScreen = !hasCompletedOnboarding.value && onboardingStep.value == STEP_TASTE
+            onboardingPopularPeople.value = com.example.util.OnboardingRegionalPolicy.withLateStars(onboardingPopularPeople.value, stars, onScreen)
+        }
+    }
+
     private var homeCatalogFetchJob: Job? = null
 
     fun fetchPopularMedia() {
@@ -2445,6 +2461,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                             people += more
                             page++
                         }
+                        if (isActive) fetchMissingCountryStars()
                     }
                 }
             } catch (e: Exception) {
@@ -3355,6 +3372,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                         language = lang,
                         region = reg
                     )
+                    fetchMissingCountryStars()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

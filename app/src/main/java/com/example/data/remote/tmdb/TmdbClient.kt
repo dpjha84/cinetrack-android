@@ -69,6 +69,9 @@ object TmdbClient {
      */
     val waitingApi: TmdbApiService = service(okHttpClient.newBuilder().dispatcher(okhttp3.Dispatcher()).build())
 
+    /** The country's stars: their own queue too, or they gave up while still waiting behind Home's requests. */
+    val starsApi: TmdbApiService = service(okHttpClient.newBuilder().dispatcher(okhttp3.Dispatcher()).build())
+
     private val videoCheckClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS)
         .readTimeout(4, TimeUnit.SECONDS)

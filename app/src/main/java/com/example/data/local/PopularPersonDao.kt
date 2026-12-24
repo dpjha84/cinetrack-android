@@ -39,6 +39,13 @@ interface PopularPersonDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(people: List<PopularPersonEntity>)
 
+    /** Moves people who are already listed as well, which [insertAll] doesn't. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun replaceAll(people: List<PopularPersonEntity>)
+
+    @Query("SELECT * FROM popular_people WHERE pageLoaded = 0 ORDER BY popularity DESC, personId ASC")
+    suspend fun countryStars(): List<PopularPersonEntity>
+
     @Query("DELETE FROM popular_people")
     suspend fun clearAll()
 }
