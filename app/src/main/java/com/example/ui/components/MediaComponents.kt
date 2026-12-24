@@ -219,7 +219,7 @@ fun MediaPosterCard(
                         .padding(8.dp)
                 ) {
                     if (media.getWatchStatusEnum() != WatchStatus.NONE) {
-                        WatchStatusPill(status = media.getWatchStatusEnum())
+                        WatchStatusPill(media)
                     }
                 }
             }
@@ -748,10 +748,27 @@ fun ContinueWatchingCard(
     }
 }
 
+/** For a title in the library: one without a status is there for its heart or rating, so it isn't "Not tracked". */
+@Composable
+fun WatchStatusPill(media: MediaEntity, modifier: Modifier = Modifier) {
+    val status = media.getWatchStatusEnum()
+    WatchStatusPill(
+        status = status,
+        modifier = modifier,
+        label = when {
+            status != WatchStatus.NONE -> status.label
+            media.isFavorite -> stringResource(R.string.status_favorite)
+            media.userRating > 0f -> stringResource(R.string.status_rated)
+            else -> status.label
+        }
+    )
+}
+
 @Composable
 fun WatchStatusPill(
     status: WatchStatus,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String = status.label
 ) {
     val pillColors = WatchPilotColors.current
     val (bgColor, borderColor, textColor) = when (status) {
@@ -774,7 +791,7 @@ fun WatchStatusPill(
         modifier = modifier
     ) {
         Text(
-            text = status.label,
+            text = label,
             color = textColor,
             fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodySmall,

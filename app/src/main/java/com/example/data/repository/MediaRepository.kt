@@ -2933,6 +2933,21 @@ class MediaRepository(
         }
     }
 
+    /**
+     * A title ticked as enjoyed, or unticked. A movie someone enjoyed is a movie they have seen, so it
+     * becomes Completed, without today's date. A series stays without a status: enjoying it doesn't mean
+     * every episode was watched. A status the title already has is never changed.
+     */
+    suspend fun setEnjoyed(id: String, enjoyed: Boolean) = withContext(Dispatchers.IO) {
+        val existing = mediaDao.getMediaByIdDirect(id) ?: return@withContext
+        val updated = com.example.util.EnjoyedTitle.apply(existing, enjoyed).copy(lastWatchedDate = System.currentTimeMillis())
+        mediaDao.insertOrUpdate(updated)
+        val uid = currentAuthenticatedUserId()
+        if (!uid.isNullOrBlank()) {
+            firestoreSyncManager?.uploadTrackedMedia(uid, updated)
+        }
+    }
+
     /** Returns true when the person was added, false when removed. */
     suspend fun toggleFavoritePerson(person: FavoritePersonEntity): Boolean = withContext(Dispatchers.IO) {
         val allExisting = favoritePersonDao.getAllFavoritePeopleList()

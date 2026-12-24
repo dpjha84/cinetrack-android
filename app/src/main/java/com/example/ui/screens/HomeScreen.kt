@@ -1479,7 +1479,7 @@ fun SpotlightBannerCard(
                     .padding(12.dp)
             ) {
                 if (media.getWatchStatusEnum() != WatchStatus.NONE) {
-                    WatchStatusPill(status = media.getWatchStatusEnum())
+                    WatchStatusPill(media)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
                 Text(

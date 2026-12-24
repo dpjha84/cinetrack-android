@@ -41,7 +41,7 @@ data class MediaEntity(
     val userReview: String = "",
     val isFavorite: Boolean = false,
     val lastWatchedDate: Long? = null,
-    /** When the title was marked Completed; null when unknown (older titles), then lastWatchedDate is used. */
+    /** When the title was marked Completed; null when unknown (older titles), then lastWatchedDate is used; 0 = seen long ago, in no year (CompletionDate.UNKNOWN). */
     val completedOn: Long? = null,
     val watchedEpisodes: Int = 0,
     val watchedSeasons: Int = 0,

@@ -298,6 +298,8 @@
     <string name="question_yes_tell_me">Yes, tell me</string>
     <string name="ui_no_people_found">No people found</string>
     <string name="ui_search_people">Search people</string>
+    <string name="status_favorite">Favorite</string>
+    <string name="status_rated">Rated</string>
     <string name="stars_tap_loved">Tap a few stars you love</string>
     <string name="stars_next">Next</string>
     <string name="ui_continue_with_google">Continue with Google</string>

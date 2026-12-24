@@ -835,7 +835,7 @@ fun LibraryItemCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WatchStatusPill(status = media.getWatchStatusEnum())
+                    WatchStatusPill(media)
 
                     if (media.isFavorite) {
                         Icon(

@@ -3533,14 +3533,14 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Saved as a favourite, not as "Completed": a tap says "I enjoyed this", not "I have seen every
-     * episode". It counts as added, teaches the taste, and Tonight doesn't offer it.
+     * Saved as a favourite, and a movie also as Completed (see [com.example.util.EnjoyedTitle]). It
+     * counts as added, teaches the taste, and Tonight doesn't offer it.
      */
     private suspend fun setEnjoyed(media: MediaEntity, enjoyed: Boolean, surface: String) {
         repository.ensureMediaCached(media)
         if ((repository.getMediaByIdDirect(media.id)?.isFavorite == true) == enjoyed) return
         val wasEmpty = libraryIsEmpty()
-        repository.toggleFavorite(media.id, current = !enjoyed)
+        repository.setEnjoyed(media.id, enjoyed)
         noteFirstTitle(wasEmpty, media.id, surface)
     }
 
