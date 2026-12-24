@@ -40,6 +40,12 @@ sealed interface LibraryNotice {
         override val undoToken: Long? = null
     }
 
+    /** Back from a streaming app with this title: "Watching it?", or for a film "Watched it?". */
+    data class AskStarted(val mediaId: String, val title: String, val isMovie: Boolean) : LibraryNotice {
+        override val tab: LibraryTab? = null
+        override val undoToken: Long? = null
+    }
+
     data object FavoriteTitle : LibraryNotice {
         override val tab = LibraryTab.FAVORITES
         override val undoToken: Long? = null
@@ -50,7 +56,7 @@ sealed interface LibraryNotice {
         override val undoToken: Long? = null
     }
 
-    data class Removed(override val undoToken: Long?) : LibraryNotice {
+    data class Removed(override val undoToken: Long?, val fromWatchlist: Boolean = false) : LibraryNotice {
         override val tab: LibraryTab? = null
     }
 

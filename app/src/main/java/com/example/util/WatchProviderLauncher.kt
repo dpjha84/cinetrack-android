@@ -80,6 +80,7 @@ object WatchProviderLauncher {
             )
             ensureActive() // the user may have cancelled while we were looking
             if (direct != null && open(appContext, direct.url)) {
+                OpenedInApp.save(appContext, mediaId)
                 Log.d(TAG, "route=direct exact=${direct.exact} provider=$providerName url=${direct.url}")
                 if (!direct.exact) {
                     Toast.makeText(
@@ -95,7 +96,9 @@ object WatchProviderLauncher {
             val watchPage = resolveWatchPageUrl(mediaId, webLink, regionCode)
             val url = watchPage ?: buildGoogleWatchSearchUrl(providerName, title, releaseYear)
             Log.d(TAG, "route=fallback provider=$providerName mediaId=$mediaId url=$url")
-            if (!open(appContext, url)) {
+            val opened = open(appContext, url)
+            if (opened) OpenedInApp.save(appContext, mediaId)
+            if (!opened) {
                 Toast.makeText(appContext, R.string.toast_no_browser, Toast.LENGTH_SHORT).show()
             } else if (watchPage != null && providerName.isNotBlank()) {
                 Toast.makeText(appContext, appContext.getString(R.string.toast_choose_app_on_page, providerName), Toast.LENGTH_LONG).show()

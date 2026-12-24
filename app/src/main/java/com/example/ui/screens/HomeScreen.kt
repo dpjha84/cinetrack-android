@@ -108,7 +108,9 @@ import com.example.data.model.RegionalDefaults
 import com.example.data.model.WatchStatus
 import com.example.ui.components.LocalizationPreferencesDialog
 import com.example.ui.components.SponsoredBannerCard
+import com.example.ui.components.PosterWatchlistButton
 import com.example.ui.components.WatchStatusPill
+import com.example.ui.components.isBeyondWatchlist
 import com.example.ui.theme.CinemaCyan
 import com.example.ui.theme.CinemaGold
 import com.example.ui.theme.WatchPilotColors
@@ -298,6 +300,9 @@ fun HomeScreen(
             status == WatchStatus.WATCHING || status == WatchStatus.PLAN_TO_WATCH
         }
     }
+    // Decided when Home opens: a poster saved here must not push the rows down under the finger.
+    var showWeekAhead by remember { mutableStateOf<Boolean?>(null) }
+    if (showWeekAhead == null && libraryLoaded) showWeekAhead = hasCalendarTitles
     LaunchedEffect(hasCalendarTitles) {
         if (hasCalendarTitles) viewModel.loadUpcomingCalendar()
     }
@@ -452,7 +457,7 @@ fun HomeScreen(
             }
 
             // 5.7: next episodes and releases for the library ("Your week ahead").
-            if (hasCalendarTitles) {
+            if (showWeekAhead == true) {
                 item(key = "home_calendar", span = { GridItemSpan(gridColumns) }) {
                     com.example.ui.components.UpcomingCalendarHomeCard(
                         countThisWeek = calendarThisWeek,
@@ -570,6 +575,7 @@ fun HomeScreen(
                         items = myApps.merged.map { trackedById[it.id] ?: it },
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
+                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                         rowTag = "home_my_apps_row",
                         headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
                         badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } },
@@ -643,6 +649,7 @@ fun HomeScreen(
                         items = row.items.map { trackedById[it.id] ?: it },
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
+                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                         rowTag = "home_provider_row_${row.canonicalName}",
                         headerLogoUrl = row.logoUrl,
                         otherLanguagesNote = if (row.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getShortLanguageLabel(rowsPrefs.languageCode)) else null
@@ -783,7 +790,8 @@ fun HomeScreen(
                                     PickedForYouCard(
                                         media = resolvedMedia,
                                         reasonLabel = reasonLabel,
-                                        onClick = { viewModel.openMediaFromSearch(resolvedMedia) }
+                                        onClick = { viewModel.openMediaFromSearch(resolvedMedia) },
+                                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(resolvedMedia) }
                                     )
                                 }
                             }
@@ -862,7 +870,8 @@ fun HomeScreen(
                                 SpotlightBannerCard(
                                     rank = index + 1,
                                     media = resolvedMedia,
-                                    onClick = { onMediaClick(resolvedMedia.id) }
+                                    onClick = { onMediaClick(resolvedMedia.id) },
+                                    onToggleWatchlist = { viewModel.toggleWatchlistQuick(resolvedMedia) }
                                 )
                             }
                         }
@@ -989,6 +998,7 @@ fun HomeScreen(
                         isCompactCardTablet = adaptive.isTabletOrWide,
                         onOpenSection = { onOpenSection(section) },
                         onMediaClick = onMediaClick,
+                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                         badgeLogoFor = if (section == HomeCatalogSection.NOW_PLAYING) {
                             { m -> nowPlayingAppBadges[m.id] }
                         } else {
@@ -1217,6 +1227,7 @@ private fun HomeHorizontalCatalogSection(
     isCompactCardTablet: Boolean,
     onOpenSection: () -> Unit,
     onMediaClick: (String) -> Unit,
+    onToggleWatchlist: (MediaEntity) -> Unit,
     badgeLogoFor: (MediaEntity) -> String? = { null }
 ) {
     val cardWidth = if (isCompactCardTablet) 128.dp else 108.dp
@@ -1299,7 +1310,8 @@ private fun HomeHorizontalCatalogSection(
                         onClick = { onMediaClick(resolvedMedia.id) },
                         modifier = Modifier.width(cardWidth),
                         testTagPrefix = "home_${section.name.lowercase()}_card",
-                        appLogoUrl = badgeLogoFor(media)
+                        appLogoUrl = badgeLogoFor(media),
+                        onToggleWatchlist = { onToggleWatchlist(resolvedMedia) }
                     )
                 }
 
@@ -1359,6 +1371,7 @@ fun SpotlightBannerCard(
     rank: Int,
     media: MediaEntity,
     onClick: () -> Unit,
+    onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -1476,9 +1489,10 @@ fun SpotlightBannerCard(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(12.dp)
+                    // Room for the bookmark at the end.
+                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (media.getWatchStatusEnum().isBeyondWatchlist) 12.dp else 48.dp)
             ) {
-                if (media.getWatchStatusEnum() != WatchStatus.NONE) {
+                if (media.getWatchStatusEnum().isBeyondWatchlist) {
                     WatchStatusPill(media)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
@@ -1498,6 +1512,7 @@ fun SpotlightBannerCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            PosterWatchlistButton(media, onToggleWatchlist, Modifier.align(Alignment.BottomEnd))
         }
     }
 }
@@ -1507,6 +1522,7 @@ private fun PickedForYouCard(
     media: MediaEntity,
     reasonLabel: String,
     onClick: () -> Unit,
+    onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -1621,6 +1637,10 @@ private fun PickedForYouCard(
                         }
                     }
                 }
+                if (media.getWatchStatusEnum().isBeyondWatchlist) {
+                    WatchStatusPill(media, Modifier.align(Alignment.BottomStart).padding(8.dp))
+                }
+                PosterWatchlistButton(media, onToggleWatchlist, Modifier.align(Alignment.BottomEnd))
             }
 
             Column(

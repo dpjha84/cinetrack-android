@@ -57,6 +57,7 @@ fun HomeCollectionGridScreen(
     trackedMediaById: Map<String, MediaEntity>,
     onMediaClick: (MediaEntity) -> Unit,
     onBack: () -> Unit,
+    onToggleWatchlist: (MediaEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
@@ -189,7 +190,8 @@ fun HomeCollectionGridScreen(
                         onClick = { onMediaClick(resolved) },
                         modifier = Modifier.fillMaxWidth(),
                         testTagPrefix = "collection_card",
-                        appLogoUrl = collection.badgeLogoById[media.id]
+                        appLogoUrl = collection.badgeLogoById[media.id],
+                        onToggleWatchlist = { onToggleWatchlist(resolved) }
                     )
                 }
             }

@@ -171,7 +171,8 @@ fun HomePosterRow(
     headerLogoStack: List<String>? = null,
     badgeLogoFor: (MediaEntity) -> String? = { null },
     /** Shown under the title when titles in other languages were added after the user's own. */
-    otherLanguagesNote: String? = null
+    otherLanguagesNote: String? = null,
+    onToggleWatchlist: ((MediaEntity) -> Unit)? = null
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
         HomeRowHeader(
@@ -236,7 +237,8 @@ fun HomePosterRow(
                     onClick = { onOpen(media) },
                     modifier = Modifier.width(108.dp),
                     testTagPrefix = "${rowTag}_card",
-                    appLogoUrl = badgeLogoFor(media)
+                    appLogoUrl = badgeLogoFor(media),
+                    onToggleWatchlist = onToggleWatchlist?.let { { it(media) } }
                 )
             }
         }

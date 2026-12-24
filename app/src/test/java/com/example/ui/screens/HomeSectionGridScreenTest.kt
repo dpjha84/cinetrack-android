@@ -68,6 +68,7 @@ class HomeSectionGridScreenTest {
             WatchPilotTheme {
                 AdaptiveLayoutProvider {
                     HomeSectionGridScreen(
+                        onToggleWatchlist = {},
                         section = HomeCatalogSection.NOW_PLAYING,
                         regionName = "India",
                         items = sampleItems,
@@ -123,6 +124,7 @@ class HomeSectionGridScreenTest {
             WatchPilotTheme {
                 AdaptiveLayoutProvider {
                     HomeSectionGridScreen(
+                        onToggleWatchlist = {},
                         section = HomeCatalogSection.POPULAR_PEOPLE,
                         regionName = "India",
                         items = emptyList(),
@@ -190,6 +192,7 @@ class HomeSectionGridScreenTest {
             WatchPilotTheme {
                 AdaptiveLayoutProvider {
                     HomeSectionGridScreen(
+                        onToggleWatchlist = {},
                         section = HomeCatalogSection.NOW_PLAYING,
                         regionName = "United States",
                         items = listOf(movieItem),
@@ -227,6 +230,7 @@ class HomeSectionGridScreenTest {
             WatchPilotTheme {
                 AdaptiveLayoutProvider {
                     HomeSectionGridScreen(
+                        onToggleWatchlist = {},
                         section = HomeCatalogSection.NOW_PLAYING,
                         regionName = "United States",
                         items = listOf(showItem),
@@ -270,6 +274,7 @@ class HomeSectionGridScreenTest {
             WatchPilotTheme {
                 AdaptiveLayoutProvider {
                     HomeSectionGridScreen(
+                        onToggleWatchlist = {},
                         section = HomeCatalogSection.NOW_PLAYING,
                         regionName = "United States",
                         items = sampleItems,

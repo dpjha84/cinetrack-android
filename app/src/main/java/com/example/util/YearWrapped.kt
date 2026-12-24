@@ -132,7 +132,7 @@ object YearWrapped {
             completedMoviesCount = movies.size,
             completedShowsCount = finishedShows,
             totalEpisodesLogged = episodesByShow.values.sum(),
-            averageUserRating = if (rated.isEmpty()) 0f else rated.map { it.userRating }.average().toFloat(),
+            averageUserRating = if (rated.isEmpty()) 0f else rated.map { it.getUserRatingOutOfTen() }.average().toFloat(),
             ratedItemsCount = rated.size,
             topGenres = genres,
             decadeBreakdown = decades,

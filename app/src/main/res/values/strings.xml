@@ -286,9 +286,9 @@
         <item quantity="other">%1$d saved to your favorites. Your next picks will use them.</item>
     </plurals>
     <string name="tonight_seen_done">Done</string>
-    <string name="question_liked">%1$s. Did you like it?</string>
-    <string name="question_rated">Rated %1$d of 5</string>
-    <string name="question_star">%1$d of 5 stars</string>
+    <string name="question_liked">%1$s. Your rating out of 10?</string>
+    <string name="question_rated">Rated %1$d out of 10</string>
+    <string name="question_points">Rate %1$d out of 10</string>
     <string name="question_episodes">%1$s. Tell you when a new episode is out?</string>
     <string name="question_episodes_show">Tell you when “%1$s” has a new episode?</string>
     <string name="question_reminder">%1$s. Remind you tomorrow evening?</string>
@@ -428,6 +428,15 @@
     <string name="mark_up_to_message">Every aired episode up to S%1$d E%2$d will be marked watched, including earlier seasons.</string>
     <string name="mark_up_to_confirm">Mark watched</string>
     <string name="mark_up_to_hint">Tip: long-press an episode to mark everything up to it watched</string>
+    <string name="poster_add_to_watchlist">Add %1$s to Watchlist</string>
+    <string name="poster_remove_from_watchlist">Remove %1$s from Watchlist</string>
+    <string name="detail_rating_description">TMDB rating %1$s out of 10</string>
+    <string name="status_tap_to_remove">Tap to remove</string>
+    <string name="question_started">Watching “%1$s”?</string>
+    <string name="question_watched">Watched “%1$s”?</string>
+    <string name="question_yes_started">Yes, add to Watching</string>
+    <string name="question_yes_watched">Yes, I watched it</string>
+    <string name="status_removed_from_watchlist">Removed from Watchlist</string>
     <string name="status_removed">Removed from your Library</string>
     <!-- %1$d episodes, up to season %2$d episode %3$d. -->
     <plurals name="episodes_marked_up_to">

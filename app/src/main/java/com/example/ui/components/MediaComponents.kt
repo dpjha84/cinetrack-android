@@ -180,7 +180,6 @@ fun MediaPosterCard(
 
                 // Rating badge top-right
                 val isUserRated = media.userRating > 0f
-                val displayRating = if (isUserRated) media.getUserRatingInStars() else media.communityRating
                 if (isUserRated || media.communityRating > 0f) {
                     Surface(
                         shape = WpShapes.small,
@@ -201,7 +200,7 @@ fun MediaPosterCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isUserRated) "${displayRating}★" else formatRating(displayRating),
+                                text = if (isUserRated) media.getUserRatingNumber() else formatRating(media.communityRating),
                                 color = if (isUserRated) Color.Black else Color.White,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -296,11 +295,12 @@ fun CompactMediaPosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     testTagPrefix: String = "compact_media_card",
-    appLogoUrl: String? = null
+    appLogoUrl: String? = null,
+    /** Set to offer the bookmark, which then also stands for the "Watchlist" label. */
+    onToggleWatchlist: (() -> Unit)? = null
 ) {
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val isUserRated = media.userRating > 0f
-    val displayRating = if (isUserRated) media.getUserRatingInStars() else media.communityRating
 
     Card(
         modifier = modifier
@@ -408,7 +408,7 @@ fun CompactMediaPosterCard(
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
-                                text = if (isUserRated) "${displayRating}" else formatRating(displayRating),
+                                text = if (isUserRated) media.getUserRatingNumber() else formatRating(media.communityRating),
                                 color = if (isUserRated) Color.Black else Color.White,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -422,6 +422,7 @@ fun CompactMediaPosterCard(
                 // Streaming app badge and watch status share the bottom-start corner,
                 // side by side so the status pill never covers the app logo
                 val watchStatus = media.getWatchStatusEnum()
+                    .let { if (onToggleWatchlist != null && !it.isBeyondWatchlist) WatchStatus.NONE else it }
                 if (!appLogoUrl.isNullOrBlank() || watchStatus != WatchStatus.NONE) {
                     Row(
                         modifier = Modifier
@@ -447,6 +448,9 @@ fun CompactMediaPosterCard(
                             )
                         }
                     }
+                }
+                if (onToggleWatchlist != null) {
+                    PosterWatchlistButton(media, onToggleWatchlist, Modifier.align(Alignment.BottomEnd))
                 }
             }
 

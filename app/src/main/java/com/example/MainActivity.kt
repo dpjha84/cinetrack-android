@@ -19,8 +19,6 @@ import android.Manifest
 import com.example.util.LibraryNotice
 import com.example.util.RichNotifications
 import com.example.util.MomentAsk
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.IconButton
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
@@ -48,6 +46,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -710,6 +711,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             val question = when (notice) {
                 is LibraryNotice.Status -> notice.question
                 is LibraryNotice.AskEpisodes -> MomentAsk.Question.EPISODES
+                is LibraryNotice.AskStarted -> MomentAsk.Question.STARTED
                 else -> null
             }
             val message = when (notice) {
@@ -727,10 +729,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     }
                 }
                 is LibraryNotice.AskEpisodes -> resources.getString(R.string.question_episodes_show, notice.title)
+                is LibraryNotice.AskStarted ->
+                    resources.getString(if (notice.isMovie) R.string.question_watched else R.string.question_started, notice.title)
                 LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
                 is LibraryNotice.FavoritePerson ->
                     resources.getString(R.string.favorite_person_added, notice.name)
-                is LibraryNotice.Removed -> resources.getString(R.string.status_removed)
+                is LibraryNotice.Removed -> 
+                    resources.getString(if (notice.fromWatchlist) R.string.status_removed_from_watchlist else R.string.status_removed)
                 is LibraryNotice.EpisodesMarked -> resources.getQuantityString(
                     R.plurals.episodes_marked_up_to, notice.count, notice.count, notice.season, notice.episode
                 )
@@ -739,11 +744,12 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             // The episode question replaces "Alert me", which offers the same thing.
             val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId.takeIf { question != MomentAsk.Question.EPISODES }
             val askedAbout = (notice as? LibraryNotice.Status)?.mediaId ?: (notice as? LibraryNotice.AskEpisodes)?.showId
+                ?: (notice as? LibraryNotice.AskStarted)?.mediaId
             val result = if (alertShowId != null || notice.undoToken != null || question != null) {
                 val visuals = NoticeSnackbarVisuals(
                     // Yes, Not now and Undo fill the row; Library is one tap away in the bar below.
                     message, viewLabel.takeIf { question != MomentAsk.Question.EPISODES && question != MomentAsk.Question.REMINDER }, alertShowId, notice.undoToken,
-                    question = question, mediaId = askedAbout
+                    question = question, mediaId = askedAbout, isMovie = (notice as? LibraryNotice.AskStarted)?.isMovie == true
                 )
                 val shown = snackbarHostState.showSnackbar(visuals)
                 // Left to pass: a no, so it doesn't come back tomorrow.
@@ -802,26 +808,33 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                                 androidx.compose.foundation.layout.FlowRow {
                                     val yesNo = notice.question?.takeIf {
-                                        it == MomentAsk.Question.EPISODES || it == MomentAsk.Question.REMINDER
+                                        it != MomentAsk.Question.LIKED
                                     }
                                     val askedAbout = notice.mediaId
                                     if (yesNo != null && askedAbout != null) {
-                                        val reminder = yesNo == MomentAsk.Question.REMINDER
                                         TextButton(
                                             onClick = {
                                                 notice.answered = true
-                                                if (reminder) {
-                                                    onRemindMe(askedAbout)
-                                                } else {
-                                                    viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = true)
-                                                    onAlertMe(askedAbout)
+                                                when (yesNo) {
+                                                    MomentAsk.Question.REMINDER -> onRemindMe(askedAbout)
+                                                    MomentAsk.Question.STARTED -> viewModel.startedFromMessage(askedAbout, notice.isMovie)
+                                                    else -> {
+                                                        viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = true)
+                                                        onAlertMe(askedAbout)
+                                                    }
                                                 }
                                                 data.dismiss()
                                             },
                                             modifier = Modifier.testTag("question_yes")
                                         ) {
                                             Text(
-                                                stringResource(if (reminder) R.string.question_yes_remind_me else R.string.question_yes_tell_me),
+                                                stringResource(
+                                                    when (yesNo) {
+                                                        MomentAsk.Question.REMINDER -> R.string.question_yes_remind_me
+                                                        MomentAsk.Question.STARTED -> if (notice.isMovie) R.string.question_yes_watched else R.string.question_yes_started
+                                                        else -> R.string.question_yes_tell_me
+                                                    }
+                                                ),
                                                 color = buttonColor
                                             )
                                         }
@@ -864,21 +877,27 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                             Column {
                                 Text(notice.message)
                                 val rated = notice.mediaId.takeIf { notice.question == MomentAsk.Question.LIKED }
-                                if (rated != null) Row {
-                                    (1..5).forEach { star ->
-                                        IconButton(
-                                            onClick = {
-                                                notice.answered = true
-                                                viewModel.rateFromMessage(rated, star)
-                                                data.dismiss()
-                                            },
-                                            modifier = Modifier.testTag("question_star_$star")
+                                if (rated != null) Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                ) {
+                                    (1..10).forEach { points ->
+                                        val label = stringResource(R.string.question_points, points)
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(44.dp)
+                                                .clip(com.example.ui.theme.WpShapes.small)
+                                                .border(1.dp, buttonColor.copy(alpha = 0.5f), com.example.ui.theme.WpShapes.small)
+                                                .clickable(onClickLabel = label) {
+                                                    notice.answered = true
+                                                    viewModel.rateFromMessage(rated, points)
+                                                    data.dismiss()
+                                                }
+                                                .testTag("question_points_$points")
                                         ) {
-                                            Icon(
-                                                Icons.Outlined.StarOutline,
-                                                contentDescription = stringResource(R.string.question_star, star),
-                                                tint = buttonColor
-                                            )
+                                            Text("$points", color = buttonColor, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                                         }
                                     }
                                 }
@@ -1087,7 +1106,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     trackedMediaById = trackedMediaById,
                     // The list stays open underneath, so Back from the title returns to it.
                     onMediaClick = { media -> viewModel.openMediaFromSearch(media) },
-                    onBack = { viewModel.closeHomeCollection() }
+                    onBack = { viewModel.closeHomeCollection() },
+                    onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) }
                 )
             } else if (activeSection != null && currentNav == MainNavDestination.HOME) {
                 val trackedMediaById = remember(trackedMedia) { trackedMedia.associateBy { it.id } }
@@ -1115,6 +1135,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     onLoadMore = { viewModel.loadMoreForHomeSection(activeSection) },
                     onMediaClick = { id -> viewModel.selectMedia(id) },
                     onBack = { viewModel.closeHomeCatalogSection() },
+                    onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                     people = activeSectionGridState.people,
                     onPersonClick = { person -> viewModel.selectPersonForDetail(person) },
                     isFilterLocked = isHomeSectionFilterLocked,
@@ -1409,7 +1430,8 @@ private class NoticeSnackbarVisuals(
     val undoToken: Long?,
     /** Asked in the message, about [mediaId]. */
     val question: MomentAsk.Question? = null,
-    val mediaId: String? = null
+    val mediaId: String? = null,
+    val isMovie: Boolean = false
 ) : SnackbarVisuals {
     /** Set when a button was used, so closing the message doesn't also count as "no". */
     var answered = false

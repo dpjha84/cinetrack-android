@@ -17,7 +17,9 @@ object MomentAsk {
         LIKED("liked", once = false),
         EPISODES("episodes", once = true),
         /** After saving a title: "Remind you tomorrow evening?" (see SavedReminder). */
-        REMINDER("reminder", once = true)
+        REMINDER("reminder", once = true),
+        /** Back from a streaming app: "Watching it?" or "Watched it?" (see OpenedInApp). */
+        STARTED("started", once = false)
     }
 
     data class Answers(val noCount: Int = 0, val lastNoAt: Long = 0L, val saidYes: Boolean = false)

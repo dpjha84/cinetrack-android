@@ -900,7 +900,7 @@ fun ProfileScreen(
 
                     ProfileMetricCard(
                         title = "Avg Rating",
-                        value = if (stats.ratedItemsCount > 0) String.format("%.1f ★", stats.averageUserRating) else "—",
+                        value = if (stats.ratedItemsCount > 0) String.format("%.1f / 10", stats.averageUserRating) else "—",
                         subtitle = if (stats.ratedItemsCount == 1) "1 rated title" else "${stats.ratedItemsCount} rated titles",
                         icon = Icons.Default.Star,
                         tint = profileColors.goldAccent,

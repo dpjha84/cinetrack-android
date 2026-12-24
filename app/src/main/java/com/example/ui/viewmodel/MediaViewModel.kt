@@ -242,7 +242,7 @@ internal fun filterAndSortLibraryForTab(
         SortOption.NEXT_EPISODE -> CaughtUpRules.sortByNextEpisode(filtered, caughtUp)
         SortOption.TITLE -> filtered.sortedBy { it.title.lowercase() }
         SortOption.RATING -> filtered.sortedByDescending {
-            if (it.userRating > 0) it.userRating else it.communityRating
+            if (it.userRating > 0) it.getUserRatingOutOfTen() else it.communityRating
         }
         SortOption.YEAR -> filtered.sortedByDescending { it.releaseYear }
     }
@@ -909,10 +909,40 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var askedThisVisit = false
     private var leftAppAt = 0L
 
-    fun onAppLeft(now: Long = System.currentTimeMillis()) { leftAppAt = now }
+    fun onAppLeft(now: Long = System.currentTimeMillis()) {
+        leftAppAt = now
+        // A pick opened straight from Tonight may be stored nowhere yet, and the lists can be gone by the time they're back.
+        com.example.util.OpenedInApp.get(getApplication())?.let { viewModelScope.launch { ensureMediaInDb(it.mediaId) } }
+    }
 
     fun onAppShown(now: Long = System.currentTimeMillis()) {
         if (MomentAsk.isNewVisit(leftAppAt, now)) askedThisVisit = false
+        askAboutOpenedTitle(now)
+    }
+
+    /** Back from a streaming app: "Watching it?" or "Watched it?", when they were away long enough for it. */
+    private fun askAboutOpenedTitle(now: Long) {
+        val app = getApplication<Application>()
+        val opened = com.example.util.OpenedInApp.get(app) ?: return
+        viewModelScope.launch {
+            val media = repository.getMediaByIdDirect(opened.mediaId)
+            when (com.example.util.OpenedInApp.next(opened, media, now)) {
+                com.example.util.OpenedInApp.Next.WAIT -> return@launch
+                com.example.util.OpenedInApp.Next.DROP -> com.example.util.OpenedInApp.clear(app)
+                com.example.util.OpenedInApp.Next.ASK -> {
+                    _libraryNotices.subscriptionCount.first { it > 0 } // the screen may still be being drawn
+                    if (media == null || !hasCompletedOnboarding.value || !claimAsk(MomentAsk.Question.STARTED)) return@launch
+                    com.example.util.OpenedInApp.clear(app)
+                    _libraryNotices.tryEmit(LibraryNotice.AskStarted(media.id, media.title, media.getMediaTypeEnum() == MediaType.MOVIE))
+                }
+            }
+        }
+    }
+
+    /** "Yes" to that question. */
+    fun startedFromMessage(id: String, isMovie: Boolean) {
+        answerAsk(MomentAsk.Question.STARTED, yes = true)
+        updateStatus(id, if (isMovie) WatchStatus.COMPLETED else WatchStatus.WATCHING)
     }
 
     private fun mayAsk(question: MomentAsk.Question): Boolean = MomentAsk.mayAsk(
@@ -938,8 +968,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         if (guestBackupMilestone(repository.trackedMedia.first().size) != null) return null
         return when (status) {
             WatchStatus.COMPLETED -> MomentAsk.Question.LIKED.takeIf {
-                !reviewCardDue() && (repository.getMediaByIdDirect(id)?.userRating ?: 0f) <= 0f && claimAsk(it)
-            }
+                // Part of the message that shows anyway, so it doesn't count as the visit's one question.
+                !reviewCardDue() && (repository.getMediaByIdDirect(id)?.userRating ?: 0f) <= 0f
+            }?.also { AnalyticsTracker.logMomentAsk(it.key, "shown") }
             WatchStatus.WATCHING, WatchStatus.PLAN_TO_WATCH -> MomentAsk.Question.EPISODES.takeIf {
                 !alertsOn && mayAskAboutEpisodes(id) && isRunning(id) && claimAsk(it)
             } ?: MomentAsk.Question.REMINDER.takeIf {
@@ -986,17 +1017,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** A star tapped in the "Marked as Completed" message. */
-    fun rateFromMessage(id: String, stars: Int) {
+    /** 1 to 10, tapped in the "Marked as Completed" message. */
+    fun rateFromMessage(id: String, points: Int) {
         answerAsk(MomentAsk.Question.LIKED, yes = true)
         viewModelScope.launch {
-            updateRatingAndReview(id, stars.toFloat(), repository.getMediaByIdDirect(id)?.userReview.orEmpty())
+            updateRatingAndReview(id, points / 2f, repository.getMediaByIdDirect(id)?.userReview.orEmpty())
             val app = getApplication<Application>()
-            Toast.makeText(app, app.getString(R.string.question_rated, stars), Toast.LENGTH_SHORT).show()
+            Toast.makeText(app, app.getString(R.string.question_rated, points), Toast.LENGTH_SHORT).show()
         }
     }
 
-    private suspend fun announceStatus(status: WatchStatus, id: String, offerAlerts: Boolean, undoToken: Long? = null) {
+    private suspend fun announceStatus(status: WatchStatus, id: String, offerAlerts: Boolean, undoToken: Long? = null, previous: WatchStatus? = null) {
         val showId = id.takeIf { offerAlerts }
         var alertShowId = showId?.takeIf {
             status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
@@ -1014,7 +1045,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val question = questionAfter(status, id, turnedOn)
             _libraryNotices.tryEmit(LibraryNotice.Status(status, tab, alertShowId, turnedOn, undoToken, id, question))
         } else if (undoToken != null) {
-            _libraryNotices.tryEmit(LibraryNotice.Removed(undoToken))
+            _libraryNotices.tryEmit(LibraryNotice.Removed(undoToken, fromWatchlist = previous == WatchStatus.PLAN_TO_WATCH))
         }
     }
 
@@ -1810,7 +1841,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             if (item.userRating > 0f) {
-                ratingSum += item.userRating
+                ratingSum += item.getUserRatingOutOfTen()
                 ratedCount++
             }
 
@@ -3043,7 +3074,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             val wasEmpty = libraryIsEmpty()
             repository.toggleWatchlistForEntity(entity)
             noteFirstTitle(wasEmpty, entity.id, "quick_add")
-            announceStatus(nextStatus, entity.id, offerAlerts = false, undoToken = undoToken)
+            announceStatus(nextStatus, entity.id, offerAlerts = false, undoToken = undoToken, previous = existing.getWatchStatusEnum())
             if (nextStatus != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(entity.id)
             }
@@ -3071,7 +3102,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 val wasEmpty = libraryIsEmpty()
                 repository.updateStatus(mediaId, nextStatus)
                 noteFirstTitle(wasEmpty, mediaId, "quick_add")
-                announceStatus(nextStatus, mediaId, offerAlerts = false, undoToken = undoToken)
+                announceStatus(nextStatus, mediaId, offerAlerts = false, undoToken = undoToken, previous = currentStatus)
                 if (nextStatus != WatchStatus.NONE) {
                     triggerOfflineHydrationIfOnline(mediaId)
                 }
@@ -4189,7 +4220,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             noteFirstTitle(wasEmpty, id, "status")
             // Never say "Added" for a title that isn't in the library.
             if (repository.getMediaByIdDirect(id)?.getWatchStatusEnum() != status) return@launch
-            if (status != prevStatus) announceStatus(status, id, offerAlerts = true, undoToken = undoToken)
+            if (status != prevStatus) announceStatus(status, id, offerAlerts = true, undoToken = undoToken, previous = prevStatus)
             if (status != WatchStatus.NONE) {
                 triggerOfflineHydrationIfOnline(id)
             }
@@ -4470,7 +4501,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 totalEpisodes = if (mediaType == MediaType.MOVIE) 1 else totalEpisodes,
                 networkOrStudio = "Custom Entry",
                 status = status.name,
-                userRating = initialRating,
+                userRating = initialRating / 2f, // stored in half stars
                 userReview = "",
                 isFavorite = false,
                 lastWatchedDate = if (status != WatchStatus.NONE) System.currentTimeMillis() else null,

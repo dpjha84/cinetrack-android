@@ -85,6 +85,7 @@ fun HomeSectionGridScreen(
     onLoadMore: () -> Unit,
     onMediaClick: (String) -> Unit,
     onBack: () -> Unit,
+    onToggleWatchlist: (MediaEntity) -> Unit,
     modifier: Modifier = Modifier,
     people: List<TmdbSearchResultItem.Person> = emptyList(),
     onPersonClick: (TmdbSearchResultItem.Person) -> Unit = {},
@@ -359,7 +360,8 @@ fun HomeSectionGridScreen(
                             media = resolvedMedia,
                             onClick = { onMediaClick(resolvedMedia.id) },
                             modifier = Modifier.fillMaxWidth(),
-                            testTagPrefix = "grid_${section.name.lowercase()}_card"
+                            testTagPrefix = "grid_${section.name.lowercase()}_card",
+                            onToggleWatchlist = { onToggleWatchlist(resolvedMedia) }
                         )
                     }
                 }
