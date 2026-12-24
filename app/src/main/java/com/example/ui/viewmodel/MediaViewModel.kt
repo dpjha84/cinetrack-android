@@ -965,6 +965,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun mayAskAboutEpisodes(id: String): Boolean {
         if (!EpisodeAlerts.supports(id) || id in _episodeAlertShows.value) return false
+        // Nothing to ask when the season alerts, which cover every show in the library, already arrive.
+        if (monetizationState.value.proAlertsEnabled && notificationsAllowed()) return false
         return !refusedNotifications() && mayAsk(MomentAsk.Question.EPISODES)
     }
 
@@ -3443,19 +3445,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         onboardingStep.value = step.coerceIn(0, 3)
     }
 
-    fun toggleOnboardingGenre(genre: String) {
-        val current = _onboardingSelectedGenres.value.toMutableSet()
-        if (!current.add(genre)) {
-            current.remove(genre)
-        }
-        _onboardingSelectedGenres.value = current
-        OnboardingPreferences.setSelectedGenres(getApplication(), current)
-        val uid = currentUser.value?.uid
-        if (uid != null) {
-            viewModelScope.launch { firestoreSyncManager.uploadGenres(uid, current) }
-        }
-    }
-
     fun updateOnboardingPersonQuery(query: String) {
         onboardingPersonQuery.value = query
         if (query.isBlank()) {
@@ -3568,7 +3557,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         onboardingIsRetune.value = true
         onboardingAuthError.value = null
         showsTicked = emptyList()
-        // Guests and signed-in users retune from the same first step (genres and people).
+        // Guests and signed-in users retune from the same first step (stars).
         onboardingStep.value = STEP_TASTE
         OnboardingPreferences.setCompletedOnboarding(getApplication(), false)
         _hasCompletedOnboarding.value = false
@@ -5022,9 +5011,16 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /** Takes the alert switches from the account when they were changed more recently than on this device. */
     private fun adoptCloudAlertChoices(cloud: FirestoreSyncManager.CloudEntitlement) {
         val app = getApplication<Application>()
-        if (!AlertChoices.shouldAdoptCloud(AlertChoices.changedAt(app), cloud.updatedAtMs)) return
-        cloud.proAlertsEnabled?.let { monetizationManager.setProAlertsEnabled(it) }
-        AlertChoices.adopt(app, AlertChoices.Cloud(cloud.weeklySummaryEnabled, cloud.tonightNudgeEnabled, cloud.updatedAtMs))
+        val ignoreOff = AlertChoices.takeCloudOffIsOldDefault(app)
+        if (AlertChoices.shouldAdoptCloud(AlertChoices.changedAt(app), cloud.updatedAtMs)) {
+            // The evening pick was always on by default, so its "off" is a choice.
+            cloud.proAlertsEnabled?.takeIf { it || !ignoreOff }?.let { monetizationManager.setProAlertsEnabled(it) }
+            AlertChoices.adopt(
+                app,
+                AlertChoices.Cloud(cloud.weeklySummaryEnabled?.takeIf { it || !ignoreOff }, cloud.tonightNudgeEnabled, cloud.updatedAtMs)
+            )
+        }
+        if (ignoreOff) currentUser.value?.uid?.let { uploadAlertChoices(it) }
     }
 
     private fun uploadAlertChoices(uid: String) {

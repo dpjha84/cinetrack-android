@@ -38,7 +38,9 @@ class TonightQuestionsTest {
     private var wentHome = 0
     private val options = mutableListOf<Triple<String, String, String>>()
 
-    private fun show(languages: String?, watchlistOnly: Boolean = false, picks: List<TonightPick>? = this.picks) = composeTestRule.setContent {
+    private fun show(
+        languages: String?, watchlistOnly: Boolean = false, picks: List<TonightPick>? = this.picks, firstSetup: Boolean = false
+    ) = composeTestRule.setContent {
         WatchPilotTheme {
             TonightPickerScreen(
                 ui = MediaViewModel.TonightUiState(picks = picks),
@@ -57,7 +59,9 @@ class TonightQuestionsTest {
                 seenSaved = saved.value,
                 onSeen = { tapped += it.id },
                 onSeenDismiss = { seen.value = emptyList() },
-                onGoHome = if (watchlistOnly) null else { { wentHome++ } }
+                onSwipeTogether = { options += Triple("swipe", "", "") },
+                onGoHome = if (watchlistOnly) null else { { wentHome++ } },
+                onMoneySaver = if (firstSetup) { { options += Triple("saver", "", "") } } else null
             )
         }
     }
@@ -91,6 +95,21 @@ class TonightQuestionsTest {
         show("hi|en")
         composeTestRule.onNodeWithTag("tonight_go_home").performScrollTo().performClick()
         assertEquals(1, wentHome)
+    }
+
+    @Test
+    fun firstSetupAlsoShowsWhatElseTheAppDoes() {
+        show("hi|en", firstSetup = true)
+        composeTestRule.onNodeWithTag("tonight_more_match").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("tonight_more_saver").performScrollTo().performClick()
+        assertEquals(listOf("swipe", "saver"), options.map { it.first })
+    }
+
+    @Test
+    fun laterOpeningsOnlyOfferHome() {
+        show("hi|en")
+        composeTestRule.onNodeWithTag("tonight_more_match").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("tonight_more_saver").assertDoesNotExist()
     }
 
     @Test

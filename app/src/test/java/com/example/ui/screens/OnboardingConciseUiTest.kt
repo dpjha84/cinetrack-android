@@ -37,26 +37,32 @@ class OnboardingConciseUiTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    private fun star(id: Long) = com.example.data.model.TmdbSearchResultItem.Person(
+        id = id, name = "Star $id", profileUrl = null, department = "Acting", knownFor = emptyList(), popularity = 1.0
+    )
+
     @Test
-    fun peopleSearchPlaceholderRemainsCompactAndSingleLineOnPhoneWithFontScaling() {
+    fun starsPageLooksLikeTheTitlesPageAndHasNoGenres() {
+        val loved = androidx.compose.runtime.mutableStateOf(emptyList<com.example.data.local.FavoritePersonEntity>())
+        fun fav(id: Long) = com.example.data.local.FavoritePersonEntity(id = "tmdb_p_$id", personId = id, name = "Star $id")
+        val toggled = mutableListOf<Long>()
         composeTestRule.setContent {
             val baseDensity = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.2f)
-            ) {
+            CompositionLocalProvider(LocalDensity provides Density(density = baseDensity.density, fontScale = 1.3f)) {
                 WatchPilotTheme {
                     AdaptiveLayoutProvider {
                         Box(modifier = Modifier.width(340.dp)) {
                             OnboardingFavoritePeopleStep(
-                                selectedGenres = setOf("Crime", "Mystery"),
-                                onToggleGenre = {},
                                 query = "",
                                 onQueryChange = {},
-                                people = emptyList(),
-                                favoritePeople = emptyList(),
+                                people = listOf(1L, 2L, 3L, 4L).map(::star),
+                                favoritePeople = loved.value,
                                 isLoading = false,
-                                onTogglePerson = {},
-                                onRemoveFavoritePerson = {},
+                                onTogglePerson = { p ->
+                                    toggled += p.id
+                                    loved.value = if (loved.value.any { it.personId == p.id }) loved.value.filter { it.personId != p.id }
+                                        else loved.value + fav(p.id)
+                                },
                                 onBack = {},
                                 onNext = {}
                             )
@@ -66,18 +72,26 @@ class OnboardingConciseUiTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Genres & stars").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Shape your top picks.").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Search people").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("onboarding_people_search").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tap a few stars you love").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Thriller").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("onboarding_people_search").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Skip").assertIsDisplayed()
+        val tops = (1..4).map { composeTestRule.onNodeWithTag("onboarding_person_$it").getUnclippedBoundsInRoot().top }
+        assertTrue(tops[0] == tops[1] && tops[1] == tops[2] && tops[3] > tops[0])
 
-        val searchBounds = composeTestRule
-            .onNodeWithTag("onboarding_people_search")
-            .getUnclippedBoundsInRoot()
-        assertTrue(
-            "Expected single-line compact search field (<= 72.dp), was ${searchBounds.height}",
-            searchBounds.height <= 72.dp
-        )
+        composeTestRule.onNodeWithTag("onboarding_person_1").assertIsOff().performClick().assertIsOn()
+        composeTestRule.onNodeWithText("Next").assertIsDisplayed()
+
+        // Someone found by search isn't in the popular list: shown first, and can be cleared again.
+        loved.value = loved.value + fav(99L)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("onboarding_person_99").assertIsOn().performClick().assertIsOff()
+        assertEquals(listOf(1L, 99L), toggled)
+        assertEquals(tops[0], composeTestRule.onNodeWithTag("onboarding_person_99").getUnclippedBoundsInRoot().top)
+
+        composeTestRule.onNodeWithTag("onboarding_people_search_open").performClick()
+        val search = composeTestRule.onNodeWithTag("onboarding_people_search").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Expected a single-line search field, was ${search.height}", search.height <= 80.dp)
     }
 
     private fun poster(id: String) = com.example.data.local.SampleMediaData.getInitialCatalog().first().copy(id = id, title = "Title $id")
@@ -268,15 +282,12 @@ class OnboardingConciseUiTest {
                             isInteractiveStep = true
                         )
                         OnboardingFavoritePeopleStep(
-                            selectedGenres = emptySet(),
-                            onToggleGenre = {},
                             query = "",
                             onQueryChange = {},
                             people = emptyList(),
                             favoritePeople = emptyList(),
                             isLoading = false,
                             onTogglePerson = {},
-                            onRemoveFavoritePerson = {},
                             onBack = {},
                             onNext = {}
                         )
@@ -287,6 +298,6 @@ class OnboardingConciseUiTest {
 
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("onboarding_ambient_backdrop").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Genres & stars").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tap a few stars you love").assertIsDisplayed()
     }
 }

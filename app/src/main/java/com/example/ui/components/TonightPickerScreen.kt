@@ -26,7 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -100,8 +102,10 @@ fun TonightPickerScreen(
     trialNote: String? = null,
     /** Watching with others: start a Swipe Match room instead. Null hides the link. */
     onSwipeTogether: (() -> Unit)? = null,
-    /** "Nothing for tonight?" at the end: people sent here by first setup haven't seen Home yet. Null hides it. */
-    onGoHome: (() -> Unit)? = null
+    /** "There's more to explore" at the end: people sent here by first setup haven't seen Home yet. Null hides it. */
+    onGoHome: (() -> Unit)? = null,
+    /** First setup ends here: also show what else WatchPilot does. Null on later openings, when Home has shown it. */
+    onMoneySaver: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
     val (mood, time, audience) = Triple(ui.mood, ui.time, ui.audience)
@@ -198,6 +202,30 @@ fun TonightPickerScreen(
                     modifier = Modifier.testTag("tonight_go_home"),
                     margins = PaddingValues(0.dp)
                 )
+                if (onMoneySaver != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        if (onSwipeTogether != null) HomeQuickFeatureChip(
+                            icon = Icons.Filled.Favorite,
+                            title = stringResource(R.string.ui_swipe_match),
+                            subtitle = stringResource(R.string.tonight_more_match),
+                            accent = colors.greenAccent,
+                            borderColor = colors.greenChipBorder,
+                            onClick = onSwipeTogether,
+                            modifier = Modifier.weight(1f),
+                            testTag = "tonight_more_match"
+                        )
+                        HomeQuickFeatureChip(
+                            icon = Icons.Filled.Savings,
+                            title = stringResource(R.string.ui_money_saver),
+                            subtitle = stringResource(R.string.tonight_more_saver),
+                            accent = colors.goldAccent,
+                            borderColor = colors.goldChipBorder,
+                            onClick = onMoneySaver,
+                            modifier = Modifier.weight(1f),
+                            testTag = "tonight_more_saver"
+                        )
+                    }
+                }
             }
         }
     }

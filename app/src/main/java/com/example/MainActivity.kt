@@ -1056,6 +1056,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                             currentNav = MainNavDestination.HOME
                             viewModel.closeTonightPicker()
                         }
+                    },
+                    // Only someone who picked apps: it's about what those apps cost.
+                    onMoneySaver = if (!firstOpening || monetizationState.subscribedProviders.isEmpty()) null else {
+                        {
+                            com.example.util.AnalyticsTracker.logEvent("money_saver_entry", mapOf("surface" to "tonight"))
+                            viewModel.openOttMoneySaver()
+                        }
                     }
                 )
             } else if (activeOverlay == OVERLAY_CALENDAR) {

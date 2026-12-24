@@ -4031,7 +4031,7 @@ class MediaRepository(
 
     /**
      * Who stars in the country's own well-rated films and series of the last two years, for Home's
-     * Popular people. TMDB's popular list is worldwide only. Remembered for 12 hours.
+     * Popular people and "Tap a few stars you love". TMDB's popular list is worldwide only. Remembered for 12 hours.
      */
     private suspend fun regionalStarsForHome(apiKey: String, language: String?, region: String): List<TmdbSearchResultItem.Person> {
         val languages = strictLanguageSelection()
@@ -4039,10 +4039,12 @@ class MediaRepository(
         regionalStarsCache[key]?.takeIf { System.currentTimeMillis() - it.first < 12L * 60 * 60 * 1000 }?.let { return it.second }
         val since = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             .format(Calendar.getInstance().apply { add(Calendar.YEAR, -2) }.time)
-        val stars = fetchRegionalStars(
+        suspend fun load() = fetchRegionalStars(
             apiKey, language, region,
             films = 8, series = 4, limit = 24, since = since, originalLanguage = languages, wellRatedOnly = true
         )
+        // At the first start much is loading at once and this can time out: without it the list has no local stars.
+        val stars = load().ifEmpty { kotlinx.coroutines.delay(1_500); load() }
         if (stars.isNotEmpty()) regionalStarsCache[key] = System.currentTimeMillis() to stars
         return stars
     }
@@ -4091,6 +4093,8 @@ class MediaRepository(
                             withOriginCountry = safeRegion,
                             withLanguage = originalLanguage,
                             airDateGte = since,
+                            // Hosts of talk shows and news aren't the stars people look for.
+                            withoutGenres = com.example.util.SeenTitles.WITHOUT_TV_GENRES,
                             voteCountGte = minVotes,
                             voteAverageGte = minRating,
                             sortBy = "popularity.desc",
@@ -4213,7 +4217,8 @@ class MediaRepository(
             val (regionalStars, livePeople) = coroutineScope {
                 val regionalDeferred = async {
                     if (safeRegion != null) {
-                        runCatching { fetchRegionalStars(apiKey, safeLanguage, safeRegion) }
+                        // The same stars as in Home's Popular people.
+                        runCatching { regionalStarsForHome(apiKey, safeLanguage, safeRegion) }
                             .getOrDefault(emptyList())
                     } else {
                         emptyList()
@@ -4253,9 +4258,10 @@ class MediaRepository(
                 )
             }
             val merged = OnboardingRegionalPolicy.prioritizeOnboardingPeopleForRegion(
-                regionalStars = regionalStars,
+                regionalStars = regionalStars.take(15), // leaves room for stars known everywhere
                 globalPopularPeople = livePeople,
-                samplePeople = samplePeople,
+                // Built-in people only stand in when nothing could be loaded.
+                samplePeople = if (regionalStars.isEmpty() && livePeople.isEmpty()) samplePeople else emptyList(),
                 regionCode = safeRegion,
                 limit = 24
             )

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import com.example.ui.components.wpCardColors
+import com.example.ui.components.HomeQuickFeatureChip
 import com.example.ui.components.FinishSetupCardPrefs
 import com.example.ui.components.TodayStrip
 import com.example.ui.components.FinishSetupCard
@@ -1497,61 +1498,6 @@ fun SpotlightBannerCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun HomeQuickFeatureChip(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    borderColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    testTag: String
-) {
-    Card(
-        shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = WatchPilotColors.current.neutralChipContainer),
-        border = BorderStroke(1.dp, borderColor),
-        modifier = modifier
-            .clip(WpShapes.medium)
-            .clickable(onClick = onClick)
-            .testTag(testTag)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = title,
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                color = accent
-            )
         }
     }
 }

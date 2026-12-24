@@ -74,6 +74,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -83,6 +86,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -337,14 +341,33 @@ if (com.example.util.LibraryImport.ENABLED) {
         }
 
         // Library Tabs
+        // The tabs follow the finger, not the end of the swipe (that is when [selectedTab] changes).
+        val shownTab = LibraryTab.entries[pagerState.targetPage]
+        val indicatorColor = MaterialTheme.colorScheme.primary
         ScrollableTabRow(
-            selectedTabIndex = selectedTab.ordinal,
+            selectedTabIndex = shownTab.ordinal,
+            indicator = { positions ->
+                Box(
+                    Modifier.fillMaxSize().drawBehind {
+                        val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                        val from = positions[position.toInt().coerceIn(positions.indices)]
+                        val to = positions[(position.toInt() + 1).coerceIn(positions.indices)]
+                        val part = position - position.toInt()
+                        val height = 3.dp.toPx()
+                        drawRect(
+                            color = indicatorColor,
+                            topLeft = Offset(lerp(from.left, to.left, part).toPx(), size.height - height),
+                            size = Size(lerp(from.width, to.width, part).toPx(), height)
+                        )
+                    }
+                )
+            },
             edgePadding = 16.dp,
             divider = {},
             containerColor = Color.Transparent
         ) {
             LibraryTab.entries.forEach { tab ->
-                val selected = selectedTab == tab
+                val selected = shownTab == tab
                 val libColors = WatchPilotColors.current
                 val color by animateColorAsState(
                     targetValue = if (selected) libColors.goldAccent else MaterialTheme.colorScheme.onSurfaceVariant,

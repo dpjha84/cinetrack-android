@@ -149,6 +149,10 @@ object WatchAlertsManager {
             .toList()
     }
 
+    /** A check has run here, so the alerts were on at some point: "off" since then is the person's choice. */
+    fun everChecked(context: Context): Boolean = context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).contains(KEY_SNAPSHOTS_JSON)
+
     fun loadRecentAlerts(context: Context): List<WatchAlertEvent> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_RECENT_ALERTS_JSON, "").orEmpty()

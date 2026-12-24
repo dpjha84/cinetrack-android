@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -48,13 +47,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -62,12 +59,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
@@ -77,8 +71,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -124,16 +116,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.example.R
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaEntity
 import com.example.data.local.SampleMediaData
 import com.example.data.model.MediaType
-import com.example.data.model.RegionOption
-import com.example.data.model.RegionalDefaults
 import com.example.data.model.TmdbSearchResultItem
-import com.example.ui.components.LocalizationPreferencesDialog
 import com.example.ui.theme.DarkBackground
 import com.example.ui.theme.LightBackground
 import com.example.ui.theme.WatchPilotColors
@@ -154,21 +142,6 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
-
-private val ONBOARDING_GENRES = listOf(
-    "Sci-Fi",
-    "Action",
-    "Thriller",
-    "Drama",
-    "Comedy",
-    "Crime",
-    "Mystery",
-    "Romance",
-    "Fantasy",
-    "Horror",
-    "Animation",
-    "Documentary"
-)
 
 @Composable
 fun OnboardingScreen(
@@ -196,14 +169,6 @@ fun OnboardingScreen(
     val isLoadingTitles by viewModel.isLoadingOnboardingTitles.collectAsStateWithLifecycle()
     val allMedia by viewModel.allMedia.collectAsStateWithLifecycle()
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
-    val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
-
-    var showLocalizationDialog by remember { mutableStateOf(false) }
-    val detectedRegionOption = remember(effectiveRegion) {
-        RegionalDefaults.regionFor(effectiveRegion)
-            ?: RegionalDefaults.detectDeviceRegion()
-    }
-
     val welcomeShowcaseTitles = remember(popularTitles, allMedia) {
         val pool = (popularTitles + allMedia + SampleMediaData.getInitialCatalog())
             .distinctBy { it.id }
@@ -331,17 +296,12 @@ fun OnboardingScreen(
                                 .fillMaxSize()
                         ) {
                             OnboardingFavoritePeopleStep(
-                                detectedRegion = detectedRegionOption,
-                                onRegionClick = { showLocalizationDialog = true },
-                                selectedGenres = selectedGenres,
-                                onToggleGenre = { genre -> viewModel.toggleOnboardingGenre(genre) },
                                 query = personQuery,
                                 onQueryChange = { viewModel.updateOnboardingPersonQuery(it) },
                                 people = if (personQuery.isNotBlank()) personSearchResults else popularPeople,
                                 favoritePeople = favoritePeople,
                                 isLoading = isLoadingPeople,
                                 onTogglePerson = { person -> viewModel.toggleOnboardingPerson(person) },
-                                onRemoveFavoritePerson = { fav -> viewModel.removeFavoritePerson(fav) },
                                 onBack = goBack,
                                 onNext = { viewModel.setOnboardingStep(STEP_TITLES) }
                             )
@@ -406,27 +366,6 @@ fun OnboardingScreen(
             }
         }
 
-        if (showLocalizationDialog) {
-            LocalizationPreferencesDialog(
-                currentPreferences = userPreferences,
-                effectiveRegionCode = effectiveRegion,
-                activeApiKey = viewModel.getActiveTmdbApiKey(),
-                onDismiss = { showLocalizationDialog = false },
-                onSave = { regionCode, autoDetect, languageCode, filterOnly, customKey ->
-                    viewModel.updatePreferences(
-                        userPreferences.copy(
-                            regionCode = regionCode,
-                            autoDetect = autoDetect,
-                            languageCode = languageCode,
-                            filterCatalogByLanguage = filterOnly,
-                            customTmdbApiKey = customKey
-                        )
-                    )
-                    viewModel.loadOnboardingCatalog()
-                    showLocalizationDialog = false
-                }
-            )
-        }
     }
 }
 
@@ -1364,284 +1303,77 @@ private fun OnboardingBenefitRow(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** "Tap a few stars you love": the same page as the titles one below, with faces. */
 @Composable
 internal fun OnboardingFavoritePeopleStep(
-    detectedRegion: RegionOption = RegionalDefaults.detectDeviceRegion(),
-    onRegionClick: () -> Unit = {},
-    selectedGenres: Set<String>,
-    onToggleGenre: (String) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
     people: List<TmdbSearchResultItem.Person>,
     favoritePeople: List<FavoritePersonEntity>,
     isLoading: Boolean,
     onTogglePerson: (TmdbSearchResultItem.Person) -> Unit,
-    onRemoveFavoritePerson: (FavoritePersonEntity) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
-    val adaptive = LocalAdaptiveLayoutInfo.current
     val colors = WatchPilotColors.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val totalSelected = selectedGenres.size + favoritePeople.size
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_genres_stars),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+    // Stars chosen earlier, or found by search, come first so they can be cleared again. A star
+    // stays in place after a second tap, so a slip is easy to undo.
+    var chosenElsewhere by remember { mutableStateOf(emptyList<TmdbSearchResultItem.Person>()) }
+    LaunchedEffect(favoritePeople, people, query) {
+        if (query.isBlank() && people.isNotEmpty()) {
+            val missing = favoritePeople.filter { fav -> (people + chosenElsewhere).none { it.isSameAs(fav) } }
+            if (missing.isNotEmpty()) {
+                chosenElsewhere = missing.map { fav ->
+                    TmdbSearchResultItem.Person(
+                        id = fav.personId,
+                        name = fav.name,
+                        profileUrl = fav.profileUrl.ifBlank { null },
+                        department = fav.department.ifBlank { "Acting" },
+                        knownFor = emptyList(),
+                        popularity = 0.0
                     )
-                    Text(
-                        text = stringResource(R.string.ui_shape_your_top_picks),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OnboardingRegionBadge(
-                        region = detectedRegion,
-                        onClick = onRegionClick,
-                        testTag = "onboarding_region_chip_people"
-                    )
-                }
-            }
-
-            // Favorite Genres / Vibes Quick Strip (FlowRow on tablet, LazyRow on phone)
-            if (adaptive.isTabletOrWide) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ONBOARDING_GENRES.forEach { genre ->
-                        val isSelected = selectedGenres.contains(genre)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { onToggleGenre(genre) },
-                            leadingIcon = if (isSelected) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            } else null,
-                            label = {
-                                Text(
-                                    text = genre,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colors.neutralChipContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                selectedContainerColor = colors.cyanChipContainer,
-                                selectedLabelColor = colors.cyanAccent,
-                                selectedLeadingIconColor = colors.cyanAccent
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = colors.neutralChipBorder,
-                                selectedBorderColor = colors.cyanChipBorder
-                            ),
-                            modifier = Modifier.testTag("onboarding_genre_$genre")
-                        )
-                    }
-                }
-            } else {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(ONBOARDING_GENRES, key = { it }) { genre ->
-                        val isSelected = selectedGenres.contains(genre)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { onToggleGenre(genre) },
-                            leadingIcon = if (isSelected) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            } else null,
-                            label = {
-                                Text(
-                                    text = genre,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colors.neutralChipContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                selectedContainerColor = colors.cyanChipContainer,
-                                selectedLabelColor = colors.cyanAccent,
-                                selectedLeadingIconColor = colors.cyanAccent
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = colors.neutralChipBorder,
-                                selectedBorderColor = colors.cyanChipBorder
-                            ),
-                            modifier = Modifier.testTag("onboarding_genre_$genre")
-                        )
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.ui_search_people),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(
-                            onClick = { onQueryChange("") },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear search")
-                        }
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                shape = WpShapes.medium,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.goldAccent,
-                    unfocusedBorderColor = if (colors.isDark) Color.White.copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant,
-                    focusedContainerColor = if (colors.isDark) Color(0xAA131A26) else MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = if (colors.isDark) Color(0x99131A26) else MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("onboarding_people_search")
-            )
-
-            if (favoritePeople.isNotEmpty()) {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(favoritePeople, key = { it.id }) { fav ->
-                        FilterChip(
-                            selected = true,
-                            onClick = { onRemoveFavoritePerson(fav) },
-                            label = {
-                                Text(
-                                    text = fav.name,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Remove ${fav.name}",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = colors.goldChipContainer,
-                                selectedLabelColor = colors.goldAccent,
-                                selectedTrailingIconColor = colors.goldAccent
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = true,
-                                selectedBorderColor = colors.goldChipBorder
-                            )
-                        )
-                    }
-                }
+                } + chosenElsewhere
             }
         }
+    }
+    val shown = if (query.isBlank()) {
+        chosenElsewhere.filter { chosen -> people.none { it.id == chosen.id && it.name == chosen.name } } + people
+    } else people
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
-            if (isLoading && people.isEmpty()) {
-                CircularProgressIndicator(
-                    color = colors.goldAccent,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else if (people.isEmpty()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        TapAFewHeader(
+            title = stringResource(R.string.stars_tap_loved),
+            searchLabel = stringResource(R.string.ui_search_people),
+            query = query,
+            onQueryChange = onQueryChange,
+            searchTag = "onboarding_people_search"
+        )
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (isLoading && shown.isEmpty()) {
+                CircularProgressIndicator(color = colors.goldAccent, modifier = Modifier.align(Alignment.Center))
+            } else if (shown.isEmpty()) {
                 Text(
                     text = stringResource(R.string.ui_no_people_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(24.dp)
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp)
                 )
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = if (adaptive.isTabletOrWide) 128.dp else 104.dp),
+                    columns = tapAFewColumns(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (adaptive.isTabletOrWide) 12.dp else 12.dp),
-                    modifier = Modifier.fillMaxSize()
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize().testTag("onboarding_people_grid")
                 ) {
-                    items(
-                        items = people,
-                        key = { "${it.id}_${it.name}" }
-                    ) { person ->
-                        val isSelected = favoritePeople.any { fav ->
-                            (person.id > 0L && fav.personId == person.id) ||
-                                fav.name.equals(person.name, ignoreCase = true)
-                        }
-                        OnboardingPersonCard(
-                            person = person,
-                            isSelected = isSelected,
-                            onClick = { onTogglePerson(person) }
+                    items(items = shown, key = { "${it.id}_${it.name}" }) { person ->
+                        com.example.ui.components.StarPosterTile(
+                            name = person.name,
+                            photoUrl = person.profileUrl,
+                            selected = favoritePeople.any { person.isSameAs(it) },
+                            onToggle = { onTogglePerson(person) },
+                            modifier = Modifier.fillMaxWidth().testTag("onboarding_person_${person.id}")
                         )
                     }
                 }
@@ -1651,112 +1383,86 @@ internal fun OnboardingFavoritePeopleStep(
         OnboardingBottomActionBar(
             backTag = "onboarding_btn_back_people",
             nextTag = "onboarding_btn_next_people",
-            nextLabel = if (totalSelected > 0) "Next ($totalSelected)" else "Next",
+            nextLabel = stringResource(if (favoritePeople.isEmpty()) R.string.onboarding_skip else R.string.stars_next),
             onBack = onBack,
-            onNext = onNext
+            onNext = onNext,
+            isSkip = favoritePeople.isEmpty()
         )
     }
 }
 
+private fun TmdbSearchResultItem.Person.isSameAs(fav: FavoritePersonEntity): Boolean =
+    (id > 0L && fav.personId == id) || fav.name.equals(name, ignoreCase = true)
+
 @Composable
-private fun OnboardingPersonCard(
-    person: TmdbSearchResultItem.Person,
-    isSelected: Boolean,
-    onClick: () -> Unit
+private fun tapAFewColumns(): GridCells =
+    if (LocalAdaptiveLayoutInfo.current.isTabletOrWide) GridCells.Adaptive(minSize = 132.dp) else GridCells.Fixed(3)
+
+/** The top of the "Tap a few…" pages: the title with a search button, or the search field in its place. */
+@Composable
+private fun TapAFewHeader(
+    title: String,
+    searchLabel: String,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    searchTag: String
 ) {
-    val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val colors = WatchPilotColors.current
-    val cardScale by animateFloatAsState(
-        targetValue = if (isSelected) 0.97f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "personScale_${person.id}"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(cardScale)
-            .clip(WpShapes.medium)
-            .background(
-                when {
-                    isSelected -> colors.goldChipContainer
-                    colors.isDark -> Color(0x88131A26)
-                    else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+    var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+    val searchFocus = remember { FocusRequester() }
+    fun closeSearch() {
+        searching = false
+        onQueryChange("")
+        keyboardController?.hide()
+    }
+    if (searching) {
+        BackHandler { closeSearch() }
+        LaunchedEffect(Unit) { searchFocus.requestFocus() }
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            placeholder = {
+                Text(searchLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = {
+                IconButton(onClick = { closeSearch() }) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.titles_close_search))
                 }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+            shape = WpShapes.medium,
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.goldAccent),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .focusRequester(searchFocus)
+                .testTag(searchTag)
+        )
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f)
             )
-            .border(
-                width = if (isSelected) 1.5.dp else 1.dp,
-                color = when {
-                    isSelected -> colors.goldAccent
-                    colors.isDark -> Color.White.copy(alpha = 0.08f)
-                    else -> MaterialTheme.colorScheme.outlineVariant
-                },
-                shape = WpShapes.medium
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 12.dp)
-            .testTag("onboarding_person_${person.id}")
-    ) {
-        Box(contentAlignment = Alignment.BottomEnd) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(
-                    width = if (isSelected) 2.5.dp else 1.dp,
-                    color = if (isSelected) colors.goldAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                ),
-                modifier = Modifier.size(72.dp)
-            ) {
-                if (!person.profileUrl.isNullOrBlank()) {
-                    val req = remember(person.profileUrl, context) {
-                        ImageRequest.Builder(context)
-                            .data(person.profileUrl)
-                            .crossfade(true)
-                            .build()
-                    }
-                    AsyncImage(
-                        model = req,
-                        contentDescription = person.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = person.name,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
-                }
-            }
-
-            if (isSelected) {
-                com.example.ui.components.SelectedTickBadge(size = 24.dp)
+            IconButton(onClick = { searching = true }, modifier = Modifier.testTag("${searchTag}_open")) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = searchLabel,
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = person.name,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = if (isSelected) colors.goldAccent else MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = person.department.ifBlank { "Acting" },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
@@ -1772,67 +1478,16 @@ internal fun OnboardingWatchedTitlesStep(
     onBack: () -> Unit,
     onFinish: () -> Unit
 ) {
-    val adaptive = LocalAdaptiveLayoutInfo.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val colors = WatchPilotColors.current
-    var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
-    val searchFocus = remember { FocusRequester() }
-    fun closeSearch() {
-        searching = false
-        onQueryChange("")
-        keyboardController?.hide()
-    }
-    if (searching) BackHandler { closeSearch() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (searching) {
-            LaunchedEffect(Unit) { searchFocus.requestFocus() }
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                placeholder = {
-                    Text(stringResource(R.string.ui_search_titles), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    IconButton(onClick = { closeSearch() }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.titles_close_search))
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                shape = WpShapes.medium,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.goldAccent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .focusRequester(searchFocus)
-                    .testTag("onboarding_titles_search")
-            )
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.titles_tap_enjoyed),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = { searching = true }, modifier = Modifier.testTag("onboarding_titles_search_open")) {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = stringResource(R.string.ui_search_titles),
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-            }
-        }
-
+        TapAFewHeader(
+            title = stringResource(R.string.titles_tap_enjoyed),
+            searchLabel = stringResource(R.string.ui_search_titles),
+            query = query,
+            onQueryChange = onQueryChange,
+            searchTag = "onboarding_titles_search"
+        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (isLoading && titles.isEmpty()) {
                 CircularProgressIndicator(color = colors.goldAccent, modifier = Modifier.align(Alignment.Center))
@@ -1846,7 +1501,7 @@ internal fun OnboardingWatchedTitlesStep(
                 )
             } else {
                 LazyVerticalGrid(
-                    columns = if (adaptive.isTabletOrWide) GridCells.Adaptive(minSize = 132.dp) else GridCells.Fixed(3),
+                    columns = tapAFewColumns(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1945,48 +1600,6 @@ private fun OnboardingBottomActionBar(
                         modifier = Modifier.size(20.dp)
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OnboardingRegionBadge(
-    region: RegionOption,
-    onClick: () -> Unit,
-    testTag: String
-) {
-    val colors = WatchPilotColors.current
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(WpShapes.medium)
-            .clickable(onClick = onClick)
-            .testTag(testTag)
-    ) {
-        Surface(
-            shape = WpShapes.medium,
-            color = colors.cyanChipContainer,
-            border = BorderStroke(1.dp, colors.cyanChipBorder)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = region.flag,
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    text = stringResource(R.string.onboarding_region_popular, region.code),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.cyanAccent,
-                    maxLines = 1,
-                    softWrap = false
-                )
             }
         }
     }
