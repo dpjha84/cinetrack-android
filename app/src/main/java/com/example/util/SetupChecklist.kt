@@ -20,7 +20,7 @@ object SetupChecklist {
     val SIGN_IN_AFTER_TITLES: Int = GuestBackupRules.MILESTONES.first()
     private const val DAY_MS = 24L * 60 * 60 * 1000
 
-    /** How long each "Not now" hides the Home line: 2 days, then 7; the third stops it for good. */
+    /** How long each "Not now" lasts: 2 days, then 7; the third is for good. Also used by [MomentAsk]. */
     val SNOOZE_MS = listOf(2 * DAY_MS, 7 * DAY_MS)
 
     /**
@@ -46,10 +46,11 @@ object SetupChecklist {
     }
 
     /**
-     * Whether "Not now" still hides the Home line (and the bell's step count). [dismissCount] is how
-     * many times it was tapped, [dismissedAt] the last time (0 = never). From the third "Not now" the
-     * line stays away; the steps are still listed in the bell, and each step is asked for where it
-     * helps (apps on a title's Where to watch, taste under Top picks, sign-in at library milestones).
+     * Whether "Not now" still keeps a question away (and, from the setup line Home had until 5.8, the
+     * bell's dot). [dismissCount] is how many times it was tapped, [dismissedAt] the last time (0 =
+     * never). From the third "Not now" it stays away; the setup steps are still listed in the bell,
+     * and each is asked for where it helps (apps in Tonight and on a title's Where to watch, taste
+     * under Top picks, sign-in at library milestones).
      */
     fun isSnoozed(dismissedAt: Long, dismissCount: Int, now: Long): Boolean {
         if (dismissedAt <= 0L) return false

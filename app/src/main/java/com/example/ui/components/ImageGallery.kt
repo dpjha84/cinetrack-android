@@ -28,7 +28,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,10 +78,10 @@ fun ImageGallerySection(
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 available.forEachIndexed { i, t ->
-                    FilterChip(
+                    WpFilterChip(
                         selected = i == selected,
                         onClick = { selected = i },
-                        label = { Text("${t.label} (${t.urls.size})") }
+                        label = "${t.label} (${t.urls.size})"
                     )
                 }
             }

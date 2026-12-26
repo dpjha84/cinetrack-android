@@ -113,7 +113,7 @@ object WrappedCardExporter {
                 drawStatBox(96f, 340f, 520f, 525f, "Screen Time Logged", stats.formattedDuration, goldColor)
                 drawStatBox(560f, 340f, 984f, 525f, "Movies Completed", stats.completedMoviesCount.toString(), Color.WHITE)
                 drawStatBox(96f, 555f, 520f, 740f, "Episodes Tracked", stats.totalEpisodesLogged.toString(), cyanColor)
-                val avgStr = if (stats.averageUserRating > 0f) String.format(Locale.US, "★ %.1f", stats.averageUserRating) else "—"
+                val avgStr = if (stats.averageUserRating > 0f) String.format(Locale.US, "%.1f/10", stats.averageUserRating) else "—"
                 drawStatBox(560f, 555f, 984f, 740f, "Avg Personal Rating", avgStr, goldColor)
 
                 // 5. Top Genres Bars

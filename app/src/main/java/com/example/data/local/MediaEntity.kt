@@ -41,7 +41,7 @@ data class MediaEntity(
     val userReview: String = "",
     val isFavorite: Boolean = false,
     val lastWatchedDate: Long? = null,
-    /** When the title was marked Completed; null when unknown (older titles), then lastWatchedDate is used. */
+    /** When the title was marked Completed; null when unknown (older titles), then lastWatchedDate is used; 0 = seen long ago, in no year (CompletionDate.UNKNOWN). */
     val completedOn: Long? = null,
     val watchedEpisodes: Int = 0,
     val watchedSeasons: Int = 0,
@@ -139,11 +139,15 @@ data class MediaEntity(
         return if (userRating > 5.0f) (userRating / 2f).coerceIn(0.5f, 5f) else userRating.coerceIn(0.5f, 5f)
     }
 
+    /** The person's own rating as they gave it, 1 to 10; 0 when unrated. Stored in half stars. */
+    fun getUserRatingOutOfTen(): Float = getUserRatingInStars() * 2f
+
+    /** "9", or "8.5" when it isn't a whole number. */
+    fun getUserRatingNumber(): String = getUserRatingOutOfTen().let { if (it % 1f == 0f) "${it.toInt()}" else String.format("%.1f", it) }
+
     fun getFormattedUserRating(): String {
-        val stars = getUserRatingInStars()
-        if (stars <= 0f) return "Unrated"
-        val outOfTen = stars * 2f
-        return if (outOfTen % 1f == 0f) "${outOfTen.toInt()} / 10" else String.format("%.1f / 10", outOfTen)
+        if (userRating <= 0f) return "Unrated"
+        return "${getUserRatingNumber()} / 10"
     }
 
     fun isInWatchlist(): Boolean {

@@ -5,6 +5,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONArray
@@ -14,8 +15,11 @@ import org.json.JSONObject
  * TMDB's with_original_language takes one language. When the user watches in several (the app sends
  * "hi|en|mr"), this runs one request per language side by side and merges the results into the single
  * response the rest of the app already expects, ordered by the request's own sort.
+ *
+ * [send] makes each language its own call. Running them all through one chain at the same time isn't
+ * allowed by OkHttp: it failed some of them, and those languages were silently missing from the list.
  */
-class TmdbMultiLanguageInterceptor : Interceptor {
+class TmdbMultiLanguageInterceptor(private val send: (Request) -> Response) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -32,8 +36,9 @@ class TmdbMultiLanguageInterceptor : Interceptor {
 
         val futures = languages.map { lang ->
             POOL.submit(Callable {
+                if (chain.call().isCanceled()) throw IOException("Canceled")
                 val url = request.url.newBuilder().setQueryParameter(PARAM, lang).build()
-                chain.proceed(request.newBuilder().url(url).build())
+                send(request.newBuilder().url(url).build())
             })
         }
         val responses = futures.map { runCatching { it.get() }.getOrNull() }

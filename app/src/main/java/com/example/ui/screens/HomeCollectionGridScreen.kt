@@ -57,6 +57,7 @@ fun HomeCollectionGridScreen(
     trackedMediaById: Map<String, MediaEntity>,
     onMediaClick: (MediaEntity) -> Unit,
     onBack: () -> Unit,
+    onToggleWatchlist: (MediaEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
@@ -79,7 +80,7 @@ fun HomeCollectionGridScreen(
     val activeCount = listOfNotNull(type, genre, language, appId, minRating).size
 
     Column(modifier = modifier.fillMaxSize().testTag("home_collection_grid_${collection.id}")) {
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+        Surface(color = MaterialTheme.colorScheme.background) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -189,7 +190,8 @@ fun HomeCollectionGridScreen(
                         onClick = { onMediaClick(resolved) },
                         modifier = Modifier.fillMaxWidth(),
                         testTagPrefix = "collection_card",
-                        appLogoUrl = collection.badgeLogoById[media.id]
+                        appLogoUrl = collection.badgeLogoById[media.id],
+                        onToggleWatchlist = { onToggleWatchlist(resolved) }
                     )
                 }
             }

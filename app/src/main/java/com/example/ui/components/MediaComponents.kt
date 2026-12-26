@@ -80,9 +80,7 @@ fun MediaPosterCard(
             .clickable(onClick = onClick)
             .testTag("media_card_${media.id}"),
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -182,7 +180,6 @@ fun MediaPosterCard(
 
                 // Rating badge top-right
                 val isUserRated = media.userRating > 0f
-                val displayRating = if (isUserRated) media.getUserRatingInStars() else media.communityRating
                 if (isUserRated || media.communityRating > 0f) {
                     Surface(
                         shape = WpShapes.small,
@@ -203,7 +200,7 @@ fun MediaPosterCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isUserRated) "${displayRating}★" else formatRating(displayRating),
+                                text = if (isUserRated) media.getUserRatingNumber() else formatRating(media.communityRating),
                                 color = if (isUserRated) Color.Black else Color.White,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -221,7 +218,7 @@ fun MediaPosterCard(
                         .padding(8.dp)
                 ) {
                     if (media.getWatchStatusEnum() != WatchStatus.NONE) {
-                        WatchStatusPill(status = media.getWatchStatusEnum())
+                        WatchStatusPill(media)
                     }
                 }
             }
@@ -298,11 +295,12 @@ fun CompactMediaPosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     testTagPrefix: String = "compact_media_card",
-    appLogoUrl: String? = null
+    appLogoUrl: String? = null,
+    /** Set to offer the bookmark, which then also stands for the "Watchlist" label. */
+    onToggleWatchlist: (() -> Unit)? = null
 ) {
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     val isUserRated = media.userRating > 0f
-    val displayRating = if (isUserRated) media.getUserRatingInStars() else media.communityRating
 
     Card(
         modifier = modifier
@@ -310,9 +308,7 @@ fun CompactMediaPosterCard(
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${media.id}"),
         shape = WpShapes.small,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -412,7 +408,7 @@ fun CompactMediaPosterCard(
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
-                                text = if (isUserRated) "${displayRating}" else formatRating(displayRating),
+                                text = if (isUserRated) media.getUserRatingNumber() else formatRating(media.communityRating),
                                 color = if (isUserRated) Color.Black else Color.White,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -426,6 +422,7 @@ fun CompactMediaPosterCard(
                 // Streaming app badge and watch status share the bottom-start corner,
                 // side by side so the status pill never covers the app logo
                 val watchStatus = media.getWatchStatusEnum()
+                    .let { if (onToggleWatchlist != null && !it.isBeyondWatchlist) WatchStatus.NONE else it }
                 if (!appLogoUrl.isNullOrBlank() || watchStatus != WatchStatus.NONE) {
                     Row(
                         modifier = Modifier
@@ -451,6 +448,9 @@ fun CompactMediaPosterCard(
                             )
                         }
                     }
+                }
+                if (onToggleWatchlist != null) {
+                    PosterWatchlistButton(media, onToggleWatchlist, Modifier.align(Alignment.BottomEnd))
                 }
             }
 
@@ -508,10 +508,8 @@ fun CompactPersonCircleCard(
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${person.id}"),
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(
-            // Opaque: a see-through card lets its own shadow show as a lighter box in light mode.
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        // Opaque: a see-through card lets its own shadow show as a lighter box in light mode.
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -593,9 +591,7 @@ fun ContinueWatchingCard(
             .clip(WpShapes.medium)
             .clickable(onClick = onClick)
             .testTag("continue_card_${media.id}"),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
+        colors = wpCardColors(),
         shape = WpShapes.medium
     ) {
         Row(
@@ -756,10 +752,27 @@ fun ContinueWatchingCard(
     }
 }
 
+/** For a title in the library: one without a status is there for its heart or rating, so it isn't "Not tracked". */
+@Composable
+fun WatchStatusPill(media: MediaEntity, modifier: Modifier = Modifier) {
+    val status = media.getWatchStatusEnum()
+    WatchStatusPill(
+        status = status,
+        modifier = modifier,
+        label = when {
+            status != WatchStatus.NONE -> status.label
+            media.isFavorite -> stringResource(R.string.status_favorite)
+            media.userRating > 0f -> stringResource(R.string.status_rated)
+            else -> status.label
+        }
+    )
+}
+
 @Composable
 fun WatchStatusPill(
     status: WatchStatus,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String = status.label
 ) {
     val pillColors = WatchPilotColors.current
     val (bgColor, borderColor, textColor) = when (status) {
@@ -782,7 +795,7 @@ fun WatchStatusPill(
         modifier = modifier
     ) {
         Text(
-            text = status.label,
+            text = label,
             color = textColor,
             fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodySmall,

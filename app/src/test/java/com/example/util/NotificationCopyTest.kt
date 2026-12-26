@@ -36,4 +36,20 @@ class NotificationCopyTest {
         assertEquals("🎬 Season 3 of Andor is out", NotificationCopy.newSeason("Andor", 3).title)
         assertEquals("Season 3 is out now", NotificationCopy.feedNewSeason(3))
     }
+
+    @Test
+    fun oneEpisodeFromAnEarlierDayCameOutThen() {
+        assertEquals(
+            "S26 E7 “Class War” came out on 3 Dec. Ready when you are.",
+            NotificationCopy.newEpisodes("Law & Order", 26, 7, 7, "Class War", "3 Dec", isToday = false).body
+        )
+        assertEquals(
+            "Episode 1 came out on 3 Dec. Ready to dive back in?",
+            NotificationCopy.newEpisodes("Andor", 2, 1, 1, "", "3 Dec", isToday = false).body
+        )
+        assertEquals(
+            "S26 E7 is out. Ready when you are.",
+            NotificationCopy.newEpisodes("Law & Order", 26, 7, 7, "", null, isToday = false).body
+        )
+    }
 }

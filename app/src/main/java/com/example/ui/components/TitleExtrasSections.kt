@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import com.example.util.ReviewText
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -198,7 +197,7 @@ private fun ReviewPreviewCard(review: TitleReview, onClick: () -> Unit) {
             .width(264.dp)
             .height(132.dp)
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = wpCardColors()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ReviewMeta(review)

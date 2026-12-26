@@ -31,6 +31,11 @@ class GuestTonightTrialTest {
     }
 
     @Test
+    fun theOpeningThatEndsSetupIsNotCounted() {
+        assertFalse(GuestTonightTrial.shouldCount(isSignedIn = false, firstPicksInSession = true, firstOpening = true))
+    }
+
+    @Test
     fun noteShowsWhatIsLeft() {
         assertEquals("2 free picks left · Sign in free for unlimited", GuestTonightTrial.note(false, used = 1))
         assertEquals("1 free pick left · Sign in free for unlimited", GuestTonightTrial.note(false, used = 2))

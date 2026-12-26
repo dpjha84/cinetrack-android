@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.NotificationSettingsCard
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -91,7 +92,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -126,7 +126,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
-import androidx.compose.runtime.produceState
 import com.example.ui.components.ProfileAccount
 import com.example.ui.components.ProfileAccountHeader
 import com.example.BuildConfig
@@ -163,7 +162,7 @@ private fun ProfileStatsSummary(stats: ViewingStats, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -251,7 +250,7 @@ fun ProfileScreen(
     val analyticsEnabled by viewModel.analyticsEnabled.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
-    val wrappedReady by produceState(false, stats) { value = viewModel.hasWrappedActivity() }
+    val wrappedReady by viewModel.hasWrappedActivity.collectAsStateWithLifecycle()
     val trackedCount by remember { viewModel.trackedMedia.map { it.size } }.collectAsStateWithLifecycle(0)
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
     val ottSummary by viewModel.ottMoneySaverSummary.collectAsStateWithLifecycle()
@@ -389,7 +388,7 @@ fun ProfileScreen(
 
                     Card(
                         shape = WpShapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -565,10 +564,7 @@ fun ProfileScreen(
                                                 viewModel.setProAlertsEnabled(true)
                                             }
                                         },
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = profileColors.onCyanSolid,
-                                            checkedTrackColor = profileColors.cyanSolidBg
-                                        ),
+                                        colors = com.example.ui.components.wpSwitchColors(),
                                         modifier = Modifier.testTag("switch_pro_alerts")
                                     )
                                 }
@@ -837,7 +833,7 @@ fun ProfileScreen(
 
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -904,7 +900,7 @@ fun ProfileScreen(
 
                     ProfileMetricCard(
                         title = "Avg Rating",
-                        value = if (stats.ratedItemsCount > 0) String.format("%.1f ★", stats.averageUserRating) else "—",
+                        value = if (stats.ratedItemsCount > 0) String.format("%.1f / 10", stats.averageUserRating) else "—",
                         subtitle = if (stats.ratedItemsCount == 1) "1 rated title" else "${stats.ratedItemsCount} rated titles",
                         icon = Icons.Default.Star,
                         tint = profileColors.goldAccent,
@@ -944,7 +940,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     border = if (!monetizationState.isPro) BorderStroke(1.dp, profileColors.goldChipBorder) else null,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1115,7 +1111,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Card(
                         shape = WpShapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = wpCardColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(sectionWidthMod)
@@ -1195,7 +1191,7 @@ fun ProfileScreen(
 
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -1378,7 +1374,7 @@ fun ProfileScreen(
                         // Import & Export Library Card
                         Card(
                             shape = WpShapes.large,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = wpCardColors(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -1530,7 +1526,7 @@ fun ProfileScreen(
 
                 Card(
                     shape = WpShapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -1771,7 +1767,7 @@ private fun ProfileMetricCard(
 ) {
     Card(
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

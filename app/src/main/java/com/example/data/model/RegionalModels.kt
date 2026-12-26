@@ -196,6 +196,13 @@ object RegionalDefaults {
         return found?.let { "${it.flag} ${it.nativeName}".trim() } ?: code.uppercase()
     }
 
+    /** For one-line places: the first two languages and how many more, e.g. "हिन्दी, English +2". */
+    fun getShortLanguageLabel(code: String): String {
+        val codes = com.example.util.LanguageSelection.parse(code)
+        if (codes.size <= 2) return getLanguageLabel(code)
+        return "${getLanguageLabel(codes.take(2).joinToString("|"))} +${codes.size - 2}"
+    }
+
     fun getRegionLabel(code: String): String {
         val found = regionFor(code)
         return found?.let { "${it.flag} ${it.name}" } ?: code.uppercase()

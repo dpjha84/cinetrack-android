@@ -59,6 +59,18 @@ class MonetizationManager(
                 day?.let { entry.substringBeforeLast('=') to it }
             }.toMap()
 
+        /**
+         * Until 5.9 these alerts were off by default, and that "off" was saved with every other change.
+         * Turns it on, once, for someone who never used them. True when a choice was already saved here,
+         * so this phone was updated rather than new.
+         */
+        fun turnOnAlertsByDefault(context: Context, everUsed: Boolean): Boolean {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!prefs.contains(KEY_PRO_ALERTS_ENABLED)) return false
+            if (!everUsed) prefs.edit().putBoolean(KEY_PRO_ALERTS_ENABLED, true).apply()
+            return true
+        }
+
         /** Cached entitlement, readable without a ViewModel. */
         fun isProCached(context: Context): Boolean = ProAccess.FREE_FOR_EVERYONE ||
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -82,7 +94,7 @@ class MonetizationManager(
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val active = ProAccess.alertsActive(
                 storedIsPro = prefs.getBoolean(KEY_IS_PRO, false),
-                alertsEnabled = prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false)
+                alertsEnabled = prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, true)
             )
             if (!active) return null
             return prefs.getString(KEY_SUBSCRIBED_PROVIDERS, "").orEmpty()
@@ -164,7 +176,7 @@ class MonetizationManager(
                         state.copy(
                             isPro = false,
                             planType = PlanType.FREE,
-                            proAlertsEnabled = false
+                            proAlertsEnabled = state.proAlertsEnabled && ProAccess.FREE_FOR_EVERYONE
                         )
                     }
                 }
@@ -342,7 +354,9 @@ class MonetizationManager(
     fun resetOnSignOut() {
         prefs.edit().clear().commit()
         com.example.util.RenewalReminderWorker.clear(appContext)
-        _state.value = MonetizationQuotaPolicy.normalizeForDate(MonetizationState())
+        _state.value = MonetizationQuotaPolicy.normalizeForDate(
+            MonetizationState(proAlertsEnabled = ProAccess.FREE_FOR_EVERYONE)
+        )
         // Purchases belong to the Google Play account, so read them (and store prices) again.
         connectToGooglePlayBilling()
     }
@@ -422,7 +436,7 @@ class MonetizationManager(
                 )
             },
             streamOnMyAppsOnly = prefs.getBoolean(KEY_STREAM_ON_MY_APPS, false) && providers.isNotEmpty(),
-            proAlertsEnabled = (effectiveIsPro || ProAccess.FREE_FOR_EVERYONE) && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, false),
+            proAlertsEnabled = (effectiveIsPro || ProAccess.FREE_FOR_EVERYONE) && prefs.getBoolean(KEY_PRO_ALERTS_ENABLED, true),
             renewalDays = decodeRenewalDays(prefs.getString(KEY_RENEWAL_DAYS, "").orEmpty()),
             plannerWeeklyHours = prefs.getInt(KEY_PLANNER_HOURS, 0).coerceIn(0, 30)
         )

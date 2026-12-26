@@ -37,8 +37,29 @@ class AnalyticsTrackerTest {
     @After
     fun tearDown() {
         AnalyticsTracker.testEventObserver = null
+        AnalyticsTracker.testUserPropertyObserver = null
         OnboardingPreferences.setAnalyticsEnabled(context, true)
         AnalyticsTracker.init(context)
+    }
+
+    @Test
+    fun morePicksSaysWhichSetAndWhereTonightWasOpened() {
+        AnalyticsTracker.logTonightMorePicks(page = 2, source = "home")
+        assertEquals(listOf("tonight_more_picks" to mapOf("page" to "2", "source" to "home")), recordedEvents)
+    }
+
+    @Test
+    fun userPropertiesUseTheNamesRegisteredInGoogleAnalytics() {
+        val set = mutableListOf<Pair<String, String>>()
+        AnalyticsTracker.testUserPropertyObserver = { name, value -> set.add(name to value) }
+        AnalyticsTracker.setNotificationsAllowedUserProperty(true)
+        AnalyticsTracker.setNotificationsAllowedUserProperty(false)
+        AnalyticsTracker.setLanguagesUserProperty("default_2")
+        assertEquals(listOf("notif_allowed" to "true", "notif_allowed" to "false", "languages_set" to "default_2"), set)
+        set.clear()
+        AnalyticsTracker.setCollectionEnabled(context, false)
+        AnalyticsTracker.setNotificationsAllowedUserProperty(true)
+        assertEquals(emptyList<Pair<String, String>>(), set)
     }
 
     @Test
@@ -137,13 +158,14 @@ class AnalyticsTrackerTest {
     fun firstTitleAddedIsLoggedOnlyOncePerDevice() {
         context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE).edit().clear().commit()
         val install = 1_700_000_000_000L
-        AnalyticsTracker.logFirstTitleAddedOnce(context, WatchStatus.PLAN_TO_WATCH, isGuest = true, installMs = install, nowMs = install + 60_000)
-        AnalyticsTracker.logFirstTitleAddedOnce(context, WatchStatus.WATCHING, isGuest = true, installMs = install, nowMs = install + 120_000)
+        AnalyticsTracker.logFirstTitleAddedOnce(context, WatchStatus.PLAN_TO_WATCH, surface = "setup", isGuest = true, installMs = install, nowMs = install + 60_000)
+        AnalyticsTracker.logFirstTitleAddedOnce(context, WatchStatus.WATCHING, surface = "status", isGuest = true, installMs = install, nowMs = install + 120_000)
 
         assertEquals(1, recordedEvents.size)
         val p = recordedEvents.single().second
         assertEquals("first_title_added", recordedEvents.single().first)
         assertEquals("plan_to_watch", p["status"])
+        assertEquals("setup", p["surface"])
         assertEquals("guest", p["auth_mode"])
         assertEquals("0", p["day_index"])
     }

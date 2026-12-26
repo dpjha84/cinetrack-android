@@ -130,7 +130,8 @@ interface TmdbApiService {
         @Query("with_watch_providers") withWatchProviders: String? = null,
         @Query("with_watch_monetization_types") withMonetizationTypes: String? = null,
         @Query("vote_count.gte") voteCountGte: Int? = null,
-        @Query("vote_average.gte") voteAverageGte: Double? = null
+        @Query("vote_average.gte") voteAverageGte: Double? = null,
+        @Query("with_runtime.lte") runtimeLte: Int? = null
     ): TmdbSearchResponse
 
     @GET("discover/tv")
@@ -150,7 +151,12 @@ interface TmdbApiService {
         @Query("air_date.gte") airDateGte: String? = null,
         @Query("vote_count.gte") voteCountGte: Int? = null,
         @Query("vote_average.gte") voteAverageGte: Double? = null,
-        @Query("air_date.lte") airDateLte: String? = null
+        @Query("air_date.lte") airDateLte: String? = null,
+        @Query("without_genres") withoutGenres: String? = null,
+        @Query("with_keywords") withKeywords: String? = null,
+        /** 2 = miniseries. */
+        @Query("with_type") withType: String? = null,
+        @Query("with_runtime.lte") runtimeLte: Int? = null
     ): TmdbSearchResponse
 
     @GET("movie/{movie_id}")

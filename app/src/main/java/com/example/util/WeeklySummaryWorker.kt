@@ -70,7 +70,8 @@ class WeeklySummaryWorker(context: Context, params: WorkerParameters) : Coroutin
 
         private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
+        /** On unless the person switched it off (off until chosen, before 5.9). */
+        fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, true)
 
         /** False when the system would hide the summary (permission, app or channel switched off). */
         fun canDeliver(context: Context): Boolean = RichNotifications.canPost(context, CHANNEL_ID)

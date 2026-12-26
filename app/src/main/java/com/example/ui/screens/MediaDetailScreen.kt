@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
 import com.example.ui.components.TitleExtrasSections
 
 import com.example.ui.components.icon
@@ -102,6 +103,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -524,15 +527,36 @@ fun MediaDetailScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
 
+                        // TMDB's rating, as on the posters. The person's own is only in "Your rating & review" below.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (media.communityRating > 0f) {
+                            val ratingLabel = stringResource(R.string.detail_rating_description, formatRating(media.communityRating))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clearAndSetSemantics { contentDescription = ratingLabel }.testTag("detail_rating")
+                            ) {
+                                Icon(Icons.Default.Star, contentDescription = null, tint = heroColors.goldAccent, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = formatRating(media.communityRating),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
                         Text(
                             text = listOfNotNull(
                                 media.releaseYear.takeIf { it > 0 }?.toString(),
                                 if (media.getMediaTypeEnum() == MediaType.MOVIE) media.runtimeMinutes.takeIf { it > 0 }?.let { "$it min" }
                                 else if (media.totalSeasons > 0 && media.totalEpisodes > 0) "${media.totalSeasons} Seasons, ${media.totalEpisodes} Eps" else null
-                            ).joinToString(" • "),
+                            ).joinToString(" • ").let { if (it.isNotEmpty() && media.communityRating > 0f) " • $it" else it },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        }
                     }
                 }
             }
@@ -897,7 +921,7 @@ private fun MediaWhereToWatchCard(
     val whereColors = WatchPilotColors.current
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("card_where_to_watch")
@@ -1408,7 +1432,11 @@ private fun MediaWatchStatusSelectorSection(
                             val isSelected = media.getWatchStatusEnum() == st
                             FilterChip(
                                 selected = isSelected,
-                                onClick = { onUpdateStatus(st) },
+                                // The chosen one can be tapped off again; the message offers Undo.
+                                onClick = { onUpdateStatus(if (isSelected) WatchStatus.NONE else st) },
+                                trailingIcon = if (isSelected) {
+                                    { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.status_tap_to_remove), modifier = Modifier.size(16.dp)) }
+                                } else null,
                                 leadingIcon = { Icon(st.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 label = {
                                     Text(
@@ -1423,7 +1451,8 @@ private fun MediaWatchStatusSelectorSection(
                                     labelColor = MaterialTheme.colorScheme.onSurface,
                                     selectedContainerColor = detailChipColors.goldSolidBg,
                                     selectedLabelColor = detailChipColors.onGoldSolid,
-                                    selectedLeadingIconColor = detailChipColors.onGoldSolid
+                                    selectedLeadingIconColor = detailChipColors.onGoldSolid,
+                                    selectedTrailingIconColor = detailChipColors.onGoldSolid
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
@@ -1445,7 +1474,11 @@ private fun MediaWatchStatusSelectorSection(
                             val isSelected = media.getWatchStatusEnum() == st
                             FilterChip(
                                 selected = isSelected,
-                                onClick = { onUpdateStatus(st) },
+                                // The chosen one can be tapped off again; the message offers Undo.
+                                onClick = { onUpdateStatus(if (isSelected) WatchStatus.NONE else st) },
+                                trailingIcon = if (isSelected) {
+                                    { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.status_tap_to_remove), modifier = Modifier.size(16.dp)) }
+                                } else null,
                                 leadingIcon = { Icon(st.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 label = {
                                     Text(
@@ -1460,7 +1493,8 @@ private fun MediaWatchStatusSelectorSection(
                                     labelColor = MaterialTheme.colorScheme.onSurface,
                                     selectedContainerColor = detailChipColors.goldSolidBg,
                                     selectedLabelColor = detailChipColors.onGoldSolid,
-                                    selectedLeadingIconColor = detailChipColors.onGoldSolid
+                                    selectedLeadingIconColor = detailChipColors.onGoldSolid,
+                                    selectedTrailingIconColor = detailChipColors.onGoldSolid
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
@@ -1496,7 +1530,7 @@ private fun MediaEpisodeProgressCard(
 
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier.fillMaxWidth()
     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -1871,7 +1905,7 @@ private fun MediaRatingAndReviewCard(
     Card(
         onClick = onEditRating,
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -1893,16 +1927,13 @@ private fun MediaRatingAndReviewCard(
                     )
                     if (isRated) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            for (i in 1..5) {
-                                val isFilled = media.getUserRatingInStars() >= i.toFloat() - 0.25f
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = null,
-                                    tint = if (isFilled) ratingColors.goldAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = ratingColors.goldAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = media.getFormattedUserRating(),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1959,7 +1990,7 @@ private fun MediaCustomCollectionCard(
                 val collectionColors = WatchPilotColors.current
                 Card(
                     shape = WpShapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = wpCardColors(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -2156,7 +2187,7 @@ fun SeasonOverviewCard(
     val cardColors = WatchPilotColors.current
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()

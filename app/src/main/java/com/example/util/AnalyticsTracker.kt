@@ -27,6 +27,10 @@ object AnalyticsTracker {
     @Volatile
     internal var testEventObserver: ((eventName: String, params: Map<String, String>) -> Unit)? = null
 
+    /** The same for user properties. */
+    @Volatile
+    internal var testUserPropertyObserver: ((name: String, value: String) -> Unit)? = null
+
     /**
      * True on Google's test devices (Play pre-launch reports and Firebase Test Lab run there).
      * Their robot sessions would otherwise count as real installs in Analytics.
@@ -118,6 +122,24 @@ object AnalyticsTracker {
             Firebase.analytics.setUserProperty("install_source", src.source)
             Firebase.analytics.setUserProperty("install_medium", src.medium)
         }
+    }
+
+    /** How many languages are set, and whether by the app or the person; see [LanguageSelection.analyticsValue]. */
+    fun setLanguagesUserProperty(value: String) {
+        setUserProperty("languages_set", value)
+    }
+
+    /** Whether the system would show the app's notifications: "true" or "false". */
+    fun setNotificationsAllowedUserProperty(allowed: Boolean) {
+        setUserProperty("notif_allowed", allowed.toString())
+    }
+
+    private fun setUserProperty(name: String, value: String) {
+        if (!analyticsEnabled) return
+        testUserPropertyObserver?.invoke(name, value)
+        // Shows them while testing: adb logcat -s WatchPilotEvents
+        if (com.example.BuildConfig.DEBUG) runCatching { android.util.Log.d("WatchPilotEvents", "property $name=$value") }
+        runCatching { Firebase.analytics.setUserProperty(name, value) }
     }
 
     fun setRegionUserProperty(regionCode: String) {
@@ -500,10 +522,12 @@ object AnalyticsTracker {
     }
 
     /**
-     * Once per device: the first title saved from the app (not onboarding, not a cloud restore) while
-     * the library was empty. With `day_index` 0 this is "added a title in the first session/day".
+     * Once per device: the first title the person saved while the library was empty (never a cloud
+     * restore or an import). With `day_index` 0 this is "added a title in the first session/day".
+     * [surface] is where: "status" (all that was counted up to 5.8), "setup", "quick_add", "favorite",
+     * "rating", "episodes", "list" or "custom".
      */
-    fun logFirstTitleAddedOnce(context: Context, status: WatchStatus, isGuest: Boolean, installMs: Long, nowMs: Long = System.currentTimeMillis()) {
+    fun logFirstTitleAddedOnce(context: Context, status: WatchStatus, surface: String, isGuest: Boolean, installMs: Long, nowMs: Long = System.currentTimeMillis()) {
         if (!analyticsEnabled) return
         runCatching {
             val prefs = context.getSharedPreferences("watchpilot_analytics_flags", Context.MODE_PRIVATE)
@@ -513,6 +537,7 @@ object AnalyticsTracker {
                 name = "first_title_added",
                 params = mapOf(
                     "status" to status.name.lowercase(),
+                    "surface" to surface,
                     "auth_mode" to if (isGuest) "guest" else "google",
                     "day_index" to AppOpenRules.dayIndex(installMs, nowMs).toString()
                 )
@@ -520,7 +545,7 @@ object AnalyticsTracker {
         }
     }
 
-    /** A setup step got done ([step]: apps, taste, titles, languages, sign_in), from [surface]. */
+    /** A setup step got done ([step]: apps, taste, titles, languages, sign_in), from [surface]: home, setup or app (elsewhere). */
     fun logSetupStepDone(step: String, surface: String, isGuest: Boolean) {
         logEvent(
             name = "setup_step_done",
@@ -528,7 +553,12 @@ object AnalyticsTracker {
         )
     }
 
-    /** The Home setup checklist: [action] is "shown", "tapped" or "dismissed". */
+    /** One question at the right moment (see MomentAsk); [answer] is shown, yes or no. */
+    fun logMomentAsk(question: String, answer: String) {
+        logEvent("moment_ask", mapOf("question" to question, "answer" to answer))
+    }
+
+    /** The setup checklist in the bell: [action] is "shown" or "tapped". */
     fun logSetupChecklist(action: String, step: String? = null, doneCount: Int? = null, dismissCount: Int? = null) {
         val params = mutableMapOf("action" to action)
         step?.let { params["step"] = it }
@@ -562,6 +592,11 @@ object AnalyticsTracker {
                 "first_in_session" to firstInSession.toString()
             )
         )
+    }
+
+    /** "Show me others" on Tonight. [page] is the set they move to, counted from 1, so the first tap is 2. */
+    fun logTonightMorePicks(page: Int, source: String) {
+        logEvent("tonight_more_picks", mapOf("page" to page.toString(), "source" to source))
     }
 
     /** Someone acted on a Tonight pick: [action] is open, watchlist or watch. Used as the Ads in-app conversion. */
@@ -636,6 +671,9 @@ object AnalyticsTracker {
             .filterKeys { it.isNotBlank() }
 
         testEventObserver?.invoke(safeName, sanitizedMap + sanitizedAmounts.mapValues { it.value.toString() })
+
+        // Shows events while testing: adb logcat -s WatchPilotEvents
+        if (com.example.BuildConfig.DEBUG) runCatching { android.util.Log.d("WatchPilotEvents", "$safeName $sanitizedMap") }
 
         runCatching {
             val bundle = Bundle().apply {

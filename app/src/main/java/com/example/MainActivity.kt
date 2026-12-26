@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.example.util.EpisodeAlerts
 import android.content.Intent
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SnackbarVisuals
@@ -16,6 +17,8 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.Manifest
 import com.example.util.LibraryNotice
+import com.example.util.RichNotifications
+import com.example.util.MomentAsk
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
@@ -43,6 +46,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +57,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -101,6 +107,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -112,6 +119,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.data.model.RegionalDefaults
@@ -159,6 +167,8 @@ enum class MainNavDestination(
     PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
 }
 
+private const val OVERLAY_TONIGHT = "tonight"
+private const val OVERLAY_CALENDAR = "calendar"
 private const val EXTRA_CONTENT_RETRY = "com.example.extra.CONTENT_RETRY"
 
 class MainActivity : ComponentActivity() {
@@ -183,7 +193,8 @@ class MainActivity : ComponentActivity() {
         }
         if (intent?.getBooleanExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT, false) == true) {
             intent.removeExtra(com.example.util.TonightNudgeWorker.EXTRA_OPEN_TONIGHT)
-            viewModel.openTonightPicker(watchlistOnly = false)
+            // Setup not finished: it comes first, and opens Tonight itself at the end.
+            if (viewModel.hasCompletedOnboarding.value) viewModel.openTonightPicker(watchlistOnly = false)
             return
         }
         if (intent?.getBooleanExtra(com.example.util.RenewalReminderWorker.EXTRA_OPEN_MONEY_SAVER, false) == true) {
@@ -196,8 +207,14 @@ class MainActivity : ComponentActivity() {
         viewModel.selectMedia(id)
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onAppShown()
+    }
+
     override fun onStop() {
         super.onStop()
+        viewModel.onAppLeft()
         // Progress may have changed while the app was open.
         com.example.util.NextEpisodeWidget.requestUpdate(applicationContext)
     }
@@ -208,6 +225,8 @@ class MainActivity : ComponentActivity() {
         com.example.util.TonightNudgeWorker.noteAppOpened(this)
         AnalyticsTracker.trackAppOpen(this, com.example.util.AdPolicy.firstInstallMs(this))
         viewModel.refreshHomeIfStale()
+        // Also runs after a permission prompt and on the way back from system settings.
+        AnalyticsTracker.setNotificationsAllowedUserProperty(RichNotifications.canPost(this))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -273,8 +292,9 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(hasCompletedOnboarding, onboardingStep) {
                         if (!hasCompletedOnboarding) {
                             val stepScreen = when (onboardingStep) {
-                                0 -> "onboarding_welcome"
-                                1 -> "onboarding_genres_stars"
+                                com.example.ui.viewmodel.STEP_WELCOME -> "onboarding_welcome"
+                                com.example.ui.viewmodel.STEP_TASTE -> "onboarding_genres_stars"
+                                com.example.ui.viewmodel.STEP_APPS -> "onboarding_apps"
                                 else -> "onboarding_watched"
                             }
                             AnalyticsTracker.logScreenView(stepScreen)
@@ -288,6 +308,9 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) {
                         if (showLaunchSplash) {
                             delay(780)
+                            // On a slow phone the saved lists take a moment longer: Home shouldn't be
+                            // seen without them. Limited, so the logo can never get stuck.
+                            kotlinx.coroutines.withTimeoutOrNull(3_000L) { viewModel.awaitSavedHome() }
                             showLaunchSplash = false
                         }
                     }
@@ -312,7 +335,7 @@ class MainActivity : ComponentActivity() {
                                 LaunchedEffect(restoring) {
                                     if (restoring) {
                                         restoreTimedOut = false
-                                        delay(15_000)
+                                        delay(30_000) // a big library takes about 20 seconds
                                         restoreTimedOut = true
                                     } else {
                                         restoreTimedOut = false
@@ -364,6 +387,8 @@ class MainActivity : ComponentActivity() {
                             WatchPilotLaunchSplash()
                         }
                         OpeningProviderDialog()
+                        val deletingAccount by viewModel.isDeletingAccount.collectAsStateWithLifecycle()
+                        com.example.ui.components.DeletingAccountDialog(deletingAccount)
                         // Guests asked to sign in when they try to save something.
                         com.example.ui.components.SignInPromptHost(viewModel)
                     }
@@ -520,6 +545,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val paywallReason by viewModel.paywallTriggerReason.collectAsStateWithLifecycle()
     val tonightWatchlistOnly by viewModel.tonightPickerWatchlistOnly.collectAsStateWithLifecycle()
     val showSwipeMatch by viewModel.showSwipeMatchSheet.collectAsStateWithLifecycle()
+    val swipeMatchBehindTitle by viewModel.swipeMatchBehindTitle.collectAsStateWithLifecycle()
     val showOttMoneySaver by viewModel.showOttMoneySaverSheet.collectAsStateWithLifecycle()
     val showStreamingApps by viewModel.showStreamingAppsSheet.collectAsStateWithLifecycle()
     val providerLogos by viewModel.providerLogos.collectAsStateWithLifecycle()
@@ -557,8 +583,18 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val activeHomeSection = activeSectionGridState.section
     val activeCollection by viewModel.activeHomeCollection.collectAsStateWithLifecycle()
     val languageFilter by viewModel.selectedLanguageFilter.collectAsStateWithLifecycle()
+    // Screens that sit under title pages, whatever tab they were opened from.
+    val overlay = when {
+        tonightWatchlistOnly != null -> OVERLAY_TONIGHT
+        showUpcomingCalendar -> OVERLAY_CALENDAR
+        else -> null
+    }
+    // A new visit starts at the top; coming back from a title keeps the place.
+    val tonightScroll = remember(tonightWatchlistOnly) { androidx.compose.foundation.ScrollState(0) }
+    val calendarListState = remember(showUpcomingCalendar) { androidx.compose.foundation.lazy.LazyListState() }
     val showTopNav = selectedMedia == null &&
         selectedPerson == null &&
+        overlay == null &&
         !(currentNav == MainNavDestination.HOME && (activeHomeSection != null || activeCollection != null))
     val useNavigationRail = adaptive.isTabletOrWide
 
@@ -570,19 +606,21 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         selectedSeasonForDetail,
         showPaywall,
         showSwipeMatch,
+        swipeMatchBehindTitle,
         showOttMoneySaver,
         showStreamingApps,
-        showUpcomingCalendar
+        overlay
     ) {
         when {
             showPaywall -> "sheet_paywall"
-            showSwipeMatch -> "sheet_swipe_match"
+            showSwipeMatch && !swipeMatchBehindTitle -> "sheet_swipe_match"
             showOttMoneySaver -> "sheet_ott_money_saver"
             showStreamingApps -> "sheet_streaming_apps"
-            showUpcomingCalendar -> "sheet_upcoming_calendar"
             selectedPerson != null -> "person_detail"
             selectedMedia != null && selectedSeasonForDetail != null -> "season_detail"
             selectedMedia != null -> "media_detail"
+            overlay == OVERLAY_TONIGHT -> "tonight_picker"
+            overlay == OVERLAY_CALENDAR -> "sheet_upcoming_calendar" // name kept so reports stay comparable
             currentNav == MainNavDestination.HOME && activeHomeSection != null ->
                 "section_${activeHomeSection.name.lowercase()}"
             else -> currentNav.name.lowercase()
@@ -595,16 +633,53 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
     val alertContext = LocalContext.current
+    val alertScope = rememberCoroutineScope()
     var pendingAlertShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingReminder by rememberSaveable { mutableStateOf(false) }
+    // The show whose alert goes on if the person comes back from system settings with notifications allowed.
+    var settingsAlertShowId by rememberSaveable { mutableStateOf<String?>(null) }
+    LifecycleResumeEffect(Unit) {
+        settingsAlertShowId?.let { showId ->
+            settingsAlertShowId = null
+            if (RichNotifications.canPost(alertContext) && showId !in viewModel.episodeAlertShows.value) {
+                viewModel.toggleEpisodeAlert(showId)
+            }
+        }
+        onPauseOrDispose { }
+    }
     val alertPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         val showId = pendingAlertShowId
         pendingAlertShowId = null
-        if (granted && showId != null) {
+        val forReminder = pendingReminder
+        pendingReminder = false
+        if (granted && forReminder) {
+            Toast.makeText(alertContext, R.string.reminder_set, Toast.LENGTH_LONG).show()
+        } else if (granted && showId != null) {
             viewModel.toggleEpisodeAlert(showId)
         } else if (!granted) {
-            Toast.makeText(alertContext, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
+            // After "Don't allow" twice Android stops showing the prompt; only system settings can help.
+            val askable = alertContext.findActivity()?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+            } == true
+            if (askable || (showId == null && !forReminder)) {
+                val needed = if (forReminder) R.string.reminder_permission_needed else R.string.alert_permission_needed
+                Toast.makeText(alertContext, needed, Toast.LENGTH_LONG).show()
+            } else {
+                alertScope.launch {
+                    val choice = snackbarHostState.showSnackbar(
+                        message = resources.getString(R.string.alert_blocked_message),
+                        actionLabel = resources.getString(R.string.alert_blocked_action),
+                        duration = SnackbarDuration.Long
+                    )
+                    if (choice == SnackbarResult.ActionPerformed) {
+                        settingsAlertShowId = showId
+                        runCatching { alertContext.startActivity(RichNotifications.settingsIntent(alertContext)) }
+                            .onFailure { settingsAlertShowId = null }
+                    }
+                }
+            }
         }
     }
     val onAlertMe: (String) -> Unit = { showId ->
@@ -618,44 +693,26 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             viewModel.toggleEpisodeAlert(showId)
         }
     }
-    // Ask for notifications once, right after the first title is saved: the moment alerts make sense.
-    var firstAskShowId by rememberSaveable { mutableStateOf<String?>(null) }
-    val firstAskPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        com.example.util.AnalyticsTracker.logEvent(if (granted) "notif_permission_granted" else "notif_permission_denied")
-        firstAskShowId?.let { if (granted) viewModel.autoEnableEpisodeAlert(it) }
-        firstAskShowId = null
-    }
-    fun maybeAskForNotificationsOnce(showId: String?) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (ContextCompat.checkSelfPermission(alertContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
-        val prefs = alertContext.getSharedPreferences("watchpilot_guest", android.content.Context.MODE_PRIVATE)
-        if (prefs.getBoolean("notif_first_ask_done", false)) return
-        prefs.edit().putBoolean("notif_first_ask_done", true).apply()
-        firstAskShowId = showId
-        firstAskPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-    // After onboarding, offer alerts for the shows just added (once ever; see maybeAskForNotificationsOnce).
-    val onboardingJustCompleted by viewModel.onboardingJustCompleted.collectAsStateWithLifecycle()
-    LaunchedEffect(onboardingJustCompleted) {
-        if (!onboardingJustCompleted) return@LaunchedEffect
-        viewModel.consumeOnboardingJustCompleted()
-        val library = viewModel.allMedia.value
-        val active = library.filter {
-            val status = it.getWatchStatusEnum()
-            status == WatchStatus.WATCHING || status == WatchStatus.PLAN_TO_WATCH
-        }
-        if (active.isNotEmpty()) {
-            val showId = active.firstOrNull { it.getWatchStatusEnum() == WatchStatus.WATCHING && EpisodeAlerts.supports(it.id) }?.id
-            maybeAskForNotificationsOnce(showId)
+    val onRemindMe: (String) -> Unit = { mediaId ->
+        viewModel.remindTomorrow(mediaId)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(alertContext, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingReminder = true
+            alertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            Toast.makeText(alertContext, R.string.reminder_set, Toast.LENGTH_LONG).show()
         }
     }
     LaunchedEffect(Unit) {
         // collectLatest: a newer change replaces the message still on screen.
         viewModel.libraryNotices.collectLatest { notice ->
-            (notice as? LibraryNotice.Status)?.let { st ->
-                if (st.status == WatchStatus.WATCHING || st.status == WatchStatus.PLAN_TO_WATCH) maybeAskForNotificationsOnce(st.alertShowId)
+            val question = when (notice) {
+                is LibraryNotice.Status -> notice.question
+                is LibraryNotice.AskEpisodes -> MomentAsk.Question.EPISODES
+                is LibraryNotice.AskStarted -> MomentAsk.Question.STARTED
+                else -> null
             }
             val message = when (notice) {
                 is LibraryNotice.Status -> if (notice.status == WatchStatus.PLAN_TO_WATCH) {
@@ -663,20 +720,41 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 } else {
                     resources.getString(R.string.status_marked_as, notice.status.label)
                 }.let { base ->
-                    if (notice.alertsTurnedOn) resources.getString(R.string.status_alerts_turned_on, base) else base
+                    when {
+                        question == MomentAsk.Question.LIKED -> resources.getString(R.string.question_liked, base)
+                        question == MomentAsk.Question.EPISODES -> resources.getString(R.string.question_episodes, base)
+                        question == MomentAsk.Question.REMINDER -> resources.getString(R.string.question_reminder, base)
+                        notice.alertsTurnedOn -> resources.getString(R.string.status_alerts_turned_on, base)
+                        else -> base
+                    }
                 }
+                is LibraryNotice.AskEpisodes -> resources.getString(R.string.question_episodes_show, notice.title)
+                is LibraryNotice.AskStarted ->
+                    resources.getString(if (notice.isMovie) R.string.question_watched else R.string.question_started, notice.title)
                 LibraryNotice.FavoriteTitle -> resources.getString(R.string.favorite_title_added)
                 is LibraryNotice.FavoritePerson ->
                     resources.getString(R.string.favorite_person_added, notice.name)
-                is LibraryNotice.Removed -> resources.getString(R.string.status_removed)
+                is LibraryNotice.Removed -> 
+                    resources.getString(if (notice.fromWatchlist) R.string.status_removed_from_watchlist else R.string.status_removed)
                 is LibraryNotice.EpisodesMarked -> resources.getQuantityString(
                     R.plurals.episodes_marked_up_to, notice.count, notice.count, notice.season, notice.episode
                 )
             }
             val viewLabel = notice.tab?.let { resources.getString(R.string.status_view_in_library) }
-            val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId
-            val result = if (alertShowId != null || notice.undoToken != null) {
-                snackbarHostState.showSnackbar(NoticeSnackbarVisuals(message, viewLabel, alertShowId, notice.undoToken))
+            // The episode question replaces "Alert me", which offers the same thing.
+            val alertShowId = (notice as? LibraryNotice.Status)?.alertShowId.takeIf { question != MomentAsk.Question.EPISODES }
+            val askedAbout = (notice as? LibraryNotice.Status)?.mediaId ?: (notice as? LibraryNotice.AskEpisodes)?.showId
+                ?: (notice as? LibraryNotice.AskStarted)?.mediaId
+            val result = if (alertShowId != null || notice.undoToken != null || question != null) {
+                val visuals = NoticeSnackbarVisuals(
+                    // Yes, Not now and Undo fill the row; Library is one tap away in the bar below.
+                    message, viewLabel.takeIf { question != MomentAsk.Question.EPISODES && question != MomentAsk.Question.REMINDER }, alertShowId, notice.undoToken,
+                    question = question, mediaId = askedAbout, isMovie = (notice as? LibraryNotice.AskStarted)?.isMovie == true
+                )
+                val shown = snackbarHostState.showSnackbar(visuals)
+                // Left to pass: a no, so it doesn't come back tomorrow.
+                if (question != null && !visuals.answered && shown == SnackbarResult.Dismissed) viewModel.answerAsk(question, yes = false)
+                shown
             } else {
                 snackbarHostState.showSnackbar(
                     message = message,
@@ -727,7 +805,48 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                             modifier = Modifier.padding(12.dp),
                             actionOnNewLine = true,
                             action = {
-                                Row {
+                                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                androidx.compose.foundation.layout.FlowRow {
+                                    val yesNo = notice.question?.takeIf {
+                                        it != MomentAsk.Question.LIKED
+                                    }
+                                    val askedAbout = notice.mediaId
+                                    if (yesNo != null && askedAbout != null) {
+                                        TextButton(
+                                            onClick = {
+                                                notice.answered = true
+                                                when (yesNo) {
+                                                    MomentAsk.Question.REMINDER -> onRemindMe(askedAbout)
+                                                    MomentAsk.Question.STARTED -> viewModel.startedFromMessage(askedAbout, notice.isMovie)
+                                                    else -> {
+                                                        viewModel.answerAsk(MomentAsk.Question.EPISODES, yes = true)
+                                                        onAlertMe(askedAbout)
+                                                    }
+                                                }
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("question_yes")
+                                        ) {
+                                            Text(
+                                                stringResource(
+                                                    when (yesNo) {
+                                                        MomentAsk.Question.REMINDER -> R.string.question_yes_remind_me
+                                                        MomentAsk.Question.STARTED -> if (notice.isMovie) R.string.question_yes_watched else R.string.question_yes_started
+                                                        else -> R.string.question_yes_tell_me
+                                                    }
+                                                ),
+                                                color = buttonColor
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = {
+                                                notice.answered = true
+                                                viewModel.answerAsk(yesNo, yes = false)
+                                                data.dismiss()
+                                            },
+                                            modifier = Modifier.testTag("question_not_now")
+                                        ) { Text(stringResource(R.string.question_not_now), color = buttonColor) }
+                                    }
                                     notice.alertShowId?.let { showId ->
                                         TextButton(
                                             onClick = {
@@ -740,6 +859,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                     notice.undoToken?.let { token ->
                                         TextButton(
                                             onClick = {
+                                                notice.answered = true
                                                 viewModel.undoLastChange(token)
                                                 data.dismiss()
                                             },
@@ -753,7 +873,36 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                     }
                                 }
                             }
-                        ) { Text(notice.message) }
+                        ) {
+                            Column {
+                                Text(notice.message)
+                                val rated = notice.mediaId.takeIf { notice.question == MomentAsk.Question.LIKED }
+                                if (rated != null) Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                ) {
+                                    (1..10).forEach { points ->
+                                        val label = stringResource(R.string.question_points, points)
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(44.dp)
+                                                .clip(com.example.ui.theme.WpShapes.small)
+                                                .border(1.dp, buttonColor.copy(alpha = 0.5f), com.example.ui.theme.WpShapes.small)
+                                                .clickable(onClickLabel = label) {
+                                                    notice.answered = true
+                                                    viewModel.rateFromMessage(rated, points)
+                                                    data.dismiss()
+                                                }
+                                                .testTag("question_points_$points")
+                                        ) {
+                                            Text("$points", color = buttonColor, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -805,11 +954,12 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             AnimatedContent(
                 targetState = Pair(
                     Triple(selectedPerson, selectedMedia, selectedSeasonForDetail),
-                    if (currentNav == MainNavDestination.HOME) activeHomeSection else null
+                    Pair(if (currentNav == MainNavDestination.HOME) activeHomeSection else null, overlay)
                 ),
-                contentKey = { (detailTriple, sectionKey) ->
+                contentKey = { (detailTriple, under) ->
+                    val (sectionKey, overlayKey) = under
                     val (person, media, season) = detailTriple
-                    "${person != null}|${media?.id}|${season?.seasonNumber}|${sectionKey?.name}"
+                    "${person != null}|${media?.id}|${season?.seasonNumber}|${sectionKey?.name}|$overlayKey"
                 },
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "screenTransition",
@@ -824,7 +974,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 } else {
                     Modifier.padding(innerPadding)
                 }
-            ) { (detailTriple, activeSection) ->
+            ) { (detailTriple, under) ->
+            val (activeSection, activeOverlay) = under
             val (activePerson, activeMedia, activeSeason) = detailTriple
             if (activePerson != null) {
                 val resolvedId = personDetail?.id?.takeIf { it > 0L } ?: activePerson.id
@@ -866,6 +1017,88 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         onBack = { viewModel.closeMediaDetail() }
                     )
                 }
+            } else if (activeOverlay == OVERLAY_TONIGHT) {
+                val tonightUi by viewModel.tonightUi.collectAsStateWithLifecycle()
+                val trialUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
+                val firstOpening by viewModel.tonightIsFirstOpening.collectAsStateWithLifecycle()
+                val seenTitles by viewModel.seenQuestionTitles.collectAsStateWithLifecycle()
+                val seenSaved by viewModel.seenQuestionSaved.collectAsStateWithLifecycle()
+                val tonightPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
+                val tonightLanguages = if (tonightPrefs.filterCatalogByLanguage) tonightPrefs.languageCode else com.example.util.LanguageSelection.ALL
+                com.example.ui.components.TonightPickerScreen(
+                    ui = tonightUi,
+                    watchlistOnly = tonightWatchlistOnly == true,
+                    hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
+                    scrollState = tonightScroll,
+                    onOptions = { mood, time, audience -> viewModel.setTonightOptions(mood, time, audience) },
+                    onPage = { viewModel.setTonightPage(it) },
+                    // Guests keep their apps on this phone; they move to the account at sign-in.
+                    onAddApps = { viewModel.openStreamingApps("tonight") },
+                    onBack = { viewModel.closeTonightPicker() },
+                    onOpen = { entity ->
+                        viewModel.onTonightPickChosen(entity, action = "open")
+                        viewModel.openMediaFromSearch(entity)
+                    },
+                    onAddToWatchlist = { entity ->
+                        viewModel.onTonightPickChosen(entity, action = "watchlist")
+                        viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH)
+                    },
+                    logoFor = { name -> viewModel.logoForProvider(name) },
+                    onWatch = { entity, provider ->
+                        viewModel.onTonightPickChosen(entity, action = "watch", provider = provider)
+                        com.example.util.WatchProviderLauncher.launchProvider(
+                            context = context,
+                            providerName = provider,
+                            mediaId = entity.id,
+                            title = entity.title,
+                            releaseYear = entity.releaseYear,
+                            regionCode = viewModel.effectiveRegionCode.value
+                        )
+                    },
+                    languageCodes = tonightLanguages.takeIf { tonightWatchlistOnly != true },
+                    regionCode = effectiveRegion,
+                    onLanguagesChange = { viewModel.setTonightLanguages(it) },
+                    seenTitles = seenTitles,
+                    seenSaved = seenSaved,
+                    onSeen = { viewModel.onSeenTitleTapped(it) },
+                    onSeenDismiss = { viewModel.dismissSeenQuestion() },
+                    // The opening that ends first setup isn't one of the free sessions, so nothing to count there.
+                    trialNote = if (firstOpening) null else com.example.util.GuestTonightTrial.note(currentUser != null, trialUsed),
+                    onSwipeTogether = {
+                        com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
+                        viewModel.openSwipeMatch()
+                    },
+                    // Someone picking from the watchlist came from Library and goes back there.
+                    onGoHome = if (tonightWatchlistOnly == true) null else {
+                        {
+                            com.example.util.AnalyticsTracker.logEvent("tonight_go_home", mapOf("setup" to firstOpening.toString()))
+                            currentNav = MainNavDestination.HOME
+                            viewModel.closeTonightPicker()
+                        }
+                    },
+                    // Only someone who picked apps: it's about what those apps cost.
+                    onMoneySaver = if (!firstOpening || monetizationState.subscribedProviders.isEmpty()) null else {
+                        {
+                            com.example.util.AnalyticsTracker.logEvent("money_saver_entry", mapOf("surface" to "tonight"))
+                            viewModel.openOttMoneySaver()
+                        }
+                    }
+                )
+            } else if (activeOverlay == OVERLAY_CALENDAR) {
+                // A status changed on a title page opened from here changes what is coming up.
+                LaunchedEffect(trackedMedia) { viewModel.loadUpcomingCalendar() }
+                com.example.ui.components.UpcomingCalendarScreen(
+                    loading = upcomingCalendar.loading,
+                    today = upcomingCalendar.today,
+                    days = upcomingCalendar.days,
+                    listState = calendarListState,
+                    onOpenTitle = { id -> viewModel.selectMedia(id) },
+                    onFindShows = {
+                        viewModel.closeUpcomingCalendar()
+                        currentNav = MainNavDestination.SEARCH
+                    },
+                    onBack = { viewModel.closeUpcomingCalendar() }
+                )
             } else if (activeCollection != null && currentNav == MainNavDestination.HOME) {
                 val trackedMediaById = remember(trackedMedia) { trackedMedia.associateBy { it.id } }
                 HomeCollectionGridScreen(
@@ -873,7 +1106,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     trackedMediaById = trackedMediaById,
                     // The list stays open underneath, so Back from the title returns to it.
                     onMediaClick = { media -> viewModel.openMediaFromSearch(media) },
-                    onBack = { viewModel.closeHomeCollection() }
+                    onBack = { viewModel.closeHomeCollection() },
+                    onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) }
                 )
             } else if (activeSection != null && currentNav == MainNavDestination.HOME) {
                 val trackedMediaById = remember(trackedMedia) { trackedMedia.associateBy { it.id } }
@@ -901,6 +1135,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     onLoadMore = { viewModel.loadMoreForHomeSection(activeSection) },
                     onMediaClick = { id -> viewModel.selectMedia(id) },
                     onBack = { viewModel.closeHomeCatalogSection() },
+                    onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                     people = activeSectionGridState.people,
                     onPersonClick = { person -> viewModel.selectPersonForDetail(person) },
                     isFilterLocked = isHomeSectionFilterLocked,
@@ -969,56 +1204,13 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             )
         }
 
-        tonightWatchlistOnly?.let { watchlistOnly ->
-            val trialUsed by viewModel.guestTonightSessionsUsed.collectAsStateWithLifecycle()
-            val signedInForTonight by viewModel.currentUser.collectAsStateWithLifecycle()
-            com.example.ui.components.TonightPickerSheet(
-                watchlistOnly = watchlistOnly,
-                trialNote = com.example.util.GuestTonightTrial.note(signedInForTonight != null, trialUsed),
-                onSwipeTogether = {
-                    com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
-                    viewModel.closeTonightPicker()
-                    viewModel.openSwipeMatch()
-                },
-                hasMyApps = monetizationState.subscribedProviders.isNotEmpty(),
-                compute = { mood, time, aud -> viewModel.tonightPicks(mood, time, aud) },
-                onAddApps = {
-                    // Guests keep their apps on this phone; they move to the account at sign-in.
-                    viewModel.closeTonightPicker()
-                    viewModel.openStreamingApps("tonight")
-                },
-                onDismiss = { viewModel.closeTonightPicker() },
-                onOpen = { entity ->
-                    viewModel.onTonightPickChosen(entity, action = "open")
-                    viewModel.closeTonightPicker()
-                    viewModel.openMediaFromSearch(entity)
-                },
-                onAddToWatchlist = { entity ->
-                    viewModel.onTonightPickChosen(entity, action = "watchlist")
-                    viewModel.updateStatus(entity.id, WatchStatus.PLAN_TO_WATCH)
-                },
-                logoFor = { name -> viewModel.logoForProvider(name) },
-                onWatch = { entity, provider ->
-                    viewModel.onTonightPickChosen(entity, action = "watch", provider = provider)
-                    com.example.util.WatchProviderLauncher.launchProvider(
-                        context = context,
-                        providerName = provider,
-                        mediaId = entity.id,
-                        title = entity.title,
-                        releaseYear = entity.releaseYear,
-                        regionCode = viewModel.effectiveRegionCode.value
-                    )
-                }
-            )
-        }
-
         val pendingMatchInviteCode by viewModel.pendingMatchInviteCode.collectAsStateWithLifecycle()
         // MovieverseApp only renders after onboarding, so an invite never interrupts it.
         LaunchedEffect(pendingMatchInviteCode) {
             if (pendingMatchInviteCode != null) viewModel.openMatchInvite()
         }
 
-        if (showSwipeMatch) {
+        if (showSwipeMatch && !swipeMatchBehindTitle) {
             SwipeToMatchSheet(
                 currentUser = currentUser,
                 matchRoomState = matchRoomState,
@@ -1084,23 +1276,6 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     viewModel.openPaywall("Turn on Streaming Autopilot with WatchPilot Pro: a 3-month plan of which apps to keep, start and pause, with a reminder before each renewal you don't need.")
                 },
                 onSetRenewalDay = { name, day -> viewModel.setRenewalDay(name, day) }
-            )
-        }
-
-        if (showUpcomingCalendar) {
-            com.example.ui.components.UpcomingCalendarSheet(
-                loading = upcomingCalendar.loading,
-                today = upcomingCalendar.today,
-                days = upcomingCalendar.days,
-                onOpenTitle = { id ->
-                    viewModel.closeUpcomingCalendar()
-                    viewModel.selectMedia(id)
-                },
-                onFindShows = {
-                    viewModel.closeUpcomingCalendar()
-                    currentNav = MainNavDestination.SEARCH
-                },
-                onDismiss = { viewModel.closeUpcomingCalendar() }
             )
         }
 
@@ -1252,8 +1427,14 @@ private class NoticeSnackbarVisuals(
     /** Set to offer "Alert me" for this show. */
     val alertShowId: String?,
     /** Set to offer "Undo" for the change. */
-    val undoToken: Long?
+    val undoToken: Long?,
+    /** Asked in the message, about [mediaId]. */
+    val question: MomentAsk.Question? = null,
+    val mediaId: String? = null,
+    val isMovie: Boolean = false
 ) : SnackbarVisuals {
+    /** Set when a button was used, so closing the message doesn't also count as "no". */
+    var answered = false
     override val withDismissAction: Boolean = false
     override val duration: SnackbarDuration = SnackbarDuration.Long
 }

@@ -41,53 +41,6 @@ object OnboardingRegionalPolicy {
         }
     }
 
-    fun prioritizeOnboardingTitlesForRegion(
-        regionalOriginMovies: List<MediaEntity>,
-        regionalOriginTv: List<MediaEntity>,
-        popularInRegionMovies: List<MediaEntity>,
-        popularInRegionTv: List<MediaEntity>,
-        topRatedMovies: List<MediaEntity>,
-        topRatedTv: List<MediaEntity>,
-        regionCode: String?,
-        limit: Int = 36
-    ): List<MediaEntity> {
-        val safeRegion = normalizeRegionCode(regionCode)
-        val hasRenderableArt: (MediaEntity) -> Boolean = {
-            it.posterUrl.isNotBlank() || it.backdropUrl.isNotBlank()
-        }
-
-        if (safeRegion == null) {
-            return interleaveMoviesAndTv(
-                movies = popularInRegionMovies + topRatedMovies,
-                tvShows = popularInRegionTv + topRatedTv
-            ).filter(hasRenderableArt)
-                .distinctBy { it.id }
-                .take(limit)
-        }
-
-        val regionalPrimary = interleaveMoviesAndTv(
-            movies = regionalOriginMovies,
-            tvShows = regionalOriginTv
-        ).filter(hasRenderableArt)
-
-        val regionalSupporting = interleaveMoviesAndTv(
-            movies = popularInRegionMovies + topRatedMovies,
-            tvShows = popularInRegionTv + topRatedTv
-        ).filter(hasRenderableArt)
-
-        val primaryIds = regionalPrimary.mapTo(HashSet()) { it.id }
-        val supportingOnly = regionalSupporting.filter { it.id !in primaryIds }
-
-        // Blend regional-origin hits first while keeping global/streaming-in-region favorites accessible
-        val primaryLeadQuota = ((limit * 2) / 3).coerceAtLeast(18)
-        val leadChunk = regionalPrimary.take(primaryLeadQuota)
-        val remainingRegional = regionalPrimary.drop(leadChunk.size)
-
-        return (leadChunk + supportingOnly + remainingRegional)
-            .distinctBy { it.id }
-            .take(limit)
-    }
-
     fun rankFallbackTitlesForRegion(
         pool: List<MediaEntity>,
         regionCode: String?,
@@ -132,6 +85,22 @@ object OnboardingRegionalPolicy {
             .distinctBy { it.id }
             .take(limit)
     }
+
+    /**
+     * The country's stars, arriving after the page was filled. First when nobody is looking; otherwise
+     * below the faces already on screen, so none moves away from under a finger.
+     */
+    fun withLateStars(
+        shown: List<TmdbSearchResultItem.Person>,
+        stars: List<TmdbSearchResultItem.Person>,
+        onScreen: Boolean
+    ): List<TmdbSearchResultItem.Person> {
+        val fixed = if (onScreen) shown.take(ON_SCREEN) else emptyList()
+        return (fixed + stars.take(15) + shown).distinctBy { it.id }
+    }
+
+    /** Four rows of three, about what a phone shows. */
+    private const val ON_SCREEN = 12
 
     fun prioritizeOnboardingPeopleForRegion(
         regionalStars: List<TmdbSearchResultItem.Person>,

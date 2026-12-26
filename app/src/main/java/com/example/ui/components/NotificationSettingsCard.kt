@@ -22,8 +22,6 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -129,10 +127,7 @@ fun NotificationSettingsCard(proAlerts: @Composable ColumnScope.() -> Unit) {
 
     Card(
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
+        colors = wpCardColors(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -161,10 +156,10 @@ fun NotificationSettingsCard(proAlerts: @Composable ColumnScope.() -> Unit) {
                     .padding(start = 68.dp, end = 16.dp, bottom = 12.dp)
             ) {
                 EveningPickRules.HOURS.forEach { hour ->
-                    FilterChip(
+                    WpFilterChip(
                         selected = hour == eveningHour,
                         onClick = { TonightNudgeWorker.setHour(context, hour); eveningHour = hour },
-                        label = { Text(EveningPickRules.hourLabel(hour)) },
+                        label = EveningPickRules.hourLabel(hour),
                         modifier = Modifier.testTag("chip_evening_hour_$hour")
                     )
                 }
@@ -240,6 +235,6 @@ private fun NotificationRow(
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag(switchTag))
+        Switch(colors = wpSwitchColors(), checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag(switchTag))
     }
 }

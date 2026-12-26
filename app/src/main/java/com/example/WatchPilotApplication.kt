@@ -15,6 +15,7 @@ class WatchPilotApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         com.example.data.model.RegionalDefaults.attach(this)
         AnalyticsTracker.init(this)
+        com.example.util.AlertChoices.turnOnByDefaultOnce(this)
         com.example.util.TonightNudgeWorker.ensureScheduled(this)
         com.example.util.WeeklySummaryWorker.ensureScheduled(this)
     }

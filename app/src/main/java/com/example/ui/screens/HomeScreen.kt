@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.wpCardColors
+import com.example.ui.components.HomeQuickFeatureChip
 import com.example.ui.components.FinishSetupCardPrefs
 import com.example.ui.components.TodayStrip
 import com.example.ui.components.FinishSetupCard
@@ -76,7 +78,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,7 +108,9 @@ import com.example.data.model.RegionalDefaults
 import com.example.data.model.WatchStatus
 import com.example.ui.components.LocalizationPreferencesDialog
 import com.example.ui.components.SponsoredBannerCard
+import com.example.ui.components.PosterWatchlistButton
 import com.example.ui.components.WatchStatusPill
+import com.example.ui.components.isBeyondWatchlist
 import com.example.ui.theme.CinemaCyan
 import com.example.ui.theme.CinemaGold
 import com.example.ui.theme.WatchPilotColors
@@ -170,6 +173,8 @@ fun HomeScreen(
     val pickedForYouItems by viewModel.pickedForYouItems.collectAsStateWithLifecycle()
     val homeProviderRows by viewModel.homeProviderRows.collectAsStateWithLifecycle()
     val homeMyApps by viewModel.homeMyApps.collectAsStateWithLifecycle()
+    val homeRowsReady by viewModel.homeRowsReady.collectAsStateWithLifecycle()
+    val trendingReady by viewModel.trendingReady.collectAsStateWithLifecycle()
     val rowsRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
     val rowsPrefs by viewModel.userPreferences.collectAsStateWithLifecycle()
     val rowsMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
@@ -197,8 +202,7 @@ fun HomeScreen(
         mutableStateOf(OnboardingPreferences.getDismissedWrappedYear(context) == wrappedYear)
     }
     // Same rule as Profile: only when this year has a finished title or episode.
-    // Re-checked whenever the library changes (an episode tick updates its show), not only its size.
-    val wrappedHasActivity by produceState(false, trackedMediaList) { value = viewModel.hasWrappedActivity() }
+    val wrappedHasActivity by viewModel.hasWrappedActivity.collectAsStateWithLifecycle()
     val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } && wrappedHasActivity
 
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -237,8 +241,9 @@ fun HomeScreen(
         }
     }
 
-    var setupDismissedAt by remember { mutableStateOf(FinishSetupCardPrefs.dismissedAt(context)) }
-    var setupDismissCount by remember { mutableStateOf(FinishSetupCardPrefs.dismissCount(context)) }
+    // "Not now" taps on the setup line Home had until 5.8 still quiet the bell's dot.
+    val setupDismissedAt = remember { FinishSetupCardPrefs.dismissedAt(context) }
+    val setupDismissCount = remember { FinishSetupCardPrefs.dismissCount(context) }
     val titlesAdded = com.example.util.OnboardingTitleGoal.addedCount(trackedMediaList)
     val setupProgress = SetupChecklist.progress(
         isSignedIn = currentUser != null,
@@ -246,24 +251,17 @@ fun HomeScreen(
         pickedGenresOrPeople = onboardingSelectedGenres.isNotEmpty() || favoritePeopleList.isNotEmpty(),
         titlesAdded = titlesAdded
     )
-    val setupSnoozed = SetupChecklist.isSnoozed(setupDismissedAt, setupDismissCount, System.currentTimeMillis())
-    val showSetupCard = libraryLoaded && setupProgress.missing.isNotEmpty() && !setupSnoozed
-    LaunchedEffect(showSetupCard, setupProgress.done) {
-        if (showSetupCard) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
-    }
-    // A step that leaves the missing list while Home is open was just done (not on first load).
-    var previousMissing by remember { mutableStateOf<List<SetupChecklist.Step>?>(null) }
+    var reportedSetup by remember { mutableStateOf(false) }
     LaunchedEffect(libraryLoaded, setupProgress.missing) {
         if (!libraryLoaded) return@LaunchedEffect
-        previousMissing?.filterNot { it in setupProgress.missing }?.forEach { step ->
-            AnalyticsTracker.logSetupStepDone(step.name.lowercase(), surface = "home", isGuest = currentUser == null)
-        }
-        previousMissing = setupProgress.missing
+        viewModel.noteSetupProgress(setupProgress.missing, homeStayedOpen = reportedSetup)
+        reportedSetup = true
     }
 
-    // Action center: the bell on Home. Same setup steps as the Home line, plus updates on saved titles.
+    // Action center: the bell on Home, with what is left to set up and updates on saved titles.
     val watchAlerts by viewModel.watchAlerts.collectAsStateWithLifecycle()
-    var actionCenterOpen by remember { mutableStateOf(false) }
+    val actionCenterOpen by viewModel.actionCenterOpen.collectAsStateWithLifecycle()
+    val openTitleId by viewModel.selectedMediaId.collectAsStateWithLifecycle()
     var actionCenterLastOpened by remember { mutableStateOf(ActionCenterPrefs.lastOpened(context)) }
     var setupStepsSeen by remember { mutableStateOf(ActionCenterPrefs.setupStepsSeen(context)) }
     // A number for news (updates); otherwise a dot while setup is unfinished, cleared by opening the bell.
@@ -279,13 +277,14 @@ fun HomeScreen(
             "action_center_open",
             mapOf("badge" to if (actionCenterDot) "dot" else actionCenterBadge.toString(), "auth_mode" to if (currentUser == null) "guest" else "google")
         )
+        if (libraryLoaded && setupProgress.missing.isNotEmpty()) AnalyticsTracker.logSetupChecklist("shown", doneCount = setupProgress.done)
         actionCenterLastOpened = ActionCenterPrefs.markOpened(context, if (libraryLoaded) setupProgress.missing else emptyList())
         setupStepsSeen = ActionCenterPrefs.setupStepsSeen(context)
-        actionCenterOpen = true
+        viewModel.actionCenterOpen.value = true
     }
     val onSetupStep: (SetupChecklist.Step) -> Unit = { step ->
         AnalyticsTracker.logSetupChecklist("tapped", step = step.name.lowercase(), doneCount = setupProgress.done)
-        actionCenterOpen = false
+        viewModel.actionCenterOpen.value = false
         when (step) {
             SetupChecklist.Step.APPS -> viewModel.openStreamingApps("setup")
             SetupChecklist.Step.TASTE -> viewModel.reopenTastePersonalization()
@@ -301,6 +300,9 @@ fun HomeScreen(
             status == WatchStatus.WATCHING || status == WatchStatus.PLAN_TO_WATCH
         }
     }
+    // Decided when Home opens: a poster saved here must not push the rows down under the finger.
+    var showWeekAhead by remember { mutableStateOf<Boolean?>(null) }
+    if (showWeekAhead == null && libraryLoaded) showWeekAhead = hasCalendarTitles
     LaunchedEffect(hasCalendarTitles) {
         if (hasCalendarTitles) viewModel.loadUpcomingCalendar()
     }
@@ -372,8 +374,9 @@ fun HomeScreen(
                             }
                         }
 
-                        // No plan chip while every feature is free for everyone (see ProAccess).
-                        if (monetizationState.planType != com.example.data.model.PlanType.PRO_FREE_FOR_NOW) Surface(
+                        // No plan chip while every feature is free for everyone (see ProAccess), not even for
+                        // people who once bought Pro: they manage their plan in Profile.
+                        if (!com.example.data.billing.ProAccess.FREE_FOR_EVERYONE) Surface(
                             shape = WpShapes.large,
                             color = if (monetizationState.isPro) themeColors.goldSolidBg else themeColors.goldChipContainer,
                             border = BorderStroke(1.dp, themeColors.goldChipBorder),
@@ -435,45 +438,6 @@ fun HomeScreen(
                 }
             }
 
-            if (showSetupCard) {
-                item(key = "home_finish_setup", span = { GridItemSpan(gridColumns) }) {
-                    // One compact line on Home; the steps themselves live in the action center.
-                    Surface(
-                        shape = WpShapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(WpShapes.medium)
-                            .clickable {
-                                AnalyticsTracker.logSetupChecklist("tapped", step = "home_line", doneCount = setupProgress.done)
-                                openActionCenter()
-                            }
-                            .testTag("card_finish_setup")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                stringResource(R.string.action_center_home_line, setupProgress.done, setupProgress.total),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(
-                                onClick = {
-                                    setupDismissCount = FinishSetupCardPrefs.dismiss(context)
-                                    setupDismissedAt = FinishSetupCardPrefs.dismissedAt(context)
-                                    AnalyticsTracker.logSetupChecklist("dismissed", doneCount = setupProgress.done, dismissCount = setupDismissCount)
-                                },
-                                modifier = Modifier.testTag("finish_setup_not_now")
-                            ) { Text(stringResource(R.string.finish_setup_dismiss)) }
-                        }
-                    }
-                }
-            }
-
             if (showWrappedCard) {
                 item(span = { GridItemSpan(gridColumns) }) {
                     WrappedCard(
@@ -493,7 +457,7 @@ fun HomeScreen(
             }
 
             // 5.7: next episodes and releases for the library ("Your week ahead").
-            if (hasCalendarTitles) {
+            if (showWeekAhead == true) {
                 item(key = "home_calendar", span = { GridItemSpan(gridColumns) }) {
                     com.example.ui.components.UpcomingCalendarHomeCard(
                         countThisWeek = calendarThisWeek,
@@ -611,11 +575,18 @@ fun HomeScreen(
                         items = myApps.merged.map { trackedById[it.id] ?: it },
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openMyAppsCollection(rowTitle) },
+                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                         rowTag = "home_my_apps_row",
                         headerLogoStack = myApps.logos.values.filterNotNull().filter { it.isNotBlank() },
                         badgeLogoFor = { m -> myApps.badgeById[m.id]?.let { myApps.logos[it] } },
-                        otherLanguagesNote = if (myApps.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
+                        otherLanguagesNote = if (myApps.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getShortLanguageLabel(rowsPrefs.languageCode)) else null
                     )
+                }
+            }
+
+            if (homeMyApps == null && !homeRowsReady && rowsMonetization.subscribedProviders.isNotEmpty()) {
+                item(key = "home_my_apps", span = { GridItemSpan(gridColumns) }) {
+                    com.example.ui.components.HomePosterRowPlaceholder("home_my_apps_loading", stringResource(R.string.home_from_my_apps))
                 }
             }
 
@@ -625,8 +596,11 @@ fun HomeScreen(
                 // Says which languages the lists below follow, with one tap to change them.
                 val languagesOn = rowsPrefs.filterCatalogByLanguage &&
                     !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                // One line when both fit; otherwise the languages move under the label. In a plain
+                // Row, long language names squeezed the label to a letter per line.
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 4.dp, top = 12.dp)
@@ -636,7 +610,9 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f).testTag("home_discover_label")
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterVertically).testTag("home_discover_label")
                     )
                     TextButton(
                         onClick = {
@@ -647,7 +623,7 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = if (languagesOn) {
-                                stringResource(R.string.home_languages_showing, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode))
+                                stringResource(R.string.home_languages_showing, RegionalDefaults.getShortLanguageLabel(rowsPrefs.languageCode))
                             } else {
                                 stringResource(R.string.home_languages_all)
                             },
@@ -660,6 +636,11 @@ fun HomeScreen(
             }
 
             // The country's three most popular apps, whether or not the user has them
+            if (homeProviderRows.isEmpty() && !homeRowsReady) {
+                items(3, key = { "home_provider_loading_$it" }, span = { GridItemSpan(gridColumns) }) {
+                    com.example.ui.components.HomePosterRowPlaceholder("home_provider_loading_$it")
+                }
+            }
             homeProviderRows.forEach { row ->
                 item(key = "home_provider_${row.canonicalName}", span = { GridItemSpan(gridColumns) }) {
                     val rowTitle = stringResource(R.string.home_popular_on, row.displayName)
@@ -668,9 +649,10 @@ fun HomeScreen(
                         items = row.items.map { trackedById[it.id] ?: it },
                         onOpen = { viewModel.openMediaFromSearch(trackedById[it.id] ?: it) },
                         onSeeAll = { viewModel.openProviderCollection(row, rowTitle) },
+                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                         rowTag = "home_provider_row_${row.canonicalName}",
                         headerLogoUrl = row.logoUrl,
-                        otherLanguagesNote = if (row.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getLanguageLabel(rowsPrefs.languageCode)) else null
+                        otherLanguagesNote = if (row.includesOtherLanguages && rowsPrefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(rowsPrefs.languageCode)) stringResource(R.string.home_other_languages_note, RegionalDefaults.getShortLanguageLabel(rowsPrefs.languageCode)) else null
                     )
                 }
             }
@@ -776,15 +758,7 @@ fun HomeScreen(
                                         modifier = Modifier
                                             .width(136.dp)
                                             .height(266.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            CircularProgressIndicator(
-                                                color = themeColors.cyanAccent,
-                                                strokeWidth = 2.dp,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                    }
+                                    ) {}
                                 }
                             }
                         } else {
@@ -816,7 +790,8 @@ fun HomeScreen(
                                     PickedForYouCard(
                                         media = resolvedMedia,
                                         reasonLabel = reasonLabel,
-                                        onClick = { viewModel.openMediaFromSearch(resolvedMedia) }
+                                        onClick = { viewModel.openMediaFromSearch(resolvedMedia) },
+                                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(resolvedMedia) }
                                     )
                                 }
                             }
@@ -828,7 +803,8 @@ fun HomeScreen(
             if (bannerSlot == HomeBannerSlot.TOP_PICKS) sponsoredBanner()
 
             // Top Horizontal Scrolling Spotlight Carousel (Trending & Featured)
-            if (topSpotlightItems.isNotEmpty()) {
+            val trendingOnItsWay = trendingList.isEmpty() && !trendingReady
+            if (topSpotlightItems.isNotEmpty() || trendingOnItsWay) {
                 item(span = { GridItemSpan(gridColumns) }) {
                     Column(
                         modifier = Modifier
@@ -876,6 +852,16 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .testTag("home_top_spotlight_carousel")
                         ) {
+                            // Not other titles meanwhile: they would be swapped a moment later.
+                            if (trendingOnItsWay) items(3) {
+                                Surface(
+                                    shape = WpShapes.large,
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier
+                                        .width(if (adaptive.isTabletOrWide) 340.dp else 290.dp)
+                                        .height(if (adaptive.isTabletOrWide) 204.dp else 175.dp)
+                                ) {}
+                            } else
                             itemsIndexed(
                                 items = topSpotlightItems,
                                 key = { index, item -> "top_spotlight_${item.id}_$index" }
@@ -884,7 +870,8 @@ fun HomeScreen(
                                 SpotlightBannerCard(
                                     rank = index + 1,
                                     media = resolvedMedia,
-                                    onClick = { onMediaClick(resolvedMedia.id) }
+                                    onClick = { onMediaClick(resolvedMedia.id) },
+                                    onToggleWatchlist = { viewModel.toggleWatchlistQuick(resolvedMedia) }
                                 )
                             }
                         }
@@ -1011,6 +998,7 @@ fun HomeScreen(
                         isCompactCardTablet = adaptive.isTabletOrWide,
                         onOpenSection = { onOpenSection(section) },
                         onMediaClick = onMediaClick,
+                        onToggleWatchlist = { viewModel.toggleWatchlistQuick(it) },
                         badgeLogoFor = if (section == HomeCatalogSection.NOW_PLAYING) {
                             { m -> nowPlayingAppBadges[m.id] }
                         } else {
@@ -1039,7 +1027,7 @@ fun HomeScreen(
         }
     }
 
-    if (actionCenterOpen) {
+    if (actionCenterOpen && openTitleId == null) {
         ActionCenterSheet(
             setupProgress = setupProgress,
             titlesAdded = titlesAdded,
@@ -1047,11 +1035,11 @@ fun HomeScreen(
             alertsOn = monetizationState.proAlertsEnabled,
             onStep = onSetupStep,
             onOpenUpdate = { alert ->
-                actionCenterOpen = false
+                // Left open, so Back from the title returns to the bell.
                 viewModel.selectMedia(alert.mediaId)
             },
             onTurnOnAlerts = { viewModel.setProAlertsEnabled(true) },
-            onDismiss = { actionCenterOpen = false }
+            onDismiss = { viewModel.actionCenterOpen.value = false }
         )
     }
 
@@ -1178,9 +1166,7 @@ private fun HomeHorizontalPeopleSection(
                     item(key = "popular_people_see_all") {
                         Card(
                             shape = WpShapes.large,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-                            ),
+                            colors = wpCardColors(alpha = 0.72f),
                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
                             modifier = Modifier
                                 .width(92.dp)
@@ -1241,6 +1227,7 @@ private fun HomeHorizontalCatalogSection(
     isCompactCardTablet: Boolean,
     onOpenSection: () -> Unit,
     onMediaClick: (String) -> Unit,
+    onToggleWatchlist: (MediaEntity) -> Unit,
     badgeLogoFor: (MediaEntity) -> String? = { null }
 ) {
     val cardWidth = if (isCompactCardTablet) 128.dp else 108.dp
@@ -1267,7 +1254,9 @@ private fun HomeHorizontalCatalogSection(
             }
         )
 
-        if (items.isEmpty()) {
+        if (items.isEmpty() && isRefreshing) {
+            com.example.ui.components.PosterPlaceholders("home_section_loading_${section.name.lowercase()}", cardWidth = cardWidth)
+        } else if (items.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1285,33 +1274,20 @@ private fun HomeHorizontalCatalogSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                color = accentColor,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.ui_loading),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.ui_no_matching_titles),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = onOpenSection) {
-                                Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.ui_no_matching_titles),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = onOpenSection) {
+                            Text(stringResource(R.string.ui_explore), color = accentColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -1334,7 +1310,8 @@ private fun HomeHorizontalCatalogSection(
                         onClick = { onMediaClick(resolvedMedia.id) },
                         modifier = Modifier.width(cardWidth),
                         testTagPrefix = "home_${section.name.lowercase()}_card",
-                        appLogoUrl = badgeLogoFor(media)
+                        appLogoUrl = badgeLogoFor(media),
+                        onToggleWatchlist = { onToggleWatchlist(resolvedMedia) }
                     )
                 }
 
@@ -1342,9 +1319,7 @@ private fun HomeHorizontalCatalogSection(
                     item(key = "${section.name}_see_all") {
                         Card(
                             shape = WpShapes.small,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-                            ),
+                            colors = wpCardColors(alpha = 0.72f),
                             border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
                             modifier = Modifier
                                 .width(92.dp)
@@ -1396,13 +1371,14 @@ fun SpotlightBannerCard(
     rank: Int,
     media: MediaEntity,
     onClick: () -> Unit,
+    onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
     val isMovie = media.getMediaTypeEnum() == MediaType.MOVIE
     Card(
         shape = WpShapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         modifier = modifier
             .width(if (adaptive.isTabletOrWide) 340.dp else 290.dp)
@@ -1513,10 +1489,11 @@ fun SpotlightBannerCard(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(12.dp)
+                    // Room for the bookmark at the end.
+                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (media.getWatchStatusEnum().isBeyondWatchlist) 12.dp else 48.dp)
             ) {
-                if (media.getWatchStatusEnum() != WatchStatus.NONE) {
-                    WatchStatusPill(status = media.getWatchStatusEnum())
+                if (media.getWatchStatusEnum().isBeyondWatchlist) {
+                    WatchStatusPill(media)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
                 Text(
@@ -1535,61 +1512,7 @@ fun SpotlightBannerCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun HomeQuickFeatureChip(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    borderColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    testTag: String
-) {
-    Card(
-        shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = WatchPilotColors.current.neutralChipContainer),
-        border = BorderStroke(1.dp, borderColor),
-        modifier = modifier
-            .clip(WpShapes.medium)
-            .clickable(onClick = onClick)
-            .testTag(testTag)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = title,
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                color = accent
-            )
+            PosterWatchlistButton(media, onToggleWatchlist, Modifier.align(Alignment.BottomEnd))
         }
     }
 }
@@ -1599,6 +1522,7 @@ private fun PickedForYouCard(
     media: MediaEntity,
     reasonLabel: String,
     onClick: () -> Unit,
+    onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveLayoutInfo.current
@@ -1607,7 +1531,7 @@ private fun PickedForYouCard(
     val isStarReason = reasonLabel.startsWith("★")
     Card(
         shape = WpShapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = modifier
             .width(if (adaptive.isTabletOrWide) 156.dp else 136.dp)
@@ -1713,6 +1637,10 @@ private fun PickedForYouCard(
                         }
                     }
                 }
+                if (media.getWatchStatusEnum().isBeyondWatchlist) {
+                    WatchStatusPill(media, Modifier.align(Alignment.BottomStart).padding(8.dp))
+                }
+                PosterWatchlistButton(media, onToggleWatchlist, Modifier.align(Alignment.BottomEnd))
             }
 
             Column(

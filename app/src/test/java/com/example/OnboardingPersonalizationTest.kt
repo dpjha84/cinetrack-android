@@ -120,6 +120,46 @@ class OnboardingPersonalizationTest {
         assertTrue(topTwoIds.contains("tmdb_m_102"))
     }
 
+    private val threeThrillers = (1..3).map {
+        buildMedia("tmdb_m_9$it", "Loved $it", genres = "Thriller", status = WatchStatus.COMPLETED, isFavorite = true)
+    }
+
+    private fun rank(candidates: List<MediaEntity>, people: List<FavoritePersonEntity>, tracked: List<MediaEntity> = threeThrillers) =
+        PersonalizationEngine.rankAndDeduplicateRecommendations(candidates, tracked, people, regionCode = "US")
+
+    private fun person(id: Long, name: String) = FavoritePersonEntity(id = "tmdb_p_$id", personId = id, name = name)
+
+    @Test
+    fun favouriteStarsShareTheRowWithTheTasteFromTheLibrary() {
+        val shah = (1..14).map { buildMedia("tmdb_m_1${it}0", "Shah $it", genres = "Thriller", cast = "Shah Rukh Khan", communityRating = 9f) }
+        val alia = (1..14).map { buildMedia("tmdb_m_2${it}0", "Alia $it", cast = "Alia Bhatt", communityRating = 6f) }
+        val taste = (1..30).map { buildMedia("tmdb_m_3${it}0", "Taste $it", genres = "Thriller", communityRating = 7f) }
+        val row = rank(shah + alia + taste, listOf(person(1, "Shah Rukh Khan"), person(2, "Alia Bhatt")))
+
+        assertEquals(18, row.size)
+        assertEquals(12, row.count { it.title.startsWith("Taste") })
+        // Six places for stars, shared between them, spread along the row and not in a block at the start.
+        assertEquals(3, row.count { it.title.startsWith("Shah") })
+        assertEquals(3, row.count { it.title.startsWith("Alia") })
+        assertEquals(listOf(0, 3, 6, 9, 12, 15), row.indices.filter { !row[it].title.startsWith("Taste") })
+    }
+
+    @Test
+    fun starsFillTheRowOnlyWhenNothingElseFits() {
+        val star = (1..20).map { buildMedia("tmdb_m_1${it}0", "Star $it", cast = "Alia Bhatt") }
+        val taste = (1..2).map { buildMedia("tmdb_m_3${it}0", "Taste $it", genres = "Thriller") }
+        val people = listOf(person(2, "Alia Bhatt"))
+        assertEquals(16, rank(star + taste, people).count { it.title.startsWith("Star") })
+        assertEquals(18, rank(star, people, tracked = emptyList()).size)
+    }
+
+    @Test
+    fun genresPickedInAnOldSetupStopCountingOnceTheLibraryShowsTaste() {
+        val picked = setOf("Horror")
+        assertTrue("Horror" in PersonalizationEngine.extractTopGenres(threeThrillers.take(2), picked))
+        assertEquals(listOf("Thriller"), PersonalizationEngine.extractTopGenres(threeThrillers, picked))
+    }
+
     @Test
     fun rankAndDeduplicateRecommendations_worksWithPreferredGenresOnly() {
         val candidates = listOf(

@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -70,10 +69,7 @@ internal fun StreamingAutopilotSection(
     val plan = state.plan
 
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
+        colors = wpCardColors(),
         shape = WpShapes.large,
         modifier = Modifier.fillMaxWidth().testTag("autopilot_section")
     ) {

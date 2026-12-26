@@ -18,7 +18,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -115,17 +114,17 @@ fun CatalogFilterSheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            FilterChip(
+                            WpFilterChip(
                                 selected = facet.selectedId == null,
                                 onClick = { facet.onSelect(null) },
-                                label = { Text(stringResource(R.string.filters_all)) },
+                                label = stringResource(R.string.filters_all),
                                 modifier = Modifier.testTag("filter_${facet.id}_all")
                             )
                             facet.options.forEach { option ->
-                                FilterChip(
+                                WpFilterChip(
                                     selected = facet.selectedId == option.id,
                                     onClick = { facet.onSelect(if (facet.selectedId == option.id) null else option.id) },
-                                    label = { Text(option.label) },
+                                    label = option.label,
                                     leadingIcon = option.iconUrl?.let { url ->
                                         {
                                             AsyncImage(
@@ -143,6 +142,7 @@ fun CatalogFilterSheet(
                 }
             }
             Button(
+                colors = wpButtonColors(),
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()

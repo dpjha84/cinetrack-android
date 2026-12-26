@@ -1,5 +1,10 @@
 package com.example.ui.components
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.foundation.clickable
@@ -17,11 +22,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,29 +41,21 @@ import com.example.ui.theme.WatchPilotColors
 import com.example.ui.theme.WpShapes
 import com.example.util.UpcomingCalendarRules
 
-/** 5.7: what airs or releases next for the titles in the library, grouped by day. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** 5.7: what airs or releases next for the titles in the library, grouped by day. Titles open on top, so Back returns here. */
 @Composable
-fun UpcomingCalendarSheet(
+fun UpcomingCalendarScreen(
     loading: Boolean,
     today: String,
     days: List<UpcomingCalendarRules.Day>,
+    listState: LazyListState,
     onOpenTitle: (String) -> Unit,
     onFindShows: () -> Unit,
-    onDismiss: () -> Unit
+    onBack: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).testTag("sheet_upcoming_calendar"),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(stringResource(R.string.calendar_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                stringResource(R.string.calendar_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().testTag("screen_upcoming_calendar"), horizontalAlignment = Alignment.CenterHorizontally) {
+        SubScreenHeader(stringResource(R.string.calendar_title), stringResource(R.string.calendar_subtitle), onBack)
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             when {
                 loading && days.isEmpty() -> Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(modifier = Modifier.testTag("calendar_loading"))
@@ -76,12 +70,14 @@ fun UpcomingCalendarSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
-                    Button(onClick = onFindShows, modifier = Modifier.testTag("calendar_find_shows")) {
+                    Button(colors = wpButtonColors(), onClick = onFindShows, modifier = Modifier.testTag("calendar_find_shows")) {
                         Text(stringResource(R.string.calendar_find_shows))
                     }
                 }
                 else -> LazyColumn(
-                    Modifier.fillMaxWidth().heightIn(max = 560.dp),
+                    Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     days.forEach { day ->

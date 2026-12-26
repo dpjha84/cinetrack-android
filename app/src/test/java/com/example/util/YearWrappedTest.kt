@@ -40,6 +40,12 @@ class YearWrappedTest {
     }
 
     @Test
+    fun moviesTickedAsEnjoyedAreNotWatchedThisYear() {
+        val ticked = EnjoyedTitle.apply(item("lagaan", "MOVIE", "NONE", null), true).copy(lastWatchedDate = time(2026))
+        assertFalse(YearWrapped.hasActivity(YearWrapped.statsFor(2026, listOf(ticked), emptyList(), utc)))
+    }
+
+    @Test
     fun januaryShowsThePreviousYear() {
         assertEquals(2026, YearWrapped.wrappedYear(time(2027, 0), utc))
         assertEquals(2026, YearWrapped.wrappedYear(time(2026, 11), utc))

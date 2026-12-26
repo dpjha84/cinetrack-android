@@ -291,6 +291,9 @@ object OttMoneySaverCalculator {
         return currencyByRegion[key] ?: currencyByRegion.getValue("US")
     }
 
+    /** How many of a country's apps are shown before "More apps". */
+    const val MAIN_APPS = 8
+
     /**
      * The apps offered for a country. India keeps its own curated order. Elsewhere: the apps TMDB
      * lists for the country (see [RegionalApps]) once loaded; before that, the built-in list.

@@ -11,6 +11,16 @@ object PersonalizationEngine {
         return "${clean}_${item.mediaType}"
     }
 
+    /** From this many titles the person clearly likes, those say more than genres picked in setup long ago. */
+    private const val TITLES_THAT_SHOW_TASTE = 3
+
+    private fun likes(item: MediaEntity): Boolean =
+        item.isFavorite || item.userRating >= 4.0f || item.getWatchStatusEnum() == WatchStatus.COMPLETED
+
+    /**
+     * [preferredGenres] were picked in setup until 5.8 and can't be changed any more, so they only
+     * help until the library shows the person's taste.
+     */
     fun extractTopGenres(
         trackedMedia: List<MediaEntity>,
         preferredGenres: Set<String> = emptySet(),
@@ -19,7 +29,8 @@ object PersonalizationEngine {
         if (trackedMedia.isEmpty() && preferredGenres.isEmpty()) return emptyList()
         val counts = mutableMapOf<String, Int>()
 
-        preferredGenres.forEach { genre ->
+        val pickedGenres = if (trackedMedia.count(::likes) >= TITLES_THAT_SHOW_TASTE) emptySet() else preferredGenres
+        pickedGenres.forEach { genre ->
             val clean = genre.trim()
             if (clean.isNotBlank()) {
                 counts[clean] = (counts[clean] ?: 0) + 4
@@ -74,6 +85,34 @@ object PersonalizationEngine {
         }
     }
 
+    /** One title in this many is there for a favourite star, while the library has enough to offer. */
+    private const val STAR_EVERY = 3
+
+    private class Ranked(val item: MediaEntity, val star: String?, val fitsTaste: Boolean, val score: Float)
+
+    /**
+     * Best first within each kind, then mixed: a favourite star's title, two for the person's taste,
+     * and so on. Stars alone used to fill the whole row as soon as a few were picked.
+     */
+    private fun mix(ranked: List<Ranked>, maxItems: Int): List<MediaEntity> {
+        if (ranked.none { it.star != null }) return ranked.take(maxItems).map { it.item }
+        val byStar = ranked.filter { it.star != null }.groupBy { it.star }.values.toList()
+        // Each star in turn, so one with many titles doesn't take every place.
+        val stars = ArrayDeque(
+            (0 until (byStar.maxOfOrNull { it.size } ?: 0)).flatMap { i -> byStar.mapNotNull { it.getOrNull(i) } }
+        )
+        val taste = ArrayDeque(ranked.filter { it.star == null && it.fitsTaste })
+        val rest = ArrayDeque(ranked.filter { it.star == null && !it.fitsTaste })
+        return buildList {
+            while (size < maxItems) {
+                val starsTurn = size % STAR_EVERY == 0
+                val next = (if (starsTurn) stars.removeFirstOrNull() else taste.removeFirstOrNull())
+                    ?: taste.removeFirstOrNull() ?: stars.removeFirstOrNull() ?: rest.removeFirstOrNull() ?: break
+                add(next.item)
+            }
+        }
+    }
+
     fun rankAndDeduplicateRecommendations(
         candidates: List<MediaEntity>,
         trackedMedia: List<MediaEntity>,
@@ -116,18 +155,18 @@ object PersonalizationEngine {
                 }
             }
 
-        return deduped
+        val ranked = deduped
             .filter { it.posterUrl.isNotBlank() || it.backdropUrl.isNotBlank() }
-            .sortedByDescending { item ->
+            .map { item ->
                 var score = 0f
 
                 // Strong signal: matches one of the user's favorite actors or directors
                 val castLower = item.cast.lowercase()
                 val directorLower = item.directorOrCreator.lowercase()
-                val personMatchCount = favoriteNames.count { personName ->
+                val matchedStars = favoriteNames.filter { personName ->
                     castLower.contains(personName) || directorLower.contains(personName)
                 }
-                score += personMatchCount * 48f
+                score += matchedStars.size * 48f
 
                 // Genre affinity with preferred onboarding genres & watched/liked titles
                 val genreMatches = item.getGenreList().count { genre ->
@@ -145,9 +184,10 @@ object PersonalizationEngine {
                 score += item.communityRating.coerceIn(0f, 10f) * 2.2f
                 if (item.releaseYear >= 2022) score += 5f
                 if (item.id.startsWith("tmdb_")) score += 4f
-                score
+                Ranked(item, star = matchedStars.firstOrNull(), fitsTaste = genreMatches > 0, score = score)
             }
-            .take(maxItems)
+            .sortedByDescending { it.score }
+        return mix(ranked, maxItems)
     }
 
     fun buildRecommendationReason(

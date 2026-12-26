@@ -85,6 +85,7 @@ fun HomeSectionGridScreen(
     onLoadMore: () -> Unit,
     onMediaClick: (String) -> Unit,
     onBack: () -> Unit,
+    onToggleWatchlist: (MediaEntity) -> Unit,
     modifier: Modifier = Modifier,
     people: List<TmdbSearchResultItem.Person> = emptyList(),
     onPersonClick: (TmdbSearchResultItem.Person) -> Unit = {},
@@ -150,8 +151,7 @@ fun HomeSectionGridScreen(
     ) {
         // Top Header with Back Action
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp
+            color = MaterialTheme.colorScheme.background
         ) {
             Column(
                 modifier = Modifier
@@ -360,7 +360,8 @@ fun HomeSectionGridScreen(
                             media = resolvedMedia,
                             onClick = { onMediaClick(resolvedMedia.id) },
                             modifier = Modifier.fillMaxWidth(),
-                            testTagPrefix = "grid_${section.name.lowercase()}_card"
+                            testTagPrefix = "grid_${section.name.lowercase()}_card",
+                            onToggleWatchlist = { onToggleWatchlist(resolvedMedia) }
                         )
                     }
                 }

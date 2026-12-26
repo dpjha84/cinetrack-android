@@ -34,6 +34,9 @@ interface MediaDao {
     @Query("SELECT * FROM media_items WHERE id = :id")
     suspend fun getMediaByIdDirect(id: String): MediaEntity?
 
+    @Query("SELECT * FROM media_items WHERE id IN (:ids)")
+    suspend fun getMediaByIds(ids: List<String>): List<MediaEntity>
+
     @Query("SELECT * FROM media_items ORDER BY createdAt DESC")
     suspend fun getAllMediaList(): List<MediaEntity>
 

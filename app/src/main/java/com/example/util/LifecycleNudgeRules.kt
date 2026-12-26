@@ -2,8 +2,8 @@ package com.example.util
 
 /**
  * Which onboarding or win-back reminder, if any, takes the evening slot (unit tested).
- * New people get three, one each on day 1, 3 and 6, each tied to the step that keeps people:
- * a small library, the upcoming calendar, then a pick for tonight. People who stop opening the app
+ * New people get three, one each on day 1, 3 and 6: tonight's picks while they have few titles,
+ * the upcoming calendar, then a pick for tonight. People who stop opening the app
  * get one reminder after a week away and one after two weeks, then nothing more until they return.
  */
 object LifecycleNudgeRules {
@@ -57,14 +57,19 @@ object LifecycleNudgeRules {
         else -> currentStage
     }
 
-    fun copy(kind: Kind, trackedCount: Int, watchingCount: Int, watchlistCount: Int): Copy = when (kind) {
-        Kind.BUILD_LIBRARY -> Copy(
-            "Your Home is almost ready",
-            if (trackedCount == 0) "Add 3 shows or movies you love and WatchPilot will pick what to watch next."
-            else "Add ${OnboardingTitleGoal.TARGET - trackedCount.coerceAtMost(OnboardingTitleGoal.TARGET - 1)} more " +
-                "and WatchPilot will pick what to watch next.",
-            Destination.HOME
-        )
+    /** [canOpenTonight]: false for a guest with no free Tonight sessions left, who would only be asked to sign in. */
+    fun copy(
+        kind: Kind,
+        trackedCount: Int,
+        watchingCount: Int,
+        watchlistCount: Int,
+        canOpenTonight: Boolean
+    ): Copy = when (kind) {
+        Kind.BUILD_LIBRARY -> if (canOpenTonight) Copy(
+            "What to watch tonight?",
+            "Pick a mood and time, and get 3 picks for tonight.",
+            Destination.TONIGHT
+        ) else Copy("Something new to watch", TRENDING_BODY, Destination.HOME)
         Kind.CALENDAR -> Copy(
             "Your week ahead",
             "See when new episodes and releases from your list arrive, all in one calendar.",
@@ -87,6 +92,8 @@ object LifecycleNudgeRules {
         watchingCount > 1 -> "New episodes may be out for the $watchingCount shows you're watching. See what's coming this week."
         watchlistCount == 1 -> "1 title is waiting on your watchlist. See what's coming this week."
         watchlistCount > 1 -> "$watchlistCount titles are waiting on your watchlist. See what's coming this week."
-        else -> "See what's new and trending this week, picked for your taste."
+        else -> TRENDING_BODY
     }
+
+    private const val TRENDING_BODY = "See what's new and trending this week, picked for your taste."
 }

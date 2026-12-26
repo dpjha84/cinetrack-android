@@ -7,6 +7,7 @@ data class ViewingStats(
     val activeShowsCount: Int = 0,
     val watchlistCount: Int = 0,
     val totalEpisodesLogged: Int = 0,
+    /** Out of 10. */
     val averageUserRating: Float = 0f,
     val ratedItemsCount: Int = 0,
     val topGenres: List<GenreStat> = emptyList(),

@@ -56,6 +56,37 @@ class TonightPickerTest {
         assertEquals(listOf("Netflix", "Disney Plus", "Hulu"), rank(listOf(m)).first().providers)
     }
 
+    @Test fun aTitleFinishedInTheLibraryIsDroppedFromFetchedCopies() {
+        // Fetched copies always arrive without a status, whatever the library says.
+        val fetched = listOf(movie("done", "Comedy"), movie("dropped", "Comedy"), movie("rated", "Comedy"), movie("new", "Comedy"))
+        val library = listOf(
+            movie("done", "Comedy", status = WatchStatus.COMPLETED.name),
+            movie("dropped", "Comedy", status = WatchStatus.DROPPED.name),
+            movie("rated", "Comedy").copy(userRating = 4f)
+        )
+        assertEquals(listOf("new"), TonightPicker.candidatesWithLibraryStatus(fetched, library).map { it.id })
+    }
+
+    @Test fun aFinishedTitleSavedUnderAnotherIdIsDroppedButItsRemakeIsNot() {
+        val library = listOf(movie("csv_1", "Comedy", status = WatchStatus.COMPLETED.name).copy(title = "Don", releaseYear = 2006))
+        val fetched = listOf(
+            movie("tmdb_m_1", "Comedy").copy(title = "DON", releaseYear = 2006),
+            movie("tmdb_m_2", "Comedy").copy(title = "Don", releaseYear = 1978)
+        )
+        assertEquals(listOf("tmdb_m_2"), TonightPicker.candidatesWithLibraryStatus(fetched, library).map { it.id })
+    }
+
+    @Test fun picksOnScreenFollowTheLibrary() {
+        val picks = rank(listOf(movie("a", "Comedy"), movie("b", "Comedy"), movie("c", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name)))
+        val library = listOf(
+            movie("a", "Comedy", status = WatchStatus.COMPLETED.name),
+            movie("b", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name)
+        )
+        val now = TonightPicker.picksWithLibraryStatus(picks, library).associate { it.media.id to it.media.status }
+        // Finished leaves, saved shows as saved, and one taken off the watchlist no longer does.
+        assertEquals(mapOf("b" to WatchStatus.PLAN_TO_WATCH.name, "c" to WatchStatus.NONE.name), now)
+    }
+
     @Test fun completedTitlesNeverReturn() {
         val r = rank(listOf(movie("done", "Comedy", status = WatchStatus.COMPLETED.name)))
         assertTrue(r.isEmpty())
@@ -233,17 +264,137 @@ class TonightPickerTest {
         }
     }
 
-    @Test fun savedTitlesComeBeforeBetterRatedNewOnes() {
-        val saved = movie("saved", "Comedy", rating = 6.2f, status = WatchStatus.PLAN_TO_WATCH.name)
-        val newer = movie("new", "Comedy", rating = 9f)
-        val r = rank(listOf(newer, saved))
-        assertEquals(listOf("saved", "new"), r.map { it.media.id })
+    @Test fun savedAndNewTitlesHaveTheSamePrecedence() {
+        WatchStatus.entries.filter { it != WatchStatus.COMPLETED && it != WatchStatus.DROPPED }.forEach { status ->
+            fun score(strict: Boolean) = TonightPicker.rank(
+                listOf(movie("a", "Comedy", status = status.name)), "Make Me Laugh", TonightOptions.UNDER_2H_MOVIE, "Solo",
+                setOf("Comedy"), emptySet(), setOf("Hulu"), "IN", strict = strict).single().score
+            val asNew = TonightPicker.rank(listOf(movie("a", "Comedy")), "Make Me Laugh", TonightOptions.UNDER_2H_MOVIE, "Solo",
+                setOf("Comedy"), emptySet(), setOf("Hulu"), "IN").single().score
+            assertEquals("$status", asNew, score(strict = true))
+            assertEquals("$status shortlist", asNew, score(strict = false))
+        }
     }
 
-    @Test fun newTitlesStillFillAfterSavedOnes() {
-        val r = rank(listOf(movie("a", "Comedy", rating = 6.5f), movie("b", "Comedy", rating = 8f, status = WatchStatus.PLAN_TO_WATCH.name), movie("c", "Comedy", rating = 9f)))
-        assertEquals("b", r.first().media.id)
-        assertEquals(3, r.size)
+    @Test fun theBetterTitleWinsWhetherSavedOrNew() {
+        fun first(savedRating: Float, newRating: Float) = rank(listOf(
+            movie("saved", "Comedy", rating = savedRating, status = WatchStatus.PLAN_TO_WATCH.name), movie("new", "Comedy", rating = newRating)
+        )).first().media.id
+        assertEquals("new", first(6.2f, 9f))
+        assertEquals("saved", first(9f, 6.2f))
+    }
+
+    @Test fun aLongWatchlistDoesNotFillTheShortlist() {
+        val saved = (1..100).map { movie("saved$it", "Comedy", providers = "", status = WatchStatus.PLAN_TO_WATCH.name) }
+        val new = (1..100).map { movie("new$it", "Comedy") }
+        val r = TonightPicker.rank(saved + new, "Make Me Laugh", TonightOptions.UNDER_2H_MOVIE, "Solo", emptySet(), emptySet(),
+            setOf("Hulu"), "IN", limit = 80, strict = false, seed = 7L)
+        assertTrue("new: ${r.count { it.media.id.startsWith("new") }}", r.count { it.media.id.startsWith("new") } in 20..60)
+    }
+
+    @Test fun aHeartedTitleHasBeenSeen() {
+        val library = listOf(movie("loved", "Comedy").copy(isFavorite = true), movie("lovedSaved", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name).copy(isFavorite = true))
+        val out = TonightPicker.candidatesWithLibraryStatus(listOf(movie("loved", "Comedy"), movie("lovedSaved", "Comedy")), library)
+        assertEquals(listOf("lovedSaved"), out.map { it.id })
+    }
+
+    @Test fun aTitleSavedUnderAnotherIdIsNotOfferedAsNew() {
+        val library = listOf(movie("csv_1", "Comedy", status = WatchStatus.PLAN_TO_WATCH.name).copy(title = "Don", releaseYear = 2006))
+        val out = TonightPicker.candidatesWithLibraryStatus(listOf(movie("tmdb_m_1", "Comedy").copy(title = "Don", releaseYear = 2006)), library)
+        assertEquals(WatchStatus.PLAN_TO_WATCH.name, out.single().status)
+    }
+
+    @Test fun aRatingFromFewPeopleCountsForLess() {
+        val c = listOf(movie("few", "Comedy", rating = 9.2f), movie("many", "Comedy", rating = 8f))
+        val r = TonightPicker.rank(c, "Make Me Laugh", TonightOptions.UNDER_2H_MOVIE, "Solo", emptySet(), emptySet(), emptySet(), "IN",
+            facts = mapOf("few" to TonightFacts(21), "many" to TonightFacts(9000)))
+        assertEquals("many", r.first().media.id)
+    }
+
+    private fun withFacts(c: List<MediaEntity>, facts: Map<String, TonightFacts>, mood: String, aud: String, time: String = TonightOptions.UNDER_2H_MOVIE) =
+        TonightPicker.rank(c, mood, time, aud, emptySet(), emptySet(), emptySet(), "IN", facts = facts).map { it.media.id }
+
+    @Test fun adultCartoonsAreNeverFamilyOrFeelGoodPicks() {
+        val c = listOf(movie("bojack", "Animation, Comedy, Drama"), movie("toyStory", "Animation, Family, Comedy"), movie("unrated", "Family, Comedy"))
+        val facts = mapOf("bojack" to TonightFacts(3000, minAge = 18), "toyStory" to TonightFacts(3000, minAge = 0), "unrated" to TonightFacts(3000))
+        assertEquals(setOf("toyStory", "unrated"), withFacts(c, facts, TonightOptions.SURPRISE_ME, "Family").toSet())
+        assertEquals(setOf("toyStory", "unrated"), withFacts(c, facts, "Feel-Good", "Solo").toSet())
+        // Outside those two it is a fine pick.
+        assertTrue("bojack" in withFacts(c, facts, "Make Me Laugh", "Solo"))
+    }
+
+    @Test fun adultComedySeriesAreNotFeelGood() {
+        val c = listOf(series("adult", 1, 7).copy(genres = "Comedy, Drama"), series("warm", 1, 7).copy(genres = "Comedy, Drama"))
+        val facts = mapOf("adult" to TonightFacts(300, minAge = 18), "warm" to TonightFacts(300, minAge = 13))
+        assertEquals(listOf("warm"), withFacts(c, facts, "Feel-Good", "Solo", TonightOptions.SHORT_SERIES))
+    }
+
+    @Test fun showsForSmallChildrenGoLastUnlessTheFamilyIsWatching() {
+        val c = listOf(movie("sesame", "Family, Comedy", rating = 8.5f), movie("grownUp", "Comedy", rating = 6.5f))
+        val facts = mapOf("sesame" to TonightFacts(3000, minAge = 0, forSmallChildren = true), "grownUp" to TonightFacts(3000, minAge = 13))
+        assertEquals("grownUp", withFacts(c, facts, "Make Me Laugh", "Solo").first())
+        assertEquals("sesame", withFacts(c, facts, "Make Me Laugh", "Family").first())
+    }
+
+    @Test fun clipsAndShortFilmsAreNotPicks() {
+        assertEquals(listOf("film"), rank(listOf(movie("short", "Comedy", runtime = 12), movie("film", "Comedy", runtime = 80))).map { it.media.id })
+        val clips = series("clips", 1, 7).copy(runtimeMinutes = 3)
+        assertEquals(listOf("mini"), rank(listOf(clips, series("mini", 1, 6)), time = TonightOptions.SHORT_SERIES).map { it.media.id })
+    }
+
+    @Test fun theMainGenreCountsMostForAMood() {
+        val r = rank(listOf(movie("wolf", "Crime, Drama, Comedy", rating = 8f), movie("comedy", "Comedy", rating = 7.4f)))
+        assertEquals(listOf("comedy", "wolf"), r.map { it.media.id })
+    }
+
+    @Test fun feelGoodSeriesIncludeComediesNotOnlyCartoons() {
+        assertTrue(TonightPicker.fitsMood(setOf("comedy", "drama"), "Feel-Good", isMovie = false))
+        assertFalse(TonightPicker.fitsMood(setOf("comedy", "crime"), "Feel-Good", isMovie = false))
+        assertFalse(TonightPicker.fitsMood(setOf("comedy", "drama"), "Feel-Good", isMovie = true))
+    }
+
+    @Test fun similarTitlesRankHigherAndSayWhy() {
+        val c = listOf(movie("plain", "Comedy", rating = 8f), movie("alike", "Comedy", rating = 7f))
+        val r = TonightPicker.rank(c, "Make Me Laugh", TonightOptions.UNDER_2H_MOVIE, "Solo", emptySet(), emptySet(), emptySet(), "IN",
+            similarTo = mapOf("alike" to "Because you liked 3 Idiots"))
+        assertEquals("alike", r.first().media.id)
+        assertEquals("Because you liked 3 Idiots", r.first().reason)
+    }
+
+    @Test fun titlesShownBeforeGoBehindEqualOnesButStay() {
+        val c = listOf(movie("a", "Comedy"), movie("b", "Comedy"))
+        val r = TonightPicker.rank(c, "Make Me Laugh", TonightOptions.UNDER_2H_MOVIE, "Solo", emptySet(), emptySet(), emptySet(), "IN",
+            seenBefore = setOf("a"))
+        assertEquals(listOf("b", "a"), r.map { it.media.id })
+    }
+
+    @Test fun theShuffleIsStableForOneOpeningAndNeverBeatsTheRules() {
+        val c = (1..12).map { movie("m$it", "Comedy") } + movie("wrong", "Horror") + movie("low", "Comedy", rating = 4f)
+        fun ids(seed: Long) = TonightPicker.rank(c, "Make Me Laugh", TonightOptions.UNDER_2H_MOVIE, "Solo", emptySet(), emptySet(),
+            emptySet(), "IN", seed = seed).map { it.media.id }
+        assertEquals(ids(1L), ids(1L))
+        assertTrue((1L..10L).map(::ids).distinct().size > 5)
+        assertTrue((1L..10L).none { "wrong" in ids(it) || "low" in ids(it) })
+    }
+
+    @Test fun tasteComesFromWhatWasLikedNotFromTheWatchlistOrDislikes() {
+        fun tmdb(n: Int, status: WatchStatus, rating: Float = 0f, fav: Boolean = false) =
+            movie("tmdb_m_$n", "Comedy", status = status.name).copy(userRating = rating, isFavorite = fav)
+        val library = listOf(
+            tmdb(1, WatchStatus.COMPLETED), tmdb(2, WatchStatus.NONE, fav = true), tmdb(3, WatchStatus.WATCHING),
+            tmdb(4, WatchStatus.PLAN_TO_WATCH), tmdb(5, WatchStatus.COMPLETED, rating = 2f), tmdb(6, WatchStatus.DROPPED),
+            tmdb(7, WatchStatus.COMPLETED).copy(mediaType = "TV_SHOW")
+        )
+        assertEquals(setOf("tmdb_m_1", "tmdb_m_2", "tmdb_m_3"),
+            TonightPicker.tasteSeeds(library, movies = true, seed = 3L, limit = 10).map { it.id }.toSet())
+        assertEquals("Because you liked tmdb_m_2", TonightPicker.similarReason(library[1]))
+        assertEquals("Because you watched tmdb_m_1", TonightPicker.similarReason(library[0]))
+    }
+
+    @Test fun tasteGenresBecomeTmdbIds() {
+        assertEquals("18|80", TonightPicker.tasteGenreIds(listOf("Drama", "Crime"), isMovie = true))
+        assertEquals(null, TonightPicker.tasteGenreIds(listOf("Romance"), isMovie = false))
+        assertEquals(null, TonightPicker.tasteGenreIds(emptyList(), isMovie = true))
     }
 
     @Test fun sameTitleUnderTwoIdsIsShownOnce() {
@@ -301,6 +452,19 @@ class TonightPickerTest {
         assertEquals(null, TonightPicker.moodGenreIds(TonightOptions.SURPRISE_ME, isMovie = true))
     }
 
+    @Test fun scaryAndLoveStorySeriesAreFoundByKeyword() {
+        assertEquals("315058", TonightPicker.moodKeywordIds("Scary", isMovie = false))
+        assertEquals("9840", TonightPicker.moodKeywordIds("Love Story", isMovie = false))
+        assertEquals(null, TonightPicker.moodKeywordIds("Scary", isMovie = true))
+        val c = listOf(series("haunting", 2, 19).copy(genres = "Drama, Mystery"), series("untagged", 2, 19).copy(genres = "Drama, Mystery"))
+        fun ids(mood: String, tagged: Set<String>, from: List<MediaEntity> = c) =
+            TonightPicker.rank(from, mood, TonightOptions.WEEKEND_BINGE, "Solo", emptySet(), emptySet(), emptySet(), "IN", moodTagged = tagged).map { it.media.id }
+        assertEquals(listOf("haunting"), ids("Scary", setOf("haunting")))
+        assertEquals(emptyList<String>(), ids("Scary", emptySet()))
+        // Better Call Saul is tagged "romance" too.
+        assertEquals(emptyList<String>(), ids("Love Story", setOf("saul"), listOf(series("saul", 6, 63).copy(genres = "Crime, Drama"))))
+    }
+
     @Test fun moodQueryAsksOnlyForKindsTheTimeAllows() {
         assertTrue(TonightPicker.allowsMovies(TonightOptions.ANY_LENGTH_MOVIE))
         assertFalse(TonightPicker.allowsSeries(TonightOptions.ANY_LENGTH_MOVIE))
@@ -325,6 +489,23 @@ class TonightPickerTest {
         assertEquals("stree", picks.first().media.id)
     }
 
+    @Test
+    fun beforeTheAppsAreKnownTheMainAndFreeOnesComeFirst() {
+        val niche = movie("niche", "Comedy", rating = 7.5f, providers = "US:Kanopy Kids Club")
+        val main = movie("main", "Comedy", rating = 7f, providers = "US:Some Small App,Netflix")
+        val free = movie("free", "Comedy", rating = 7f, providers = "US:Pluto TV")
+        fun ids(subs: Set<String>, likely: Set<String>) = TonightPicker.rank(
+            listOf(niche, main, free), "Make Me Laugh", TonightOptions.budgets[1], "Solo", emptySet(), emptySet(), subs, "US",
+            likelyApps = likely
+        )
+        val picks = ids(emptySet(), TonightPicker.likelyApps("US"))
+        assertEquals(setOf("main", "free"), picks.take(2).map { it.media.id }.toSet())
+        assertEquals("niche", picks.last().media.id) // still offered
+        assertEquals("Netflix", picks.first { it.media.id == "main" }.providers.first())
+        // Once the person's own apps are known, only those count.
+        assertEquals(listOf("free"), ids(setOf("Pluto TV"), emptySet()).map { it.media.id })
+    }
+
     private fun pick(id: String, year: Int, lang: String = "hi", score: Float = 1f, status: String = WatchStatus.NONE.name) =
         TonightPick(movie(id, "Comedy", status = status).copy(releaseYear = year, originalLanguage = lang), score, "")
 
@@ -344,8 +525,9 @@ class TonightPickerTest {
         assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
     }
 
-    @Test fun aSavedTitleInTheThirdPlaceKeepsIt() {
+    @Test fun theRecentPickRuleTreatsSavedTitlesLikeAnyOther() {
         val picks = listOf(pick("a", 2001), pick("b", 2002), pick("saved", 2003, status = WatchStatus.PLAN_TO_WATCH.name), pick("new", 2026))
-        assertEquals(picks, TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026))
+        assertEquals(listOf("a", "b", "new", "saved"),
+            TonightPicker.withRecentPick(picks, hindiThenEnglish, thisYear = 2026).map { it.media.id })
     }
 }

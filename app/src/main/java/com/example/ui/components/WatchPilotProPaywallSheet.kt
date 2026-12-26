@@ -466,7 +466,7 @@ private fun ProCompareTable() {
         )
     )
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = wpCardColors(),
         shape = WpShapes.medium,
         modifier = Modifier
             .fillMaxWidth()

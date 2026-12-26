@@ -25,11 +25,13 @@ object NotificationCopy {
             dateLabel != null -> "on $dateLabel"
             else -> null
         }
+        // One episode: "is out today", "came out on 9 Dec", or just "is out".
+        val out = if (!isToday && dateLabel != null) "came out on $dateLabel" else "is out" + (whenText?.let { " $it" } ?: "")
         return if (premiere && season > 1) {
             Text(
                 title = "🎬 $show Season $season is here",
                 body = if (count == 1) {
-                    "Episode 1" + (name?.let { " “$it”" } ?: "") + " is out" + (whenText?.let { " $it" } ?: "") + ". Ready to dive back in?"
+                    "Episode 1" + (name?.let { " “$it”" } ?: "") + " $out" + ". Ready to dive back in?"
                 } else {
                     "Episodes 1–$last dropped" + (whenText?.let { " $it" } ?: "") + ". Clear your evening?"
                 }
@@ -37,7 +39,7 @@ object NotificationCopy {
         } else if (count == 1) {
             Text(
                 title = "🍿 New episode of $show",
-                body = "S$season E$last" + (name?.let { " “$it”" } ?: "") + " is out" + (whenText?.let { " $it" } ?: "") + ". Ready when you are."
+                body = "S$season E$last" + (name?.let { " “$it”" } ?: "") + " $out" + ". Ready when you are."
             )
         } else {
             Text(
