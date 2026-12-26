@@ -15,10 +15,11 @@ class EnjoyedTitleTest {
 
     @Test
     fun anEnjoyedMovieIsCompletedAndUntickingUndoesIt() {
-        val ticked = EnjoyedTitle.apply(title(), true)
+        val untouched = title()
+        val ticked = EnjoyedTitle.apply(untouched, true)
         assertTrue(ticked.isFavorite)
         assertEquals(WatchStatus.COMPLETED, ticked.getWatchStatusEnum())
-        assertEquals(title(), EnjoyedTitle.apply(ticked, false))
+        assertEquals(untouched, EnjoyedTitle.apply(ticked, false))
     }
 
     @Test
