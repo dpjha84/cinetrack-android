@@ -4,7 +4,7 @@ import com.example.data.model.MultiSearchCategory
 import com.example.data.model.TmdbSearchResultItem
 import java.text.Normalizer
 
-/** The order of search results and of the chips above them. TMDB's own order is kept apart from one rule. */
+/** The order of search results and of the chips above them. TMDB's own order is kept apart from two rules. */
 object SearchRanking {
 
     /** One result with what is needed to compare it; [votes] is 0 for people. */
@@ -15,6 +15,38 @@ object SearchRanking {
         val popularity: Double,
         val votes: Int
     )
+
+    /** Below this TMDB popularity a title is too little known to be moved up for a half-typed name. */
+    private const val WELL_KNOWN = 5.0
+
+    /** TMDB's results in the order they are shown. */
+    fun <T> order(query: String, hits: List<Hit<T>>): List<T> = exactNameFirst(query, unfinishedWord(query, hits))
+
+    /**
+     * TMDB puts names holding the typed letters as a whole word first, however little known: "avenge" gave
+     * nine unknown films before the Avengers. When such a name is less popular than the best one whose word
+     * is only begun, the begun ones, most popular first, move up past every less popular result.
+     */
+    private fun <T> unfinishedWord(query: String, hits: List<Hit<T>>): List<Hit<T>> {
+        val typed = normalize(query)
+        if (typed.isEmpty()) return hits
+        val (begun, others) = hits.partition {
+            val name = " ${normalize(it.name)} "
+            " $typed" in name && " $typed " !in name
+        }
+        val best = begun.maxOfOrNull { it.popularity } ?: return hits
+        val firstBegun = hits.indexOf(begun.first())
+        if (best < WELL_KNOWN || hits.take(firstBegun).none { it.popularity < best }) return hits
+
+        val waiting = ArrayDeque(begun.sortedByDescending { it.popularity })
+        return buildList {
+            for (other in others) {
+                while (waiting.isNotEmpty() && waiting.first().popularity > other.popularity) add(waiting.removeFirst())
+                add(other)
+            }
+            addAll(waiting)
+        }
+    }
 
     /**
      * A title or person with exactly the searched name goes first ("dark": Dark before Dark Shadows), but

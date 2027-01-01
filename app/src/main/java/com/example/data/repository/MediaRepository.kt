@@ -1584,7 +1584,7 @@ class MediaRepository(
                     }
                 }
 
-                val results = SearchRanking.exactNameFirst(trimmed, hits)
+                val results = SearchRanking.order(trimmed, hits)
                 if (results.isNotEmpty()) {
                     cacheSearchResultsInRoom(trimmed, results, entitiesToCache)
                     return@withContext results

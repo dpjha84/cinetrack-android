@@ -55,6 +55,32 @@ class SearchRankingTest {
         assertTrue(SearchRanking.exactNameFirst("x", emptyList<SearchRanking.Hit<String>>()).isEmpty())
     }
 
+    @Test
+    fun `a half typed name starts with the well known titles`() {
+        val hits = listOf(
+            title("Avenge", 0.6, 2), title("Avenge the Crows", 1.1, 11),
+            title("Avengers: Doomsday", 864.0, 1763), title("The Avengers", 68.0, 40931), title("Avengers: Infinity War", 88.0, 33842)
+        )
+        assertEquals(
+            listOf("Avengers: Doomsday", "Avengers: Infinity War", "The Avengers", "Avenge", "Avenge the Crows"),
+            SearchRanking.order("Avenge ", hits)
+        )
+        val people = listOf(person("Ash R. Shah", 0.2), person("Shah Rukh Khan", 8.0))
+        assertEquals("Shah Rukh Khan", SearchRanking.order("shah r", people).first())
+    }
+
+    @Test
+    fun `a finished name is not pushed down by longer words`() {
+        // Popular whole-word results stay above, and the exact name still goes first.
+        val dark = listOf(title("Dark", 55.0, 7000), title("Dark Shadows", 40.0, 100), title("Darkwing Duck", 20.0, 900))
+        assertEquals(dark.map { it.item }, SearchRanking.order("dark", dark))
+        val her = listOf(title("Her", 9.0, 14000), title("Hercules", 50.0, 6000))
+        assertEquals(her.map { it.item }, SearchRanking.order("her", her))
+        // A little known longer word does not pass anything.
+        val gadar = listOf(title("Gadar", 0.1, 1), title("Gadar 2", 0.05, 90), title("The Gadarene Swine", 0.6, 1))
+        assertEquals(gadar.map { it.item }, SearchRanking.order("gadar", gadar))
+    }
+
     private val human = TmdbSearchResultItem.Person(1L, "Shah Rukh Khan", null, "Acting", emptyList())
     private fun media(isMovie: Boolean) = TmdbSearchResultItem.Media(
         MediaEntity("id$isMovie", "T", if (isMovie) "MOVIE" else "TV_SHOW", 2020, "", "", "", "", "", "", 0f, 0), isMovie
