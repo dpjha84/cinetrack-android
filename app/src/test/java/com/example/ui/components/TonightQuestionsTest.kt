@@ -39,11 +39,12 @@ class TonightQuestionsTest {
     private val options = mutableListOf<Triple<String, String, String>>()
 
     private fun show(
-        languages: String?, watchlistOnly: Boolean = false, picks: List<TonightPick>? = this.picks, firstSetup: Boolean = false
+        languages: String?, watchlistOnly: Boolean = false, picks: List<TonightPick>? = this.picks, firstSetup: Boolean = false,
+        stillLooking: Boolean = false
     ) = composeTestRule.setContent {
         WatchPilotTheme {
             TonightPickerScreen(
-                ui = MediaViewModel.TonightUiState(picks = picks),
+                ui = MediaViewModel.TonightUiState(picks = picks, stillLooking = stillLooking),
                 watchlistOnly = watchlistOnly,
                 hasMyApps = true,
                 scrollState = ScrollState(0),
@@ -64,6 +65,15 @@ class TonightQuestionsTest {
                 onMoneySaver = if (firstSetup) { { options += Triple("saver", "", "") } } else null
             )
         }
+    }
+
+    @Test
+    fun aConfirmedPickIsShownWhileOthersAreStillChecked() {
+        show("hi|en", picks = picks.take(1), firstSetup = true, stillLooking = true)
+        composeTestRule.onNodeWithText(picks[0].media.title).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("tonight_still_looking").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Explore").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show me others").assertDoesNotExist()
     }
 
     @Test

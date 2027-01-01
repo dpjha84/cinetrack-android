@@ -178,6 +178,13 @@ fun TonightPickerScreen(
                         onOpen = { onOpen(pick.media) }, onAdd = { onAddToWatchlist(pick.media) }
                     )
                 }
+                if (ui.stillLooking && shown.size < 3) Row(
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.testTag("tonight_still_looking")
+                ) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text("Checking more titles…", style = MaterialTheme.typography.bodyMedium)
+                }
                 if (pageCount > 1) {
                     val lastPage = page >= pageCount - 1
                     // After the last page, offer going back to the best picks rather than looping silently.
@@ -188,7 +195,7 @@ fun TonightPickerScreen(
                 if (seenTitles.isNotEmpty()) SeenQuestion(seenTitles, seenSaved, onSeen, onSeenDismiss)
             }
             // Not while the picks are still loading: it would jump down the page when they arrive.
-            if (ranked != null && onGoHome != null) {
+            if (ranked != null && !(ui.stillLooking && shown.size < 3) && onGoHome != null) {
                 val colors = WatchPilotColors.current
                 HomeEntryCard(
                     icon = Icons.Filled.Home,

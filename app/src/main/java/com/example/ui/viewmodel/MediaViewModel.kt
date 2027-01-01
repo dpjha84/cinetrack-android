@@ -125,6 +125,9 @@ import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 /** Pages of OnboardingScreen. First setup is Welcome, then the apps question; the other two open later, from Home. */
+/** Wait after the last answer on the apps page before looking for picks. */
+private const val SETUP_SEARCH_PAUSE_MS = 800L
+
 const val STEP_WELCOME = 0
 const val STEP_TASTE = 1
 const val STEP_APPS = 2
@@ -368,8 +371,10 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         tonightPickerWatchlistOnly.value = watchlistOnly
         tonightSessionCounted = false
         seenQuestionTitles.value = emptyList()
-        tonightSeed = System.nanoTime()
-        tonightSeenBefore = com.example.util.TonightHistory.recent(getApplication())
+        // Picks already being found during the apps question keep the seed they started with.
+        if (!firstOpening || setupSearch == null) newTonightSeed()
+        tonightWaitingSince = android.os.SystemClock.elapsedRealtime()
+        tonightLeftLogged = false
         _tonightUi.value = TonightUiState()
         loadTonightPicks(homeIfEmpty = firstOpening)
         AnalyticsTracker.logEvent("tonight_picker_open", mapOf("source" to tonightSource()))
@@ -379,6 +384,71 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var tonightSeed = 0L
     /** Titles shown on earlier openings this week. */
     private var tonightSeenBefore: Set<String> = emptySet()
+
+    private fun newTonightSeed() {
+        tonightSeed = System.nanoTime()
+        tonightSeenBefore = com.example.util.TonightHistory.recent(getApplication())
+    }
+
+    /** When the open Tonight screen started waiting for its first pick; null once one is there. */
+    private var tonightWaitingSince: Long? = null
+    private var tonightLeftLogged = false
+
+    /** Someone left Tonight before it had shown a single pick: [how] is "back" or "app_left". Once per opening. */
+    private fun logLeftWhileWaiting(how: String) {
+        val since = tonightWaitingSince ?: return
+        if (tonightLeftLogged) return
+        tonightLeftLogged = true
+        AnalyticsTracker.logTonightLeftWaiting(android.os.SystemClock.elapsedRealtime() - since, how, tonightSource())
+    }
+
+    /** Everything the picks depend on that the user chose: a search is only reused for the same answers. */
+    private data class TonightAsk(
+        val mood: String, val time: String, val audience: String, val watchlistOnly: Boolean,
+        val apps: Set<String>, val language: String?, val region: String
+    )
+
+    /** One search for picks. [confirmed] grows, best first, while it runs; [result] is the full list. */
+    private class TonightSearch(
+        val ask: TonightAsk,
+        val confirmed: StateFlow<List<com.example.util.TonightPick>>,
+        val result: kotlinx.coroutines.Deferred<List<com.example.util.TonightPick>>
+    )
+
+    /** Started during the apps question for the answers so far, so Tonight opens with picks. */
+    private var setupSearch: TonightSearch? = null
+
+    private fun tonightAsk(
+        mood: String, time: String, audience: String, watchlistOnly: Boolean,
+        languageCode: String = userPreferences.value.languageCode,
+        filterByLanguage: Boolean = userPreferences.value.filterCatalogByLanguage
+    ) = TonightAsk(
+        mood, time, audience, watchlistOnly, monetizationState.value.subscribedProviders,
+        languageCode.takeIf { filterByLanguage && !com.example.util.LanguageSelection.isAll(it) },
+        effectiveRegionCode.value
+    )
+
+    private fun startTonightSearch(ask: TonightAsk): TonightSearch {
+        val confirmed = MutableStateFlow<List<com.example.util.TonightPick>>(emptyList())
+        return TonightSearch(ask, confirmed, viewModelScope.async { tonightPicks(ask) { confirmed.value = it } })
+    }
+
+    private fun prepareSetupPicks() {
+        val languages = onboardingLanguages.value?.let { LanguageSelection.join(it) }
+        val first = TonightUiState()
+        // The same reading of the answers as in finishAppsQuestion.
+        val ask = if (languages == null) tonightAsk(first.mood, first.time, first.audience, watchlistOnly = false)
+            else tonightAsk(first.mood, first.time, first.audience, watchlistOnly = false, languages, !LanguageSelection.isAll(languages))
+        if (setupSearch?.ask == ask) return
+        dropSetupPicks()
+        newTonightSeed()
+        setupSearch = startTonightSearch(ask)
+    }
+
+    private fun dropSetupPicks() {
+        setupSearch?.result?.cancel()
+        setupSearch = null
+    }
 
     private data class TonightDiscovery(
         val titles: List<MediaEntity>, val similarTo: Map<String, String>, val moodTagged: Set<String> = emptySet()
@@ -399,8 +469,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val similar = seeds.map { s -> async { s to repository.fetchTonightSimilar(s, apiKey) } }
 
         val providerIds = if (apps.isEmpty()) emptyList() else {
-            val catalog = runCatching { repository.fetchProviderCatalog(region, apiKey) }.getOrDefault(emptyMap())
-            apps.mapNotNull { catalog[it]?.first }
+            val ids = repository.fetchProviderIds(region, apiKey)
+            apps.mapNotNull { ids[it] }
         }
         val moodGenres = picker.moodGenreIds(mood, movies)
         val anyMood = mood == options.SURPRISE_ME
@@ -439,11 +509,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         return tonightLanguagePoolLock.withLock {
             tonightLanguagePool?.takeIf { it.first == key }?.second ?: run {
                 val apiKey = getActiveTmdbApiKey()
-                val catalog = runCatching { repository.fetchProviderCatalog(region, apiKey) }.getOrDefault(emptyMap())
+                val ids = repository.fetchProviderIds(region, apiKey)
                 val titles = coroutineScope {
-                    apps.mapNotNull { app -> catalog[app]?.first?.let { app to it } }.take(4).map { (app, id) ->
+                    apps.mapNotNull { app -> ids[app]?.let { app to it } }.take(4).map { (app, id) ->
                         async {
-                            app to runCatching { repository.fetchTitlesOnProvider(id, region, apiKey, language) }
+                            app to runCatching { repository.fetchTitlesOnProvider(id, region, apiKey, language, waiting = true) }
                                 .getOrNull()?.let { it.items.take(it.inLanguageCount) }.orEmpty()
                         }
                     }.awaitAll()
@@ -475,13 +545,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         return tonightMoodPoolLock.withLock {
             tonightMoodPools[key] ?: run {
                 val apiKey = getActiveTmdbApiKey()
-                val catalog = runCatching { repository.fetchProviderCatalog(region, apiKey) }.getOrDefault(emptyMap())
+                val ids = repository.fetchProviderIds(region, apiKey)
                 val titles = coroutineScope {
-                    apps.mapNotNull { app -> catalog[app]?.first?.let { app to it } }.take(4).map { (app, id) ->
+                    apps.mapNotNull { app -> ids[app]?.let { app to it } }.take(4).map { (app, id) ->
                         async {
                             app to runCatching {
                                 repository.fetchMoodTitlesOnProvider(
-                                    id, region, apiKey, language, movieGenres, tvGenres, picker.MIN_VOTES
+                                    id, region, apiKey, language, movieGenres, tvGenres, picker.MIN_VOTES, waiting = true
                                 )
                             }.getOrDefault(emptyList())
                         }
@@ -517,6 +587,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeTonightPicker() {
+        if (tonightPickerWatchlistOnly.value != null) logLeftWhileWaiting("back")
+        tonightWaitingSince = null
         tonightJob?.cancel()
         tonightPickerWatchlistOnly.value = null
         tonightIsFirstOpening.value = false
@@ -530,6 +602,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         val page: Int = 0,
         /** Null while the picks are being checked against live data. */
         val picks: List<com.example.util.TonightPick>? = null,
+        /** True while more picks are being checked under the ones already shown. */
+        val stillLooking: Boolean = false,
         /** The user's apps when [picks] were asked for. */
         val apps: Set<String> = emptySet()
     )
@@ -563,7 +637,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             mapOf("languages" to com.example.util.LanguageSelection.parse(chosen).size.toString(), "source" to tonightSource())
         )
         tonightJob?.cancel()
-        _tonightUi.value = _tonightUi.value.copy(page = 0, picks = null)
+        _tonightUi.value = _tonightUi.value.copy(page = 0, picks = null, stillLooking = false)
         viewModelScope.launch {
             updatePreferences(prefs.copy(languageCode = chosen, filterCatalogByLanguage = filter))
             // The picks read the saved setting, so wait until it is there.
@@ -628,29 +702,86 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private fun loadTonightPicks(afterHomeRows: Boolean = false, homeIfEmpty: Boolean = false) {
         tonightJob?.cancel()
         val apps = monetizationState.value.subscribedProviders
-        _tonightUi.value = _tonightUi.value.copy(page = 0, picks = null, apps = apps)
+        _tonightUi.value = _tonightUi.value.copy(page = 0, picks = null, stillLooking = false, apps = apps)
         val asked = _tonightUi.value
         tonightJob = viewModelScope.launch {
             if (afterHomeRows) homeRowsJob?.join()
-            val picks = try {
-                tonightPicks(asked.mood, asked.time, asked.audience)
+            val ask = tonightAsk(asked.mood, asked.time, asked.audience, tonightPickerWatchlistOnly.value == true)
+            val prepared = setupSearch?.takeIf { it.ask == ask }
+            if (prepared == null) dropSetupPicks()
+            setupSearch = null
+            var firstInSession = false
+            fun shown(picks: List<com.example.util.TonightPick>) {
+                if (picks.isNotEmpty() && noteFirstPicks(prepared != null)) firstInSession = true
+                recordTonightShown()
+            }
+            // The picks of [search], the first of them on screen before the rest are checked.
+            suspend fun follow(search: TonightSearch): List<com.example.util.TonightPick> = try {
+                val early = launch {
+                    delay(com.example.util.FirstPicks.TOGETHER_MS)
+                    search.confirmed.collect { confirmed ->
+                        val before = _tonightUi.value.picks.orEmpty()
+                        val now = com.example.util.FirstPicks.next(before, confirmed)
+                        if (now.size > before.size) {
+                            _tonightUi.value = _tonightUi.value.copy(picks = now, stillLooking = true)
+                            shown(now)
+                        }
+                    }
+                }
+                try { search.result.await() } finally { early.cancel() }
             } catch (e: CancellationException) {
+                search.result.cancel()
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 emptyList()
             }
+            // Nothing found while apps were chosen may only mean the connection dropped then: ask again.
+            val ranked = prepared?.let { follow(it) }.orEmpty().ifEmpty { follow(startTonightSearch(ask)) }
             ensureActive()
+            val picks = com.example.util.FirstPicks.finish(_tonightUi.value.picks.orEmpty(), ranked)
             if (homeIfEmpty && picks.isEmpty()) {
                 // Offline or nothing found: a new user should meet Home, not an empty page.
                 AnalyticsTracker.logEvent("onboarding_picks_empty")
+                tonightWaitingSince = null
                 closeTonightPicker()
                 Toast.makeText(getApplication(), R.string.first_picks_empty, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            _tonightUi.value = _tonightUi.value.copy(picks = picks)
-            recordTonightShown()
+            _tonightUi.value = _tonightUi.value.copy(picks = picks, stillLooking = false)
+            shown(picks)
+            // An answer too, though an empty one: leaving now isn't giving up on the wait.
+            tonightWaitingSince = null
+            AnalyticsTracker.logTonightPicksShown(
+                count = picks.size,
+                mood = asked.mood,
+                timeBudget = asked.time,
+                audience = asked.audience,
+                source = tonightSource(),
+                hasApps = ask.apps.isNotEmpty(),
+                firstInSession = firstInSession
+            )
         }
+    }
+
+    /** The first pick of this opening is on screen; false when one was there already. */
+    private fun noteFirstPicks(prepared: Boolean): Boolean {
+        tonightWaitingSince?.let {
+            if (BuildConfig.DEBUG) android.util.Log.d("WatchPilotTonight", "first pick after ${android.os.SystemClock.elapsedRealtime() - it} ms, prepared=$prepared")
+            AnalyticsTracker.logTonightFirstPick(android.os.SystemClock.elapsedRealtime() - it, prepared, tonightSource())
+        }
+        tonightWaitingSince = null
+        if (tonightSessionCounted) return false
+        tonightSessionCounted = true
+        if (com.example.util.GuestTonightTrial.shouldCount(currentUser.value != null, true, tonightIsFirstOpening.value)) {
+            val usedNow = com.example.util.GuestTonightTrial.recordSession(getApplication())
+            guestTonightSessionsUsed.value = usedNow
+            AnalyticsTracker.logEvent(
+                "tonight_trial_session",
+                mapOf("used" to usedNow.toString(), "left" to com.example.util.GuestTonightTrial.remaining(usedNow).toString())
+            )
+        }
+        return true
     }
 
     /** The bell on Home. Kept here so it is open again after Back from a title opened in it. */
@@ -668,9 +799,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     /**
      * Picks for tonight. Candidates are shortlisted from local data, then every one is checked live
      * (real runtime, streams in the user's country) before it may be shown. Unverifiable titles are dropped.
+     * [onConfirmed] gets the ranked picks so far each time another title passes every check.
      */
-    private suspend fun tonightPicks(mood: String, timeBudget: String, audience: String): List<com.example.util.TonightPick> = coroutineScope {
-        val watchlistOnly = tonightPickerWatchlistOnly.value == true
+    private suspend fun tonightPicks(
+        ask: TonightAsk, onConfirmed: (List<com.example.util.TonightPick>) -> Unit
+    ): List<com.example.util.TonightPick> = coroutineScope {
+        val (mood, timeBudget, audience, watchlistOnly) = ask
         val tracked = trackedMedia.value
         val basePool: List<MediaEntity> = (if (watchlistOnly) {
             tracked.filter { it.getWatchStatusEnum() == WatchStatus.PLAN_TO_WATCH }
@@ -685,17 +819,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         // Everything fetched goes through this: fetched copies don't know what the user has finished.
         fun current(items: List<MediaEntity>) =
             com.example.util.TonightPicker.candidatesWithLibraryStatus(items, trackedMedia.value)
-        val prefs = userPreferences.value
-        val language = prefs.languageCode.takeIf {
-            prefs.filterCatalogByLanguage && !com.example.util.LanguageSelection.isAll(it)
-        }
         val liked = com.example.util.PersonalizationEngine.extractTopGenres(
             com.example.util.TonightPicker.likedLibrary(tracked), onboardingSelectedGenres.value, limit = 4
         ).toSet()
-        val region = effectiveRegionCode.value
+        val region = ask.region
         val favNames = favoritePeople.value.map { it.name }.toSet()
-        val subscribed = monetizationState.value.subscribedProviders
-        val lang = if (watchlistOnly) null else language
+        val subscribed = ask.apps
+        val lang = if (watchlistOnly) null else ask.language
         // Titles in the user's first language on their own apps, so those picks don't depend on
         // which Home rows happen to have loaded (Home mixes all chosen languages in one list).
         val poolLang = com.example.util.TonightPicker.poolLanguage(lang)
@@ -722,14 +852,28 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         // Verify in batches of 20 and stop as soon as there are enough confirmed picks.
         val verified = mutableListOf<MediaEntity>()
         var picks = emptyList<com.example.util.TonightPick>()
+        fun ranked(titles: List<MediaEntity>) = com.example.util.TonightPicker.rank(
+            titles, mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
+            similarTo = discovery.similarTo, facts = repository.tonightFacts, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed,
+            likelyApps = likelyApps
+        )
         for (batch in shortlist.chunked(20)) {
+            val answers = kotlinx.coroutines.channels.Channel<MediaEntity>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+            val checking = async {
+                try {
+                    repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20) { answers.trySend(it) }
+                } finally {
+                    answers.close()
+                }
+            }
             // Checked titles are remembered for hours with the status they had then.
-            verified += current(repository.verifyForTonight(batch, region, getActiveTmdbApiKey(), limit = 20))
-            picks = com.example.util.TonightPicker.rank(
-                verified, mood, timeBudget, audience, liked, favNames, subscribed, region, lang,
-                similarTo = discovery.similarTo, facts = repository.tonightFacts, moodTagged = discovery.moodTagged, seenBefore = tonightSeenBefore, seed = tonightSeed,
-                likelyApps = likelyApps
-            )
+            val soFar = verified.toMutableList()
+            for (title in answers) {
+                soFar += current(listOf(title))
+                onConfirmed(ranked(soFar))
+            }
+            verified += current(checking.await())
+            picks = ranked(verified)
             if (picks.size >= 9) break
         }
         // Shows the ranking while testing: adb logcat -s WatchPilotTonight
@@ -740,25 +884,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                     "★${p.media.communityRating} ${repository.tonightFacts[p.media.id]} ${p.media.runtimeMinutes}m S${p.media.totalSeasons}E${p.media.totalEpisodes} [${p.media.genres}] ${p.providers} ${p.reason}")
             }
         }
-        val firstInSession = picks.isNotEmpty() && !tonightSessionCounted
-        if (firstInSession) tonightSessionCounted = true
-        if (com.example.util.GuestTonightTrial.shouldCount(currentUser.value != null, firstInSession, tonightIsFirstOpening.value)) {
-            val usedNow = com.example.util.GuestTonightTrial.recordSession(getApplication())
-            guestTonightSessionsUsed.value = usedNow
-            AnalyticsTracker.logEvent(
-                "tonight_trial_session",
-                mapOf("used" to usedNow.toString(), "left" to com.example.util.GuestTonightTrial.remaining(usedNow).toString())
-            )
-        }
-        AnalyticsTracker.logTonightPicksShown(
-            count = picks.size,
-            mood = mood,
-            timeBudget = timeBudget,
-            audience = audience,
-            source = tonightSource(),
-            hasApps = subscribed.isNotEmpty(),
-            firstInSession = firstInSession
-        )
         picks
     }
     val showSwipeMatchSheet = MutableStateFlow(false)
@@ -911,6 +1036,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAppLeft(now: Long = System.currentTimeMillis()) {
         leftAppAt = now
+        logLeftWhileWaiting("app_left")
         // A pick opened straight from Tonight may be stored nowhere yet, and the lists can be gone by the time they're back.
         com.example.util.OpenedInApp.get(getApplication())?.let { viewModelScope.launch { ensureMediaInDb(it.mediaId) } }
     }
@@ -3484,6 +3610,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
      */
     val onboardingLanguages = MutableStateFlow<List<String>?>(null)
     private var finishingAppsQuestion = false
+
+    init {
+        // While apps are being chosen, find picks for the answers so far. A short pause first, so
+        // choosing three apps in a row starts one search, not three.
+        viewModelScope.launch {
+            combine(
+                onboardingStep, hasCompletedOnboarding,
+                monetizationState.map { it.subscribedProviders }.distinctUntilChanged(), onboardingLanguages
+            ) { step, done, apps, languages -> Triple(step == STEP_APPS && !done && apps.isNotEmpty(), apps, languages) }
+                .distinctUntilChanged()
+                .collectLatest { (choosing, _, _) ->
+                    if (!choosing) return@collectLatest dropSetupPicks()
+                    delay(SETUP_SEARCH_PAUSE_MS)
+                    prepareSetupPicks()
+                }
+        }
+    }
 
     /** The apps question is answered: setup is over and Tonight opens on their apps and languages. */
     fun finishAppsQuestion() {

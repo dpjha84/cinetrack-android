@@ -59,6 +59,28 @@ class SetupEndFlowTest {
         assertTrue(vm.hasCompletedOnboarding.value)
     }
 
+    @Test fun leavingBeforeTheFirstPickIsRecordedOnce() {
+        val events = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
+        com.example.util.AnalyticsTracker.testEventObserver = { name, params -> events += name to params }
+        try {
+            val vm = viewModel()
+            waitFor("ready") { vm.userPreferences.value.id == 1 }
+            vm.openTonightPicker(watchlistOnly = false, firstOpening = true)
+            assertTrue(vm.tonightPickerWatchlistOnly.value != null)
+            vm.onAppLeft()
+            vm.closeTonightPicker()
+            val left = events.filter { it.first == "tonight_left_waiting" }
+            assertEquals(1, left.size)
+            assertEquals("app_left", left[0].second["how"])
+            assertEquals("setup", left[0].second["source"])
+            vm.closeTonightPicker()
+            vm.onAppLeft()
+            assertEquals("closed is closed", 1, events.count { it.first == "tonight_left_waiting" })
+        } finally {
+            com.example.util.AnalyticsTracker.testEventObserver = null
+        }
+    }
+
     @Test fun aSavedLibraryLeadsHome() {
         runBlocking {
             AppDatabase.getDatabase(app).mediaDao().insertAll(

@@ -594,6 +594,16 @@ object AnalyticsTracker {
         )
     }
 
+    /** The first pick of a Tonight opening is on screen; [prepared]: found while apps were still being chosen. */
+    fun logTonightFirstPick(waitMs: Long, prepared: Boolean, source: String) {
+        logEvent("tonight_first_pick", mapOf("wait" to FirstPicks.waitGroup(waitMs), "prepared" to prepared.toString(), "source" to source))
+    }
+
+    /** Tonight was left before any pick was on screen: [how] is "back" or "app_left". */
+    fun logTonightLeftWaiting(waitMs: Long, how: String, source: String) {
+        logEvent("tonight_left_waiting", mapOf("wait" to FirstPicks.waitGroup(waitMs), "how" to how, "source" to source))
+    }
+
     /** "Show me others" on Tonight. [page] is the set they move to, counted from 1, so the first tap is 2. */
     fun logTonightMorePicks(page: Int, source: String) {
         logEvent("tonight_more_picks", mapOf("page" to page.toString(), "source" to source))

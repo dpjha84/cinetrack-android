@@ -1233,7 +1233,9 @@ class MediaRepository(
         candidates: List<MediaEntity>,
         region: String,
         apiKey: String,
-        limit: Int = 20
+        limit: Int = 20,
+        /** Each confirmed title as soon as its own answer is in; called from several threads. */
+        onVerified: (MediaEntity) -> Unit = {}
     ): List<MediaEntity> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
         val now = System.currentTimeMillis()
@@ -1242,7 +1244,7 @@ class MediaRepository(
                 async {
                     val key = item.id + "|" + region
                     val cached = tonightCache[key]
-                    if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async cached.second
+                    if (cached != null && now - cached.first < 12L * 60 * 60 * 1000) return@async cached.second?.also(onVerified)
                     val attempt = runCatching<MediaEntity?> {
                         if (item.id.startsWith("tmdb_m_")) {
                             val id = item.id.removePrefix("tmdb_m_").toLongOrNull() ?: return@runCatching null
@@ -1283,7 +1285,7 @@ class MediaRepository(
                     val verified = attempt.getOrNull()
                     // A network failure says nothing about the title, so it is not remembered.
                     if (attempt.isSuccess) tonightCache[key] = now to verified
-                    verified
+                    verified?.also(onVerified)
                 }
             }.awaitAll().filterNotNull()
         }
@@ -2157,14 +2159,17 @@ class MediaRepository(
         language: String,
         movieGenres: String?,
         tvGenres: String?,
-        minVotes: Int
+        minVotes: Int,
+        /** Someone is looking at the screen this is for: don't stand behind Home's requests. */
+        waiting: Boolean = false
     ): List<MediaEntity> = withContext(Dispatchers.IO) {
         val region = regionCode.uppercase()
+        val api = if (waiting) TmdbClient.waitingApi else TmdbClient.api
         coroutineScope {
             val movies = movieGenres?.let { genres ->
                 async {
                     runCatching {
-                        TmdbClient.api.discoverMovies(
+                        api.discoverMovies(
                             apiKey = apiKey, watchRegion = region, withLanguage = language, withGenres = genres,
                             withWatchProviders = providerId.toString(), withMonetizationTypes = "flatrate", voteCountGte = minVotes
                         ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "movie")) }
@@ -2174,7 +2179,7 @@ class MediaRepository(
             val tv = tvGenres?.let { genres ->
                 async {
                     runCatching {
-                        TmdbClient.api.discoverTv(
+                        api.discoverTv(
                             apiKey = apiKey, region = region, withLanguage = language, withGenres = genres,
                             withWatchProviders = providerId.toString(), withMonetizationTypes = "flatrate", voteCountGte = minVotes
                         ).results.map { TmdbClient.toMediaEntity(it.copy(mediaType = "tv")) }
@@ -2190,9 +2195,12 @@ class MediaRepository(
         providerId: Int,
         regionCode: String,
         apiKey: String,
-        originalLanguage: String?
+        originalLanguage: String?,
+        /** Someone is looking at the screen this is for: don't stand behind Home's requests. */
+        waiting: Boolean = false
     ): com.example.util.LanguageFallbackRules.Mix = withContext(Dispatchers.IO) {
         val region = regionCode.uppercase()
+        val api = if (waiting) TmdbClient.waitingApi else TmdbClient.api
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         fun daysAgo(d: Int): String = fmt.format(java.util.Date(System.currentTimeMillis() - d * 86_400_000L))
         // Titles that are on the app and recent: movies released in the last year, series with an
@@ -2205,7 +2213,7 @@ class MediaRepository(
                 (1..2).map { page ->
                     async {
                         runCatching {
-                            TmdbClient.api.discoverMovies(
+                            api.discoverMovies(
                                 apiKey = apiKey, watchRegion = region, withLanguage = language,
                                 primaryReleaseDateGte = movieSince, withWatchProviders = providerId.toString(),
                                 withMonetizationTypes = "flatrate", page = page
@@ -2218,7 +2226,7 @@ class MediaRepository(
                 (1..2).map { page ->
                     async {
                         runCatching {
-                            TmdbClient.api.discoverTv(
+                            api.discoverTv(
                                 apiKey = apiKey, region = region, withLanguage = language,
                                 airDateGte = tvSince, airDateLte = daysAgo(0), withWatchProviders = providerId.toString(),
                                 withMonetizationTypes = "flatrate", page = page
@@ -2241,6 +2249,30 @@ class MediaRepository(
             val others = if (inLanguage.size < com.example.util.LanguageFallbackRules.MIN_IN_LANGUAGE) load(null) else emptyList()
             com.example.util.LanguageFallbackRules.mix(inLanguage) { others }
         }
+    }
+
+    private val providerListLock = kotlinx.coroutines.sync.Mutex()
+    private val providerLists = mutableMapOf<String, List<com.example.data.remote.tmdb.TmdbProviderDto>>()
+
+    /** The country's streaming apps as TMDB lists them, for screens someone is waiting on; asked once per app run. */
+    private suspend fun providerList(region: String, apiKey: String) = providerListLock.withLock {
+        providerLists[region] ?: coroutineScope {
+            val movie = async { runCatching { TmdbClient.waitingApi.getMovieProviderList(region, apiKey).results } }
+            val tv = async { runCatching { TmdbClient.waitingApi.getTvProviderList(region, apiKey).results } }
+            val (m, t) = movie.await() to tv.await()
+            // Half an answer is used but not kept, so the other half is asked for again next time.
+            (m.getOrDefault(emptyList()) + t.getOrDefault(emptyList()))
+                .also { if (m.isSuccess && t.isSuccess && it.isNotEmpty()) providerLists[region] = it }
+        }
+    }
+
+    /**
+     * TMDB ids of the streaming apps we know, by canonical name: the ids of [fetchProviderCatalog],
+     * without its wait behind Home's requests and, outside India, for the count of every app's titles.
+     */
+    suspend fun fetchProviderIds(regionCode: String, apiKey: String): Map<String, Int> = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyMap()
+        OttAdviceRules.pickBest(providerList(regionCode.uppercase(), apiKey).mapNotNull { p -> p.providerId?.let { p.providerName to it } })
     }
 
     /** Logo URLs for the streaming apps the Money saver knows, keyed by canonical name. */
@@ -2305,9 +2337,9 @@ class MediaRepository(
                 async { runCatching { TmdbClient.waitingApi.getMovieProviderList(country, apiKey).results }.getOrDefault(emptyList()) },
                 async { runCatching { TmdbClient.waitingApi.getTvProviderList(country, apiKey).results }.getOrDefault(emptyList()) }
             )
-            val here = ask(region)
+            val here = async { listOf(providerList(region, apiKey)) }
             val everywhere = if (region == "IN") emptyList() else ask(null)
-            here.awaitAll().flatten() to everywhere.awaitAll().flatten()
+            here.await().flatten() to everywhere.awaitAll().flatten()
         }
         if (region != "IN" && local.isNotEmpty() && rules.forRegion(region) == null) {
             val candidates = rules.candidates(
