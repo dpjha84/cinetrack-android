@@ -332,6 +332,11 @@ object AnalyticsTracker {
         logEvent(FirebaseAnalytics.Event.SEARCH, params)
     }
 
+    /** A search that ended in an opened title or person: [source] is "results" or "recent". */
+    fun logSearchOpened(type: String, source: String) {
+        logEvent("search_opened", mapOf("result_type" to type.lowercase(), "source" to source))
+    }
+
     fun logCatalogFilterChanged(typeFilter: MediaType?, genreFilter: String?, surface: String) {
         logEvent(
             name = "catalog_filtered",

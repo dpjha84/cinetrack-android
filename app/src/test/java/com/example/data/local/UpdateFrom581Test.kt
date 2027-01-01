@@ -70,6 +70,6 @@ class UpdateFrom581Test {
         val saved = runBlocking { AppDatabase.getDatabase(app).mediaDao().getMediaByIdDirect("tmdb_m_1") }
         assertEquals("Whiplash", saved?.title)
         assertEquals("PLAN_TO_WATCH", saved?.status)
-        assertEquals(17, AppDatabase.getDatabase(app).openHelper.readableDatabase.version)
+        assertEquals(18, AppDatabase.getDatabase(app).openHelper.readableDatabase.version)
     }
 }

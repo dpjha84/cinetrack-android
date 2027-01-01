@@ -141,7 +141,10 @@ class HomeListsAtStartTest {
     }
 
     @Test fun continueWatchingAndWrappedAreReadyWithoutAnyScreenAsking() {
-        val finished = title("tmdb_m_9", WatchStatus.COMPLETED).copy(mediaType = "MOVIE", lastWatchedDate = now)
+        // In January Wrapped is about the year before, so a title finished today is not in it yet.
+        val january = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) == java.util.Calendar.JANUARY
+        val watched = if (january) now - 31L * 24 * 60 * 60 * 1000 else now
+        val finished = title("tmdb_m_9", WatchStatus.COMPLETED).copy(mediaType = "MOVIE", lastWatchedDate = watched)
         runBlocking {
             AppDatabase.getDatabase(app).mediaDao().insertAll(listOf(title("tmdb_tv_1", WatchStatus.WATCHING), finished))
         }

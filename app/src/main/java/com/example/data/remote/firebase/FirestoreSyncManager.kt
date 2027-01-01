@@ -6,7 +6,6 @@ import com.example.R
 import com.example.data.local.CustomCollectionEntity
 import com.example.data.local.FavoritePersonEntity
 import com.example.data.local.MediaEntity
-import com.example.data.local.SearchHistoryEntity
 import com.example.data.local.TvProgressEntity
 import com.example.data.local.UserPreferencesEntity
 import com.google.firebase.firestore.FieldValue
@@ -254,37 +253,7 @@ class FirestoreSyncManager(
         }
     }
 
-    suspend fun uploadSearchHistory(userId: String, query: String, resultCount: Int = 0) {
-        if (userId.isBlank() || query.isBlank()) return
-        try {
-            val safeId = query.trim().lowercase().replace("/", "_").take(40)
-            val docRef = firestore.collection("users").document(userId)
-                .collection("search_history").document(safeId)
-
-            val payload = hashMapOf(
-                "query" to query.trim(),
-                "timestamp" to System.currentTimeMillis(),
-                "resultCount" to resultCount,
-                "userId" to userId
-            )
-            docRef.set(payload, SetOptions.merge()).await()
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to upload search history to Firestore: ${e.message}")
-        }
-    }
-
-    suspend fun deleteSearchHistory(userId: String, query: String) {
-        if (userId.isBlank() || query.isBlank()) return
-        try {
-            val safeId = query.trim().lowercase().replace("/", "_").take(40)
-            firestore.collection("users").document(userId)
-                .collection("search_history").document(safeId)
-                .delete().await()
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to delete search history '$query' from Firestore: ${e.message}")
-        }
-    }
-
+    /** Versions up to 5.9 kept the words people searched here. Nothing is added any more; clearing still removes them. */
     suspend fun clearSearchHistory(userId: String) {
         if (userId.isBlank()) return
         try {
@@ -433,18 +402,6 @@ class FirestoreSyncManager(
                 )
             } else null
 
-            val searchSnap = userRef.collection("search_history").get().await()
-            val searches = searchSnap.documents.mapNotNull { doc ->
-                val q = doc.getString("query")
-                if (!q.isNullOrBlank()) {
-                    SearchHistoryEntity(
-                        query = q,
-                        timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis(),
-                        resultCount = (doc.getLong("resultCount") ?: 0L).toInt()
-                    )
-                } else null
-            }
-
             val favPeopleSnap = userRef.collection("favorite_people").get().await()
             val favPeople = favPeopleSnap.documents.mapNotNull { doc ->
                 val id = doc.getString("id") ?: doc.id
@@ -488,7 +445,7 @@ class FirestoreSyncManager(
                 )
             } else null
 
-            CloudDataPackage(mediaList, collections, prefs, searches, favPeople, tvProgress, cloudEntitlement)
+            CloudDataPackage(mediaList, collections, prefs, favPeople, tvProgress, cloudEntitlement)
         } catch (e: Exception) {
             Log.e(TAG, "Error pulling data from Firestore: ${e.message}", e)
             null
@@ -539,7 +496,6 @@ class FirestoreSyncManager(
         val media: List<MediaEntity>,
         val collections: List<CustomCollectionEntity>,
         val preferences: UserPreferencesEntity?,
-        val searchHistory: List<SearchHistoryEntity>,
         val favoritePeople: List<FavoritePersonEntity> = emptyList(),
         val tvProgress: List<TvProgressEntity> = emptyList(),
         val entitlement: CloudEntitlement? = null

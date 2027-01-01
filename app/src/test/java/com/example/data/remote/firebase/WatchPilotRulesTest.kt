@@ -140,24 +140,18 @@ class WatchPilotRulesTest : FirestoreEmulatorTestBase() {
     }
 
     @Test
-    fun searchHistory_ownerSyncsWithResultCount_andCrossUserDenied() = runBlocking {
+    fun searchHistory_ofOlderVersions_isClearedByItsOwner_andCrossUserDenied() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val aliceUid = signInTestUser("alice_search@test.com")
         val syncManager = FirestoreSyncManager(context, firestore)
 
-        withTimeout(5000L) {
-            syncManager.uploadSearchHistory(
-                userId = aliceUid,
-                query = "Dune Part Two",
-                resultCount = 12
-            )
-        }
-
-        val pulled = withTimeout(5000L) {
-            syncManager.pullCloudData(aliceUid)
-        }
-        assertNotNull(pulled)
-        assertTrue(pulled?.searchHistory?.any { it.query == "Dune Part Two" && it.resultCount == 12 } == true)
+        // Versions up to 5.9 still write this.
+        val history = firestore.collection("users").document(aliceUid).collection("search_history")
+        val entry = mapOf("query" to "Dune Part Two", "timestamp" to 1L, "resultCount" to 12, "userId" to aliceUid)
+        withTimeout(5000L) { history.document("dune part two").set(entry).await() }
+        withTimeout(5000L) { syncManager.clearSearchHistory(aliceUid) }
+        assertTrue(withTimeout(5000L) { history.get().await() }.isEmpty)
+        withTimeout(5000L) { history.document("dune part two").set(entry).await() }
 
         signInTestUser("bob_search_snooper@test.com")
         var crossUserError: FirebaseFirestoreException? = null

@@ -83,6 +83,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,6 +108,8 @@ import coil.compose.AsyncImage
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.MediaEntity
+import com.example.data.local.SearchHistoryEntity
+import com.example.data.model.MediaType
 import com.example.data.model.MultiSearchCategory
 import com.example.data.model.RegionalDefaults
 import com.example.data.model.TmdbSearchResultItem
@@ -129,8 +132,8 @@ fun SearchScreen(
     val searchResults by viewModel.filteredMultiSearchResults.collectAsStateWithLifecycle()
     val searchCounts by viewModel.searchCounts.collectAsStateWithLifecycle()
     val isSearching by viewModel.isMultiSearching.collectAsStateWithLifecycle()
-    val recentHistory by viewModel.recentSearchHistory.collectAsStateWithLifecycle()
-    val searchHistoryEntries by viewModel.searchHistory.collectAsStateWithLifecycle()
+    val searchChipOrder by viewModel.searchChipOrder.collectAsStateWithLifecycle()
+    val recentHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
     val isTmdbConfigured by viewModel.isTmdbConfigured.collectAsStateWithLifecycle()
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
@@ -141,9 +144,6 @@ fun SearchScreen(
     val topRatedList by viewModel.currentTopRatedList.collectAsStateWithLifecycle()
     val isTopRatedLoading by viewModel.isTopRatedLoading.collectAsStateWithLifecycle()
 
-    val historyCountMap = remember(searchHistoryEntries) {
-        searchHistoryEntries.associate { it.query to it.resultCount }
-    }
     val adaptive = LocalAdaptiveLayoutInfo.current
     var showLocalizationDialog by remember { mutableStateOf(false) }
     var isSearchFocused by remember { mutableStateOf(false) }
@@ -232,37 +232,40 @@ fun SearchScreen(
                 )
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            // Nothing to filter until there is a search.
+            if (searchQuery.isNotBlank() || selectedSearchGenre != null) {
+                val chipScroll = rememberScrollState()
+                LaunchedEffect(searchChipOrder) { chipScroll.animateScrollTo(0) }
+                Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MultiSearchCategory.entries.forEach { category ->
-                    val selected = selectedCategory == category
-                    val count = when (category) {
-                        MultiSearchCategory.ALL -> searchCounts.all
-                        MultiSearchCategory.MOVIES -> searchCounts.movies
-                        MultiSearchCategory.TV_SHOWS -> searchCounts.tvShows
-                        MultiSearchCategory.PEOPLE -> searchCounts.people
-                    }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(chipScroll),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    searchChipOrder.forEach { category ->
+                        val selected = selectedCategory == category
+                        val count = when (category) {
+                            MultiSearchCategory.ALL -> searchCounts.all
+                            MultiSearchCategory.MOVIES -> searchCounts.movies
+                            MultiSearchCategory.TV_SHOWS -> searchCounts.tvShows
+                            MultiSearchCategory.PEOPLE -> searchCounts.people
+                        }
 
-                    FilterChip(
-                        selected = selected,
-                        onClick = { viewModel.setMultiSearchCategory(category) },
-                        label = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                when (category) {
-                                    MultiSearchCategory.ALL -> Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.size(16.dp))
-                                    MultiSearchCategory.MOVIES -> Icon(Icons.Default.Movie, null, modifier = Modifier.size(16.dp))
-                                    MultiSearchCategory.TV_SHOWS -> Icon(Icons.Default.Tv, null, modifier = Modifier.size(16.dp))
-                                    MultiSearchCategory.PEOPLE -> Icon(Icons.Default.Person, null, modifier = Modifier.size(16.dp))
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(category.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (searchQuery.isNotBlank() || selectedSearchGenre != null) {
+                        FilterChip(
+                            selected = selected,
+                            onClick = { viewModel.setMultiSearchCategory(category) },
+                            label = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    when (category) {
+                                        MultiSearchCategory.ALL -> Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.size(16.dp))
+                                        MultiSearchCategory.MOVIES -> Icon(Icons.Default.Movie, null, modifier = Modifier.size(16.dp))
+                                        MultiSearchCategory.TV_SHOWS -> Icon(Icons.Default.Tv, null, modifier = Modifier.size(16.dp))
+                                        MultiSearchCategory.PEOPLE -> Icon(Icons.Default.Person, null, modifier = Modifier.size(16.dp))
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(category.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "($count)",
@@ -273,24 +276,24 @@ fun SearchScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = searchColors.neutralChipContainer,
-                            labelColor = MaterialTheme.colorScheme.onSurface,
-                            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            selectedContainerColor = searchColors.goldSolidBg,
-                            selectedLabelColor = searchColors.onGoldSolid,
-                            selectedLeadingIconColor = searchColors.onGoldSolid
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = searchColors.neutralChipBorder,
-                            selectedBorderColor = searchColors.goldChipBorder
-                        ),
-                        modifier = Modifier.testTag("filter_chip_${category.name.lowercase()}")
-                    )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = searchColors.neutralChipContainer,
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                selectedContainerColor = searchColors.goldSolidBg,
+                                selectedLabelColor = searchColors.onGoldSolid,
+                                selectedLeadingIconColor = searchColors.onGoldSolid
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = searchColors.neutralChipBorder,
+                                selectedBorderColor = searchColors.goldChipBorder
+                            ),
+                            modifier = Modifier.testTag("filter_chip_${category.name.lowercase()}")
+                        )
+                    }
                 }
             }
 
@@ -414,11 +417,11 @@ fun SearchScreen(
                         isSearchFocused = isSearchFocused,
                         isOffline = isOffline,
                         recentHistory = recentHistory,
-                        historyCountMap = historyCountMap,
                         allTrackedMedia = allTrackedMedia,
-                        onSuggestionClick = {
-                            viewModel.submitMultiSearch(it)
+                        onRecentClick = { entry ->
                             focusManager.clearFocus()
+                            viewModel.openRecentSearch(entry)
+                            if (!entry.isPerson) onMediaClick(entry.mediaId)
                         },
                         onGenreClick = { viewModel.selectSearchGenre(it) },
                         onDeleteRecentClick = { viewModel.deleteRecentSearch(it) },
@@ -548,16 +551,10 @@ fun SearchScreen(
                                             isMovie = item.isMovie,
                                             status = currentEntity.getWatchStatusEnum(),
                                             onCardClick = {
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
-                                                viewModel.openMediaFromSearch(currentEntity)
+                                                viewModel.openSearchResult(currentEntity)
                                                 onMediaClick(currentEntity.id)
                                             },
                                             onToggleWatchlist = {
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
                                                 viewModel.toggleWatchlistQuick(currentEntity)
                                             }
                                         )
@@ -567,16 +564,10 @@ fun SearchScreen(
                                         SearchResultPersonCard(
                                             person = item,
                                             onPersonClick = {
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
-                                                viewModel.selectPersonForDetail(item)
+                                                viewModel.openSearchResult(item)
                                             },
                                             onMediaClick = { media ->
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
-                                                viewModel.openMediaFromSearch(media)
+                                                viewModel.openSearchResult(media)
                                                 onMediaClick(media.id)
                                             }
                                         )
@@ -619,16 +610,10 @@ fun SearchScreen(
                                             isMovie = item.isMovie,
                                             status = currentEntity.getWatchStatusEnum(),
                                             onCardClick = {
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
-                                                viewModel.openMediaFromSearch(currentEntity)
+                                                viewModel.openSearchResult(currentEntity)
                                                 onMediaClick(currentEntity.id)
                                             },
                                             onToggleWatchlist = {
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
                                                 viewModel.toggleWatchlistQuick(currentEntity)
                                             }
                                         )
@@ -638,16 +623,10 @@ fun SearchScreen(
                                         SearchResultPersonCard(
                                             person = item,
                                             onPersonClick = {
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
-                                                viewModel.selectPersonForDetail(item)
+                                                viewModel.openSearchResult(item)
                                             },
                                             onMediaClick = { media ->
-                                                if (searchQuery.isNotBlank()) {
-                                                    viewModel.recordCompletedSearch(searchQuery)
-                                                }
-                                                viewModel.openMediaFromSearch(media)
+                                                viewModel.openSearchResult(media)
                                                 onMediaClick(media.id)
                                             }
                                         )
@@ -1023,17 +1002,110 @@ fun SearchResultPersonCard(
     }
 }
 
+/** A title or person opened from an earlier search: a tap opens it directly. */
+@Composable
+private fun RecentSearchRow(
+    entry: SearchHistoryEntity,
+    onClick: () -> Unit,
+    onRemove: () -> Unit
+) {
+    val isTv = entry.type == MediaType.TV_SHOW.name
+    val typeLabel = stringResource(
+        when {
+            entry.isPerson -> R.string.search_recent_person
+            isTv -> R.string.search_recent_tv
+            else -> R.string.search_recent_movie
+        }
+    )
+    Surface(
+        onClick = onClick,
+        shape = WpShapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .testTag("recent_search_item_${entry.key}")
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // The same width for posters and faces, so the names line up.
+            Box(
+                modifier = Modifier
+                    .width(40.dp)
+                    .then(
+                        if (entry.isPerson) Modifier.aspectRatio(1f).clip(CircleShape)
+                        else Modifier.aspectRatio(2f / 3f).clip(WpShapes.small)
+                    )
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = when {
+                        entry.isPerson -> Icons.Default.Person
+                        isTv -> Icons.Default.Tv
+                        else -> Icons.Default.Movie
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(20.dp)
+                )
+                if (entry.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = entry.imageUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (entry.year > 0) {
+                        stringResource(R.string.search_recent_type_year, typeLabel, entry.year)
+                    } else {
+                        typeLabel
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.testTag("btn_delete_recent_${entry.key}")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Clear,
+                    contentDescription = stringResource(R.string.search_recent_remove, entry.name),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EmptyQueryView(
     isSearchFocused: Boolean,
     isOffline: Boolean = false,
-    recentHistory: List<String>,
-    historyCountMap: Map<String, Int> = emptyMap(),
+    recentHistory: List<SearchHistoryEntity>,
     allTrackedMedia: List<MediaEntity> = emptyList(),
-    onSuggestionClick: (String) -> Unit,
+    onRecentClick: (SearchHistoryEntity) -> Unit,
     onGenreClick: (String) -> Unit = {},
-    onDeleteRecentClick: (String) -> Unit = {},
+    onDeleteRecentClick: (SearchHistoryEntity) -> Unit = {},
     onClearAllHistory: () -> Unit = {},
     onOpenSettings: () -> Unit,
     isTmdbLive: Boolean,
@@ -1064,7 +1136,7 @@ fun EmptyQueryView(
                 .align(Alignment.TopCenter)
                 .padding(16.dp)
         ) {
-        // Recent Search History (shown when focused OR offline so cached queries are immediately accessible)
+        // Recent Search History (shown when focused OR offline, where opened titles still work)
         if ((isSearchFocused || isOffline) && recentHistory.isNotEmpty()) {
             val historyColors = WatchPilotColors.current
             Row(
@@ -1113,99 +1185,12 @@ fun EmptyQueryView(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            recentHistory.forEach { item ->
-                val cachedCount = historyCountMap[item] ?: 0
-                Surface(
-                    shape = WpShapes.small,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable { onSuggestionClick(item) }
-                        .testTag("recent_search_item_$item")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.History,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = item,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (cachedCount > 0) {
-                                Surface(
-                                    shape = WpShapes.medium,
-                                    color = historyColors.cyanChipContainer,
-                                    border = BorderStroke(1.dp, historyColors.cyanChipBorder),
-                                    modifier = Modifier.testTag("recent_search_cached_count_$item")
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.offline_search_cached_count, cachedCount),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = historyColors.cyanAccent,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                            Surface(
-                                shape = WpShapes.medium,
-                                color = historyColors.goldChipContainer,
-                                border = BorderStroke(1.dp, historyColors.goldChipBorder),
-                                modifier = Modifier.clickable { onSuggestionClick(item) }
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.ui_re_run),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = historyColors.goldAccent,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = { onDeleteRecentClick(item) },
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .testTag("btn_delete_recent_$item")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Remove recent query",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+            recentHistory.forEach { entry ->
+                RecentSearchRow(
+                    entry = entry,
+                    onClick = { onRecentClick(entry) },
+                    onRemove = { onDeleteRecentClick(entry) }
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))

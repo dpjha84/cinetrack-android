@@ -55,6 +55,7 @@ import com.example.util.CsvLibraryPorter
 import com.example.util.OfflineCachePolicy
 import com.example.util.OnboardingRegionalPolicy
 import com.example.util.PersonalizationEngine
+import com.example.util.SearchRanking
 import com.example.util.TrendingRankPolicy
 import com.example.util.TrendingRotationPolicy
 import com.google.firebase.Firebase
@@ -107,7 +108,7 @@ class MediaRepository(
     val popularPeople: Flow<List<PopularPersonEntity>> = popularPersonDao?.getAllPopularPeople() ?: flowOf(emptyList())
     val watchlistMedia: Flow<List<MediaEntity>> = mediaDao.getWatchlistMedia()
     val userPreferences: Flow<UserPreferencesEntity?> = preferencesDao.getPreferences()
-    val searchHistory: Flow<List<SearchHistoryEntity>> = searchHistoryDao.getRecentSearches()
+    val searchHistory: Flow<List<SearchHistoryEntity>> = searchHistoryDao.getRecent()
     val savedCollections: Flow<List<CustomCollectionEntity>> = collectionDao.getAllCollections()
 
     private fun currentAuthenticatedUserId(): String? {
@@ -195,9 +196,6 @@ class MediaRepository(
                             customTmdbApiKey = existingPrefs?.customTmdbApiKey.orEmpty()
                         )
                     )
-                }
-                if (cloudData.searchHistory.isNotEmpty()) {
-                    searchHistoryDao.insertAll(cloudData.searchHistory)
                 }
                 if (cloudData.favoritePeople.isNotEmpty()) {
                     favoritePersonDao.insertAll(cloudData.favoritePeople)
@@ -311,50 +309,15 @@ class MediaRepository(
 
     fun getMediaById(id: String): Flow<MediaEntity?> = mediaDao.getMediaById(id)
 
-    suspend fun recordSearchQuery(query: String, resultCount: Int = 0) = withContext(Dispatchers.IO) {
-        val trimmed = query.trim()
-        if (trimmed.length >= 2) {
-            val existing = searchHistoryDao.getByQuery(trimmed)
-            val resolvedCount = if (resultCount > 0) resultCount else (existing?.resultCount ?: 0)
-            if (existing != null && !existing.query.equals(trimmed, ignoreCase = false)) {
-                searchHistoryDao.deleteQuery(existing.query)
-            }
-            searchHistoryDao.insertOrUpdate(
-                SearchHistoryEntity(
-                    query = trimmed,
-                    timestamp = System.currentTimeMillis(),
-                    resultCount = resolvedCount
-                )
-            )
-            val uid = currentAuthenticatedUserId()
-            if (!uid.isNullOrBlank()) {
-                firestoreSyncManager?.uploadSearchHistory(uid, trimmed, resolvedCount)
-            }
-        }
+    /** Remembers a title or person opened from search. */
+    suspend fun recordOpenedFromSearch(entry: SearchHistoryEntity) = withContext(Dispatchers.IO) {
+        if (entry.name.isBlank()) return@withContext
+        searchHistoryDao.insertOrUpdate(entry)
+        searchHistoryDao.trimTo()
     }
 
-    suspend fun updateRecordedSearchResultCount(query: String, resultCount: Int) = withContext(Dispatchers.IO) {
-        val trimmed = query.trim()
-        if (trimmed.length < 2 || resultCount <= 0) return@withContext
-        val existing = searchHistoryDao.getByQuery(trimmed) ?: return@withContext
-        if (existing.resultCount != resultCount) {
-            searchHistoryDao.updateResultCount(trimmed, resultCount)
-            val uid = currentAuthenticatedUserId()
-            if (!uid.isNullOrBlank()) {
-                firestoreSyncManager?.uploadSearchHistory(uid, existing.query, resultCount)
-            }
-        }
-    }
-
-    suspend fun removeSearchQuery(query: String) = withContext(Dispatchers.IO) {
-        val trimmed = query.trim()
-        if (trimmed.isBlank()) return@withContext
-        searchHistoryDao.deleteQuery(trimmed)
-        cachedSearchDao?.deleteForQuery(OfflineCachePolicy.normalizeSearchQuery(trimmed))
-        val uid = currentAuthenticatedUserId()
-        if (!uid.isNullOrBlank()) {
-            firestoreSyncManager?.deleteSearchHistory(uid, trimmed)
-        }
+    suspend fun removeFromSearchHistory(key: String) = withContext(Dispatchers.IO) {
+        searchHistoryDao.delete(key)
     }
 
     suspend fun clearSearchHistory() = withContext(Dispatchers.IO) {
@@ -424,10 +387,6 @@ class MediaRepository(
                 )
             )
         }
-        // Older versions filled "Recent searches" with these made-up entries. Remove them.
-        searchHistoryDao.deleteUnsearched(
-            listOf("Christopher Nolan", "Dune", "Stranger Things", "Zendaya", "Oppenheimer", "Pedro Pascal")
-        )
         if (collectionDao.count() == 0) {
             val starterCollections = listOf(
                 "Must Watch",
@@ -1592,7 +1551,7 @@ class MediaRepository(
                     region = safeRegion
                 )
 
-                val results = mutableListOf<TmdbSearchResultItem>()
+                val hits = mutableListOf<SearchRanking.Hit<TmdbSearchResultItem>>()
                 val entitiesToCache = mutableListOf<MediaEntity>()
 
                 response.results.forEach { dto ->
@@ -1600,29 +1559,32 @@ class MediaRepository(
                         val profile = dto.profilePath?.let { "https://image.tmdb.org/t/p/w500$it" }
                         val knownForEntities = dto.knownFor?.map { TmdbClient.knownForToEntity(it) } ?: emptyList()
                         entitiesToCache.addAll(knownForEntities)
-                        results.add(
-                            TmdbSearchResultItem.Person(
-                                id = dto.id,
-                                name = dto.name ?: "Unknown Person",
-                                profileUrl = profile,
-                                department = dto.knownForDepartment ?: "Acting",
-                                knownFor = knownForEntities,
-                                popularity = dto.popularity ?: 0.0
-                            )
+                        val person = TmdbSearchResultItem.Person(
+                            id = dto.id,
+                            name = dto.name ?: "Unknown Person",
+                            profileUrl = profile,
+                            department = dto.knownForDepartment ?: "Acting",
+                            knownFor = knownForEntities,
+                            popularity = dto.popularity ?: 0.0
                         )
+                        hits.add(SearchRanking.Hit(person, person.name, isPerson = true, popularity = person.popularity, votes = 0))
                     } else {
                         val isMovie = dto.mediaType == "movie" || dto.title != null
                         val entity = TmdbClient.toMediaEntity(dto)
                         entitiesToCache.add(entity)
-                        results.add(
-                            TmdbSearchResultItem.Media(
-                                entity = entity,
-                                isMovie = isMovie
+                        hits.add(
+                            SearchRanking.Hit(
+                                TmdbSearchResultItem.Media(entity = entity, isMovie = isMovie),
+                                entity.title,
+                                isPerson = false,
+                                popularity = dto.popularity ?: 0.0,
+                                votes = dto.voteCount ?: 0
                             )
                         )
                     }
                 }
 
+                val results = SearchRanking.exactNameFirst(trimmed, hits)
                 if (results.isNotEmpty()) {
                     cacheSearchResultsInRoom(trimmed, results, entitiesToCache)
                     return@withContext results
@@ -1787,7 +1749,7 @@ class MediaRepository(
         val results = mutableListOf<TmdbSearchResultItem>()
         val seenKeys = HashSet<String>()
 
-        // 1. Exact cached multi-search replay from Room (for re-running Search History offline)
+        // 1. Exact cached multi-search replay from Room (the same search made again offline)
         val cachedReplay = runCatching { loadCachedSearchResultsFromRoom(query) }.getOrDefault(emptyList())
         cachedReplay.forEach { item ->
             val key = when (item) {
