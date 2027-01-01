@@ -41,7 +41,6 @@
     <string name="share_app_message">Check out WatchPilot — track movies &amp; TV shows, spot where they stream, and match what to watch tonight: %1$s</string>
     <string name="offline_watchlist_banner">Offline mode • Viewing your cached watchlist &amp; progress</string>
     <string name="offline_search_banner">Offline mode • Searching saved items &amp; cached history</string>
-    <string name="offline_search_cached_count">%1$d cached</string>
     <string name="guest_save_dialog_badge">CLOUD SYNC &amp; BACKUP</string>
     <string name="guest_save_dialog_title">Back up &amp; sync with Google</string>
     <string name="guest_save_dialog_subtitle">Sign in with your Google account to keep your WatchPilot library safe and unlock connected features:</string>
@@ -375,7 +374,11 @@
     <string name="ui_no_top_rated_titles_found">No top rated titles found.</string>
     <string name="ui_all_time_top_10">All-time Top 10</string>
     <string name="ui_genres">Search by Genres</string>
-    <string name="ui_re_run">Re-run</string>
+    <string name="search_recent_movie">Movie</string>
+    <string name="search_recent_tv">TV show</string>
+    <string name="search_recent_person">Person</string>
+    <string name="search_recent_type_year">%1$s · %2$d</string>
+    <string name="search_recent_remove">Remove %1$s from recent searches</string>
     <string name="ui_clear_all">Clear all</string>
     <string name="ui_recent_searches">Recent searches</string>
     <string name="ui_known_for">Known for:</string>

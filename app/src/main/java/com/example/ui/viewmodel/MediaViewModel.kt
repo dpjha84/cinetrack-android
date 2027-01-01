@@ -1287,10 +1287,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         emptyList()
     )
 
-    val recentSearchHistory: StateFlow<List<String>> = searchHistory.map { list ->
-        list.map { it.query }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
     val filteredMultiSearchResults: StateFlow<List<TmdbSearchResultItem>> = combine(
         multiSearchResults,
         selectedSearchCategory
@@ -1302,6 +1298,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             MultiSearchCategory.PEOPLE -> results.filterIsInstance<TmdbSearchResultItem.Person>()
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** The chips above the results: the type of the best match comes right after All. */
+    val searchChipOrder: StateFlow<List<MultiSearchCategory>> = multiSearchResults
+        .map { com.example.util.SearchRanking.chipOrder(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MultiSearchCategory.entries)
 
     val searchCounts: StateFlow<SearchCounts> = multiSearchResults.map { list ->
         val movies = list.count { it is TmdbSearchResultItem.Media && it.isMovie }
@@ -2959,14 +2960,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 ensureActive()
                 multiSearchResults.value = results
-                repository.updateRecordedSearchResultCount(trimmed, results.size)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 val offlineResults = repository.searchLocalAndSample(trimmed)
                 multiSearchResults.value = offlineResults
-                repository.updateRecordedSearchResultCount(trimmed, offlineResults.size)
             } finally {
                 // A cancelled search leaves the spinner to its replacement.
                 if (isActive) isMultiSearching.value = false
@@ -2974,18 +2973,30 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun recordCompletedSearch(query: String = multiSearchQuery.value) {
-        val trimmed = query.trim()
-        if (trimmed.length >= 2) {
-            val knownCount = if (multiSearchQuery.value.trim().equals(trimmed, ignoreCase = true)) {
-                multiSearchResults.value.size
-            } else {
-                0
-            }
-            viewModelScope.launch {
-                repository.recordSearchQuery(trimmed, knownCount)
-            }
+    /** Opens a search result; one found by typing is remembered under Recent searches. */
+    fun openSearchResult(media: MediaEntity) {
+        if (multiSearchQuery.value.isNotBlank()) rememberOpened(SearchHistoryEntity.from(media), "results")
+        openMediaFromSearch(media)
+    }
+
+    fun openSearchResult(person: TmdbSearchResultItem.Person) {
+        if (multiSearchQuery.value.isNotBlank()) rememberOpened(SearchHistoryEntity.from(person), "results")
+        selectPersonForDetail(person)
+    }
+
+    /** Opens the title or person itself, without searching again, and moves it to the top of the list. */
+    fun openRecentSearch(entry: SearchHistoryEntity) {
+        rememberOpened(entry.copy(openedAt = System.currentTimeMillis()), "recent")
+        when {
+            !entry.isPerson -> selectMedia(entry.mediaId)
+            entry.personId > 0L -> selectPersonForDetail(entry.toPerson())
+            else -> openPersonByName(entry.name)
         }
+    }
+
+    private fun rememberOpened(entry: SearchHistoryEntity, source: String) {
+        AnalyticsTracker.logSearchOpened(type = entry.type, source = source)
+        viewModelScope.launch { repository.recordOpenedFromSearch(entry) }
     }
 
     fun submitMultiSearch(query: String = multiSearchQuery.value) {
@@ -2998,7 +3009,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 category = selectedSearchCategory.value.name
             )
             performMultiSearch(trimmed)
-            recordCompletedSearch(trimmed)
         } else if (selectedSearchGenre.value == null) {
             multiSearchResults.value = emptyList()
         }
@@ -3044,9 +3054,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun deleteRecentSearch(query: String) {
+    fun deleteRecentSearch(entry: SearchHistoryEntity) {
         viewModelScope.launch {
-            repository.removeSearchQuery(query)
+            repository.removeFromSearchHistory(entry.key)
         }
     }
 
@@ -3061,6 +3071,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setMultiSearchQuery(query: String) {
+        if (com.example.util.SearchRanking.startsNewSearch(multiSearchQuery.value, query)) {
+            selectedSearchCategory.value = MultiSearchCategory.ALL
+        }
         multiSearchQuery.value = query
         val trimmed = query.trim()
         if (trimmed.isNotBlank()) {

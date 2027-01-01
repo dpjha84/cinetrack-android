@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CachedSearchResultEntity::class,
         HomeFeedEntryEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -90,6 +90,29 @@ abstract class AppDatabase : RoomDatabase() {
                         `pageLoaded` INTEGER NOT NULL,
                         `updatedAt` INTEGER NOT NULL,
                         PRIMARY KEY(`personId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        /** Recent searches now hold the titles and people opened; the typed words kept before are removed. */
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `search_history`")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `search_history` (
+                        `key` TEXT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `mediaId` TEXT NOT NULL,
+                        `personId` INTEGER NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `imageUrl` TEXT NOT NULL,
+                        `year` INTEGER NOT NULL,
+                        `department` TEXT NOT NULL,
+                        `openedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`key`)
                     )
                     """.trimIndent()
                 )
@@ -192,7 +215,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_13_14,
                         MIGRATION_14_15,
                         MIGRATION_15_16,
-                        MIGRATION_16_17
+                        MIGRATION_16_17,
+                        MIGRATION_17_18
                     )
                     // Only versions older than the first migration may be rebuilt. Any later version
                     // bump without a migration now fails loudly instead of erasing libraries.

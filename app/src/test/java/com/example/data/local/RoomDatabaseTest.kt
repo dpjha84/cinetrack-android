@@ -186,24 +186,45 @@ class RoomDatabaseTest {
         assertEquals("GB", flowVal?.regionCode)
     }
 
+    private fun opened(id: String, name: String, type: String = "MOVIE", at: Long) =
+        SearchHistoryEntity(key = "m_$id", type = type, mediaId = id, name = name, openedAt = at)
+
     @Test
-    fun searchHistoryDaoOperations() = runTest {
-        searchHistoryDao.insertOrUpdate(SearchHistoryEntity(query = "Interstellar", timestamp = 1000L))
-        searchHistoryDao.insertOrUpdate(SearchHistoryEntity(query = "Oppenheimer", timestamp = 2000L))
-        searchHistoryDao.insertOrUpdate(SearchHistoryEntity(query = "Dune", timestamp = 3000L))
+    fun recentSearchesHoldOpenedTitlesNewestFirst() = runTest {
+        repository.recordOpenedFromSearch(opened("tmdb_m_1", "Interstellar", at = 1000L))
+        repository.recordOpenedFromSearch(opened("tmdb_m_2", "Oppenheimer", at = 2000L))
+        repository.recordOpenedFromSearch(opened("tmdb_tv_3", "Dark", "TV_SHOW", at = 3000L))
+        assertEquals(listOf("Dark", "Oppenheimer", "Interstellar"), repository.searchHistory.first().map { it.name })
 
-        assertEquals(3, searchHistoryDao.count())
+        // Opened again: it moves up and isn't listed twice.
+        repository.recordOpenedFromSearch(opened("tmdb_m_1", "Interstellar", at = 4000L))
+        assertEquals(listOf("Interstellar", "Dark", "Oppenheimer"), repository.searchHistory.first().map { it.name })
 
-        val recent = searchHistoryDao.getRecentSearches(limit = 2).first()
-        assertEquals(2, recent.size)
-        assertEquals("Dune", recent[0].query)
-        assertEquals("Oppenheimer", recent[1].query)
+        repository.removeFromSearchHistory("m_tmdb_tv_3")
+        assertEquals(listOf("Interstellar", "Oppenheimer"), repository.searchHistory.first().map { it.name })
 
-        searchHistoryDao.deleteQuery("Oppenheimer")
-        assertEquals(2, searchHistoryDao.count())
-
-        searchHistoryDao.clearAll()
+        repository.clearSearchHistory()
         assertEquals(0, searchHistoryDao.count())
+    }
+
+    @Test
+    fun recentSearchesStayShort() = runTest {
+        (1..30).forEach { repository.recordOpenedFromSearch(opened("tmdb_m_$it", "Title $it", at = it.toLong())) }
+        assertEquals(20, searchHistoryDao.count())
+        assertEquals((30 downTo 23).map { "Title $it" }, repository.searchHistory.first().map { it.name })
+    }
+
+    @Test
+    fun aPersonAndATitleWithTheSameNumberAreBothKept() = runTest {
+        val person = com.example.data.model.TmdbSearchResultItem.Person(
+            id = 1L, name = "Alia Bhatt", profileUrl = "https://example.com/a.jpg", department = "Acting", knownFor = emptyList()
+        )
+        repository.recordOpenedFromSearch(SearchHistoryEntity.from(person, now = 2L))
+        repository.recordOpenedFromSearch(opened("1", "One", at = 1L))
+        val recent = repository.searchHistory.first()
+        assertEquals(listOf("Alia Bhatt", "One"), recent.map { it.name })
+        assertTrue(recent[0].isPerson)
+        assertEquals(person, recent[0].toPerson())
     }
 
     @Test
@@ -232,7 +253,7 @@ class RoomDatabaseTest {
 
         // No bundled sample titles: lists are filled from TMDB only.
         assertEquals(0, mediaDao.countTotal())
-        // No made-up recent searches: history holds only what the user searched.
+        // No made-up recent searches: history holds only what the user opened.
         assertEquals(0, searchHistoryDao.count())
         assertTrue(customCollectionDao.count() > 0)
         assertNotNull(preferencesDao.getPreferencesDirect())
@@ -241,23 +262,6 @@ class RoomDatabaseTest {
         val initialCount = mediaDao.countTotal()
         repository.seedIfEmpty()
         assertEquals(initialCount, mediaDao.countTotal())
-    }
-
-    @Test
-    fun oldStarterSearchesAreRemovedButRealOnesStay() = runTest {
-        searchHistoryDao.insertAll(
-            listOf(
-                SearchHistoryEntity(query = "Zendaya", timestamp = 1L),
-                SearchHistoryEntity(query = "Dune", timestamp = 2L, resultCount = 5),
-                SearchHistoryEntity(query = "Heat", timestamp = 3L)
-            )
-        )
-
-        repository.seedIfEmpty()
-
-        assertNull(searchHistoryDao.getByQuery("Zendaya"))
-        assertNotNull(searchHistoryDao.getByQuery("Dune"))
-        assertNotNull(searchHistoryDao.getByQuery("Heat"))
     }
 
     @Test
@@ -400,7 +404,7 @@ class RoomDatabaseTest {
         )
         db.tvProgressDao().insertOrUpdate(TvProgressEntity("tmdb_tv_1", 1, 1, "WATCHED", 5000L))
         customCollectionDao.insert(CustomCollectionEntity(name = "Must Watch"))
-        searchHistoryDao.insertOrUpdate(SearchHistoryEntity("Fight Club", 5000L))
+        searchHistoryDao.insertOrUpdate(opened("tmdb_m_550", "Fight Club", at = 5000L))
 
         repository.clearAllUserData()
 
@@ -760,12 +764,7 @@ class RoomDatabaseTest {
         assertEquals(1, cachedEpisodes.size)
         assertEquals("Welcome to the Playground", cachedEpisodes.first().title)
 
-        // Cache search history & person/media query hits for offline replay
-        repository.recordSearchQuery("Arcane", resultCount = 2)
-        val historyEntry = searchHistoryDao.getByQuery("arcane")
-        assertNotNull(historyEntry)
-        assertEquals(2, historyEntry?.resultCount)
-
+        // Cache person/media query hits for offline replay
         db.cachedPersonDao().insertAll(
             listOf(
                 CachedPersonEntity(
