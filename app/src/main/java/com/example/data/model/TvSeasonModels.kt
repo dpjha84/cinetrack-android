@@ -24,9 +24,6 @@ data class SeasonItem(
 ) {
     val progressFraction: Float
         get() = if (episodeCount > 0) (watchedEpisodesCount.toFloat() / episodeCount).coerceIn(0f, 1f) else 0f
-
-    val isAllWatched: Boolean
-        get() = episodeCount > 0 && watchedEpisodesCount >= episodeCount
 }
 
 data class EpisodeItem(
@@ -43,6 +40,5 @@ data class EpisodeItem(
     val rating: Float,
     val director: String = "",
     val writer: String = "",
-    val guestCast: String = "",
     val watchStatus: TvWatchStatus = TvWatchStatus.UNWATCHED
 )

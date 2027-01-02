@@ -25,10 +25,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
@@ -85,7 +82,6 @@ import com.example.util.WatchAlertsManager
 import com.example.util.WatchAlertsWorker
 import com.example.util.WrappedCardExporter
 import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -122,7 +118,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
-import java.util.UUID
 
 /** Pages of OnboardingScreen. First setup is Welcome, then the apps question; the other two open later, from Home. */
 /** Wait after the last answer on the apps page before looking for picks. */
@@ -147,12 +142,6 @@ enum class SortOption(val label: String) {
     TITLE("Title (A-Z)"),
     RATING("Highest Rated"),
     YEAR("Release Year")
-}
-
-enum class TrendingFilterCategory(val label: String) {
-    ALL("All Trending"),
-    MOVIES("Movies"),
-    TV_SHOWS("TV Shows")
 }
 
 enum class TrailerCategory(val label: String) {
@@ -930,10 +919,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         OnboardingPreferences.getThemeMode(application)
     )
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
-    private val _hasDismissedGuestSaveBanner = MutableStateFlow(
-        OnboardingPreferences.hasDismissedGuestSaveBanner(application)
-    )
-    val hasDismissedGuestSaveBanner: StateFlow<Boolean> = _hasDismissedGuestSaveBanner.asStateFlow()
     val onboardingStep = MutableStateFlow(0)
 
     /** True when the person reopens setup from Tune or Profile: taste only, apps stay in Money saver. */
@@ -1326,20 +1311,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         savedHomeRowsRead.first { it }
         savedTrendingRead.first { it }
     }
-    val trendingCategoryFilter = MutableStateFlow(TrendingFilterCategory.ALL)
     val trendingTimeWindow = MutableStateFlow("day")
     val trendingError = MutableStateFlow<String?>(null)
-
-    val filteredTrendingItems: StateFlow<List<MediaEntity>> = combine(
-        trendingItems,
-        trendingCategoryFilter
-    ) { items, category ->
-        when (category) {
-            TrendingFilterCategory.ALL -> items
-            TrendingFilterCategory.MOVIES -> items.filter { it.getMediaTypeEnum() == MediaType.MOVIE }
-            TrendingFilterCategory.TV_SHOWS -> items.filter { it.getMediaTypeEnum() == MediaType.TV_SHOW }
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Trailers Feed State
     val trailerCategoryFilter = MutableStateFlow(TrailerCategory.ALL)
@@ -2865,15 +2838,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setTrendingCategory(category: TrendingFilterCategory) {
-        trendingCategoryFilter.value = category
-    }
-
-    fun setTrendingTimeWindow(window: String) {
-        trendingTimeWindow.value = window
-        fetchTrendingNow(window)
-    }
-
     /** Country and languages of the Trending list on screen. */
     private var trendingShownScope = ""
 
@@ -4016,14 +3980,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun resetLocalLibrary(onComplete: () -> Unit) {
-        viewModelScope.launch {
-            clearAllUserData()
-            syncStatusMessage.value = "Local data cleared"
-            onComplete()
-        }
-    }
-
     /** Clears the library plus device-only state derived from it (Today's arrival tracking). */
     private suspend fun clearAllUserData() {
         repository.clearAllUserData()
@@ -4367,27 +4323,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshWatchProviders(mediaId: String) {
-        val region = effectiveRegionCode.value
-        val media = allMedia.value.find { it.id == mediaId }
-        if (media != null) {
-            activeWatchProviders.value = media.getWatchProvidersInfo(region)
-        }
-        if (mediaId.startsWith("tmdb_m_") || mediaId.startsWith("tmdb_tv_")) {
-            viewModelScope.launch {
-                val key = getActiveTmdbApiKey()
-                if (key.isNotBlank() && key != "YOUR_TMDB_API_KEY") {
-                    isLoadingWatchProviders.value = true
-                    val liveProviders = repository.fetchLiveWatchProviders(mediaId, region, key)
-                    if (liveProviders != null && !liveProviders.isEmpty) {
-                        activeWatchProviders.value = liveProviders
-                    }
-                    isLoadingWatchProviders.value = false
-                }
-            }
-        }
-    }
-
     fun syncTrendingFromTmdb() {
         viewModelScope.launch {
             val key = getActiveTmdbApiKey()
@@ -4608,16 +4543,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun deleteMedia(id: String) {
-        viewModelScope.launch {
-            repository.deleteMedia(id)
-            if (selectedMediaId.value == id) {
-                detailBackStack.clear()
-                selectedMediaId.value = null
-            }
-        }
-    }
-
     /**
      * Saves everything from the Region & language dialog in one write. Separate writes each
      * started from the same old preferences and could overwrite one another.
@@ -4661,66 +4586,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.updatePreferences(prefs)
             syncTrendingFromTmdb()
-        }
-    }
-
-    fun addCustomMedia(
-        title: String,
-        mediaType: MediaType,
-        releaseYear: Int,
-        genres: String,
-        runtimeMinutes: Int,
-        totalSeasons: Int,
-        totalEpisodes: Int,
-        overview: String,
-        director: String,
-        cast: String,
-        status: WatchStatus,
-        initialRating: Float,
-        posterUrl: String,
-        language: String = "en",
-        originCountry: String = "US"
-    ) {
-        if (!requireAccount("Sign in to add titles to your library.")) return
-        viewModelScope.launch {
-            val id = "custom_" + UUID.randomUUID().toString().take(8)
-            val fallbackPoster = if (posterUrl.isNotBlank()) posterUrl else {
-                "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&auto=format&fit=crop&q=80"
-            }
-            val item = MediaEntity(
-                id = id,
-                title = title,
-                mediaType = mediaType.name,
-                releaseYear = releaseYear,
-                genres = genres,
-                posterUrl = fallbackPoster,
-                backdropUrl = fallbackPoster,
-                overview = overview,
-                directorOrCreator = director,
-                cast = cast,
-                communityRating = 8.0f,
-                runtimeMinutes = runtimeMinutes,
-                totalSeasons = totalSeasons,
-                totalEpisodes = if (mediaType == MediaType.MOVIE) 1 else totalEpisodes,
-                networkOrStudio = "Custom Entry",
-                status = status.name,
-                userRating = initialRating / 2f, // stored in half stars
-                userReview = "",
-                isFavorite = false,
-                lastWatchedDate = if (status != WatchStatus.NONE) System.currentTimeMillis() else null,
-                completedOn = if (status == WatchStatus.COMPLETED) System.currentTimeMillis() else null,
-                watchedEpisodes = if (status == WatchStatus.COMPLETED) (if (mediaType == MediaType.MOVIE) 1 else totalEpisodes) else 0,
-                isCustom = true,
-                originalLanguage = language,
-                originCountry = originCountry
-            )
-            val wasEmpty = libraryIsEmpty()
-            repository.saveMedia(item)
-            noteFirstTitle(wasEmpty, id, "custom")
-            if (status == WatchStatus.COMPLETED) {
-                val delta = if (mediaType == MediaType.TV_SHOW) totalEpisodes.coerceAtLeast(1) else 1
-                recordWatchedMilestone(delta)
-            }
         }
     }
 
@@ -5235,11 +5100,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             AnalyticsTracker.logRewardedTrialEarned(source)
         }
         return granted
-    }
-
-    fun reportBillingOrAdNotice(message: String) {
-        monetizationManager.clearBillingMessage()
-        syncStatusMessage.value = message
     }
 
     /** Takes the alert switches from the account when they were changed more recently than on this device. */

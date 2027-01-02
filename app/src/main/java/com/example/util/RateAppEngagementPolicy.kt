@@ -58,8 +58,4 @@ object RateAppEngagementPolicy {
             )
         }
     }
-
-    fun onNeverAskAgain(state: RateAppPromptState): RateAppPromptState {
-        return state.copy(neverAskAgain = true)
-    }
 }

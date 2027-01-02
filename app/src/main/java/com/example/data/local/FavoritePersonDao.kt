@@ -15,9 +15,6 @@ interface FavoritePersonDao {
     @Query("SELECT * FROM favorite_people ORDER BY createdAt DESC")
     suspend fun getAllFavoritePeopleList(): List<FavoritePersonEntity>
 
-    @Query("SELECT * FROM favorite_people WHERE id = :id")
-    suspend fun getById(id: String): FavoritePersonEntity?
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(person: FavoritePersonEntity)
 

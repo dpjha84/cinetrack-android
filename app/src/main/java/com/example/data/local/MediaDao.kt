@@ -67,14 +67,8 @@ interface MediaDao {
     @Query("UPDATE media_items SET userRating = :rating, userReview = :review WHERE id = :id")
     suspend fun updateRatingAndReview(id: String, rating: Float, review: String)
 
-    @Query("UPDATE media_items SET isFavorite = :isFav WHERE id = :id")
-    suspend fun updateFavorite(id: String, isFav: Boolean)
-
     @Query("UPDATE media_items SET customWatchlist = :watchlist WHERE id = :id")
     suspend fun updateCustomWatchlist(id: String, watchlist: String?)
-
-    @Query("UPDATE media_items SET posterUrl = :posterUrl, backdropUrl = :backdropUrl WHERE id = :id")
-    suspend fun updateMediaImages(id: String, posterUrl: String, backdropUrl: String)
 
     @Query("UPDATE media_items SET streamingProviders = :streamingProviders WHERE id = :id")
     suspend fun updateStreamingProviders(id: String, streamingProviders: String)

@@ -1,6 +1,5 @@
 package com.example.data.model
 
-import com.example.data.local.MediaEntity
 
 enum class PlanType(val displayLabel: String) {
     FREE("WatchPilot Free"),

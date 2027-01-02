@@ -1,9 +1,7 @@
 package com.example.data.billing
 
 import android.app.Activity
-import android.content.Context
 import com.example.data.model.PlanType
-import kotlinx.coroutines.CoroutineScope
 
 data class PlayBillingCatalogPrices(
     val monthlyLabel: String? = null,

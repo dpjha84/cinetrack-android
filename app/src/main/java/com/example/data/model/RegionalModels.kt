@@ -182,13 +182,6 @@ object RegionalDefaults {
     /** The phone's country name, even when TMDB doesn't cover it. Blank if the phone has none. */
     fun deviceCountryName(): String = deviceLocale().getDisplayCountry(Locale.ENGLISH)
 
-    fun detectDeviceLanguage(): LanguageOption {
-        val locale = deviceLocale()
-        val deviceLang = normalizeLanguageCode(locale.language)
-        return languageFor(deviceLang)
-            ?: LanguageOption(deviceLang ?: "en", locale.displayLanguage.ifBlank { "English" }, locale.displayLanguage, "")
-    }
-
     fun getLanguageLabel(code: String): String {
         val codes = com.example.util.LanguageSelection.parse(code)
         if (codes.size > 1) return codes.joinToString(", ") { c -> languageFor(c)?.nativeName ?: c.uppercase() }

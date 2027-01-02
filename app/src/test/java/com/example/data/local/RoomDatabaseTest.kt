@@ -652,29 +652,30 @@ class RoomDatabaseTest {
             popularity = 82.0
         )
 
-        repository.cachePopularPeopleInDb(listOf(starOne, starTwo), pageLoaded = 1)
+        val popularPersonDao = db.popularPersonDao()
+        popularPersonDao.insertAll(listOf(starOne, starTwo).map { PopularPersonEntity.fromPerson(it, pageLoaded = 1) })
 
         val allPeople = repository.popularPeople.first()
         assertEquals(2, allPeople.size)
         assertEquals("Aria Vance", allPeople.first().name)
 
-        val moviePeople = repository.getPagedPopularPeopleFromDb(
-            mediaType = MediaType.MOVIE,
+        val moviePeople = popularPersonDao.getPagedPopularPeople(
+            mediaType = MediaType.MOVIE.name,
             limit = 10,
             offset = 0
         )
         assertEquals(1, moviePeople.size)
         assertEquals(1001L, moviePeople.first().personId)
 
-        val tvPeople = repository.getPagedPopularPeopleFromDb(
-            mediaType = MediaType.TV_SHOW,
+        val tvPeople = popularPersonDao.getPagedPopularPeople(
+            mediaType = MediaType.TV_SHOW.name,
             limit = 10,
             offset = 0
         )
         assertEquals(1, tvPeople.size)
         assertEquals(1002L, tvPeople.first().personId)
 
-        val pageOffset = repository.getPagedPopularPeopleFromDb(
+        val pageOffset = popularPersonDao.getPagedPopularPeople(
             mediaType = null,
             limit = 1,
             offset = 1

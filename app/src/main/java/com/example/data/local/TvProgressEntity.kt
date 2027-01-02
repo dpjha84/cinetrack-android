@@ -5,7 +5,6 @@ import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import kotlinx.coroutines.flow.Flow
 
 /**
  * Stores progress for TV Shows.
@@ -28,9 +27,6 @@ data class TvProgressEntity(
 interface TvProgressDao {
 
     @Query("SELECT * FROM tv_progress WHERE mediaId = :mediaId")
-    fun getProgressForMedia(mediaId: String): Flow<List<TvProgressEntity>>
-
-    @Query("SELECT * FROM tv_progress WHERE mediaId = :mediaId")
     suspend fun getProgressForMediaDirect(mediaId: String): List<TvProgressEntity>
 
     @Query("SELECT * FROM tv_progress")
@@ -44,12 +40,6 @@ interface TvProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entities: List<TvProgressEntity>)
-
-    @Query("DELETE FROM tv_progress WHERE mediaId = :mediaId AND seasonNumber = :seasonNumber AND episodeNumber = :episodeNumber")
-    suspend fun deleteProgress(mediaId: String, seasonNumber: Int, episodeNumber: Int)
-
-    @Query("DELETE FROM tv_progress WHERE mediaId = :mediaId")
-    suspend fun deleteAllForMedia(mediaId: String)
 
     @Query("DELETE FROM tv_progress")
     suspend fun clearAll()

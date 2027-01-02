@@ -7,13 +7,6 @@ import retrofit2.http.Query
 interface TmdbApiService {
 
     @GET("trending/all/day")
-    suspend fun getTrending(
-        @Query("api_key") apiKey: String,
-        @Query("language") language: String? = null,
-        @Query("page") page: Int = 1
-    ): TmdbSearchResponse
-
-    @GET("trending/all/day")
     suspend fun getTrendingAllDay(
         @Query("api_key") apiKey: String,
         @Query("language") language: String? = null,

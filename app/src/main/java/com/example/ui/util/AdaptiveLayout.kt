@@ -23,7 +23,6 @@ data class AdaptiveLayoutInfo(
     val availableWidth: Dp = 360.dp,
     val availableHeight: Dp = 800.dp
 ) {
-    val isCompact: Boolean get() = widthClass == AdaptiveWidthClass.COMPACT
     val isTabletOrWide: Boolean get() = widthClass != AdaptiveWidthClass.COMPACT
     val isExpanded: Boolean get() = widthClass == AdaptiveWidthClass.EXPANDED
 

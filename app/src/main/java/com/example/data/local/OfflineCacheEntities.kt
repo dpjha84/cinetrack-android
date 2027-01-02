@@ -126,9 +126,6 @@ interface TvEpisodeCacheDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<CachedTvEpisodeEntity>)
 
-    @Query("DELETE FROM tv_episodes_cache WHERE mediaId = :mediaId")
-    suspend fun deleteForMedia(mediaId: String)
-
     @Query("DELETE FROM tv_episodes_cache")
     suspend fun clearAll()
 }

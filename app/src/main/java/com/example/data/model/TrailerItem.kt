@@ -24,7 +24,6 @@ data class TrailerItem(
     val releaseDate: String = "", // e.g. "2026-11-22"
     val releaseStatus: String = "NOW_PLAYING" // "NOW_PLAYING", "UPCOMING"
 ) {
-    val youtubeWatchUrl: String get() = "https://www.youtube.com/watch?v=$videoKey"
     val youtubeThumbnailUrl: String get() = "https://img.youtube.com/vi/$videoKey/hqdefault.jpg"
 
     val isUpcoming: Boolean get() {

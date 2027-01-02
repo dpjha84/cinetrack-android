@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">WatchPilot</string>
-    <string name="app_version_display">WatchPilot</string>
     <!-- Official Google Mobile Ads Android Test IDs for safe debug testing.
          Release builds automatically override these via app/src/release/res/values/strings.xml. -->
     <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
@@ -59,29 +58,8 @@
     <string name="guest_save_dialog_unavailable">Unable to start Google Sign-In on this screen.</string>
 
     <!-- Screen text -->
-    <string name="ui_save_title">Save title</string>
     <string name="ui_cancel">Cancel</string>
-    <string name="ui_score_rating">Rating</string>
-    <string name="ui_initial_watch_status">Initial watch status</string>
-    <string name="ui_overview_synopsis">Overview</string>
-    <string name="ui_country_code_e_g_us_jp">Country Code (e.g. US, JP)</string>
-    <string name="ui_language_code_e_g_en_ja">Language Code (e.g. en, ja)</string>
-    <string name="ui_poster_image_url_optional">Poster Image URL (optional)</string>
-    <string name="ui_cast_comma_separated">Cast (comma separated)</string>
-    <string name="ui_genres_comma_separated">Genres (comma separated)</string>
-    <string name="ui_seasons">Seasons</string>
     <string name="ui_episodes">Episodes</string>
-    <string name="ui_runtime_min">Runtime (min)</string>
-    <string name="ui_year">Year</string>
-    <string name="ui_title">Title *</string>
-    <string name="ui_add_custom_title">Add custom title</string>
-    <string name="ui_match">%1$s%% MATCH</string>
-    <string name="ui_curating_3_high_match_picks_for">Curating 3 high-match picks for your %1$s vibe...</string>
-    <string name="ui_3_watching_with">Watching with</string>
-    <string name="ui_2_time_budget">Time budget</string>
-    <string name="ui_1_tonight_s_mood">Tonight\'s mood</string>
-    <string name="ui_using_streaming_app_s">Using %1$s streaming app(s)</string>
-    <string name="ui_3_tailored_picks_grounded_in_your">3 tailored picks grounded in your ratings, watchlist &amp; streaming apps</string>
     <string name="ui_done">Done</string>
     <string name="ui_your_lists">Your lists</string>
     <string name="ui_delete">Delete</string>
@@ -92,17 +70,9 @@
     <string name="ui_rename_list">Rename list</string>
     <string name="ui_rename_or_delete_lists">Rename or delete lists</string>
     <string name="ui_apply">Apply</string>
-    <string name="ui_strict_language_filter">Strict language filter</string>
-    <string name="ui_boost_or_filter_by_original_language">Boost or filter by original language</string>
-    <string name="ui_media_language">Media language</string>
-    <string name="ui_select_country_region">Country or region:</string>
-    <string name="ui_detected">Detected: %1$s %2$s</string>
-    <string name="ui_auto_detect_region">Auto-detect region</string>
-    <string name="ui_set_catalog_language_region">Set catalog language &amp; region.</string>
     <string name="ui_region_language">Region &amp; language</string>
     <string name="ui_1_ep">1 ep</string>
     <string name="ui_tv_series">TV SERIES</string>
-    <string name="ui_eps">%1$s/%2$s eps</string>
     <string name="ui_close">Close</string>
     <string name="ui_watchpilot_free_displays_clearly_labeled_inline">WatchPilot Free displays clearly labeled inline sponsored banners, periodic time-capped trailer interstitials, and optional rewarded video passes via Google AdMob so core tracking remains free.</string>
     <string name="ui_subscriptions_advertising">Subscriptions &amp; advertising</string>
@@ -110,36 +80,15 @@
     <string name="ui_privacy_data_ownership">Privacy &amp; data ownership</string>
     <string name="ui_tmdb_justwatch_attribution">TMDB &amp; JustWatch attribution</string>
     <string name="ui_privacy_terms_data_attribution">Privacy, terms &amp; data attribution</string>
-    <string name="ui_use_estimate">Use estimate</string>
     <string name="ui_save">Save</string>
-    <string name="ui_monthly_price">Monthly price (%1$s)</string>
     <string name="ui_get_pro">Get Pro</string>
-    <string name="ui_we_detected_mo_in_potential_savings">We detected %1$s/mo in potential savings across your %2$s apps. Get WatchPilot Pro (%3$s) to see exact \'Pause &amp; Save\' recommendations!</string>
-    <string name="ui_see_the_savings_app_by_app">See the savings app by app</string>
-    <string name="ui_pause_0_match_apps">Pause 0-match apps</string>
-    <string name="ui_mo">%1$s/mo</string>
-    <string name="ui_potential_savings">Potential savings</string>
     <string name="ui_watchlist_titles_covered">%1$s/%2$s watchlist titles covered</string>
-    <string name="ui_est_monthly_spend">Est. monthly spend</string>
-    <string name="ui_tap_the_streaming_apps_you_subscribe">Tap the streaming apps you subscribe to above — WatchPilot calculates how many of your %1$s active Watchlist/Watching titles stream on each service and highlights unused subscriptions you can pause!</string>
     <string name="ui_filter_library_to_my_apps">Filter Library to \'My apps\'</string>
-    <string name="ui_edit">Edit</string>
-    <string name="ui_is_an_estimate_edit_it_to">~ is an estimate. Edit it to match your plan (for yearly plans, divide by 12).</string>
-    <string name="ui_what_you_pay_per_month">What you pay per month</string>
-    <string name="ui_select_the_streaming_apps_you_currently">Select the streaming apps you currently pay for:</string>
-    <string name="ui_audit_your_streaming_subscriptions_against_your">Audit your streaming subscriptions against your %1$s Watchlist</string>
     <string name="ui_money_saver">Money saver</string>
     <string name="ui_save_rating">Save rating</string>
     <string name="ui_what_did_you_think_of_the">What did you think of the cast, story, or cinematography?</string>
     <string name="ui_personal_review_notes_optional">Personal review &amp; notes (optional)</string>
     <string name="ui_save_your_personal_score_in_local">Save your personal score in local Room database</string>
-    <string name="ui_rate_1_5_stars">Rate (1–5 stars)</string>
-    <string name="ui_detected_title_s">Detected %1$s Title(s)</string>
-    <string name="ui_analyzing_screenshot_with_watchpilot_vision_ai">Analyzing screenshot with WatchPilot Vision AI &amp; matching TMDB catalog...</string>
-    <string name="ui_how_it_works_zero_storage_permissions">How it works: Zero storage permissions required. Select a screenshot from Instagram Reels, YouTube Shorts, Reddit, or Netflix Top 10 — WatchPilot AI extracts every title and matches live TMDB posters &amp; regional streaming apps.</string>
-    <string name="ui_go_unlimited">Go unlimited →</string>
-    <string name="ui_pick_any_reel_tiktok_streaming_row">Pick any Reel, TikTok, streaming row, or Top-10 list screenshot</string>
-    <string name="ui_snap_to_watchlist_vision">Snap-to-Watchlist Vision</string>
     <string name="ui_remove_ads">Remove ads</string>
     <string name="ui_sponsored">SPONSORED</string>
     <string name="ui_leave_room">Leave room %1$s</string>
@@ -148,7 +97,6 @@
     <!-- Between "Pass" and "Watch tonight" in the hint above the Swipe to Match card. -->
     <string name="swipe_hint_middle">swipe</string>
     <string name="ui_you_ve_swiped_through_all_titles">You\'ve swiped through all %1$s titles!</string>
-    <string name="ui_view_details">View details</string>
     <string name="ui_it_s_a_mutual_match">IT\'S A MUTUAL MATCH!</string>
     <string name="ui_participant_s_connected_host">%1$s participant(s) connected • Host: %2$s</string>
     <string name="ui_room_code">ROOM CODE: %1$s</string>
@@ -180,7 +128,6 @@
     <string name="ui_no_matching_titles">No matching titles</string>
     <string name="ui_loading">Loading...</string>
     <string name="ui_no_matching_people">No matching people</string>
-    <string name="ui_all_genres">All genres</string>
     <string name="ui_tv_shows">TV shows</string>
     <string name="ui_movies">Movies</string>
     <string name="ui_all_media">All media</string>
@@ -221,10 +168,6 @@
     <string name="ui_import_csv">Import CSV</string>
     <string name="ui_explore_titles">Explore titles</string>
     <string name="ui_try_again">Try again</string>
-    <string name="ui_why_it_fits_you">WHY IT FITS YOU</string>
-    <string name="ui_match_2">%1$s%% Match</string>
-    <string name="ui_generating_spoiler_free_ai_brief">Generating spoiler-free AI brief...</string>
-    <string name="ui_ai_companion_recap_fit">AI Companion • Recap &amp; Fit</string>
     <string name="ui_eps_watched">%1$s/%2$s eps watched</string>
     <string name="ui_episodes_only">%1$s Episodes</string>
     <string name="ui_episodes_2">%1$s • %2$s Episodes</string>
@@ -233,7 +176,6 @@
     <string name="ui_change">Change</string>
     <string name="ui_collection_list">Collection</string>
     <string name="ui_not_rated_yet">Not rated yet</string>
-    <string name="ui_stars">%1$s stars</string>
     <string name="ui_your_rating_review">Your rating &amp; review</string>
     <string name="ui_tap_a_season_for_episodes_details">Tap a season for episodes &amp; details</string>
     <string name="ui_episodes_not_available">Episode details aren\'t available right now.</string>
@@ -255,10 +197,7 @@
     <string name="ui_mark_all">Mark all</string>
     <string name="ui_you_have_watched_of_this_marks">You have watched %1$s of %2$s. This marks the rest as watched too.</string>
     <string name="ui_mark_all_episodes_watched">Mark all episodes watched?</string>
-    <string name="ui_watched_2">Watched</string>
     <string name="ui_no_titles_found">No titles found</string>
-    <string name="ui_series">Series</string>
-    <string name="ui_all">All</string>
     <string name="ui_search_titles">Search titles</string>
     <string name="titles_tap_enjoyed">Tap a few you\'ve enjoyed</string>
     <string name="titles_close_search">Close search</string>
@@ -338,9 +277,6 @@
     <string name="ui_usage_analytics">Usage analytics</string>
     <string name="ui_show_streaming_apps_on_title_pages">Show streaming apps on title pages</string>
     <string name="ui_where_to_watch_links">Where to watch links</string>
-    <string name="ui_titles_overviews_search_language">Titles, overviews &amp; search language</string>
-    <string name="ui_catalog_language">Catalog language</string>
-    <string name="ui_streaming_region">Streaming region</string>
     <string name="ui_preferences">Preferences</string>
     <string name="ui_top_genres">Top genres</string>
     <string name="ui_unlock_your_completion_rate_top_origin" formatted="false">Unlock your Completion Rate %, Top Origin Language, and Favorite Decade &amp; Era Breakdown with WatchPilot Pro.</string>
@@ -353,12 +289,8 @@
     <string name="ui_streaming_season_alerts">New seasons &amp; arrivals</string>
     <string name="ui_save_mo">Save %1$s/mo</string>
     <string name="ui_my_streaming_apps">My streaming apps</string>
-    <string name="ui_sign_in_for_cloud_backup_live">Sign in for cloud backup &amp; live rooms.</string>
-    <string name="ui_saved_on_device">Saved on device</string>
     <string name="ui_guest_mode">Guest mode</string>
     <string name="ui_sync_cloud">Sync cloud</string>
-    <string name="ui_syncing">Syncing...</string>
-    <string name="ui_theme_region_backup_privacy_and_account">Theme, region, backup, privacy and account</string>
     <string name="ui_settings">Settings</string>
     <string name="ui_watched_movies_episodes">%1$s watched • %2$s • %3$s</string>
     <plurals name="ui_stats_movies">
@@ -386,7 +318,6 @@
     <string name="ui_bio_filmography">Bio &amp; filmography</string>
     <string name="ui_clear">Clear</string>
     <string name="ui_genre">Genre: %1$s</string>
-    <string name="ui_scan_screenshot">Scan screenshot</string>
     <string name="ui_search_movies_tv_people">Search movies, TV &amp; people</string>
     <string name="ui_stream_this_episode">Stream this episode</string>
     <string name="ui_writer">Writer: %1$s</string>
@@ -552,8 +483,6 @@
     <string name="home_other_languages_note">Few in %1$s here yet, so other languages follow</string>
     <string name="home_view_all">View all %1$s</string>
     <string name="home_from_my_apps">On your apps</string>
-    <string name="home_see_all">See all</string>
-    <string name="home_all_apps">All</string>
     <string name="filters_title">Filters</string>
     <string name="filters_reset">Reset</string>
     <string name="filters_all">All</string>
@@ -575,38 +504,11 @@
     <string name="whats_new_59_fixed_body">“Add to watchlist” now saves every pick. If one you added is missing, please add it again. Back returns to your picks, and titles you\'ve completed stay out.</string>
     <string name="whats_new_59_lists_title">Fresher lists on Home</string>
     <string name="whats_new_59_lists_body">“Upcoming” starts with the nearest date, “In cinemas” leads with well-rated titles, and old ones now drop off both.</string>
-    <string name="whats_new_calendar_title">Coming up</string>
-    <string name="whats_new_calendar_body">Every new episode and release date for the titles in your library, day by day. Find it on Home under Your week ahead.</string>
-    <string name="whats_new_calendar_button">See what\'s coming</string>
-    <string name="whats_new_autopilot_title">Streaming Autopilot</string>
-    <string name="whats_new_autopilot_body">A month-by-month plan of which streaming apps to keep, start and pause so you watch your list for less, with a reminder before a renewal you don\'t need. In Money saver.</string>
-    <string name="whats_new_autopilot_button">See my plan</string>
     <string name="whats_new_pro_title">Everything is free</string>
     <string name="whats_new_pro_body">Every feature, for everyone: Streaming Autopilot, the full Money saver, alerts for all your shows, unlimited Swipe Match rooms and backups.</string>
-    <string name="whats_new_tonight_title">Tonight picker</string>
-    <string name="whats_new_tonight_body">Pick a mood and how long you have. Every pick is checked to be on your streaming apps in your country.</string>
     <string name="whats_new_tonight_button">Try it now</string>
-    <string name="whats_new_languages_title">Choose your languages</string>
-    <string name="whats_new_languages_body">Pick up to four, including Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi, Punjabi and Gujarati. Lists now follow your languages.</string>
-    <string name="whats_new_languages_button">Choose languages</string>
-    <string name="whats_new_reminder_title">Evening pick</string>
-    <string name="whats_new_reminder_body">One idea a day for tonight at 7 pm: the next episode you left, or a watchlist title on your apps. Nothing on days you open the app. Change the time or turn it off in Profile.</string>
-    <string name="whats_new_reminder_button">Allow notifications</string>
-    <string name="whats_new_today_title">Today, on Home</string>
-    <string name="whats_new_today_body">New episodes of the shows you watch, and watchlist titles that just reached your apps, at the top of Home.</string>
-    <string name="whats_new_buttons_title">Watched it? Tap ✓</string>
-    <string name="whats_new_buttons_body">Episode notifications have ✓ Watched and Remind me tonight buttons, so you can log an episode without opening the app.</string>
-    <string name="whats_new_guest_title">No account needed</string>
-    <string name="whats_new_guest_body">Save to your watchlist, rate and track episodes without signing in. Sign in any time to back it up.</string>
     <string name="whats_new_ads_title">Fewer ads</string>
     <string name="whats_new_ads_body">No ads in your Library, none in your first week, and at most one full-screen ad a day.</string>
-    <string name="whats_new_reminder_on">Turned on</string>
-    <string name="whats_new_widget_title">Home-screen widget</string>
-    <string name="whats_new_widget_body_pin">See the shows you are watching and your next episode without opening the app.</string>
-    <string name="whats_new_widget_body_manual">See the shows you are watching and your next episode without opening the app. Touch and hold your home screen, tap Widgets, and choose WatchPilot.</string>
-    <string name="whats_new_widget_button">Add to home screen</string>
-    <string name="whats_new_library_title">Easier Library changes</string>
-    <string name="whats_new_library_body">Undo any status change from the message that follows it. Long-press an episode to mark everything up to it watched. Filtering your Library to My apps is now free.</string>
     <string name="whats_new_done">Done</string>
     <!-- Episodes that have not come out yet. %1$s a date such as "Wed, 16 Dec". -->
     <string name="ui_episode_out_on">Out %1$s</string>

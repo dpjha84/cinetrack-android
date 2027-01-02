@@ -16,18 +16,6 @@ object OnboardingRegionalPolicy {
         return clean
     }
 
-    fun isTitleRelevantToRegion(media: MediaEntity, regionCode: String?): Boolean {
-        val safeRegion = normalizeRegionCode(regionCode) ?: return true
-        if (media.originCountry.equals(safeRegion, ignoreCase = true)) return true
-        if (media.streamingProviders.contains("$safeRegion:", ignoreCase = true)) return true
-        return false
-    }
-
-    fun isPersonRelevantToRegion(person: TmdbSearchResultItem.Person, regionCode: String?): Boolean {
-        val safeRegion = normalizeRegionCode(regionCode) ?: return true
-        return person.knownFor.any { isTitleRelevantToRegion(it, safeRegion) }
-    }
-
     fun interleaveMoviesAndTv(
         movies: List<MediaEntity>,
         tvShows: List<MediaEntity>

@@ -253,11 +253,6 @@ object WatchAlertsManager {
         return next
     }
 
-    fun clearAllAlerts(context: Context) {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().remove(KEY_RECENT_ALERTS_JSON).apply()
-    }
-
     private suspend fun dispatchSystemNotification(context: Context, alerts: List<WatchAlertEvent>) {
         val first = alerts.firstOrNull() ?: return
         fun textFor(a: WatchAlertEvent) = when (a.alertType) {

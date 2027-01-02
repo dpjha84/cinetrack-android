@@ -409,8 +409,7 @@ class WatchPilotV2UnitTest {
         assertTrue(rated.hasRatedApp)
         assertFalse(RateAppEngagementPolicy.recordWatched(rated, delta = 10).second)
 
-        val optedOut = RateAppEngagementPolicy.onNeverAskAgain(atFive)
-        assertTrue(optedOut.neverAskAgain)
+        val optedOut = atFive.copy(neverAskAgain = true)
         assertFalse(RateAppEngagementPolicy.recordWatched(optedOut, delta = 10).second)
     }
 
@@ -791,34 +790,6 @@ class WatchPilotV2UnitTest {
     @Test
     fun annualPriceFallbackIs999() {
         assertEquals("$9.99 / yr", MonetizationState().annualPriceLabel)
-    }
-
-    @Test
-    fun guestSaveLibraryBanner_visibleOnlyForUndismissedGuestUsers() {
-        assertTrue(
-            com.example.data.local.OnboardingPreferences.shouldShowGuestSaveBanner(
-                isSignedIn = false,
-                isDismissed = false
-            )
-        )
-        assertFalse(
-            com.example.data.local.OnboardingPreferences.shouldShowGuestSaveBanner(
-                isSignedIn = false,
-                isDismissed = true
-            )
-        )
-        assertFalse(
-            com.example.data.local.OnboardingPreferences.shouldShowGuestSaveBanner(
-                isSignedIn = true,
-                isDismissed = false
-            )
-        )
-        assertFalse(
-            com.example.data.local.OnboardingPreferences.shouldShowGuestSaveBanner(
-                isSignedIn = true,
-                isDismissed = true
-            )
-        )
     }
 
     @Test

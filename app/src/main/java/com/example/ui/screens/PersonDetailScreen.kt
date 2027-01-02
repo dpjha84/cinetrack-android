@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -88,7 +87,6 @@ import com.example.data.model.MediaType
 import com.example.data.model.TmdbSearchResultItem
 import com.example.data.model.WatchStatus
 import com.example.data.remote.tmdb.TmdbClient
-import com.example.data.remote.tmdb.TmdbKnownForDto
 import com.example.data.remote.tmdb.TmdbPersonDetailDto
 import com.example.ui.theme.CinemaRed
 import com.example.ui.theme.WatchPilotColors

@@ -9,7 +9,6 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
@@ -60,64 +59,6 @@ object FirebaseAuthHelper {
 
     fun continueAsGuest() {
         _isGuest.value = true
-    }
-
-    fun attemptAutoSignIn(
-        context: Context,
-        scope: CoroutineScope,
-        onSuccess: (FirebaseUser) -> Unit = {},
-        onFailure: () -> Unit = {}
-    ) {
-        val auth = Firebase.auth
-        if (auth.currentUser != null) {
-            _currentUser.value = auth.currentUser
-            _isGuest.value = false
-            onSuccess(auth.currentUser!!)
-            return
-        }
-
-        val clientId = try {
-            context.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            onFailure()
-            return
-        }
-
-        val credentialManager = CredentialManager.create(context)
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(true)
-            .setServerClientId(clientId)
-            .setAutoSelectEnabled(true)
-            .build()
-
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
-            .build()
-
-        scope.launch {
-            try {
-                val result = credentialManager.getCredential(context, request)
-                val credential = result.credential
-                if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
-                    val authResult = Firebase.auth.signInWithCredential(authCredential).await()
-                    val user = authResult.user
-                    if (user != null) {
-                        _currentUser.value = user
-                        _isGuest.value = false
-                        onSuccess(user)
-                    } else {
-                        onFailure()
-                    }
-                } else {
-                    onFailure()
-                }
-            } catch (e: Exception) {
-                Log.d(TAG, "Silent auto-sign in not available: ${e.message}")
-                onFailure()
-            }
-        }
     }
 
     fun signInWithGoogle(

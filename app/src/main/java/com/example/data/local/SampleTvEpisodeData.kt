@@ -2,7 +2,6 @@ package com.example.data.local
 
 import com.example.data.model.EpisodeItem
 import com.example.data.model.SeasonItem
-import com.example.data.model.TvWatchStatus
 
 /**
  * Seasons and episodes for shows with no live or saved data. The titles listed by hand belong to the
@@ -14,7 +13,6 @@ object SampleTvEpisodeData {
     fun getCuratedSeasons(media: MediaEntity): List<SeasonItem> {
         val seriesId = media.id
         val seriesTitle = media.title
-        val seasonsCount = maxOf(1, media.totalSeasons)
         val poster = media.posterUrl
         val backdrop = media.backdropUrl
 

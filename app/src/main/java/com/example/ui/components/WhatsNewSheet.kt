@@ -1,8 +1,6 @@
 package com.example.ui.components
 
 import android.Manifest
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
@@ -36,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.R
-import com.example.util.NextEpisodeWidget
 import com.example.util.TonightNudgeWorker
 
 /**

@@ -3100,24 +3100,6 @@ class MediaRepository(
         }
     }
 
-    suspend fun saveMedia(item: MediaEntity) = withContext(Dispatchers.IO) {
-        mediaDao.insertOrUpdate(item)
-        val uid = currentAuthenticatedUserId()
-        if (!uid.isNullOrBlank()) {
-            firestoreSyncManager?.uploadTrackedMedia(uid, item)
-        }
-    }
-
-    suspend fun deleteMedia(id: String) = withContext(Dispatchers.IO) {
-        mediaDao.deleteById(id)
-        tvProgressDao.deleteAllForMedia(id)
-        tvEpisodeCacheDao?.deleteForMedia(id)
-        val uid = currentAuthenticatedUserId()
-        if (!uid.isNullOrBlank()) {
-            firestoreSyncManager?.deleteTrackedMedia(uid, id)
-        }
-    }
-
     /** A title and its episode ticks as they were, so a change can be undone. */
     data class UndoSnapshot(val id: String, val media: MediaEntity?, val progress: List<TvProgressEntity>)
 
@@ -3157,8 +3139,6 @@ class MediaRepository(
             firestoreSyncManager?.uploadTvProgressList(uid, cleared + restoredProgress)
         }
     }
-
-    fun getTvProgress(mediaId: String): Flow<List<TvProgressEntity>> = tvProgressDao.getProgressForMedia(mediaId)
 
     private suspend fun fetchBaseSeasons(media: MediaEntity, apiKey: String): List<SeasonItem> {
         val hasLiveKey = media.id.startsWith("tmdb_tv_") && apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY"
@@ -4026,31 +4006,6 @@ class MediaRepository(
             mediaDao.insertAll(entitiesToCache)
         }
         dao.insertAll(samplePeople.map { PopularPersonEntity.fromPerson(it, pageLoaded = 1) })
-    }
-
-    suspend fun cachePopularPeopleInDb(
-        people: List<TmdbSearchResultItem.Person>,
-        pageLoaded: Int
-    ) = withContext(Dispatchers.IO) {
-        val entitiesToCache = people.flatMap { it.knownFor }.distinctBy { it.id }
-        if (entitiesToCache.isNotEmpty()) {
-            mediaDao.insertAll(entitiesToCache)
-        }
-        popularPersonDao?.insertAll(
-            people.map { PopularPersonEntity.fromPerson(it, pageLoaded = pageLoaded) }
-        )
-    }
-
-    suspend fun getPagedPopularPeopleFromDb(
-        mediaType: MediaType?,
-        limit: Int,
-        offset: Int
-    ): List<PopularPersonEntity> = withContext(Dispatchers.IO) {
-        popularPersonDao?.getPagedPopularPeople(
-            mediaType = mediaType?.name,
-            limit = limit,
-            offset = offset
-        ) ?: emptyList()
     }
 
     /** Reads the next pages for "See all" (see PeoplePaging). False when there is nothing more to load. */

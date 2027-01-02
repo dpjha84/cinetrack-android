@@ -3,7 +3,6 @@ package com.example.ui.theme
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -206,12 +205,6 @@ fun MovieverseTheme(
         )
     }
 }
-
-@Composable
-fun CineTrackTheme(
-    darkTheme: Boolean = true,
-    content: @Composable () -> Unit
-) = MovieverseTheme(darkTheme = darkTheme, content = content)
 
 @Composable
 fun WatchPilotTheme(
