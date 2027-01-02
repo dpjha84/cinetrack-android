@@ -38,6 +38,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.example.util.AnalyticsTracker
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,6 +116,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import com.example.ui.components.ProfileAccount
@@ -128,6 +130,7 @@ import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.AppStoreActions
 import com.example.util.findActivity
+import kotlinx.coroutines.delay
 
 private enum class ProfilePage { MAIN, STATS, SETTINGS }
 
@@ -139,10 +142,10 @@ private fun ProfileSubPageHeader(title: String, onBack: () -> Unit) {
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.takeFocusOnOpen().testTag("btn_profile_back")) {
+        if (showsBackArrows) IconButton(onClick = onBack, modifier = Modifier.testTag("btn_profile_back")) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
         }
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(title, modifier = if (showsBackArrows) Modifier else Modifier.padding(start = 8.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -293,6 +296,14 @@ fun ProfileScreen(
     } else {
         Modifier.fillMaxWidth()
     }
+    // With a remote: Settings starts on its first choice, and stats, which has nothing to choose, goes from
+    // block to block. Only on opening, not each time the first block scrolls back into view.
+    var justOpened by remember(page) { mutableStateOf(true) }
+    LaunchedEffect(page) {
+        delay(500)
+        justOpened = false
+    }
+    val statsBlock = if (adaptive.isTelevision) Modifier.focusable() else Modifier
 
     LazyColumn(
         state = listStates.getValue(page),
@@ -678,7 +689,7 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .then(sectionWidthMod)
+                        .takeFocusOnOpen(justOpened).then(statsBlock).then(sectionWidthMod)
                 ) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -737,7 +748,7 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .then(sectionWidthMod)
+                        .then(statsBlock).then(sectionWidthMod)
                 ) {
                 Row(
                     modifier = Modifier
@@ -799,7 +810,7 @@ fun ProfileScreen(
                     colors = wpCardColors(),
                     border = if (!monetizationState.isPro) BorderStroke(1.dp, profileColors.goldChipBorder) else null,
                     modifier = Modifier
-                        .then(sectionWidthMod)
+                        .then(statsBlock).then(sectionWidthMod)
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .testTag("card_cinema_dna")
                 ) {
@@ -968,7 +979,7 @@ fun ProfileScreen(
                         shape = WpShapes.large,
                         colors = wpCardColors(),
                         modifier = Modifier
-                            .then(sectionWidthMod)
+                            .then(statsBlock).then(sectionWidthMod)
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -1032,6 +1043,7 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
+                        .takeFocusOnOpen(justOpened)
                         .then(sectionWidthMod)
                 ) {
                 Spacer(modifier = Modifier.height(12.dp))

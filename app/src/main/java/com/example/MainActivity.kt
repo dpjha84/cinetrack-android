@@ -1,5 +1,13 @@
 package com.example
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import com.example.ui.components.MessageFrame
+import com.example.ui.util.TelevisionEdge
+import com.example.ui.util.televisionMargins
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.EnterExitState
 import com.example.ui.util.rememberPageFocusMemory
@@ -366,7 +374,14 @@ class MainActivity : ComponentActivity() {
                                 }
                                 val setupFocus = rememberPageFocusMemory()
                                 Box(modifier = Modifier.fillMaxSize()) {
-                                    FocusedPage(setupFocus, "setup", 0, current = true, part = onboardingStep) { OnboardingScreen(viewModel = viewModel) }
+                                    FocusedPage(setupFocus, "setup", 0, current = true, part = onboardingStep) {
+                                        // Measured inside the margins, so each step fits what is left.
+                                        if (LocalAdaptiveLayoutInfo.current.isTelevision) {
+                                            Box(Modifier.televisionMargins()) { AdaptiveLayoutProvider { OnboardingScreen(viewModel = viewModel) } }
+                                        } else {
+                                            OnboardingScreen(viewModel = viewModel)
+                                        }
+                                    }
                                     // Blocks taps while the account's data is restored, so picks made now
                                     // can't be overwritten or mixed with the incoming library.
                                     if ((restoring && !restoreTimedOut) || (holdOverlay && !restoring && signedInUser != null)) {
@@ -645,6 +660,8 @@ fun MovieverseApp(viewModel: MediaViewModel) {
     val pageFocus = rememberPageFocusMemory()
     // With a remote, choosing a tab goes into it; the menu is one press to the left.
     var tabChoices by remember { mutableIntStateOf(0) }
+    val menuFocus = remember { FocusRequester() }
+    var menuHasFocus by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
     val alertContext = LocalContext.current
@@ -790,6 +807,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             AdaptiveTabletNavigationRail(
                 currentNav = currentNav,
                 availableHeight = adaptive.availableHeight,
+                modifier = if (adaptive.isTelevision) {
+                    Modifier.focusRequester(menuFocus).onFocusChanged { menuHasFocus = it.hasFocus }
+                } else Modifier,
                 onSelectDestination = { destination ->
                     if (destination == MainNavDestination.HOME) {
                         viewModel.closeHomeCatalogSection()
@@ -804,7 +824,10 @@ fun MovieverseApp(viewModel: MediaViewModel) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
-            contentWindowInsets = if (useNavigationRail && showTopNav) {
+            contentWindowInsets = if (adaptive.isTelevision) {
+                // Lists run on to the bottom and right edges. Title, season and person pages fill the screen.
+                WindowInsets(left = if (showTopNav || selectedMedia != null || selectedPerson != null) 0.dp else 16.dp, top = 12.dp)
+            } else if (useNavigationRail && showTopNav) {
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
             } else {
                 WindowInsets.safeDrawing
@@ -813,6 +836,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 // Above the keyboard, so Undo and View stay reachable while typing in Search.
                 SnackbarHost(snackbarHostState, modifier = Modifier.imePadding()) { data ->
                     val notice = data.visuals as? NoticeSnackbarVisuals
+                    MessageFrame(hasButtons = data.visuals.actionLabel != null || notice != null, onLeave = { data.dismiss() }) {
                     if (notice == null) {
                         Snackbar(data)
                     } else {
@@ -919,6 +943,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                                 }
                             }
                         }
+                    }
                     }
                 }
             },
@@ -1166,6 +1191,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     BackHandler {
                         currentNav = MainNavDestination.HOME
                     }
+                } else if (adaptive.isTelevision && !menuHasFocus) {
+                    // However far down Home someone is, Back reaches the menu; from there it leaves the app.
+                    BackHandler { runCatching { menuFocus.requestFocus() } }
                 }
 
                 when (currentNav) {
@@ -1359,9 +1387,14 @@ internal fun AdaptiveTabletNavigationRail(
     val isShortLandscapeHeight = availableHeight < 540.dp
     val isUltraShortHeight = availableHeight < 420.dp
 
+    val television = LocalAdaptiveLayoutInfo.current.isTelevision
+    val selectedItem = remember { FocusRequester() }
+
     NavigationRail(
         containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        windowInsets = WindowInsets.safeDrawing.only(
+        // On a TV the panel reaches the edges of the screen; what is on it keeps its distance.
+        windowInsets = if (television) WindowInsets(left = TelevisionEdge, top = TelevisionEdge, bottom = TelevisionEdge)
+        else WindowInsets.safeDrawing.only(
             WindowInsetsSides.Vertical + WindowInsetsSides.Start
         ),
         header = if (isUltraShortHeight) {
@@ -1397,6 +1430,8 @@ internal fun AdaptiveTabletNavigationRail(
             }
         },
         modifier = modifier
+            // Coming in with a remote lands on the open tab, not on whichever item is level with the page.
+            .then(if (television) Modifier.focusProperties { onEnter = { selectedItem.requestFocus() } }.focusGroup() else Modifier)
             .fillMaxHeight()
             .testTag("tablet_nav_rail")
     ) {
@@ -1441,7 +1476,7 @@ internal fun AdaptiveTabletNavigationRail(
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
-                    modifier = Modifier.testTag(destination.testTag)
+                    modifier = (if (selected) Modifier.focusRequester(selectedItem) else Modifier).testTag(destination.testTag)
                 )
             }
         }

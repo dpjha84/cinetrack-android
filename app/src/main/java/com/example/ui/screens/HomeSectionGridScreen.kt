@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
+import com.example.ui.util.startFocus
 import com.example.data.local.MediaEntity
 import com.example.data.model.HomeCatalogSection
 import com.example.data.model.MediaType
@@ -152,7 +154,7 @@ fun HomeSectionGridScreen(
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    if (showsBackArrows) IconButton(
                         onClick = onBack,
                         modifier = Modifier
                             .size(48.dp)
@@ -164,7 +166,7 @@ fun HomeSectionGridScreen(
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(if (showsBackArrows) 4.dp else 8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = section.formattedTitle(regionName, selectedType),
@@ -347,7 +349,7 @@ fun HomeSectionGridScreen(
                         CompactMediaPosterCard(
                             media = resolvedMedia,
                             onClick = { onMediaClick(resolvedMedia.id) },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = (if (media.id == items.first().id) Modifier.startFocus() else Modifier).fillMaxWidth(),
                             testTagPrefix = "grid_${section.name.lowercase()}_card",
                             onToggleWatchlist = { onToggleWatchlist(resolvedMedia) }
                         )

@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -465,6 +467,8 @@ private fun TallPickCard(
     openModifier: Modifier = Modifier
 ) {
     val m = pick.media
+    val card = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -472,7 +476,7 @@ private fun TallPickCard(
         modifier = modifier
     ) {
         Column {
-            Column(openModifier.returnFocus().fillMaxWidth().clickable(onClick = onOpen)) {
+            Column(openModifier.focusRequester(card).returnFocus().fillMaxWidth().clickable(onClick = onOpen)) {
                 AsyncImage(
                     model = m.backdropUrl.ifBlank { m.posterUrl }, contentDescription = null, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
@@ -488,7 +492,11 @@ private fun TallPickCard(
             Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (pick.providers.isNotEmpty()) WatchChips(pick, logoFor, onWatch)
                 if (m.getWatchStatusEnum() == WatchStatus.NONE && LocalHasLibrary.current) {
-                    OutlinedButton(onClick = onAdd, modifier = Modifier.heightIn(min = 32.dp)) {
+                    OutlinedButton(onClick = {
+                        // The button goes once the title is saved; with a remote, stay on this pick.
+                        if (inputMode.inputMode == InputMode.Keyboard) runCatching { card.requestFocus() }
+                        onAdd()
+                    }, modifier = Modifier.heightIn(min = 32.dp)) {
                         Text("Add to watchlist", style = MaterialTheme.typography.labelSmall)
                     }
                 }

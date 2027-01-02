@@ -89,6 +89,9 @@ object WatchProviderLauncher {
                         appContext.getString(R.string.toast_choose_episode_in_app, seasonNumber, episodeNumber, providerName),
                         Toast.LENGTH_LONG
                     ).show()
+                } else if (Television.isTelevision(appContext) && Television.isSameService("Prime Video", providerName)) {
+                    // Seen on a Sony TV: Prime Video takes the link but may stay on its start page.
+                    Toast.makeText(appContext, appContext.getString(R.string.toast_find_title_in_app, title, providerName), Toast.LENGTH_LONG).show()
                 }
                 delay(HANDOVER_MS)
                 return@launch

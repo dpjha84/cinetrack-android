@@ -63,8 +63,11 @@ abstract class SharedTexts : DefaultTask() {
     check(missing.isEmpty()) { "Not in strings.xml: $missing" }
     // Compose wants every placeholder numbered and doesn't undo Android's escapes.
     val lines = all.filterKeys { it in used }.values.map { text ->
-      var n = 0
-      text.replace(Regex("%([sd])")) { "%${++n}$" + it.groupValues[1] }
+      // Each form of a plural is a text of its own, so its placeholders start again at 1.
+      text.replace(Regex("<(string|item)\\b.*?</\\1>", RegexOption.DOT_MATCHES_ALL)) { one ->
+        var n = 0
+        one.value.replace(Regex("%([sd])")) { "%${++n}$" + it.groupValues[1] }
+      }
         .replace("%%", "%").replace("\\'", "'").replace("\\\"", "\"").replace("\\@", "@")
     }
     val out = resources.get().asFile

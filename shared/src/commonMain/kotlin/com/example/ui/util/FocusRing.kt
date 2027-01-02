@@ -1,6 +1,7 @@
 package com.example.ui.util
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusTargetModifierNode
 import androidx.compose.ui.focus.Focusability
@@ -20,9 +21,11 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.example.platform.watchDraws
 import com.example.ui.theme.WatchPilotColors
+import kotlinx.coroutines.launch
 
 /**
  * Draws one gold ring around whatever has focus inside this element, for people using a remote or a
@@ -49,15 +52,22 @@ private class FocusRingNode(var color: Color) : DelegatingNode(), DrawModifierNo
     private var stopWatching: (() -> Unit)? = null
 
     override fun onAttach() {
+        watchWindow()
         // Moving focus and scrolling both redraw the page, so looking just before each draw never misses
         // a move, and costs nothing while the screen is still.
         stopWatching = watchDraws {
-            val now = if (isAttached && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) inside.getFocusedRect() else null
+            val now = if (isAttached && currentValueOf(LocalWindowInfo).isWindowFocused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) inside.getFocusedRect() else null
             if (now != ring) {
                 ring = now
                 if (isAttached) invalidateDraw()
             }
         }
+    }
+
+    /** A dialog or message with a ring of its own takes this one away, and gives it back when it closes. */
+    private fun watchWindow() {
+        val window = currentValueOf(LocalWindowInfo)
+        coroutineScope.launch { snapshotFlow { window.isWindowFocused }.collect { invalidateDraw() } }
     }
 
     override fun onDetach() {
@@ -68,7 +78,10 @@ private class FocusRingNode(var color: Color) : DelegatingNode(), DrawModifierNo
 
     override fun ContentDrawScope.draw() {
         drawContent()
-        val box = ring ?: return
+        if (ring == null) return
+        // Asked again here: a page that is just opening may have been moved since.
+        val box = inside.getFocusedRect() ?: return
+        ring = box
         val gap = 2.dp.toPx()
         val line = 3.dp.toPx()
         val left = (box.left - gap).coerceAtLeast(line / 2)

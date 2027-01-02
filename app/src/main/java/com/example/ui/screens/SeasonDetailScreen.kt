@@ -95,6 +95,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
+import com.example.ui.util.topEdgePadding
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -525,12 +527,12 @@ private fun SeasonHeroHeaderBox(
                 Row(
                     modifier = Modifier
                         .contentWidth(WideContentMax)
-                        .statusBarsPadding()
+                        .topEdgePadding()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    if (!showsBackArrows) Spacer(Modifier) else IconButton(
                         onClick = onBack,
                         modifier = Modifier
                             .size(40.dp)

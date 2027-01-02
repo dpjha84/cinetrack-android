@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
+import com.example.ui.util.startFocus
 import coil3.compose.AsyncImage
 import com.example.R
 import com.example.data.local.MediaEntity
@@ -81,10 +83,10 @@ fun HomeCollectionGridScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp).testTag("collection_grid_back")) {
+                if (showsBackArrows) IconButton(onClick = onBack, modifier = Modifier.size(48.dp).testTag("collection_grid_back")) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Home")
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(if (showsBackArrows) 4.dp else 8.dp))
                 if (!collection.logoUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = collection.logoUrl,
@@ -184,7 +186,7 @@ fun HomeCollectionGridScreen(
                     CompactMediaPosterCard(
                         media = resolved,
                         onClick = { onMediaClick(resolved) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = (if (media.id == shown.first().id) Modifier.startFocus() else Modifier).fillMaxWidth(),
                         testTagPrefix = "collection_card",
                         appLogoUrl = collection.badgeLogoById[media.id],
                         onToggleWatchlist = { onToggleWatchlist(resolved) }

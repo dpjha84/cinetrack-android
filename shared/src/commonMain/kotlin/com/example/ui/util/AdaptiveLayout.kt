@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -97,8 +98,28 @@ fun Modifier.contentWidth(max: Dp): Modifier = fillMaxWidth().wrapContentWidth()
 
 val LocalAdaptiveLayoutInfo = compositionLocalOf { AdaptiveLayoutInfo() }
 
+/** A remote has its own Back button, so a TV shows no back arrows. */
+val showsBackArrows: Boolean
+    @Composable get() = !LocalAdaptiveLayoutInfo.current.isTelevision
+
 /** Whether titles can be saved here. Without a library, nothing offers to save, rate or tick off. */
 val LocalHasLibrary = staticCompositionLocalOf { true }
+
+/**
+ * On a TV pages fill the screen: pictures, the menu and lists run to its edges, while text and buttons keep
+ * this much away from them, in case a TV trims the picture.
+ */
+val TelevisionEdge = 20.dp
+
+/** Keeps what stands at the top of a page clear of the status bar, or of a TV's edge. */
+@Composable
+fun Modifier.topEdgePadding(): Modifier =
+    if (LocalAdaptiveLayoutInfo.current.isTelevision) padding(top = TelevisionEdge) else statusBarsPadding()
+
+/** Wide margins on a TV for a page with a few things in the middle, such as setup. None elsewhere. */
+@Composable
+fun Modifier.televisionMargins(): Modifier =
+    if (LocalAdaptiveLayoutInfo.current.isTelevision) padding(horizontal = 48.dp, vertical = 27.dp) else this
 
 @Composable
 fun AdaptiveLayoutProvider(
@@ -106,11 +127,7 @@ fun AdaptiveLayoutProvider(
     content: @Composable () -> Unit
 ) {
     val television = isTelevision()
-    // A TV may cut off the edges of the picture, so nothing but background goes there.
-    val safeArea = if (television) {
-        Modifier.background(MaterialTheme.colorScheme.background).padding(horizontal = 48.dp, vertical = 27.dp)
-    } else Modifier
-    BoxWithConstraints(modifier = modifier.fillMaxSize().then(safeArea)) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().then(if (television) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)) {
         val w = maxWidth
         val h = maxHeight
         val widthClass = when {

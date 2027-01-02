@@ -754,7 +754,9 @@ internal fun playYouTubeVideo(context: Context, videoKey: String) {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK
     }
 
-    if (!Television.start(context, appIntent) && !Television.start(context, webIntent)) {
+    // YouTube on a TV plays the web address; given the phone app's own kind it only opens its start page.
+    val order = if (Television.isTelevision(context)) listOf(webIntent, appIntent) else listOf(appIntent, webIntent)
+    if (order.none { Television.start(context, it) }) {
         Toast.makeText(context, R.string.toast_video_player_failed, Toast.LENGTH_SHORT).show()
     }
 }

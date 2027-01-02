@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
 import androidx.compose.ui.unit.sp
 import com.example.res.*
 import com.example.data.local.UserPreferencesEntity
@@ -611,10 +612,11 @@ private fun PageTopBar(title: String, navIcon: ImageVector, navDescription: Stri
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onNav) {
+        val showNav = showsBackArrows || navIcon != Icons.AutoMirrored.Filled.ArrowBack
+        if (showNav) IconButton(onClick = onNav) {
             Icon(imageVector = navIcon, contentDescription = navDescription)
         }
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(if (showNav) 4.dp else 12.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,

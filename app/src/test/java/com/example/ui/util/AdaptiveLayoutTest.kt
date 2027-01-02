@@ -81,12 +81,16 @@ class AdaptiveLayoutTest {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
-    fun `a TV keeps clear of the screen edges`() {
+    fun `a TV uses the whole screen, with margins where a page asks for them`() {
         var seen = AdaptiveLayoutInfo()
         compose.setContent {
-            WatchPilotTheme { AdaptiveLayoutProvider { seen = LocalAdaptiveLayoutInfo.current; Box(Modifier.fillMaxSize().testTag("page")) } }
+            WatchPilotTheme { AdaptiveLayoutProvider {
+                seen = LocalAdaptiveLayoutInfo.current
+                Box(Modifier.fillMaxSize().testTag("page")) { Box(Modifier.televisionMargins().fillMaxSize().testTag("setup")) }
+            } }
         }
-        compose.onNodeWithTag("page").assertWidthIsEqualTo(864.dp).assertLeftPositionInRootIsEqualTo(48.dp)
+        compose.onNodeWithTag("page").assertWidthIsEqualTo(960.dp).assertLeftPositionInRootIsEqualTo(0.dp)
+        compose.onNodeWithTag("setup").assertWidthIsEqualTo(864.dp).assertLeftPositionInRootIsEqualTo(48.dp)
         assertTrue(seen.isTelevision)
     }
 

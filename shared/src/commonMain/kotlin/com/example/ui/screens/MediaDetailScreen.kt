@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -106,6 +105,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
+import com.example.ui.util.topEdgePadding
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -329,12 +330,12 @@ fun MediaDetailScreen(
                     modifier = Modifier
                         .contentWidth(tabletMaxWidth)
                         .align(Alignment.TopCenter)
-                        .statusBarsPadding()
+                        .topEdgePadding()
                         .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    if (!showsBackArrows) Spacer(Modifier) else IconButton(
                         onClick = onBack,
                         modifier = Modifier
                             .size(40.dp)

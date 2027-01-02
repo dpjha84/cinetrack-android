@@ -34,13 +34,30 @@ object DeviceLocale {
         }.getOrNull()
         return perApp ?: system ?: Locale.getDefault()
     }
+
+    /**
+     * A TV has no SIM, and its language says little: many in India are set to English (United Kingdom).
+     * Its clock is set for where it stands, so on a TV the time zone names the country.
+     */
+    fun country(): String {
+        val television = appContext?.let {
+            it.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
+                android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+        } == true
+        return (if (television) countryOfTimeZone(java.util.TimeZone.getDefault().id) else null) ?: current().country
+    }
+
+    /** "IN" for Asia/Kolkata; null for a time zone that belongs to no single country, such as UTC. */
+    internal fun countryOfTimeZone(id: String): String? =
+        runCatching { android.icu.util.TimeZone.getRegion(id) }.getOrNull()
+            ?.takeIf { region -> region.length == 2 && region.all { it in 'A'..'Z' } }
 }
 
 actual fun nowMs(): Long = System.currentTimeMillis()
 
 actual fun deviceLanguage(): String = DeviceLocale.current().language
 
-actual fun deviceCountry(): String = DeviceLocale.current().country
+actual fun deviceCountry(): String = DeviceLocale.country()
 
 actual fun countryName(code: String): String? = Locale("", code).getDisplayCountry(Locale.ENGLISH)
     .takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }

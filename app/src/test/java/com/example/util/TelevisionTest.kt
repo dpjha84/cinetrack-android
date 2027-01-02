@@ -22,6 +22,43 @@ class TelevisionTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val title = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.netflix.com/title/1")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    @Test
+    @Config(qualifiers = "television")
+    fun `a TV plays a trailer by its web address`() {
+        // YouTube on a TV takes both, but opens only its start page for the phone app's own kind.
+        install("com.google.android.youtube.tv", host = "www.youtube.com")
+        shadowOf(context.packageManager).addIntentFilterForActivity(
+            ComponentName("com.google.android.youtube.tv", "com.google.android.youtube.tv.Main"),
+            IntentFilter(Intent.ACTION_VIEW).apply { addCategory(Intent.CATEGORY_DEFAULT); addDataScheme("vnd.youtube") }
+        )
+        com.example.ui.screens.playYouTubeVideo(context, "abc")
+        val opened = started()
+        assertEquals("https://www.youtube.com/watch?v=abc", opened?.dataString)
+        assertEquals("com.google.android.youtube.tv", opened?.`package`)
+    }
+
+    private fun countryIn(timeZone: String): String {
+        val before = java.util.TimeZone.getDefault()
+        com.example.platform.DeviceLocale.attach(context)
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(timeZone))
+        try { return com.example.platform.deviceCountry() } finally { java.util.TimeZone.setDefault(before) }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-television")
+    fun `a TV is in the country of its time zone, whatever its language`() {
+        assertEquals("IN", countryIn("Asia/Kolkata"))
+        assertEquals("IN", countryIn("Asia/Calcutta"))
+        assertEquals("US", countryIn("America/Chicago"))
+        assertEquals("GB", countryIn("UTC"))
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB")
+    fun `a phone keeps the country of its language`() {
+        assertEquals("GB", countryIn("Asia/Kolkata"))
+    }
+
     private fun install(packageName: String, host: String?) {
         val activity = ComponentName(packageName, "$packageName.Main")
         shadowOf(context.packageManager).apply {

@@ -81,6 +81,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
+import com.example.ui.util.topEdgePadding
 import androidx.compose.ui.unit.sp
 import coil3.request.crossfade
 import coil3.compose.AsyncImage
@@ -404,7 +406,7 @@ private fun PersonHeroBanner(
                     modifier = Modifier
                         .contentWidth(WideContentMax)
                         .align(Alignment.Center)
-                        .statusBarsPadding()
+                        .topEdgePadding()
                         .padding(horizontal = if (isTablet) 24.dp else 16.dp, vertical = if (isTablet) 16.dp else 12.dp)
                 ) {
                     // Top Bar with Back and Favorite Buttons
@@ -417,7 +419,7 @@ private fun PersonHeroBanner(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            IconButton(
+                            if (showsBackArrows) IconButton(
                                 onClick = onBack,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()

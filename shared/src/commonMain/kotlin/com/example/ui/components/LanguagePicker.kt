@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.util.showsBackArrows
 import com.example.res.*
 import com.example.data.model.LanguageOption
 import com.example.data.model.RegionalDefaults
@@ -90,10 +91,10 @@ fun LanguagePickerPage(
                 .padding(start = 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onDone) {
+            if (showsBackArrows) IconButton(onClick = onDone) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.region_back))
             }
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(if (showsBackArrows) 4.dp else 12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(Res.string.language_picker_title),
