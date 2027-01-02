@@ -8,10 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.view.View
-import androidx.core.graphics.drawable.toBitmap
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import android.widget.RemoteViews
 import com.example.MainActivity
 import com.example.R
@@ -54,7 +55,7 @@ class NextEpisodeWidget : AppWidgetProvider() {
             if (url.isBlank()) return null
             return runCatching {
                 val request = ImageRequest.Builder(context).data(url).size(160, 240).allowHardware(false).build()
-                (context.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
+                (context.imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
             }.getOrNull()
         }
 

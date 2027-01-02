@@ -12,7 +12,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.example.util.OttAdviceRules
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

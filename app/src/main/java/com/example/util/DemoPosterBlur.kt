@@ -2,10 +2,11 @@ package com.example.util
 
 import android.content.Context
 import android.graphics.Bitmap
-import coil.intercept.Interceptor
-import coil.request.ImageResult
-import coil.size.Size
-import coil.transform.Transformation
+import coil3.request.transformations
+import coil3.intercept.Interceptor
+import coil3.request.ImageResult
+import coil3.size.Size
+import coil3.transform.Transformation
 import com.example.BuildConfig
 
 /**
@@ -31,10 +32,10 @@ object DemoPosterBlur {
 
     val interceptor: Interceptor = object : Interceptor {
         override suspend fun intercept(chain: Interceptor.Chain): ImageResult =
-            chain.proceed(chain.request.newBuilder().transformations(BlurTransformation).build())
+            chain.withRequest(chain.request.newBuilder().transformations(BlurTransformation).build()).proceed()
     }
 
-    private object BlurTransformation : Transformation {
+    private object BlurTransformation : Transformation() {
         override val cacheKey: String = "demo_poster_blur"
 
         override suspend fun transform(input: Bitmap, size: Size): Bitmap {

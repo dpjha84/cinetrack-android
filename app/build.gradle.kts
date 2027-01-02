@@ -131,6 +131,7 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.coil.compose)
+  implementation(libs.coil.network.okhttp)
   implementation(libs.converter.kotlinx.serialization)
   implementation(libs.firebase.analytics)
   implementation(libs.firebase.crashlytics)

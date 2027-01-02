@@ -12,10 +12,11 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.example.MainActivity
 import com.example.R
 
@@ -61,7 +62,7 @@ object RichNotifications {
         if (url.isBlank()) return null
         return runCatching {
             val request = ImageRequest.Builder(context).data(url).size(width, height).allowHardware(false).build()
-            (context.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
+            (context.imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
         }.getOrNull()
     }
 
