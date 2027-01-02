@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.util.startFocus
+import com.example.ui.util.returnFocus
 import com.example.ui.components.wpCardColors
 import com.example.ui.components.HomeQuickFeatureChip
 import com.example.ui.components.FinishSetupCardPrefs
@@ -179,6 +181,8 @@ fun HomeScreen(
     val showWrappedCard = !wrappedDismissed && remember { YearWrapped.isSeason() } && wrappedHasActivity
 
     val adaptive = LocalAdaptiveLayoutInfo.current
+    // Guests get a few free openings of Tonight; signed-in people and TVs are never limited.
+    val unlimitedPicks = com.example.util.GuestTonightTrial.unlimited(context, currentUser != null)
     val gridColumns = adaptive.posterGridColumns
 
     val regionOption = remember(effectiveRegion) {
@@ -381,8 +385,8 @@ fun HomeScreen(
                         }
                     }
 
-                    // Signature WatchPilot Action Cards
-                    Row(
+                    // Signature WatchPilot Action Cards. Swiping and the spending plan belong on a phone.
+                    if (!adaptive.isTelevision) Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -449,7 +453,7 @@ fun HomeScreen(
 
             // Continue Watching Section (if active)
             if (continueWatchingList.isNotEmpty()) {
-                item(span = { GridItemSpan(gridColumns) }) {
+                item(key = "home_continue", span = { GridItemSpan(gridColumns) }) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -522,20 +526,20 @@ fun HomeScreen(
             if (bannerSlot == HomeBannerSlot.CONTINUE_WATCHING) sponsoredBanner()
 
             // Tonight picker: a free, instant answer to "what should I watch?"
-            item(span = { GridItemSpan(gridColumns) }) {
+            item(key = "home_tonight", span = { GridItemSpan(gridColumns) }) {
                 com.example.ui.components.HomeEntryCard(
                     icon = Icons.Filled.AutoAwesome,
                     accent = themeColors.cyanAccent,
                     container = themeColors.cyanChipContainer,
                     border = themeColors.cyanChipBorder,
                     title = "What to watch tonight?",
-                    subtitle = if (currentUser == null && !com.example.util.GuestTonightTrial.canOpen(false, guestTonightUsed)) "Sign in free for unlimited picks for your mood and time."
-                        else if (currentUser == null) "Pick a mood and time, get 3 picks. ${com.example.util.GuestTonightTrial.remaining(guestTonightUsed)} free picks left."
+                    subtitle = if (!unlimitedPicks && !com.example.util.GuestTonightTrial.canOpen(false, guestTonightUsed)) "Sign in free for unlimited picks for your mood and time."
+                        else if (!unlimitedPicks) "Pick a mood and time, get 3 picks. ${com.example.util.GuestTonightTrial.remaining(guestTonightUsed)} free picks left."
                         else if (rowsMonetization.subscribedProviders.isEmpty()) "Pick a mood and time, get 3 picks streaming in ${regionOption.name}."
                         else "Pick a mood and time, get 3 picks from your apps.",
                     action = "Pick for me",
                     onClick = { viewModel.openTonightPicker(watchlistOnly = false) },
-                    modifier = Modifier.testTag("home_tonight_picker_card")
+                    modifier = Modifier.startFocus().testTag("home_tonight_picker_card")
                 )
             }
 
@@ -1356,6 +1360,7 @@ fun SpotlightBannerCard(
         modifier = modifier
             .width(if (adaptive.isTabletOrWide) 340.dp else 290.dp)
             .height(if (adaptive.isTabletOrWide) 204.dp else 175.dp)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag("spotlight_card_${media.id}")
     ) {
@@ -1508,6 +1513,7 @@ private fun PickedForYouCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = modifier
             .width(if (adaptive.isTabletOrWide) 156.dp else 136.dp)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag("picked_card_${media.id}")
     ) {

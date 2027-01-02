@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ui.util.arrowsLeaveField
+import com.example.ui.util.focusRing
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
@@ -64,6 +66,7 @@ fun WatchlistSelectDialog(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
             modifier = Modifier
+                .focusRing()
                 .fillMaxWidth()
                 .padding(16.dp)
                 .testTag("watchlist_select_dialog")
@@ -142,7 +145,7 @@ fun WatchlistSelectDialog(
                         onValueChange = { newCollectionName = it },
                         label = { Text(stringResource(R.string.ui_new_collection_name)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.arrowsLeaveField().fillMaxWidth()
                     )
                 } else {
                     TextButton(

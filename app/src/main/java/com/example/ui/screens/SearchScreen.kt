@@ -1,5 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.focus.FocusDirection
+import com.example.ui.util.arrowsLeaveField
+import com.example.ui.util.startFocus
+import com.example.ui.util.returnFocus
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.example.ui.util.WideContentMax
+import com.example.ui.util.contentWidth
 import com.example.ui.components.wpCardColors
 import com.example.ui.components.quickButtonLabel
 import com.example.ui.components.isBeyondWatchlist
@@ -146,8 +153,7 @@ fun SearchScreen(
         // Top Search Bar & Category Filters
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = if (adaptive.isTabletOrWide) 1040.dp else Dp.Unspecified)
+                .contentWidth(WideContentMax)
                 .align(Alignment.CenterHorizontally)
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
         ) {
@@ -155,8 +161,9 @@ fun SearchScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { viewModel.setMultiSearchQuery(it) },
-                modifier = Modifier
+                modifier = Modifier.arrowsLeaveField()
                     .fillMaxWidth()
+                    .startFocus()
                     .onFocusChanged { isSearchFocused = it.isFocused }
                     .testTag("multi_search_input"),
                 textStyle = MaterialTheme.typography.bodyMedium,
@@ -204,7 +211,8 @@ fun SearchScreen(
                 keyboardActions = KeyboardActions(
                     onSearch = {
                         viewModel.submitMultiSearch(searchQuery)
-                        focusManager.clearFocus()
+                        // With a remote, on to the results; focus must always be somewhere.
+                        if (adaptive.isTelevision) focusManager.moveFocus(FocusDirection.Down) else focusManager.clearFocus()
                     }
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -511,12 +519,13 @@ fun SearchScreen(
                 else -> {
                     if (adaptive.isTabletOrWide) {
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(adaptive.cardGridColumns),
+                            columns = GridCells.Fixed(adaptive.cardGridColumns.coerceAtMost(3)),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier
-                                .fillMaxSize()
+                                .fillMaxHeight()
+                                .contentWidth(WideContentMax)
                                 .testTag("search_results_list")
                         ) {
                             items(searchResults, key = { item ->
@@ -664,6 +673,7 @@ fun SearchResultMediaCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .returnFocus()
             .clickable(onClick = onCardClick)
             .testTag("search_card_${media.id}"),
         colors = wpCardColors(),
@@ -842,6 +852,7 @@ fun SearchResultPersonCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .returnFocus()
             .clickable(onClick = onPersonClick)
             .testTag("person_card_${person.id}"),
         colors = wpCardColors(),
@@ -1114,8 +1125,7 @@ fun EmptyQueryView(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = if (adaptive.isTabletOrWide) 1080.dp else Dp.Unspecified)
+                .contentWidth(WideContentMax)
                 .align(Alignment.TopCenter)
                 .padding(16.dp)
         ) {
@@ -1357,8 +1367,9 @@ fun EmptyQueryView(
         } else {
             val rankedTopTen = topRatedList.take(10)
             if (adaptive.isTabletOrWide) {
+                val perRow = adaptive.cardGridColumns.coerceAtMost(3)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    rankedTopTen.mapIndexed { idx, item -> idx to item }.chunked(2).forEach { pair ->
+                    rankedTopTen.mapIndexed { idx, item -> idx to item }.chunked(perRow).forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1374,7 +1385,7 @@ fun EmptyQueryView(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            if (pair.size == 1) {
+                            repeat(perRow - pair.size) {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
                         }
@@ -1416,6 +1427,7 @@ private fun TopRatedEntryCard(
         colors = wpCardColors(),
         modifier = modifier
             .fillMaxWidth()
+            .returnFocus()
             .clickable(onClick = onMediaClick)
             .testTag("top_rated_item_${entity.id}")
     ) {

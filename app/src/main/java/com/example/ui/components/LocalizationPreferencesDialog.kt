@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.arrowsLeaveField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -451,7 +452,7 @@ private fun CountryPickerPage(
             } else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             shape = WpShapes.medium,
-            modifier = Modifier
+            modifier = Modifier.arrowsLeaveField()
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .testTag("localization_country_search")

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.returnFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,8 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.Alignment
 import com.example.util.ReviewText
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,6 +97,7 @@ fun TitleExtrasSections(
                         Column(
                             modifier = Modifier
                                 .width(104.dp)
+                                .returnFocus()
                                 .clickable { viewModel.openMediaFromDetail(item) }
                         ) {
                             AsyncImage(
@@ -215,10 +215,7 @@ private fun ReviewPreviewCard(review: TitleReview, onClick: () -> Unit) {
 @Composable
 private fun AllReviewsSheet(reviews: List<TitleReview>, startIndex: Int, onDismiss: () -> Unit) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = startIndex)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
+    WpSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             Text("Reviews", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(

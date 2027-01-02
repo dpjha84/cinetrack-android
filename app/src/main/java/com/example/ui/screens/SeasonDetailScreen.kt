@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import com.example.ui.util.startFocus
+import com.example.ui.util.focusRing
+import com.example.ui.util.WideContentMax
+import com.example.ui.util.contentWidth
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.components.wpButtonColors
@@ -153,7 +157,7 @@ fun SeasonDetailScreen(
             modifier = modifier
                 .fillMaxSize()
                 .testTag("season_detail_screen"),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 60.dp),
+            contentPadding = adaptive.gridSidePadding(24.dp).let { PaddingValues(start = it, end = it, bottom = 60.dp) },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -176,7 +180,6 @@ fun SeasonDetailScreen(
                         viewModel = viewModel,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 1040.dp)
                     )
                 }
             }
@@ -187,7 +190,6 @@ fun SeasonDetailScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .widthIn(max = 1040.dp)
                                 .padding(vertical = 4.dp)
                         ) {
                             Text(
@@ -212,7 +214,6 @@ fun SeasonDetailScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 1040.dp)
                             .padding(top = 8.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -239,6 +240,13 @@ fun SeasonDetailScreen(
                 }
             }
 
+            if (episodes.isEmpty() && !isLoadingEpisodes) {
+                item(span = { GridItemSpan(gridColumns) }) {
+                    EpisodesNotLoaded(
+                        onRetry = { viewModel.loadEpisodesForSeason(media, season.seasonNumber) }.takeIf { media.id.startsWith("tmdb_") }
+                    )
+                }
+            }
             if (episodes.size > 1) {
                 item(span = { GridItemSpan(gridColumns) }) { MarkUpToHint() }
             }
@@ -409,6 +417,7 @@ fun SeasonDetailScreen(
     markUpTo?.let { episode ->
         AlertDialog(
             onDismissRequest = { markUpTo = null },
+            modifier = Modifier.focusRing(),
             title = { Text(stringResource(R.string.mark_up_to_title)) },
             text = {
                 Text(stringResource(R.string.mark_up_to_message, episode.seasonNumber, episode.episodeNumber))
@@ -471,7 +480,7 @@ private fun SeasonHeroHeaderBox(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (isTablet) 320.dp else 280.dp)
+            .height(LocalAdaptiveLayoutInfo.current.bannerHeight(wide = 320.dp, narrow = 280.dp))
             .clip(if (isTablet) RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp) else RoundedCornerShape(0.dp))
     ) {
                 Image(
@@ -513,8 +522,7 @@ private fun SeasonHeroHeaderBox(
                 // Top Bar with Back Button
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (isTablet) Modifier.widthIn(max = 1040.dp).align(Alignment.TopCenter) else Modifier)
+                        .contentWidth(WideContentMax)
                         .statusBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -564,8 +572,7 @@ private fun SeasonHeroHeaderBox(
                 Row(
                     modifier = Modifier
                         .align(if (isTablet) Alignment.BottomCenter else Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .then(if (isTablet) Modifier.widthIn(max = 1040.dp) else Modifier)
+                        .contentWidth(WideContentMax)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
@@ -908,7 +915,7 @@ private fun SeasonWatchStatusCard(
                             contentColor = WatchPilotColors.current.onGoldSolid
                         ),
                         shape = WpShapes.medium,
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier.startFocus().heightIn(min = 48.dp)
                             .weight(1.1f)
                             .testTag("btn_play_s1_direct")
                     ) {
@@ -1222,6 +1229,7 @@ fun EpisodeDetailDialog(
     val aired = remember(episode.airDate) { SeasonProgressRules.hasAired(episode.airDate, todayIsoDate()) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.focusRing(),
         title = null,
         text = {
             Column(

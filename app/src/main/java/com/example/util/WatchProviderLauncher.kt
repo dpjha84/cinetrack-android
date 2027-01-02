@@ -25,6 +25,7 @@ import java.util.Locale
 /**
  * Best effort one tap: opens the provider's title link when [DirectStreamingLinks] has one.
  * Otherwise opens the title's TMDB "where to watch" page, which carries the JustWatch links.
+ * A TV never gets the web page: there the provider's installed app opens instead.
  * Provider URLs are never guessed, scraped or forced into an app.
  */
 object WatchProviderLauncher {
@@ -93,6 +94,15 @@ object WatchProviderLauncher {
                 return@launch
             }
 
+            if (Television.isTelevision(appContext)) {
+                val opened = Television.openProviderApp(appContext, providerName)
+                if (opened) OpenedInApp.save(appContext, mediaId)
+                val message = if (opened) R.string.toast_find_title_in_app else R.string.toast_app_not_on_tv
+                Toast.makeText(appContext, appContext.getString(message, title, providerName), Toast.LENGTH_LONG).show()
+                delay(HANDOVER_MS)
+                return@launch
+            }
+
             val watchPage = resolveWatchPageUrl(mediaId, webLink, regionCode)
             val url = watchPage ?: buildGoogleWatchSearchUrl(providerName, title, releaseYear)
             Log.d(TAG, "route=fallback provider=$providerName mediaId=$mediaId url=$url")
@@ -110,17 +120,11 @@ object WatchProviderLauncher {
         }
     }
 
-    private fun open(context: Context, url: String): Boolean = try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+    private fun open(context: Context, url: String): Boolean =
+        Television.start(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-        true
-    } catch (e: Exception) {
-        Log.w(TAG, "Unable to open $url", e)
-        false
-    }
+        })
 
     /**
      * Prefers the link TMDB returned. Before live data has loaded, builds the same page URL

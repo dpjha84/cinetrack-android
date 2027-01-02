@@ -66,7 +66,7 @@ object FirebaseAuthHelper {
         scope: CoroutineScope,
         onSuccess: (FirebaseUser) -> Unit,
         onError: (String) -> Unit,
-        onCancelled: () -> Unit = {}
+        onCancelled: () -> Unit
     ) {
         val clientId = try {
             activity.getString(R.string.default_web_client_id)

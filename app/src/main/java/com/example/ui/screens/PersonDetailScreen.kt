@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.util.returnFocus
+import com.example.ui.util.WideContentMax
+import com.example.ui.util.contentWidth
 import com.example.ui.components.wpCardColors
 import com.example.ui.components.isBeyondWatchlist
 import com.example.ui.components.icon
@@ -171,7 +174,7 @@ fun PersonDetailScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .testTag("person_detail_screen"),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 56.dp),
+            contentPadding = adaptive.gridSidePadding(24.dp).let { PaddingValues(start = it, end = it, bottom = 56.dp) },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -203,7 +206,6 @@ fun PersonDetailScreen(
                             onToggleExpand = { isBioExpanded = !isBioExpanded },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .widthIn(max = 1040.dp)
                         )
                     }
                 }
@@ -220,7 +222,6 @@ fun PersonDetailScreen(
                         onSelectFilter = { selectedFilter = it },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 1040.dp)
                     )
                 }
             }
@@ -399,8 +400,8 @@ private fun PersonHeroBanner(
 
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (isTablet) Modifier.widthIn(max = 1040.dp).align(Alignment.Center) else Modifier)
+                        .contentWidth(WideContentMax)
+                        .align(Alignment.Center)
                         .statusBarsPadding()
                         .padding(horizontal = if (isTablet) 24.dp else 16.dp, vertical = if (isTablet) 16.dp else 12.dp)
                 ) {
@@ -749,6 +750,7 @@ private fun PersonCreditCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .returnFocus()
             .clickable(onClick = onCardClick)
             .testTag("person_filmography_${media.id}"),
         shape = WpShapes.medium,

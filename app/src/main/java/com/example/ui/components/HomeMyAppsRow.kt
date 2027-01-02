@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.returnFocus
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
@@ -60,6 +61,7 @@ fun HomeRowHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .returnFocus()
                 .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically

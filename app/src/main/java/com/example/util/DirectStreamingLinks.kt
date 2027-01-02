@@ -198,7 +198,7 @@ internal object DirectStreamingLinks {
             }
     }
 
-    private fun canonical(name: String): String {
+    internal fun canonical(name: String): String {
         val key = name.lowercase(Locale.ROOT)
             .replace("+", "plus")
             .replace(Regex("[^a-z0-9]"), "")

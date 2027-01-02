@@ -88,7 +88,7 @@
     <string name="ui_save_rating">Save rating</string>
     <string name="ui_what_did_you_think_of_the">What did you think of the cast, story, or cinematography?</string>
     <string name="ui_personal_review_notes_optional">Personal review &amp; notes (optional)</string>
-    <string name="ui_save_your_personal_score_in_local">Save your personal score in local Room database</string>
+    <string name="ui_save_your_personal_score_in_local">Your score is saved in your library</string>
     <string name="ui_remove_ads">Remove ads</string>
     <string name="ui_sponsored">SPONSORED</string>
     <string name="ui_leave_room">Leave room %1$s</string>
@@ -406,6 +406,9 @@
     <string name="toast_choose_episode_in_app">Choose Season %1$d, Episode %2$d in %3$s</string>
     <string name="toast_no_browser">No browser available to open this page</string>
     <string name="toast_choose_app_on_page">Choose %1$s on this page to watch</string>
+    <string name="toast_find_title_in_app">Look for %1$s in %2$s</string>
+    <string name="toast_app_not_on_tv">%2$s isn\'t on this TV yet. Install it to watch %1$s</string>
+    <string name="toast_open_elsewhere">Open this page on your phone or computer: %1$s</string>
     <!-- Home Today strip -->
     <string name="today_title">Today</string>
     <string name="today_new_episode">NEW EPISODE</string>
@@ -414,10 +417,14 @@
     <!-- Profile header -->
     <string name="profile_title">Profile</string>
     <string name="profile_backed_up">Backed up to your Google account</string>
-    <string name="profile_guest_hint">Your list stays on this phone</string>
+    <plurals name="profile_apps_chosen">
+        <item quantity="one">%d app chosen</item>
+        <item quantity="other">%d apps chosen</item>
+    </plurals>
+    <string name="profile_guest_hint">Your list stays on this device</string>
     <plurals name="profile_guest_titles_on_phone">
-        <item quantity="one">%d title on this phone, not backed up</item>
-        <item quantity="other">%d titles on this phone, not backed up</item>
+        <item quantity="one">%d title on this device, not backed up</item>
+        <item quantity="other">%d titles on this device, not backed up</item>
     </plurals>
     <string name="profile_sign_in">Sign in</string>
     <string name="profile_pro_title">WatchPilot Pro</string>
@@ -567,7 +574,7 @@
     <string name="region_page_subtitle">Choose where you watch and which languages you like.</string>
     <string name="region_section_country">Country</string>
     <string name="region_section_country_hint">Used for where to watch, prices and local charts.</string>
-    <string name="region_use_phone_country">Use my phone\'s country</string>
+    <string name="region_use_phone_country">Use this device\'s country</string>
     <string name="region_country_row">Country</string>
     <string name="region_change_country">Change country</string>
     <string name="region_picker_title">Choose country</string>
@@ -576,7 +583,7 @@
     <string name="region_picker_suggested">Suggested</string>
     <string name="region_picker_all">All countries</string>
     <string name="region_picker_empty">No country matches \"%1$s\".</string>
-    <string name="region_picker_detected">Detected on this phone</string>
+    <string name="region_picker_detected">Detected on this device</string>
     <string name="region_picker_current">Current</string>
     <string name="region_section_languages">Languages</string>
     <string name="region_section_languages_hint">Pick up to %1$d languages you watch in. The first one is your main language.</string>

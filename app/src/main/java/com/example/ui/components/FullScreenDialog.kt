@@ -1,5 +1,12 @@
 package com.example.ui.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.example.ui.util.contentWidth
+import com.example.ui.util.AdaptiveMediumMax
+import com.example.ui.util.LocalAdaptiveLayoutInfo
+import com.example.ui.util.focusRing
 import android.os.Build
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -65,8 +72,10 @@ internal fun FullScreenDialog(
             modifier = Modifier.fillMaxSize().let { if (testTag != null) it.testTag(testTag) else it },
             color = background
         ) {
-            Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-                content()
+            // The TV margins match the rest of the app; on any wide screen the content stays readable in the middle.
+            val edges = if (LocalAdaptiveLayoutInfo.current.isTelevision) Modifier.padding(horizontal = 48.dp, vertical = 27.dp) else Modifier
+            Box(modifier = Modifier.fillMaxSize().focusRing().then(edges).safeDrawingPadding()) {
+                Box(Modifier.fillMaxHeight().contentWidth(AdaptiveMediumMax)) { content() }
             }
         }
     }

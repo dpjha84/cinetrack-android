@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.arrowsLeaveField
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
@@ -46,11 +47,9 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -105,7 +104,6 @@ fun SwipeToMatchSheet(
 ) {
     val context = LocalContext.current
     val matchColors = WatchPilotColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var joinCodeInput by remember(prefillJoinCode) { mutableStateOf(prefillJoinCode.orEmpty()) }
     var joinVia by remember(prefillJoinCode) { mutableStateOf(if (prefillJoinCode.isNullOrBlank()) "typed" else "invite_install") }
@@ -115,9 +113,8 @@ fun SwipeToMatchSheet(
         }
     }
 
-    ModalBottomSheet(
+    WpSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.testTag("swipe_to_match_sheet")
     ) {
@@ -409,7 +406,7 @@ fun SwipeToMatchSheet(
                                             Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.match_paste_code))
                                         }
                                     },
-                                    modifier = Modifier
+                                    modifier = Modifier.arrowsLeaveField()
                                         .weight(1f)
                                         .testTag("join_room_code_input")
                                 )

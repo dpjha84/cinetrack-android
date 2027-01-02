@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.returnFocus
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ fun HomeEntryCard(
         color = container,
         border = BorderStroke(1.dp, border),
         modifier = modifier
+            .returnFocus()
             .fillMaxWidth()
             .padding(margins)
     ) {
@@ -101,6 +103,7 @@ fun HomeQuickFeatureChip(
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
             .clip(WpShapes.medium)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {

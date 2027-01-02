@@ -1,9 +1,16 @@
 package com.example.ui.components
 
+import com.example.ui.util.contentWidth
+import com.example.ui.util.LocalPageFocus
+import com.example.ui.util.returnFocus
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -37,9 +44,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -53,6 +63,7 @@ import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.viewmodel.MediaViewModel
+import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.util.TonightOptions
 import com.example.R
 import com.example.data.model.RegionalDefaults
@@ -108,6 +119,9 @@ fun TonightPickerScreen(
     onMoneySaver: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
+    val adaptive = LocalAdaptiveLayoutInfo.current
+    // The three picks are one answer: on a wide screen they stand side by side, all in view at once.
+    val sideBySide = adaptive.isTabletOrWide
     val (mood, time, audience) = Triple(ui.mood, ui.time, ui.audience)
     val ranked = ui.picks
     // Three picks per page, each title on one page only: a short last page shows just what is left.
@@ -116,15 +130,25 @@ fun TonightPickerScreen(
     val page = ui.page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
     val shown = remember(ranked, page) { ranked.orEmpty().drop(page * 3).take(3) }
 
+    val canSwipe = onSwipeTogether != null && audience != TonightOptions.audiences[0]
+    val firstPick = remember { FocusRequester() }
+    if (adaptive.isTelevision && shown.isNotEmpty()) {
+        // With a remote, start on the first answer rather than on Back. Not again when more picks arrive.
+        // Nor on the way back from a title, when the pick it was opened from gets focus.
+        val returning = LocalPageFocus.current
+        LaunchedEffect(page, mood, time, audience) { if (returning?.wanted == null) runCatching { firstPick.requestFocus() } }
+    }
+
     Column(Modifier.fillMaxSize().testTag("screen_tonight"), horizontalAlignment = Alignment.CenterHorizontally) {
         SubScreenHeader(
+            modifier = Modifier.contentWidth(1136.dp),
             title = if (watchlistOnly) "Pick from my watchlist" else "What to watch tonight",
             subtitle = if (watchlistOnly) "Tell us the mood and we'll choose from what you already saved."
                 else "Pick a mood and time. Based on your taste and your apps.",
             onBack = onBack
         )
         Column(
-            Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f).verticalScroll(scrollState)
+            Modifier.contentWidth(1120.dp).weight(1f).verticalScroll(scrollState)
                 .padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -137,7 +161,13 @@ fun TonightPickerScreen(
                     modifier = Modifier.testTag("tonight_trial_note")
                 )
             }
-            TonightChoices(mood, time, audience, onOptions)
+            if (sideBySide) {
+                // One line for every choice, which leaves the height to the picks.
+                TonightChoices(mood, time, audience, onOptions) {
+                    if (languageCodes != null) LanguageLine(languageCodes, regionCode, onLanguagesChange)
+                    if (canSwipe) SwipeTogetherLink(onSwipeTogether!!)
+                }
+            } else TonightChoices(mood, time, audience, onOptions)
             if (!hasMyApps) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -149,12 +179,8 @@ fun TonightPickerScreen(
                 }
             }
 
-            if (onSwipeTogether != null && audience != TonightOptions.audiences[0]) {
-                TextButton(onClick = onSwipeTogether, modifier = Modifier.testTag("tonight_swipe_together")) {
-                    Text("Can't agree? Swipe together and match on a pick")
-                }
-            }
-            if (languageCodes != null) LanguageLine(languageCodes, regionCode, onLanguagesChange)
+            if (!sideBySide && canSwipe) SwipeTogetherLink(onSwipeTogether!!)
+            if (!sideBySide && languageCodes != null) LanguageLine(languageCodes, regionCode, onLanguagesChange)
             if (ranked == null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -171,7 +197,23 @@ fun TonightPickerScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
-                shown.forEach { pick ->
+                if (sideBySide) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.height(IntrinsicSize.Max).testTag("tonight_side_by_side")
+                    ) {
+                        shown.forEachIndexed { i, pick ->
+                            TallPickCard(
+                                pick, logoFor,
+                                onWatch = { provider -> onWatch(pick.media, provider) },
+                                onOpen = { onOpen(pick.media) }, onAdd = { onAddToWatchlist(pick.media) },
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                openModifier = if (i == 0) Modifier.focusRequester(firstPick) else Modifier
+                            )
+                        }
+                        repeat(3 - shown.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                } else shown.forEach { pick ->
                     PickCard(
                         pick, logoFor,
                         onWatch = { provider -> onWatch(pick.media, provider) },
@@ -327,52 +369,119 @@ private fun PickCard(
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(m.title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(
-                        m.getMediaTypeEnum().label,
-                        m.releaseYear.takeIf { it > 0 }?.toString(),
-                        m.runtimeMinutes.takeIf { it > 0 }?.let { "${it}m" },
-                        m.communityRating.takeIf { it > 0f }?.let { "★ %.1f".format(it) }
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                PickFacts(m)
                 if (pick.providers.isNotEmpty()) {
                     // One tap opens the title in that app (same chip and launcher as the details page).
                     // The user's own apps come first, as ordered in providers.
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        pick.providers.take(3).forEach { name ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.clickable { onWatch(name) }
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    logoFor(name)?.let { logo ->
-                                        AsyncImage(
-                                            model = logo, contentDescription = null,
-                                            modifier = Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
-                                        )
-                                    }
-                                    Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open in $name",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    WatchChips(pick, logoFor, onWatch)
                 }
                 Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
                 if (!tracked) {
+                    OutlinedButton(onClick = onAdd, modifier = Modifier.heightIn(min = 32.dp)) {
+                        Text("Add to watchlist", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "Movie · 2018 · 117m · ★ 8.4", leaving out what isn't known. */
+@Composable
+private fun PickFacts(m: MediaEntity) {
+    Text(
+        listOfNotNull(
+            m.getMediaTypeEnum().label,
+            m.releaseYear.takeIf { it > 0 }?.toString(),
+            m.runtimeMinutes.takeIf { it > 0 }?.let { "${it}m" },
+            m.communityRating.takeIf { it > 0f }?.let { "★ %.1f".format(it) }
+        ).joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1, overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun SwipeTogetherLink(onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.testTag("tonight_swipe_together")) {
+        Text("Can't agree? Swipe together and match on a pick")
+    }
+}
+
+/** One tap opens the title in that app. */
+@Composable
+private fun WatchChips(pick: TonightPick, logoFor: (String) -> String?, onWatch: (providerName: String) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        pick.providers.take(3).forEach { name ->
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.clickable { onWatch(name) }
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    logoFor(name)?.let { logo ->
+                        AsyncImage(
+                            model = logo, contentDescription = null,
+                            modifier = Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
+                        )
+                    }
+                    Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Icon(
+                        Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open in $name",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A pick on a wide screen: picture on top, then the same facts and buttons as [PickCard]. The picture and
+ * title open the page; the buttons are beside them, not inside, so a remote moves through them in order.
+ */
+@Composable
+private fun TallPickCard(
+    pick: TonightPick,
+    logoFor: (String) -> String?,
+    onWatch: (providerName: String) -> Unit,
+    onOpen: () -> Unit,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+    openModifier: Modifier = Modifier
+) {
+    val m = pick.media
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+    ) {
+        Column {
+            Column(openModifier.returnFocus().fillMaxWidth().clickable(onClick = onOpen)) {
+                AsyncImage(
+                    model = m.backdropUrl.ifBlank { m.posterUrl }, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                )
+                Column(Modifier.padding(horizontal = 12.dp).padding(top = 10.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(m.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    PickFacts(m)
+                    Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (pick.providers.isNotEmpty()) WatchChips(pick, logoFor, onWatch)
+                if (m.getWatchStatusEnum() == WatchStatus.NONE) {
                     OutlinedButton(onClick = onAdd, modifier = Modifier.heightIn(min = 32.dp)) {
                         Text("Add to watchlist", style = MaterialTheme.typography.labelSmall)
                     }
@@ -388,7 +497,14 @@ private fun PickCard(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TonightChoices(mood: String, time: String, audience: String, onOptions: (String, String, String) -> Unit) {
+private fun TonightChoices(
+    mood: String,
+    time: String,
+    audience: String,
+    onOptions: (String, String, String) -> Unit,
+    /** Further choices on the same line, when there is room. */
+    more: @Composable () -> Unit = {}
+) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val choices = listOf(
         Triple("Mood", mood, TonightOptions.moods),
@@ -412,6 +528,7 @@ private fun TonightChoices(mood: String, time: String, audience: String, onOptio
                 modifier = Modifier.testTag("tonight_choice_$title").semantics { stateDescription = state }
             )
         }
+        more()
     }
     choices.firstOrNull { it.first == open }?.let { (title, chosen, options) ->
         Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)

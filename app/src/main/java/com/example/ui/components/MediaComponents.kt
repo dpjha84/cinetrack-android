@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.returnFocus
 import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.WpShapes
 import androidx.compose.animation.core.animateFloatAsState
@@ -75,6 +76,7 @@ fun CompactMediaPosterCard(
     Card(
         modifier = modifier
             .clip(WpShapes.small)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${media.id}"),
         shape = WpShapes.small,
@@ -275,6 +277,7 @@ fun CompactPersonCircleCard(
     Card(
         modifier = modifier
             .clip(WpShapes.large)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag("${testTagPrefix}_${person.id}"),
         shape = WpShapes.large,
@@ -359,6 +362,7 @@ fun ContinueWatchingCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(WpShapes.medium)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag("continue_card_${media.id}"),
         colors = wpCardColors(),

@@ -100,12 +100,7 @@ fun HomeSectionGridScreen(
 
     val isPeopleSection = section == HomeCatalogSection.POPULAR_PEOPLE
     val adaptive = LocalAdaptiveLayoutInfo.current
-    // Strictly 3 items per row on phones; adaptive 4-5 on tablets
-    val columns = when {
-        adaptive.isExpanded -> 5
-        adaptive.isTabletOrWide -> 4
-        else -> 3
-    }
+    val columns = adaptive.posterWallColumns
 
     val gridState = rememberLazyGridState()
     val displayedCount = if (isPeopleSection) people.size else items.size

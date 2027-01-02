@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.runtime.SideEffect
+import com.example.ui.util.takeFocusOnOpen
+import com.example.ui.util.focusRing
+import com.example.ui.util.contentWidth
 import com.example.ui.components.wpCardColors
 import com.example.ui.components.NotificationSettingsCard
 import androidx.compose.foundation.rememberScrollState
@@ -133,7 +137,7 @@ private fun ProfileSubPageHeader(title: String, onBack: () -> Unit) {
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.testTag("btn_profile_back")) {
+        IconButton(onClick = onBack, modifier = Modifier.takeFocusOnOpen().testTag("btn_profile_back")) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
         }
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -251,7 +255,10 @@ fun ProfileScreen(
     }
     var showDeleteAccountConfirm by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(ProfilePage.MAIN) }
+    // With a remote, Back from Settings or stats returns to the top of Profile.
+    var leftMain by remember { mutableStateOf(false) }
     if (page != ProfilePage.MAIN) {
+        SideEffect { leftMain = true }
         BackHandler { page = ProfilePage.MAIN }
     }
     // Each page keeps its own scroll position.
@@ -280,9 +287,9 @@ fun ProfileScreen(
 
     val adaptive = LocalAdaptiveLayoutInfo.current
     val sectionWidthMod = if (adaptive.isTabletOrWide) {
-        Modifier.widthIn(max = 860.dp)
+        Modifier.contentWidth(860.dp)
     } else {
-        Modifier
+        Modifier.fillMaxWidth()
     }
 
     LazyColumn(
@@ -314,6 +321,7 @@ fun ProfileScreen(
                     proPlanLabel = monetizationState.planType.displayLabel,
                     showPlanRow = monetizationState.planType != PlanType.PRO_FREE_FOR_NOW,
                     syncMessage = syncMessage,
+                    focusSettings = leftMain,
                     onOpenSettings = { page = ProfilePage.SETTINGS },
                     onSignIn = {
                         if (activity != null) {
@@ -335,7 +343,7 @@ fun ProfileScreen(
 
             // Wrapped only appears once there is something to share (a guest or new user has nothing).
             if (wrappedReady) item {
-                Box(modifier = Modifier.fillMaxWidth().then(sectionWidthMod)) {
+                Box(modifier = Modifier.then(sectionWidthMod)) {
                     WrappedCard(
                         year = com.example.util.YearWrapped.wrappedYear(),
                         onShare = {
@@ -349,7 +357,7 @@ fun ProfileScreen(
             }
 
             item {
-                Box(modifier = Modifier.fillMaxWidth().then(sectionWidthMod)) {
+                Box(modifier = Modifier.then(sectionWidthMod)) {
                     ProfileStatsSummary(stats = stats, onClick = { page = ProfilePage.STATS })
                 }
             }
@@ -358,7 +366,6 @@ fun ProfileScreen(
             item {
                 Column(
                         modifier = Modifier
-                            .fillMaxWidth()
                             .then(sectionWidthMod)
                     ) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -404,12 +411,14 @@ fun ProfileScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = stringResource(R.string.ui_money_saver),
+                                        text = stringResource(if (adaptive.isTelevision) R.string.ui_my_streaming_apps else R.string.ui_money_saver),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = if (ottSummary.subscribedCount > 0) {
+                                        text = if (adaptive.isTelevision) {
+                                            pluralStringResource(R.plurals.profile_apps_chosen, ottSummary.subscribedCount, ottSummary.subscribedCount)
+                                        } else if (ottSummary.subscribedCount > 0) {
                                             "${ottSummary.subscribedCount} apps (~${ottSummary.estimatedMonthlySpendLabel}/mo)"
                                         } else {
                                             "Pick paid apps to spot savings."
@@ -420,7 +429,7 @@ fun ProfileScreen(
                                 }
                             }
 
-                            if (ottSummary.potentialMonthlySavingsUsd > 0f) {
+                            if (ottSummary.potentialMonthlySavingsUsd > 0f && !adaptive.isTelevision) {
                                 Surface(
                                     shape = WpShapes.small,
                                     color = profileColors.greenChipContainer,
@@ -442,7 +451,7 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         FilledTonalButton(
-                            onClick = { viewModel.openOttMoneySaver() },
+                            onClick = { if (adaptive.isTelevision) viewModel.openStreamingApps("profile") else viewModel.openOttMoneySaver() },
                             shape = WpShapes.medium,
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = profileColors.greenChipContainer,
@@ -454,7 +463,7 @@ fun ProfileScreen(
                                 .testTag("btn_open_ott_audit")
                         ) {
                             Text(
-                                text = if (ottSummary.subscribedCount > 0) "View savings" else "Choose my apps",
+                                text = if (ottSummary.subscribedCount > 0 && !adaptive.isTelevision) "View savings" else "Choose my apps",
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -465,8 +474,8 @@ fun ProfileScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Streaming & New-Season Alerts (Pro)
-                        NotificationSettingsCard {
+                        // Streaming & New-Season Alerts (Pro). A TV shows no notifications, so there is nothing to set.
+                        if (!adaptive.isTelevision) NotificationSettingsCard {
                             Column(modifier = Modifier.testTag("card_pro_alerts")) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -641,7 +650,6 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .then(sectionWidthMod)
                         .padding(horizontal = 38.dp, vertical = 4.dp)
                 ) {
@@ -743,7 +751,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    Row(
+                    if (!adaptive.isTelevision) Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
@@ -803,7 +811,6 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -863,7 +870,6 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
                 Row(
@@ -926,7 +932,6 @@ fun ProfileScreen(
                     colors = wpCardColors(),
                     border = if (!monetizationState.isPro) BorderStroke(1.dp, profileColors.goldChipBorder) else null,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .then(sectionWidthMod)
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .testTag("card_cinema_dna")
@@ -1096,7 +1101,6 @@ fun ProfileScreen(
                         shape = WpShapes.large,
                         colors = wpCardColors(),
                         modifier = Modifier
-                            .fillMaxWidth()
                             .then(sectionWidthMod)
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
@@ -1161,7 +1165,6 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -1351,11 +1354,11 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
                         // Import & Export Library Card
-                        Card(
+                        // Files go through the system file picker, which a TV doesn't have.
+                        if (!adaptive.isTelevision) Card(
                             shape = WpShapes.large,
                             colors = wpCardColors(),
                             modifier = Modifier
@@ -1496,7 +1499,6 @@ fun ProfileScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .then(sectionWidthMod)
                 ) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -1698,6 +1700,7 @@ fun ProfileScreen(
     if (showDeleteAccountConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteAccountConfirm = false },
+            modifier = Modifier.focusRing(),
             title = { Text(stringResource(R.string.ui_delete_account), fontWeight = FontWeight.SemiBold) },
             text = {
                 Text(stringResource(R.string.ui_permanently_deletes_your_watchpilot_account_library))

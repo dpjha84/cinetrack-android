@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.contentWidth
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.theme.WpShapes
+import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.util.UpcomingCalendarRules
 
 /** 5.7: what airs or releases next for the titles in the library, grouped by day. Titles open on top, so Back returns here. */
@@ -53,9 +55,10 @@ fun UpcomingCalendarScreen(
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
+    val columns = LocalAdaptiveLayoutInfo.current.cardGridColumns
     Column(Modifier.fillMaxSize().testTag("screen_upcoming_calendar"), horizontalAlignment = Alignment.CenterHorizontally) {
-        SubScreenHeader(stringResource(R.string.calendar_title), stringResource(R.string.calendar_subtitle), onBack)
-        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+        SubScreenHeader(stringResource(R.string.calendar_title), stringResource(R.string.calendar_subtitle), onBack, Modifier.contentWidth(1296.dp))
+        Column(Modifier.contentWidth(1280.dp).weight(1f).padding(horizontal = 16.dp)) {
             when {
                 loading && days.isEmpty() -> Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(modifier = Modifier.testTag("calendar_loading"))
@@ -90,8 +93,11 @@ fun UpcomingCalendarScreen(
                                 modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                             )
                         }
-                        items(day.entries, key = { "${day.date}_${it.mediaId}_${it.episode}" }) { entry ->
-                            CalendarRow(entry) { onOpenTitle(entry.mediaId) }
+                        items(day.entries.chunked(columns), key = { row -> row.first().let { "${day.date}_${it.mediaId}_${it.episode}" } }) { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                                row.forEach { entry -> CalendarRow(entry, Modifier.weight(1f)) { onOpenTitle(entry.mediaId) } }
+                                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
                 }
@@ -101,9 +107,9 @@ fun UpcomingCalendarScreen(
 }
 
 @Composable
-private fun CalendarRow(entry: UpcomingCalendarRules.Entry, onClick: () -> Unit) {
+private fun CalendarRow(entry: UpcomingCalendarRules.Entry, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(WpShapes.small).clickable(onClick = onClick).padding(vertical = 4.dp)
+        modifier.clip(WpShapes.small).clickable(onClick = onClick).padding(vertical = 4.dp)
             .testTag("calendar_${entry.mediaId}"),
         verticalAlignment = Alignment.CenterVertically
     ) {

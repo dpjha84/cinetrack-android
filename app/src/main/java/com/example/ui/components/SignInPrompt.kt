@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.focusRing
 import com.example.ui.theme.WpShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,7 +89,8 @@ fun SignInPromptHost(viewModel: MediaViewModel) {
                     onError = { e ->
                         isSigningIn = false
                         error = e
-                    }
+                    },
+                    onCancelled = { isSigningIn = false }
                 )
             }
         },
@@ -119,6 +121,7 @@ fun GoogleSignInBenefitsDialog(
             tonalElevation = 6.dp,
             border = BorderStroke(1.dp, themeColors.goldChipBorder),
             modifier = Modifier
+                .focusRing()
                 .fillMaxWidth()
                 .widthIn(max = 440.dp)
                 .testTag("dialog_google_save_benefits")

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.util.returnFocus
 import com.example.ui.components.wpCardColors
 import com.example.ui.components.icon
 import com.example.ui.components.ScreenTitle
@@ -132,7 +133,11 @@ fun LibraryScreen(
         pageCount = { LibraryTab.entries.size }
     )
 
+    // Swiping between the tabs is for touch. With a remote the pager would also creep sideways on every key.
+    val swipeable = !adaptive.isTelevision
+
     LaunchedEffect(pagerState.settledPage) {
+        if (!swipeable) return@LaunchedEffect
         val settledTab = LibraryTab.entries[pagerState.settledPage]
         if (viewModel.selectedLibraryTab.value != settledTab) {
             viewModel.selectedLibraryTab.value = settledTab
@@ -140,7 +145,7 @@ fun LibraryScreen(
     }
 
     LaunchedEffect(selectedTab) {
-        if (!pagerState.isScrollInProgress && pagerState.currentPage != selectedTab.ordinal) {
+        if (swipeable && !pagerState.isScrollInProgress && pagerState.currentPage != selectedTab.ordinal) {
             pagerState.animateScrollToPage(selectedTab.ordinal)
         }
     }
@@ -335,14 +340,14 @@ if (com.example.util.LibraryImport.ENABLED) {
 
         // Library Tabs
         // The tabs follow the finger, not the end of the swipe (that is when [selectedTab] changes).
-        val shownTab = LibraryTab.entries[pagerState.targetPage]
+        val shownTab = if (swipeable) LibraryTab.entries[pagerState.targetPage] else selectedTab
         val indicatorColor = MaterialTheme.colorScheme.primary
         ScrollableTabRow(
             selectedTabIndex = shownTab.ordinal,
             indicator = { positions ->
                 Box(
                     Modifier.fillMaxSize().drawBehind {
-                        val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                        val position = if (swipeable) pagerState.currentPage + pagerState.currentPageOffsetFraction else shownTab.ordinal.toFloat()
                         val from = positions[position.toInt().coerceIn(positions.indices)]
                         val to = positions[(position.toInt() + 1).coerceIn(positions.indices)]
                         val part = position - position.toInt()
@@ -377,7 +382,7 @@ if (com.example.util.LibraryImport.ENABLED) {
                     selected = selected,
                     onClick = {
                         viewModel.selectedLibraryTab.value = tab
-                        coroutineScope.launch {
+                        if (swipeable) coroutineScope.launch {
                             pagerState.animateScrollToPage(tab.ordinal)
                         }
                     },
@@ -436,15 +441,7 @@ if (com.example.util.LibraryImport.ENABLED) {
         }
 
         // Swipeable Library Tabs Content
-        HorizontalPager(
-            state = pagerState,
-            beyondViewportPageCount = 1,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .testTag("library_tab_pager")
-        ) { pageIndex ->
-            val pageTab = LibraryTab.entries[pageIndex]
+        val tabPage: @Composable (LibraryTab) -> Unit = { pageTab ->
             val pageItems = libraryItemsByTab[pageTab]
                 ?: if (pageTab == selectedTab) libraryItems else emptyList()
             val pageFavoritePeople = remember(pageTab, selectedCollection, favoritePeople, sortOption) {
@@ -644,6 +641,12 @@ if (com.example.util.LibraryImport.ENABLED) {
                 }
             }
         }
+        val pagesModifier = Modifier.weight(1f).fillMaxWidth().testTag("library_tab_pager")
+        if (swipeable) {
+            HorizontalPager(state = pagerState, beyondViewportPageCount = 1, modifier = pagesModifier) { tabPage(LibraryTab.entries[it]) }
+        } else {
+            Box(pagesModifier) { tabPage(selectedTab) }
+        }
     }
 }
 
@@ -660,6 +663,7 @@ fun FavoritePersonLibraryCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(WpShapes.medium)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag("library_person_card_${person.id}"),
         colors = wpCardColors(),
@@ -780,6 +784,7 @@ fun LibraryItemCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(WpShapes.medium)
+            .returnFocus()
             .clickable(onClick = onClick)
             .testTag("library_card_${media.id}"),
         colors = wpCardColors(),

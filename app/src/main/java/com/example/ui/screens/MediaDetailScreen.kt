@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import com.example.ui.util.startFocus
+import com.example.ui.util.returnFocus
+import com.example.ui.util.focusRing
+import com.example.ui.util.AdaptiveMediumMax
+import com.example.ui.util.WideContentMax
+import com.example.ui.util.contentWidth
 import com.example.ui.components.wpCardColors
 import com.example.ui.components.TitleExtrasSections
 
@@ -234,7 +240,7 @@ fun MediaDetailScreen(
     }
 
     val adaptive = LocalAdaptiveLayoutInfo.current
-    val tabletMaxWidth = if (adaptive.isExpanded) 1140.dp else 760.dp
+    val tabletMaxWidth = if (adaptive.isExpanded) WideContentMax else AdaptiveMediumMax
 
     val providersInfo = activeWatchProviders ?: remember(media, effectiveRegionCode) {
         media.getWatchProvidersInfo(effectiveRegionCode)
@@ -251,7 +257,7 @@ fun MediaDetailScreen(
     val detailScroll = rememberScrollState()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val headerHeight = (if (adaptive.isTabletOrWide) 340.dp else 280.dp) + statusInset
+    val headerHeight = adaptive.bannerHeight(wide = 340.dp, narrow = 280.dp) + statusInset
     val backdropUnderStatusBar by remember(headerHeight, statusInset, density) {
         derivedStateOf { detailScroll.value < with(density) { (headerHeight - statusInset).toPx() } }
     }
@@ -292,10 +298,7 @@ fun MediaDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(
-                        (if (adaptive.isTabletOrWide) 340.dp else 280.dp) +
-                            WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                    )
+                    .height(headerHeight)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Image(
@@ -337,8 +340,8 @@ fun MediaDetailScreen(
                 // Back and Favorite Buttons in Status Bar Area
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (adaptive.isTabletOrWide) Modifier.widthIn(max = tabletMaxWidth).align(Alignment.TopCenter) else Modifier)
+                        .contentWidth(tabletMaxWidth)
+                        .align(Alignment.TopCenter)
                         .statusBarsPadding()
                         .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -359,7 +362,7 @@ fun MediaDetailScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!isMovie && EpisodeAlerts.supports(media.id)) {
+                        if (!isMovie && EpisodeAlerts.supports(media.id) && !LocalAdaptiveLayoutInfo.current.isTelevision) {
                             val alertOn = media.id in episodeAlertShows
                             IconButton(
                                 onClick = {
@@ -448,13 +451,13 @@ fun MediaDetailScreen(
                 Row(
                     modifier = Modifier
                         .align(if (adaptive.isTabletOrWide) Alignment.BottomCenter else Alignment.BottomStart)
-                        .then(if (adaptive.isTabletOrWide) Modifier.fillMaxWidth().widthIn(max = tabletMaxWidth) else Modifier)
+                        .then(if (adaptive.isTabletOrWide) Modifier.contentWidth(tabletMaxWidth) else Modifier)
                         .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(if (adaptive.isTabletOrWide) 134.dp else 105.dp)
+                            .width(if (adaptive.isTabletOrWide && headerHeight - statusInset >= 300.dp) 134.dp else 105.dp)
                             .aspectRatio(2f / 3f)
                             .clip(WpShapes.medium)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -550,8 +553,7 @@ fun MediaDetailScreen(
                 // Tablet Expanded Two-Pane Details Body
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = tabletMaxWidth)
+                        .contentWidth(tabletMaxWidth)
                         .padding(horizontal = 24.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.Top
@@ -581,39 +583,50 @@ fun MediaDetailScreen(
 
                     // Right Pane: Watch Status, Where to Watch, Episode Progress, Seasons
                     Column(modifier = Modifier.weight(0.94f)) {
-                        MediaWatchStatusSelectorSection(
-                            media = media,
-                            isTablet = true,
-                            onUpdateStatus = requestStatus
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        if (showStreamingProviders) {
-                            MediaWhereToWatchCard(
+                        val watchStatus = @Composable {
+                            MediaWatchStatusSelectorSection(
                                 media = media,
-                                isMovie = isMovie,
-                                effectiveRegionCode = effectiveRegionCode,
-                                providersInfo = providersInfo,
-                                streamAndFree = streamAndFree,
-                                isLoadingWatchProviders = isLoadingWatchProviders,
-                            hasApps = monetizationState.subscribedProviders.isNotEmpty(),
-                            onAddApps = { viewModel.openStreamingApps("where_to_watch") },
-                                maxSeasons = maxSeasons,
-                                selectedSeason = selectedSeason,
-                                selectedEpisode = selectedEpisode,
-                                maxEpisodesInSelectedSeason = maxEpisodesInSelectedSeason,
-                                onSelectSeason = { newSeason ->
-                                    hasCustomPlaybackTarget = true
-                                    selectedSeason = newSeason
-                                    selectedEpisode = 1
-                                },
-                                onSelectEpisode = { newEpisode ->
-                                    hasCustomPlaybackTarget = true
-                                    selectedEpisode = newEpisode
-                                }
+                                isTablet = true,
+                                onUpdateStatus = requestStatus
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                         }
-
+                        val whereToWatch = @Composable {
+                            if (showStreamingProviders) {
+                                MediaWhereToWatchCard(
+                                    media = media,
+                                    isMovie = isMovie,
+                                    effectiveRegionCode = effectiveRegionCode,
+                                    providersInfo = providersInfo,
+                                    streamAndFree = streamAndFree,
+                                    isLoadingWatchProviders = isLoadingWatchProviders,
+                                hasApps = monetizationState.subscribedProviders.isNotEmpty(),
+                                onAddApps = { viewModel.openStreamingApps("where_to_watch") },
+                                    maxSeasons = maxSeasons,
+                                    selectedSeason = selectedSeason,
+                                    selectedEpisode = selectedEpisode,
+                                    maxEpisodesInSelectedSeason = maxEpisodesInSelectedSeason,
+                                    onSelectSeason = { newSeason ->
+                                        hasCustomPlaybackTarget = true
+                                        selectedSeason = newSeason
+                                        selectedEpisode = 1
+                                    },
+                                    onSelectEpisode = { newEpisode ->
+                                        hasCustomPlaybackTarget = true
+                                        selectedEpisode = newEpisode
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+                        // On a TV the page is for playing it, so that comes first.
+                        if (adaptive.isTelevision) {
+                            whereToWatch()
+                            watchStatus()
+                        } else {
+                            watchStatus()
+                            whereToWatch()
+                        }
 
                         if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                             Spacer(modifier = Modifier.height(16.dp))
@@ -653,8 +666,7 @@ fun MediaDetailScreen(
                 // Phone (Compact) & Tablet Medium Single-Column Details Body
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (adaptive.isTabletOrWide) Modifier.widthIn(max = tabletMaxWidth) else Modifier)
+                        .contentWidth(tabletMaxWidth)
                         .padding(horizontal = if (adaptive.isTabletOrWide) 24.dp else 16.dp, vertical = 12.dp)
                 ) {
                     MediaGenresAndOriginStrip(media = media, isTablet = adaptive.isTabletOrWide)
@@ -762,6 +774,7 @@ fun MediaDetailScreen(
     if (confirmMarkAllWatched) {
         AlertDialog(
             onDismissRequest = { confirmMarkAllWatched = false },
+            modifier = Modifier.focusRing(),
             title = { Text(stringResource(R.string.ui_mark_all_episodes_watched)) },
             text = {
                 Text(stringResource(R.string.ui_you_have_watched_of_this_marks, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()))
@@ -1104,13 +1117,14 @@ private fun MediaWhereToWatchCard(
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                streamAndFree.forEach { provider ->
+                                streamAndFree.forEachIndexed { index, provider ->
                                     Surface(
                                         shape = WpShapes.medium,
                                         color = whereColors.neutralChipContainer,
                                         border = BorderStroke(1.dp, whereColors.neutralChipBorder),
                                         shadowElevation = 1.dp,
                                         modifier = Modifier
+                                            .then(if (index == 0) Modifier.startFocus() else Modifier)
                                             .clickable {
                                                 WatchProviderLauncher.launchProvider(
                                                     context = context,
@@ -1273,8 +1287,9 @@ private fun MediaWhereToWatchCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            FilledTonalButton(
+                            // Opens a web search, which a TV can't show.
+                            if (!LocalAdaptiveLayoutInfo.current.isTelevision) Spacer(modifier = Modifier.height(12.dp))
+                            if (!LocalAdaptiveLayoutInfo.current.isTelevision) FilledTonalButton(
                                 onClick = {
                                     WatchProviderLauncher.launchProvider(
                                         context = context,
@@ -1340,6 +1355,7 @@ private fun MediaWhereToWatchCard(
                             )
                             AlertDialog(
                                 onDismissRequest = { showReportDialog = false },
+                                modifier = Modifier.focusRing(),
                                 title = { Text(stringResource(R.string.report_title_dialog_title)) },
                                 text = {
                                     Column {
@@ -2103,6 +2119,7 @@ private fun MediaSynopsisAndCastSection(
                                 modifier = Modifier
                                     .width(80.dp)
                                     .clip(WpShapes.medium)
+                                    .returnFocus()
                                     .clickable { onCastClick(member) }
                                     .padding(vertical = 4.dp, horizontal = 2.dp)
                                     .testTag("cast_chip_${member.name}")
@@ -2181,6 +2198,7 @@ fun SeasonOverviewCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
+            .returnFocus()
             .clickable { onClick() }
             .testTag("season_card_${season.seasonNumber}")
     ) {

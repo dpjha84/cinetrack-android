@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import com.example.ui.util.arrowsLeaveField
+import com.example.ui.util.LocalAdaptiveLayoutInfo
+import com.example.ui.util.focusRing
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
@@ -83,6 +86,7 @@ fun RatingReviewDialog(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
             modifier = Modifier
+                .focusRing()
                 .fillMaxWidth()
                 .padding(16.dp)
                 .testTag("rating_review_dialog")
@@ -241,7 +245,8 @@ fun RatingReviewDialog(
                     onValueChange = { review = it },
                     label = { Text(stringResource(R.string.ui_personal_review_notes_optional)) },
                     placeholder = { Text(stringResource(R.string.ui_what_did_you_think_of_the)) },
-                    modifier = Modifier
+                    // Up and down move the cursor between lines, except with a remote, which needs them to get out.
+                    modifier = (if (LocalAdaptiveLayoutInfo.current.isTelevision) Modifier.arrowsLeaveField() else Modifier)
                         .fillMaxWidth()
                         .height(110.dp)
                         .testTag("input_review"),

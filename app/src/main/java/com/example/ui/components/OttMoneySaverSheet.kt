@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ui.util.startFocus
+import com.example.ui.util.focusRing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
@@ -40,12 +42,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -55,7 +55,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -87,7 +86,6 @@ fun OttMoneySaverSheet(
     onAutopilotUpgrade: () -> Unit = onUpgradePro,
     onSetRenewalDay: ((String, Int?) -> Unit)? = null
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ottColors = WatchPilotColors.current
     var editingProvider by remember { mutableStateOf<String?>(null) }
     val services = OttMoneySaverCalculator.servicesForRegion(effectiveRegionCode)
@@ -101,9 +99,8 @@ fun OttMoneySaverSheet(
     val auditByApp = summary.items.associateBy { it.providerName }
     fun money(v: Float) = OttMoneySaverCalculator.formatAmount(v, effectiveRegionCode, forceWholeUnits = true)
 
-    ModalBottomSheet(
+    WpSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.testTag("ott_money_saver_sheet")
     ) {
@@ -419,6 +416,8 @@ internal fun StreamingAppPicker(
     modifier: Modifier = Modifier,
     /** Show only the first apps, the rest behind "More apps". Null shows all. */
     showFirst: Int? = null,
+    /** With a remote, the page starts on the first app. */
+    startsPage: Boolean = false,
     services: List<com.example.data.model.OttServiceCatalogItem> = OttMoneySaverCalculator.servicesForRegion(regionCode)
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -428,9 +427,9 @@ internal fun StreamingAppPicker(
     // Three at large text sizes, so names like "Crunchyroll" stay in one piece.
     val perRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) 3 else 4
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
-        shown.chunked(perRow).forEach { rowServices ->
+        shown.chunked(perRow).forEachIndexed { row, rowServices ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                rowServices.forEach { svc ->
+                rowServices.forEachIndexed { column, svc ->
                     ProviderTile(
                         name = OttMoneySaverCalculator.displayLabelForRegion(svc, regionCode),
                         logoUrl = logos[svc.canonicalName],
@@ -438,7 +437,7 @@ internal fun StreamingAppPicker(
                         selected = svc.canonicalName in selected,
                         onClick = { onToggle(svc.canonicalName) },
                         testTag = "$tagPrefix${svc.canonicalName}",
-                        modifier = Modifier.weight(1f),
+                        modifier = (if (startsPage && row == 0 && column == 0) Modifier.startFocus() else Modifier).weight(1f),
                         logoSize = 56.dp
                     )
                 }
@@ -462,9 +461,10 @@ fun LegalComplianceDialog(
     onDismiss: () -> Unit
 ) {
     val legalColors = WatchPilotColors.current
-    val uriHandler = LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.focusRing(),
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(stringResource(R.string.ui_privacy_terms_data_attribution), fontWeight = FontWeight.SemiBold)
@@ -518,7 +518,7 @@ fun LegalComplianceDialog(
                 ).forEach { (label, url, tag) ->
                     TextButton(
                         // runCatching: a device without a browser must not crash the app
-                        onClick = { runCatching { uriHandler.openUri(url) } },
+                        onClick = { com.example.util.AppStoreActions.openPage(context, url) },
                         modifier = Modifier.testTag(tag)
                     ) {
                         Text(label, color = legalColors.goldAccent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

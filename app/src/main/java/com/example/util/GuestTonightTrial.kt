@@ -6,12 +6,16 @@ import android.content.Context
  * Guests get [FREE_SESSIONS] Tonight sessions, then a free sign-in gives unlimited picks (decided for
  * 5.8). A session counts only once picks were shown, never just for opening the picker, and the ask
  * comes when Tonight is opened after the last free one, never in the middle of a pick (unit tested).
+ *
+ * A TV is never limited: signing in with a remote is too much to ask. Callers pass isSignedIn from [unlimited].
  */
 object GuestTonightTrial {
     const val FREE_SESSIONS = 3
 
     private const val PREFS = "watchpilot_guest"
     private const val KEY_USED = "tonight_sessions_used"
+
+    fun unlimited(context: Context, signedIn: Boolean): Boolean = signedIn || Television.isTelevision(context)
 
     fun remaining(used: Int): Int = (FREE_SESSIONS - used).coerceAtLeast(0)
 

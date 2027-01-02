@@ -343,9 +343,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     /** [firstOpening]: opened by first setup, straight after the apps question. */
     fun openTonightPicker(watchlistOnly: Boolean, firstOpening: Boolean = false) {
-        val signedIn = currentUser.value != null
+        val unlimited = com.example.util.GuestTonightTrial.unlimited(getApplication(), currentUser.value != null)
         val used = guestTonightSessionsUsed.value
-        if (!firstOpening && !com.example.util.GuestTonightTrial.canOpen(signedIn, used)) {
+        if (!firstOpening && !com.example.util.GuestTonightTrial.canOpen(unlimited, used)) {
             // The ask comes here, when Tonight is opened after the last free session, never mid-pick.
             AnalyticsTracker.logEvent("tonight_trial_wall", mapOf("used" to used.toString()))
             requestSignIn(com.example.util.GuestTonightTrial.signInReason(trackedMedia.value.size))
@@ -762,7 +762,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         tonightWaitingSince = null
         if (tonightSessionCounted) return false
         tonightSessionCounted = true
-        if (com.example.util.GuestTonightTrial.shouldCount(currentUser.value != null, true, tonightIsFirstOpening.value)) {
+        if (com.example.util.GuestTonightTrial.shouldCount(com.example.util.GuestTonightTrial.unlimited(getApplication(), currentUser.value != null), true, tonightIsFirstOpening.value)) {
             val usedNow = com.example.util.GuestTonightTrial.recordSession(getApplication())
             guestTonightSessionsUsed.value = usedNow
             AnalyticsTracker.logEvent(
@@ -1091,9 +1091,13 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Until 5.8 Android's own request came up after the first save; whoever turned that down said no. */
-    private fun refusedNotifications(): Boolean = !notificationsAllowed() && getApplication<Application>()
-        .getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE).getBoolean("notif_first_ask_done", false)
+    /**
+     * Until 5.8 Android's own request came up after the first save; whoever turned that down said no.
+     * A TV doesn't show an app's notifications, so there is nothing to offer.
+     */
+    private fun refusedNotifications(): Boolean = com.example.util.Television.isTelevision(getApplication()) ||
+        !notificationsAllowed() && getApplication<Application>()
+            .getSharedPreferences("watchpilot_guest", Context.MODE_PRIVATE).getBoolean("notif_first_ask_done", false)
 
     private fun mayAskAboutReminder(): Boolean =
         com.example.util.TonightNudgeWorker.isEnabled(getApplication()) && !refusedNotifications() &&
@@ -1139,7 +1143,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun announceStatus(status: WatchStatus, id: String, offerAlerts: Boolean, undoToken: Long? = null, previous: WatchStatus? = null) {
-        val showId = id.takeIf { offerAlerts }
+        val showId = id.takeIf { offerAlerts && !com.example.util.Television.isTelevision(getApplication()) }
         var alertShowId = showId?.takeIf {
             status == WatchStatus.WATCHING && EpisodeAlerts.supports(it) && it !in _episodeAlertShows.value
         }
@@ -3415,7 +3419,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     fun signInWithGoogle(
         activity: Activity,
         onSuccess: (FirebaseUser) -> Unit = {},
-        onError: (String) -> Unit = {}
+        onError: (String) -> Unit = {},
+        /** Google's screen was closed without signing in: neither a success nor an error. */
+        onCancelled: () -> Unit = {}
     ) {
         FirebaseAuthHelper.signInWithGoogle(
             activity = activity,
@@ -3426,7 +3432,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 syncWithCloud(force = false)
                 onSuccess(user)
             },
-            onError = onError
+            onError = onError,
+            onCancelled = onCancelled
         )
     }
 
@@ -5022,7 +5029,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
      * signed-in users and guests with free sessions left.
      */
     private suspend fun warmTonightChecks(titles: List<MediaEntity>, region: String, apiKey: String) {
-        val canPick = com.example.util.GuestTonightTrial.canOpen(currentUser.value != null, guestTonightSessionsUsed.value)
+        val canPick = com.example.util.GuestTonightTrial.canOpen(com.example.util.GuestTonightTrial.unlimited(getApplication(), currentUser.value != null), guestTonightSessionsUsed.value)
         if (titles.isEmpty() || !canPick) return
         titles.take(40).chunked(10).forEach { batch ->
             runCatching { repository.verifyForTonight(batch, region, apiKey, limit = 10) }

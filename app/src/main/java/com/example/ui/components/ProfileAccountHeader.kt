@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.takeFocusOnOpen
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,8 @@ fun ProfileAccountHeader(
     showPlanRow: Boolean = true,
     syncMessage: String?,
     onOpenSettings: () -> Unit,
+    /** Coming back from Settings with a remote. */
+    focusSettings: Boolean = false,
     onSignIn: () -> Unit,
     onSync: () -> Unit,
     onGetPro: () -> Unit,
@@ -81,7 +84,7 @@ fun ProfileAccountHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             ScreenTitle(text = stringResource(R.string.profile_title), modifier = Modifier.weight(1f))
-            IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("btn_profile_settings")) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.takeFocusOnOpen(focusSettings).testTag("btn_profile_settings")) {
                 Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.ui_settings))
             }
         }

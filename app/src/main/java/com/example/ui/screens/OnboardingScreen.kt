@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.example.ui.util.arrowsLeaveField
+import androidx.compose.ui.focus.focusProperties
+import com.example.ui.util.startFocus
 import com.example.ui.theme.WpShapes
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -240,11 +243,12 @@ fun OnboardingScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(colors = rootGradientColors))
+            // On a TV the page has margins all around, and a picture behind it would show where they begin.
+            .then(if (adaptive.isTelevision) Modifier else Modifier.background(Brush.verticalGradient(colors = rootGradientColors)))
             .imePadding()
             .testTag("onboarding_root")
     ) {
-        OnboardingAmbientBackdrop(
+        if (!adaptive.isTelevision) OnboardingAmbientBackdrop(
             activeMedia = activeAmbientMedia,
             imageAlpha = backdropAlpha,
             isInteractiveStep = step > 0,
@@ -970,6 +974,8 @@ private fun WelcomeShowcasePosterCard(
         shadowElevation = if (isFocused) 20.dp else 4.dp,
         modifier = modifier
             .clip(WpShapes.large)
+            // Moving decoration: a remote or keyboard goes straight to the buttons.
+            .focusProperties { canFocus = false }
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -1199,7 +1205,7 @@ private fun WelcomeAuthActionsSection(
                     disabledContainerColor = Color.Transparent
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.heightIn(min = 48.dp)
+                modifier = Modifier.startFocus().heightIn(min = 48.dp)
                     .fillMaxWidth()
                     .testTag("onboarding_btn_start")
             ) {
@@ -1400,7 +1406,7 @@ private fun TapAFewHeader(
             keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
             shape = WpShapes.medium,
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.goldAccent),
-            modifier = Modifier
+            modifier = Modifier.arrowsLeaveField()
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .focusRequester(searchFocus)
@@ -1524,7 +1530,8 @@ private fun OnboardingBottomActionBar(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
+                    // A remote has its own Back button; the arrow would only be in the way of "next".
+                    if (!LocalAdaptiveLayoutInfo.current.isTelevision) IconButton(
                         onClick = onBack,
                         modifier = Modifier
                             .size(48.dp)
@@ -1610,6 +1617,7 @@ internal fun OnboardingStreamingAppsStep(
                 selected = selected,
                 logos = logos,
                 onToggle = onToggle,
+                startsPage = true,
                 tagPrefix = "onboarding_app_",
                 // Kept as first shown: the full list may arrive while someone is choosing.
                 // The services known everywhere first, so none of them hides behind "More apps".

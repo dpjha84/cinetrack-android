@@ -1,5 +1,13 @@
 package com.example.ui.components
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.ui.util.focusRing
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -119,7 +127,20 @@ fun FullScreenImageViewer(urls: List<String>, startIndex: Int, onDismiss: () -> 
         BackHandler { onDismiss() }
         val pagerState = rememberPagerState(initialPage = startIndex.coerceIn(0, urls.lastIndex)) { urls.size }
         var zoomed by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxSize().background(Color.Black).testTag("image_viewer")) {
+        val scope = rememberCoroutineScope()
+        // The arrow keys of a remote or keyboard turn the pages. Close is the only button, so nothing else needs them.
+        val arrows = Modifier.onPreviewKeyEvent { event ->
+            val step = when (event.key) {
+                Key.DirectionLeft -> -1
+                Key.DirectionRight -> 1
+                else -> return@onPreviewKeyEvent false
+            }
+            if (event.type == KeyEventType.KeyDown) scope.launch {
+                pagerState.animateScrollToPage((pagerState.targetPage + step).coerceIn(0, urls.lastIndex))
+            }
+            true
+        }
+        Box(Modifier.fillMaxSize().focusRing().then(arrows).background(Color.Black).testTag("image_viewer")) {
             HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = !zoomed,

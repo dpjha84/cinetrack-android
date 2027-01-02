@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.arrowsLeaveField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -128,7 +129,7 @@ internal fun LanguagePickerPage(
             } else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             shape = WpShapes.medium,
-            modifier = Modifier
+            modifier = Modifier.arrowsLeaveField()
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .testTag("language_picker_search")

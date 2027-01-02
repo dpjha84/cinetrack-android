@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ui.util.arrowsLeaveField
+import com.example.ui.util.focusRing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -209,6 +211,7 @@ internal fun AppPriceEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.focusRing(),
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(price.displayName, fontWeight = FontWeight.SemiBold) },
         text = {
@@ -260,14 +263,14 @@ internal fun AppPriceEditorDialog(
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("price_amount")
+                    modifier = Modifier.arrowsLeaveField().fillMaxWidth().testTag("price_amount")
                 )
                 val helper = when {
                     amount != null && amount > 0f && months != BillingPeriods.MONTHLY ->
                         "That's ${OttMoneySaverCalculator.formatAmount(BillingPeriods.toMonthly(amount, months), regionCode, forceWholeUnits = true)} a month."
                     price.customMonthly == null && price.monthly > 0f ->
                         "Our estimate is ${OttMoneySaverCalculator.formatAmount(price.monthly, regionCode, forceWholeUnits = true)} a month."
-                    else -> "Stays on this phone."
+                    else -> "Stays on this device."
                 }
                 Text(helper, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (askDay) {
@@ -281,7 +284,7 @@ internal fun AppPriceEditorDialog(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("price_renewal_day")
+                        modifier = Modifier.arrowsLeaveField().fillMaxWidth().testTag("price_renewal_day")
                     )
                 }
                 // Kept in the body: a third dialog button does not fit beside Cancel and Save.

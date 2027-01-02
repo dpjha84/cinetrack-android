@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.util.Television
 import com.example.ui.components.wpCardColors
 import com.example.ui.components.quickButtonLabel
 import com.example.ui.components.isBeyondWatchlist
@@ -10,7 +11,6 @@ import com.example.ui.components.ScreenTitle
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -754,19 +754,7 @@ internal fun playYouTubeVideo(context: Context, videoKey: String) {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK
     }
 
-    try {
-        context.startActivity(appIntent)
-    } catch (_: ActivityNotFoundException) {
-        try {
-            context.startActivity(webIntent)
-        } catch (_: Exception) {
-            Toast.makeText(context, R.string.toast_video_player_failed, Toast.LENGTH_SHORT).show()
-        }
-    } catch (_: Exception) {
-        try {
-            context.startActivity(webIntent)
-        } catch (_: Exception) {
-            Toast.makeText(context, R.string.toast_video_player_failed, Toast.LENGTH_SHORT).show()
-        }
+    if (!Television.start(context, appIntent) && !Television.start(context, webIntent)) {
+        Toast.makeText(context, R.string.toast_video_player_failed, Toast.LENGTH_SHORT).show()
     }
 }

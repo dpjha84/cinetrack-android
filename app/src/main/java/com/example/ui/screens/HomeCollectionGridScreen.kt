@@ -62,11 +62,7 @@ fun HomeCollectionGridScreen(
 ) {
     BackHandler(onBack = onBack)
     val adaptive = LocalAdaptiveLayoutInfo.current
-    val columns = when {
-        adaptive.isExpanded -> 5
-        adaptive.isTabletOrWide -> 4
-        else -> 3
-    }
+    val columns = adaptive.posterWallColumns
     var type by remember(collection.id) { mutableStateOf<MediaType?>(null) }
     var genre by remember(collection.id) { mutableStateOf<String?>(null) }
     var language by remember(collection.id) { mutableStateOf<String?>(null) }

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import com.example.ui.util.arrowsLeaveField
+import com.example.ui.util.focusRing
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +78,7 @@ fun LibraryToolbar(
                 leadingIcon = { Icon(Icons.Filled.FilterList, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 modifier = Modifier.testTag("library_filter_button")
             )
-            DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
+            DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }, modifier = Modifier.focusRing()) {
                 DropdownMenuItem(
                     text = { Text("My apps") },
                     trailingIcon = { if (onMyAppsOnly) Icon(Icons.Filled.Check, contentDescription = "Selected") },
@@ -121,7 +123,7 @@ fun LibraryToolbar(
                 },
                 modifier = Modifier.testTag("library_sort_button")
             )
-            DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+            DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }, modifier = Modifier.focusRing()) {
                 SortOption.entries.forEach { option ->
                     DropdownMenuItem(
                         text = { Text(option.label) },
@@ -165,12 +167,14 @@ private fun ManageListsDialog(
             val taken = collections.any { it != target && it.equals(clean, ignoreCase = true) }
             AlertDialog(
                 onDismissRequest = { renaming = null },
+                modifier = Modifier.focusRing(),
                 title = { Text(stringResource(R.string.ui_rename_list)) },
                 text = {
                     OutlinedTextField(
                         value = newName,
                         onValueChange = { newName = it.replace("/", "").take(60) },
                         singleLine = true,
+                        modifier = Modifier.arrowsLeaveField(),
                         isError = taken,
                         supportingText = { if (taken) Text(stringResource(R.string.ui_a_list_with_this_name_already)) }
                     )
@@ -189,6 +193,7 @@ private fun ManageListsDialog(
         }
         doomed != null -> AlertDialog(
             onDismissRequest = { deleting = null },
+            modifier = Modifier.focusRing(),
             title = { Text(stringResource(R.string.ui_delete_2, doomed.toString())) },
             text = { Text(stringResource(R.string.ui_titles_in_this_list_stay_in)) },
             confirmButton = {
@@ -201,6 +206,7 @@ private fun ManageListsDialog(
         )
         else -> AlertDialog(
             onDismissRequest = onDismiss,
+            modifier = Modifier.focusRing(),
             title = { Text(stringResource(R.string.ui_your_lists)) },
             text = {
                 Column(

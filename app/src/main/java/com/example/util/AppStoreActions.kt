@@ -42,8 +42,7 @@ object AppStoreActions {
 
         if (!launchedMarket) {
             val launchedWeb = runCatching {
-                context.startActivity(webIntent)
-                true
+                Television.start(context, webIntent)
             }.getOrDefault(false)
             if (!launchedWeb) {
                 Toast.makeText(
@@ -100,10 +99,7 @@ object AppStoreActions {
         ).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        val launched = runCatching {
-            context.startActivity(intent)
-            true
-        }.getOrDefault(false)
+        val launched = Television.start(context, intent)
         if (!launched) {
             Toast.makeText(
                 context,
@@ -130,6 +126,12 @@ object AppStoreActions {
         runCatching { context.startActivity(chooser) }
     }
 
+    /** Opens one of our own web pages. A TV has no browser, so it shows the address to open elsewhere. */
+    fun openPage(context: Context, url: String) {
+        val launched = Television.start(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (!launched) Toast.makeText(context, context.getString(R.string.toast_open_elsewhere, url), Toast.LENGTH_LONG).show()
+    }
+
     fun openPlayStoreSubscriptions(context: Context, sku: String? = null) {
         val pkg = context.packageName
         val url = if (!sku.isNullOrBlank()) {
@@ -140,10 +142,7 @@ object AppStoreActions {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        val launched = runCatching {
-            context.startActivity(intent)
-            true
-        }.getOrDefault(false)
+        val launched = Television.start(context, intent)
         if (!launched) {
             Toast.makeText(
                 context,

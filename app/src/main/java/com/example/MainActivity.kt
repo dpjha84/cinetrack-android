@@ -1,5 +1,9 @@
 package com.example
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.EnterExitState
+import com.example.ui.util.rememberPageFocusMemory
+import com.example.ui.util.FocusedPage
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -165,6 +169,13 @@ enum class MainNavDestination(
     SEARCH("Search", Icons.Filled.Search, Icons.Outlined.Search, "nav_search"),
     LIBRARY("Library", Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary, "nav_library"),
     PROFILE("Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
+}
+
+/** Names what is on top: a title page is the same page for as long as it shows the same title. */
+private fun pageKey(shown: Pair<Triple<Any?, com.example.data.local.MediaEntity?, com.example.data.model.SeasonItem?>, Pair<com.example.data.model.HomeCatalogSection?, String?>>): String {
+    val (detail, under) = shown
+    val (person, media, season) = detail
+    return "${person != null}|${media?.id}|${season?.seasonNumber}|${under.first?.name}|${under.second}"
 }
 
 private const val OVERLAY_TONIGHT = "tonight"
@@ -353,8 +364,9 @@ class MainActivity : ComponentActivity() {
                                         holdOverlay = false
                                     }
                                 }
+                                val setupFocus = rememberPageFocusMemory()
                                 Box(modifier = Modifier.fillMaxSize()) {
-                                    OnboardingScreen(viewModel = viewModel)
+                                    FocusedPage(setupFocus, "setup", 0, current = true, part = onboardingStep) { OnboardingScreen(viewModel = viewModel) }
                                     // Blocks taps while the account's data is restored, so picks made now
                                     // can't be overwritten or mixed with the incoming library.
                                     if ((restoring && !restoreTimedOut) || (holdOverlay && !restoring && signedInUser != null)) {
@@ -630,6 +642,9 @@ fun MovieverseApp(viewModel: MediaViewModel) {
         AnalyticsTracker.logScreenView(activeScreenName)
     }
 
+    val pageFocus = rememberPageFocusMemory()
+    // With a remote, choosing a tab goes into it; the menu is one press to the left.
+    var tabChoices by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalContext.current.resources
     val alertContext = LocalContext.current
@@ -780,6 +795,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         viewModel.closeHomeCatalogSection()
                     }
                     currentNav = destination
+                    tabChoices++
                 }
             )
         }
@@ -956,11 +972,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     Triple(selectedPerson, selectedMedia, selectedSeasonForDetail),
                     Pair(if (currentNav == MainNavDestination.HOME) activeHomeSection else null, overlay)
                 ),
-                contentKey = { (detailTriple, under) ->
-                    val (sectionKey, overlayKey) = under
-                    val (person, media, season) = detailTriple
-                    "${person != null}|${media?.id}|${season?.seasonNumber}|${sectionKey?.name}|$overlayKey"
-                },
+                contentKey = ::pageKey,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "screenTransition",
                 modifier = if ((selectedMedia != null && selectedPerson == null && selectedSeasonForDetail == null) || selectedPerson != null) {
@@ -974,9 +986,16 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                 } else {
                     Modifier.padding(innerPadding)
                 }
-            ) { (detailTriple, under) ->
+            ) { shown ->
+            val (detailTriple, under) = shown
             val (activeSection, activeOverlay) = under
             val (activePerson, activeMedia, activeSeason) = detailTriple
+            val depth = when {
+                activePerson != null || activeMedia != null -> 2
+                activeOverlay != null || activeSection != null -> 1
+                else -> 0
+            }
+            FocusedPage(pageFocus, pageKey(shown), depth, current = transition.targetState == EnterExitState.Visible, part = activeCollection to tabChoices) {
             if (activePerson != null) {
                 val resolvedId = personDetail?.id?.takeIf { it > 0L } ?: activePerson.id
                 val resolvedName = personDetail?.name?.takeIf { it.isNotBlank() } ?: activePerson.name
@@ -1063,11 +1082,11 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                     onSeen = { viewModel.onSeenTitleTapped(it) },
                     onSeenDismiss = { viewModel.dismissSeenQuestion() },
                     // The opening that ends first setup isn't one of the free sessions, so nothing to count there.
-                    trialNote = if (firstOpening) null else com.example.util.GuestTonightTrial.note(currentUser != null, trialUsed),
-                    onSwipeTogether = {
+                    trialNote = if (firstOpening) null else com.example.util.GuestTonightTrial.note(com.example.util.GuestTonightTrial.unlimited(context, currentUser != null), trialUsed),
+                    onSwipeTogether = if (adaptive.isTelevision) null else {{
                         com.example.util.AnalyticsTracker.logEvent("match_entry", mapOf("surface" to "tonight"))
                         viewModel.openSwipeMatch()
-                    },
+                    }},
                     // Someone picking from the watchlist came from Library and goes back there.
                     onGoHome = if (tonightWatchlistOnly == true) null else {
                         {
@@ -1077,7 +1096,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         }
                     },
                     // Only someone who picked apps: it's about what those apps cost.
-                    onMoneySaver = if (!firstOpening || monetizationState.subscribedProviders.isEmpty()) null else {
+                    onMoneySaver = if (!firstOpening || adaptive.isTelevision || monetizationState.subscribedProviders.isEmpty()) null else {
                         {
                             com.example.util.AnalyticsTracker.logEvent("money_saver_entry", mapOf("surface" to "tonight"))
                             viewModel.openOttMoneySaver()
@@ -1182,6 +1201,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         viewModel = viewModel
                     )
                 }
+            }
             }
         }
 
