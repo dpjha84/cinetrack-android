@@ -20,7 +20,7 @@ data class SearchHistoryEntity(
     /** 0 when unknown, and always for people. */
     val year: Int = 0,
     val department: String = "",
-    val openedAt: Long = System.currentTimeMillis()
+    val openedAt: Long = com.example.platform.nowMs()
 ) {
     val isPerson: Boolean get() = type == PERSON
 
@@ -35,7 +35,7 @@ data class SearchHistoryEntity(
     companion object {
         const val PERSON = "PERSON"
 
-        fun from(media: MediaEntity, now: Long = System.currentTimeMillis()) = SearchHistoryEntity(
+        fun from(media: MediaEntity, now: Long = com.example.platform.nowMs()) = SearchHistoryEntity(
             key = "m_${media.id}",
             type = if (media.getMediaTypeEnum() == MediaType.TV_SHOW) MediaType.TV_SHOW.name else MediaType.MOVIE.name,
             mediaId = media.id,
@@ -45,7 +45,7 @@ data class SearchHistoryEntity(
             openedAt = now
         )
 
-        fun from(person: TmdbSearchResultItem.Person, now: Long = System.currentTimeMillis()) = SearchHistoryEntity(
+        fun from(person: TmdbSearchResultItem.Person, now: Long = com.example.platform.nowMs()) = SearchHistoryEntity(
             key = if (person.id > 0L) "p_${person.id}" else "p_${person.name.trim().lowercase()}",
             type = PERSON,
             personId = person.id,

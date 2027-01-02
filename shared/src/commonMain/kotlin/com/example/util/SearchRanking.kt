@@ -2,7 +2,7 @@ package com.example.util
 
 import com.example.data.model.MultiSearchCategory
 import com.example.data.model.TmdbSearchResultItem
-import java.text.Normalizer
+import com.example.platform.separateAccents
 
 /** The order of search results and of the chips above them. TMDB's own order is kept apart from two rules. */
 object SearchRanking {
@@ -81,8 +81,8 @@ object SearchRanking {
         else hit.popularity >= other.popularity
 
     /** Lower case, no punctuation or Latin accents. Indian vowel signs stay. */
-    internal fun normalize(text: String): String =
-        Normalizer.normalize(text, Normalizer.Form.NFD)
+    fun normalize(text: String): String =
+        separateAccents(text)
             .replace(Regex("[\\u0300-\\u036f]"), "")
             .lowercase()
             .replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), " ")

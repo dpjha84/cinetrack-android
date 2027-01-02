@@ -110,7 +110,7 @@ fun LocalizationPreferencesDialog(
     }
     // A new country brings its usual languages straight away; the user can still edit them.
     val applyCountryLanguages: (String) -> Unit = { code ->
-        val defaults = RegionLanguageDefaults.defaultsFor(code, RegionalDefaults.deviceLocale().language)
+        val defaults = RegionLanguageDefaults.defaultsFor(code, com.example.platform.deviceLanguage())
         if (defaults.isNotEmpty()) onLanguagesChange(defaults)
     }
 

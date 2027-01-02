@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performScrollTo
 import com.example.data.local.MediaEntity
 import com.example.data.local.SampleMediaData
 import com.example.ui.theme.WatchPilotTheme
-import com.example.ui.viewmodel.MediaViewModel
 import com.example.util.TonightOptions
 import com.example.util.TonightPick
 import org.junit.Assert.assertEquals
@@ -44,7 +43,7 @@ class TonightQuestionsTest {
     ) = composeTestRule.setContent {
         WatchPilotTheme {
             TonightPickerScreen(
-                ui = MediaViewModel.TonightUiState(picks = picks, stillLooking = stillLooking),
+                ui = com.example.util.TonightUiState(picks = picks, stillLooking = stillLooking),
                 watchlistOnly = watchlistOnly,
                 hasMyApps = true,
                 scrollState = ScrollState(0),

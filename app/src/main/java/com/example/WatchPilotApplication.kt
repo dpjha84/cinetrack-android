@@ -13,7 +13,7 @@ class WatchPilotApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
-        com.example.data.model.RegionalDefaults.attach(this)
+        com.example.platform.DeviceLocale.attach(this)
         AnalyticsTracker.init(this)
         com.example.util.AlertChoices.turnOnByDefaultOnce(this)
         com.example.util.TonightNudgeWorker.ensureScheduled(this)

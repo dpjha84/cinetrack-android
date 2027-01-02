@@ -12,7 +12,7 @@ data class FavoritePersonEntity(
     val department: String = "Acting",
     val birthday: String = "",
     val placeOfBirth: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = com.example.platform.nowMs()
 ) {
     companion object {
         fun buildStorageId(personId: Long, name: String): String {

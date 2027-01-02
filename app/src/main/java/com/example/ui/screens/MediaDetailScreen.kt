@@ -2165,10 +2165,11 @@ private fun MediaSynopsisAndCastSection(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                if (!member.character.isNullOrBlank()) {
+                                val character = member.character
+                                if (!character.isNullOrBlank()) {
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = member.character,
+                                        text = character,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,

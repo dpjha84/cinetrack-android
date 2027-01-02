@@ -2,10 +2,6 @@ package com.example.util
 
 import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 /**
  * Titles most people have probably seen, for "Tap a few you've enjoyed" and "Seen any of these?"
@@ -28,10 +24,7 @@ object SeenTitles {
     const val ENOUGH_TITLES = 10
 
     /** The latest release date offered, "yyyy-MM-dd": a year ago, so there was time to watch it. */
-    fun releasedBy(nowMs: Long): String {
-        val c = Calendar.getInstance().apply { timeInMillis = nowMs; add(Calendar.YEAR, -1) }
-        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(c.timeInMillis))
-    }
+    fun releasedBy(nowMs: Long): String = com.example.platform.isoDayYearsBefore(nowMs, 1)
 
     /**
      * One list from the lists asked for (movies and series per language, first language first), taking

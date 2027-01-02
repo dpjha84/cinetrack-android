@@ -504,7 +504,8 @@ fun SwipeToMatchSheet(
                     }
 
                     // Mutual Match Celebration!
-                    if (room.status == "MATCHED" && !room.matchedMediaId.isNullOrBlank()) {
+                    val matchedId = room.matchedMediaId
+                    if (room.status == "MATCHED" && !matchedId.isNullOrBlank()) {
                         val matchedCandidate = room.candidates.find { it.id == room.matchedMediaId }
                         Card(
                             colors = CardDefaults.cardColors(containerColor = matchColors.greenChipContainer),
@@ -548,7 +549,7 @@ fun SwipeToMatchSheet(
                                 Button(
                                     onClick = {
                                         onOpenMatchedMedia(
-                                            room.matchedMediaId,
+                                            matchedId,
                                             room.matchedTitle ?: "",
                                             matchedCandidate?.releaseYear ?: 0,
                                             matchedCandidate?.mediaType ?: "MOVIE"
@@ -587,7 +588,7 @@ fun SwipeToMatchSheet(
                                         adding = true
                                         scope.launch {
                                             added = onAddMatchedToWatchlist(
-                                                room.matchedMediaId,
+                                                matchedId,
                                                 room.matchedTitle ?: "",
                                                 matchedCandidate?.releaseYear ?: 0,
                                                 matchedCandidate?.mediaType ?: "MOVIE"

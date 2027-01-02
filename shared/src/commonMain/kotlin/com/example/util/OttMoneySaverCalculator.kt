@@ -6,8 +6,6 @@ import com.example.data.model.OttMoneySaverSummary
 import com.example.data.model.OttRecommendation
 import com.example.data.model.OttServiceCatalogItem
 import com.example.data.model.WatchStatus
-import java.text.NumberFormat
-import java.util.Locale
 import kotlin.math.roundToInt
 
 data class RegionalCurrencySpec(
@@ -252,7 +250,7 @@ object OttMoneySaverCalculator {
 
     /** True where the app knows app prices and the currency; elsewhere prices start blank for the user to add. */
     fun hasPriceList(regionCode: String): Boolean {
-        val upper = regionCode.trim().uppercase(Locale.US)
+        val upper = regionCode.trim().uppercase()
         return upper.isBlank() || upper in eurCurrencyRegions || currencyByRegion.containsKey(upper)
     }
 
@@ -264,20 +262,19 @@ object OttMoneySaverCalculator {
 
     /** The country's own currency, for countries without a price list. No built-in estimate. */
     private fun localCurrencySpec(regionCode: String): RegionalCurrencySpec? = runCatching {
-        val upper = regionCode.trim().uppercase(Locale.US)
-        val currency = java.util.Currency.getInstance(Locale("", upper))
-        val language = com.example.data.model.RegionalDefaults.deviceLocale().language.ifBlank { "en" }
-        val raw = currency.getSymbol(Locale(language, upper)).ifBlank { currency.currencyCode }
+        val upper = regionCode.trim().uppercase()
+        val currency = com.example.platform.currencyOf(upper) ?: return@runCatching null
+        val raw = currency.symbol
         val symbol = if (raw.last().isLetter()) "$raw " else raw
         RegionalCurrencySpec(
             symbol = symbol,
-            wholeUnitsOnly = currency.defaultFractionDigits == 0 || currency.currencyCode in wholeUnitCurrencies,
+            wholeUnitsOnly = currency.decimals == 0 || currency.code in wholeUnitCurrencies,
             fallbackMonthlyEstimate = 0f
         )
     }.getOrNull()
 
     private fun normalizePricingRegionKey(regionCode: String): String {
-        val upper = regionCode.trim().uppercase(Locale.US)
+        val upper = regionCode.trim().uppercase()
         return when {
             upper in eurCurrencyRegions -> "EUR"
             currencyByRegion.containsKey(upper) -> upper
@@ -299,7 +296,7 @@ object OttMoneySaverCalculator {
      * lists for the country (see [RegionalApps]) once loaded; before that, the built-in list.
      */
     fun servicesForRegion(regionCode: String): List<OttServiceCatalogItem> {
-        val upper = regionCode.trim().uppercase(Locale.US)
+        val upper = regionCode.trim().uppercase()
         if (upper != "IN") return RegionalApps.forRegion(upper) ?: supportedServices.filterNot { it.canonicalName == "JioCinema" }
         val prioritized = indiaPriorityOrder.mapNotNull { name ->
             supportedServices.firstOrNull { it.canonicalName == name }
@@ -315,7 +312,7 @@ object OttMoneySaverCalculator {
     }
 
     fun displayProviderNameForRegion(canonicalName: String, regionCode: String): String {
-        val upper = regionCode.trim().uppercase(Locale.US)
+        val upper = regionCode.trim().uppercase()
         // Hotstar is the India brand; everywhere else the app is just Disney+.
         if (upper != "IN") return if (canonicalName == "Disney+ / Hotstar") "Disney+" else canonicalName
         return when (canonicalName) {
@@ -333,15 +330,18 @@ object OttMoneySaverCalculator {
         return service.regionalMonthlyPrices[key] ?: service.defaultMonthlyUsd
     }
 
+    private fun withThousands(n: Int): String =
+        (if (n < 0) "-" else "") + n.toString().removePrefix("-").reversed().chunked(3).joinToString(",").reversed()
+
     fun formatAmount(amount: Float, regionCode: String, forceWholeUnits: Boolean = false): String {
         val spec = currencySpecForRegion(regionCode)
         val useWhole = spec.wholeUnitsOnly || forceWholeUnits
         return if (useWhole) {
             val rounded = amount.roundToInt()
-            val formattedNumber = NumberFormat.getIntegerInstance(Locale.US).format(rounded)
+            val formattedNumber = withThousands(rounded)
             "${spec.symbol}$formattedNumber"
         } else {
-            "${spec.symbol}${String.format(Locale.US, "%.2f", amount)}"
+            "${spec.symbol}${com.example.platform.formatDecimals(amount, 2)}"
         }
     }
 
@@ -352,7 +352,7 @@ object OttMoneySaverCalculator {
 
     /** Key for a user-entered price. Uses the real country, so euro countries stay separate. */
     fun priceKey(regionCode: String, canonicalName: String): String =
-        "${regionCode.trim().uppercase(Locale.US).ifBlank { "US" }}|$canonicalName"
+        "${regionCode.trim().uppercase().ifBlank { "US" }}|$canonicalName"
 
     fun encodeCustomPrices(prices: Map<String, Float>): String =
         prices.entries.joinToString(";") { "${it.key}=${it.value}" }
@@ -434,7 +434,7 @@ object OttMoneySaverCalculator {
         subscribedCanonicalNames: Set<String>,
         customPrices: Map<String, Float> = emptyMap()
     ): OttMoneySaverSummary {
-        val normalizedRegion = regionCode.trim().uppercase(Locale.US).ifBlank { "US" }
+        val normalizedRegion = regionCode.trim().uppercase().ifBlank { "US" }
         val currencySpec = currencySpecForRegion(normalizedRegion)
         // Selections saved for another region must not be priced in India.
         val pricedNames = if (normalizedRegion == "IN") {

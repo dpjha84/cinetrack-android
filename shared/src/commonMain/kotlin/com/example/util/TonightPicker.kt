@@ -94,7 +94,7 @@ object TonightPicker {
         val firstSeen = linkedMapOf<String, MediaEntity>()
         byApp.forEach { (app, titles) ->
             titles.forEach { m ->
-                firstSeen.putIfAbsent(m.id, m)
+                firstSeen.getOrPut(m.id) { m }
                 apps.getOrPut(m.id) { mutableListOf() }.let { if (app !in it) it += app }
             }
         }
@@ -210,7 +210,7 @@ object TonightPicker {
      * Where to watch, as shown to the user: direct services first, and an add-on channel only when the
      * same service is not available directly.
      */
-    internal fun displayProviders(providers: List<String>, subs: Set<String>): List<String> {
+    fun displayProviders(providers: List<String>, subs: Set<String>): List<String> {
         val direct = providers.filterNot(::isAddOnChannel)
         val directCanon = direct.map { OttMoneySaverCalculator.canonicalizeProvider(it).lowercase() }.toSet()
         val channels = providers.filter(::isAddOnChannel).filter { ch ->
@@ -243,7 +243,7 @@ object TonightPicker {
      * Whether a title fits the time chosen. With [strict] (verified data) unknown runtimes or episode
      * counts never pass; the unverified shortlist only checks movie vs series.
      */
-    internal fun fitsTime(m: MediaEntity, isMovie: Boolean, timeBudget: String, strict: Boolean): Boolean = when (timeBudget) {
+    fun fitsTime(m: MediaEntity, isMovie: Boolean, timeBudget: String, strict: Boolean): Boolean = when (timeBudget) {
         TonightOptions.QUICK_EPISODE -> !isMovie && (!strict || m.runtimeMinutes in 1..45)
         TonightOptions.UNDER_2H_MOVIE -> isMovie && (!strict || m.runtimeMinutes in 1..120)
         TonightOptions.ANY_LENGTH_MOVIE -> isMovie && (!strict || m.runtimeMinutes > 0)
@@ -255,7 +255,7 @@ object TonightPicker {
     }
 
     /** Whether [genres] fit [mood]; any mood without a rule (e.g. Any Mood) fits everything. */
-    internal fun fitsMood(genres: Set<String>, mood: String, isMovie: Boolean = true, tagged: Boolean = false): Boolean {
+    fun fitsMood(genres: Set<String>, mood: String, isMovie: Boolean = true, tagged: Boolean = false): Boolean {
         val rule = moodRules[mood] ?: return true
         // Known by its keyword instead of a genre; crime series are tagged "romance" for a side story.
         if (tagged) return !hasAny(genres, if (mood == "Love Story") rule.exclude + "crime" else rule.exclude)
@@ -268,7 +268,7 @@ object TonightPicker {
      * TMDB lists a title's main genres first, so a comedy counts more for Make Me Laugh than a crime
      * drama with some jokes in it.
      */
-    internal fun moodStrength(genres: Collection<String>, mood: String): Float {
+    fun moodStrength(genres: Collection<String>, mood: String): Float {
         val rule = moodRules[mood] ?: return 0f
         return when (genres.indexOfFirst { g -> rule.include.any { g.contains(it) } }) {
             0 -> 1.5f
@@ -295,7 +295,7 @@ object TonightPicker {
      * none of the three is recent, the best recent title moves into the third, so Tonight is not all
      * old films. It must be in a chosen language at least as preferred as the pick it replaces.
      */
-    internal fun withRecentPick(picks: List<TonightPick>, languageSelection: String?, thisYear: Int): List<TonightPick> {
+    fun withRecentPick(picks: List<TonightPick>, languageSelection: String?, thisYear: Int): List<TonightPick> {
         if (picks.size <= RECENT_SLOT) return picks
         val top = picks.take(RECENT_SLOT + 1)
         if (top.any { isRecent(it.media, thisYear) }) return picks
@@ -376,7 +376,7 @@ object TonightPicker {
         languageSelection: String? = null,
         limit: Int = 12,
         strict: Boolean = true,
-        thisYear: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR),
+        thisYear: Int = com.example.platform.isoDayYearsBefore(com.example.platform.nowMs(), 0).take(4).toInt(),
         /** Reason per title id, for titles similar to what the user liked. */
         similarTo: Map<String, String> = emptyMap(),
         /** By id; a title without them counts with its plain rating and an unknown age rating. */

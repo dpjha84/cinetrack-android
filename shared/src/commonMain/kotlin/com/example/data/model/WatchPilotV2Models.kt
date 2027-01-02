@@ -145,7 +145,7 @@ data class WatchAlertEvent(
     val posterUrl: String,
     val alertType: WatchAlertType,
     val detailMessage: String,
-    val detectedAtMs: Long = System.currentTimeMillis(),
+    val detectedAtMs: Long = com.example.platform.nowMs(),
     /** For the notification picture; not stored with the feed. */
     val backdropUrl: String = "",
     /** NEW_SEASON: the season that started. */

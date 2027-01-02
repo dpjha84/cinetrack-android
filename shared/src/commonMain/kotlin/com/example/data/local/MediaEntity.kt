@@ -50,7 +50,7 @@ data class MediaEntity(
     val originalLanguage: String = "en", // "en", "ja", "ko", "es", "hi", "fr", "de"
     val originCountry: String = "US", // "US", "JP", "KR", "IN", "GB", "ES", "FR", "DE"
     val streamingProviders: String = "", // formatted: "US:Netflix,Prime|GB:BBC iPlayer|..."
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long = com.example.platform.nowMs(),
     val feedTags: String = "" // comma-separated catalog feeds: POPULAR,NOW_PLAYING,UPCOMING
 ) {
     fun getMediaTypeEnum(): MediaType {
@@ -143,7 +143,7 @@ data class MediaEntity(
     fun getUserRatingOutOfTen(): Float = getUserRatingInStars() * 2f
 
     /** "9", or "8.5" when it isn't a whole number. */
-    fun getUserRatingNumber(): String = getUserRatingOutOfTen().let { if (it % 1f == 0f) "${it.toInt()}" else String.format("%.1f", it) }
+    fun getUserRatingNumber(): String = getUserRatingOutOfTen().let { if (it % 1f == 0f) "${it.toInt()}" else com.example.platform.formatDecimals(it, 1, deviceStyle = true) }
 
     fun getFormattedUserRating(): String {
         if (userRating <= 0f) return "Unrated"

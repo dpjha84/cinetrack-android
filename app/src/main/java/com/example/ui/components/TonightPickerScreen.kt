@@ -62,7 +62,7 @@ import coil.compose.AsyncImage
 import com.example.data.local.MediaEntity
 import com.example.data.model.WatchStatus
 import com.example.ui.theme.WatchPilotColors
-import com.example.ui.viewmodel.MediaViewModel
+import com.example.util.TonightUiState
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.util.TonightOptions
 import com.example.R
@@ -86,7 +86,7 @@ import com.example.util.TonightPick
  */
 @Composable
 fun TonightPickerScreen(
-    ui: MediaViewModel.TonightUiState,
+    ui: TonightUiState,
     watchlistOnly: Boolean,
     hasMyApps: Boolean,
     scrollState: ScrollState,

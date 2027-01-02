@@ -51,7 +51,7 @@ object LanguageSelection {
 
     /** Languages worth offering first for a region, before the full list. */
     fun suggestedFor(regionCode: String?): List<String> {
-        val device = com.example.data.model.RegionalDefaults.normalizeLanguageCode(com.example.data.model.RegionalDefaults.deviceLocale().language)
+        val device = com.example.data.model.RegionalDefaults.normalizeLanguageCode(com.example.platform.deviceLanguage())
         val regional = when (regionCode?.uppercase()) {
             "IN" -> listOf("hi", "en", "ta", "te", "ml", "kn", "bn", "mr", "pa", "gu")
             "DE", "AT" -> listOf("de", "en")

@@ -31,3 +31,4 @@ dependencyResolutionManagement {
 rootProject.name = "WatchPilot"
 
 include(":app")
+include(":shared")

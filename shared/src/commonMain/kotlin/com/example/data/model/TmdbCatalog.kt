@@ -5,7 +5,7 @@ package com.example.data.model
  * Countries: /watch/providers/regions (where-to-watch data exists). Languages: /configuration/languages
  * without "xx" (No Language). Translated: base codes from /configuration/primary_translations.
  */
-internal object TmdbCatalog {
+object TmdbCatalog {
     /** Country code to English name. */
     val watchRegions: List<Pair<String, String>> = listOf(
         "AD" to "Andorra",

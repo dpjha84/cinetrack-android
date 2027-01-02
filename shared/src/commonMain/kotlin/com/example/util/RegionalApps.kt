@@ -1,8 +1,6 @@
 package com.example.util
 
 import com.example.data.model.OttServiceCatalogItem
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The streaming apps people can actually subscribe to in a country (unit tested), from TMDB's
@@ -31,25 +29,25 @@ object RegionalApps {
     /** One app in a country's list: its TMDB ids (an app can have several, e.g. an ad tier) and best priority. */
     data class Candidate(val item: OttServiceCatalogItem, val priority: Int, val ids: List<Int>)
 
-    private val byRegion = ConcurrentHashMap<String, List<OttServiceCatalogItem>>()
-    private val localByName = ConcurrentHashMap<String, OttServiceCatalogItem>()
-    private val countedAt = ConcurrentHashMap<String, Long>()
+    private val byRegion = com.example.platform.sharedMapOf<String, List<OttServiceCatalogItem>>()
+    private val localByName = com.example.platform.sharedMapOf<String, OttServiceCatalogItem>()
+    private val countedAt = com.example.platform.sharedMapOf<String, Long>()
 
     /** Titles are counted again after this long. */
     const val RECOUNT_MS = 7L * 24 * 60 * 60 * 1000
 
-    fun markCounted(regionCode: String, atMs: Long = System.currentTimeMillis()) {
-        countedAt[regionCode.uppercase(Locale.ROOT)] = atMs
+    fun markCounted(regionCode: String, atMs: Long = com.example.platform.nowMs()) {
+        countedAt[regionCode.uppercase()] = atMs
     }
 
-    fun countedAt(regionCode: String): Long = countedAt[regionCode.uppercase(Locale.ROOT)] ?: 0L
+    fun countedAt(regionCode: String): Long = countedAt[regionCode.uppercase()] ?: 0L
 
-    fun isFresh(regionCode: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+    fun isFresh(regionCode: String, nowMs: Long = com.example.platform.nowMs()): Boolean =
         forRegion(regionCode) != null && nowMs - countedAt(regionCode) < RECOUNT_MS
 
     /** Stores and add-on channels: places to rent or buy, or channels inside another app, not apps of their own. */
     fun isStoreOrChannel(name: String): Boolean {
-        val n = name.trim().lowercase(Locale.ROOT)
+        val n = name.trim().lowercase()
         if (n.isBlank()) return true
         if ("channel" in n || " store" in n || n.endsWith("store")) return true
         return n in storeNames
@@ -67,9 +65,9 @@ object RegionalApps {
 
     /** The built-in service a TMDB name is, by exact name or a name that starts with it ("Netflix Kids"); never a name that merely contains one ("Showmax" is not "Max"). */
     fun builtInFor(name: String): OttServiceCatalogItem? {
-        val n = baseName(name).lowercase(Locale.ROOT)
+        val n = baseName(name).lowercase()
         return OttMoneySaverCalculator.supportedServices.firstOrNull { service ->
-            val names = (listOf(service.canonicalName) + service.aliases).map { it.lowercase(Locale.ROOT) }
+            val names = (listOf(service.canonicalName) + service.aliases).map { it.lowercase() }
             names.any { n == it || n.startsWith("$it ") }
         }
     }
@@ -88,7 +86,7 @@ object RegionalApps {
             val builtIn = builtInFor(rawName)
             if (builtIn == null && isWorldwide(rawName, countriesByName)) return@forEach
             val item = builtIn ?: localItem(baseName(rawName)) ?: return@forEach
-            val key = item.canonicalName.lowercase(Locale.ROOT)
+            val key = item.canonicalName.lowercase()
             val current = best[key]
             val ids = (current?.ids.orEmpty() + listOfNotNull(id)).distinct()
             best[key] = if (current == null || priority < current.priority) Candidate(item, priority, ids) else current.copy(ids = ids)
@@ -144,22 +142,22 @@ object RegionalApps {
             canonicalName = name,
             shortLabel = name,
             defaultMonthlyUsd = 0f,
-            aliases = listOf(name.lowercase(Locale.ROOT))
+            aliases = listOf(name.lowercase())
         )
     }
 
     fun set(regionCode: String, apps: List<OttServiceCatalogItem>) {
         if (apps.isEmpty()) return
-        byRegion[regionCode.uppercase(Locale.ROOT)] = apps
+        byRegion[regionCode.uppercase()] = apps
         apps.filter { OttMoneySaverCalculator.supportedServices.none { s -> s.canonicalName == it.canonicalName } }
-            .forEach { localByName[it.canonicalName.lowercase(Locale.ROOT)] = it }
+            .forEach { localByName[it.canonicalName.lowercase()] = it }
     }
 
     /** The country's apps, or null until they have been loaded. */
-    fun forRegion(regionCode: String): List<OttServiceCatalogItem>? = byRegion[regionCode.uppercase(Locale.ROOT)]
+    fun forRegion(regionCode: String): List<OttServiceCatalogItem>? = byRegion[regionCode.uppercase()]
 
     /** A local (not built-in) app loaded for any country, by exact name. */
-    fun localApp(name: String): OttServiceCatalogItem? = localByName[baseName(name).lowercase(Locale.ROOT)]
+    fun localApp(name: String): OttServiceCatalogItem? = localByName[baseName(name).lowercase()]
 
     fun localApps(): Collection<OttServiceCatalogItem> = localByName.values
 
@@ -172,7 +170,7 @@ object RegionalApps {
         }
 
     /** Tests only. */
-    internal fun clear() {
+    fun clear() {
         byRegion.clear()
         localByName.clear()
         countedAt.clear()

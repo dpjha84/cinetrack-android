@@ -90,6 +90,7 @@ import com.example.data.model.MediaType
 import com.example.data.model.TmdbSearchResultItem
 import com.example.data.model.WatchStatus
 import com.example.data.remote.tmdb.TmdbClient
+import com.example.data.remote.tmdb.TmdbMapping
 import com.example.data.remote.tmdb.TmdbPersonDetailDto
 import com.example.ui.theme.CinemaRed
 import com.example.ui.theme.WatchPilotColors
@@ -135,7 +136,7 @@ fun PersonDetailScreen(
                 (!it.title.isNullOrBlank() || !it.name.isNullOrBlank())
         }
         val creditEntities = com.example.util.PersonCredits.newestFirst(credits)
-            .map { TmdbClient.knownForToEntity(it) }
+            .map { TmdbMapping.knownForToEntity(it) }
             .distinctBy { it.id }
             .take(60)
         // Until the full credits load (or if TMDB has none), show the few titles already known.

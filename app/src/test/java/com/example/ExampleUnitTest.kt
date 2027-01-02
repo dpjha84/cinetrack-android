@@ -92,9 +92,7 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun testMoshiCodegenWithoutKotlinReflect() {
-    val moshi = com.squareup.moshi.Moshi.Builder().build()
-    val adapter = moshi.adapter(com.example.data.remote.tmdb.TmdbSearchResponse::class.java)
+  fun testTmdbAnswerIsRead() {
     val json = """
       {
         "page": 1,
@@ -110,7 +108,7 @@ class ExampleUnitTest {
         ]
       }
     """.trimIndent()
-    val parsed = adapter.fromJson(json)
+    val parsed = com.example.data.remote.tmdb.TmdbJson.decodeFromString<com.example.data.remote.tmdb.TmdbSearchResponse>(json)
     assertNotNull(parsed)
     assertEquals(1, parsed!!.results.size)
     assertEquals("Dune: Part Two", parsed.results.first().title)

@@ -263,9 +263,10 @@ fun WatchPilotProPaywallSheet(
                 )
             }
 
-            if (!monetizationState.billingStatusMessage.isNullOrBlank()) {
+            val billingMessage = monetizationState.billingStatusMessage
+            if (!billingMessage.isNullOrBlank()) {
                 Text(
-                    text = monetizationState.billingStatusMessage,
+                    text = billingMessage,
                     style = MaterialTheme.typography.bodySmall,
                     color = paywallColors.cyanAccent,
                     modifier = Modifier.padding(horizontal = 4.dp)

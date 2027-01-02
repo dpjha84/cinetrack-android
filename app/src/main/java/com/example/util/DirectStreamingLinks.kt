@@ -1,8 +1,8 @@
 package com.example.util
 
 import android.util.Log
-import com.squareup.moshi.JsonClass
-import com.squareup.moshi.Moshi
+import com.example.data.remote.tmdb.TmdbJson
+import kotlinx.serialization.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -11,23 +11,23 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-@JsonClass(generateAdapter = true)
+@Serializable
 internal data class ShowLinksDto(
     val streamingOptions: Map<String, List<StreamingOptionDto>>? = null,
     val seasons: List<SeasonLinksDto>? = null
 )
 
-@JsonClass(generateAdapter = true)
+@Serializable
 internal data class SeasonLinksDto(
     val title: String? = null,
     val streamingOptions: Map<String, List<StreamingOptionDto>>? = null,
     val episodes: List<EpisodeLinksDto>? = null
 )
 
-@JsonClass(generateAdapter = true)
+@Serializable
 internal data class EpisodeLinksDto(val streamingOptions: Map<String, List<StreamingOptionDto>>? = null)
 
-@JsonClass(generateAdapter = true)
+@Serializable
 internal data class StreamingOptionDto(
     val service: ServiceDto? = null,
     val addon: ServiceDto? = null,
@@ -36,7 +36,7 @@ internal data class StreamingOptionDto(
     val videoLink: String? = null
 )
 
-@JsonClass(generateAdapter = true)
+@Serializable
 internal data class ServiceDto(val id: String? = null, val name: String? = null)
 
 /** [exact] is false when an episode was asked for but only a season or series link exists. */
@@ -55,7 +55,6 @@ internal object DirectStreamingLinks {
     private val client = OkHttpClient.Builder().callTimeout(3, TimeUnit.SECONDS).build()
     // Episode-level responses are much larger.
     private val episodeClient = client.newBuilder().callTimeout(6, TimeUnit.SECONDS).build()
-    private val adapter = Moshi.Builder().build().adapter(ShowLinksDto::class.java)
 
     // In memory only. Failures are not cached, so a later tap retries.
     private val cache = ConcurrentHashMap<String, ShowLinksDto>()
@@ -164,7 +163,7 @@ internal object DirectStreamingLinks {
         }
     }
 
-    internal fun parse(json: String): ShowLinksDto? = runCatching { adapter.fromJson(json) }.getOrNull()
+    internal fun parse(json: String): ShowLinksDto? = runCatching { TmdbJson.decodeFromString<ShowLinksDto>(json) }.getOrNull()
 
     /**
      * Matches a TMDB provider name to an API option. "X Amazon Channel" and "X Apple TV Channel"
