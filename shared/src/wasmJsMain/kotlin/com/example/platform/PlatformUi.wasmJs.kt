@@ -1,9 +1,6 @@
 package com.example.platform
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.window.Dialog
@@ -12,31 +9,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** What the browser's Back button and the Escape key do, last one first. */
-object PageBack {
-    private val handlers = mutableListOf<() -> Unit>()
-
-    internal fun add(handler: () -> Unit): () -> Unit {
-        handlers += handler
-        return { handlers -= handler }
-    }
-
-    /** False when nothing on the page wants it. */
-    fun goBack(): Boolean {
-        val handler = handlers.lastOrNull() ?: return false
-        handler()
-        return true
-    }
-}
-
+/** The browser's own Back button moves between pages, by their addresses. */
 @Composable
-actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {
-    val latest by rememberUpdatedState(onBack)
-    DisposableEffect(enabled) {
-        val remove = if (enabled) PageBack.add { latest() } else null
-        onDispose { remove?.invoke() }
-    }
-}
+actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
 
 @Composable
 actual fun isTelevision(): Boolean = false

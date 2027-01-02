@@ -21,11 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.example.res.*
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.theme.WpShapes
 
@@ -60,18 +60,18 @@ fun StreamingAppsSheet(
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.apps_sheet_title),
+                        text = stringResource(Res.string.apps_sheet_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = stringResource(R.string.apps_sheet_subtitle),
+                        text = stringResource(Res.string.apps_sheet_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.apps_sheet_close))
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.apps_sheet_close))
                 }
             }
             StreamingAppPicker(
@@ -95,8 +95,8 @@ fun StreamingAppsSheet(
                     .testTag("streaming_apps_done")
             ) {
                 Text(
-                    text = if (selected.isEmpty()) stringResource(R.string.apps_sheet_pick_one)
-                    else pluralStringResource(R.plurals.apps_sheet_done, selected.size, selected.size),
+                    text = if (selected.isEmpty()) stringResource(Res.string.apps_sheet_pick_one)
+                    else pluralStringResource(Res.plurals.apps_sheet_done, selected.size, selected.size),
                     fontWeight = FontWeight.SemiBold
                 )
             }

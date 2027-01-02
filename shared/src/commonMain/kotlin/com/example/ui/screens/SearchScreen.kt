@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.util.LocalHasLibrary
 import androidx.compose.ui.focus.FocusDirection
 import com.example.ui.util.arrowsLeaveField
 import com.example.ui.util.startFocus
@@ -788,39 +789,41 @@ fun SearchResultMediaCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                if (LocalHasLibrary.current) {
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                // Watchlist button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = WpShapes.medium,
-                        color = if (isInWatchlist) resultColors.greenChipContainer else resultColors.goldChipContainer,
-                        border = BorderStroke(1.dp, if (isInWatchlist) resultColors.greenChipBorder else resultColors.goldChipBorder),
-                        modifier = Modifier
-                            .clickable(onClick = onQuickAction)
-                            .testTag("btn_toggle_watchlist_${media.id}")
+                    // Watchlist button
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            shape = WpShapes.medium,
+                            color = if (isInWatchlist) resultColors.greenChipContainer else resultColors.goldChipContainer,
+                            border = BorderStroke(1.dp, if (isInWatchlist) resultColors.greenChipBorder else resultColors.goldChipBorder),
+                            modifier = Modifier
+                                .clickable(onClick = onQuickAction)
+                                .testTag("btn_toggle_watchlist_${media.id}")
                         ) {
-                            Icon(
-                                imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
-                                contentDescription = null,
-                                tint = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = status.quickButtonLabel("+ Watchlist"),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
+                                    contentDescription = null,
+                                    tint = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = status.quickButtonLabel("+ Watchlist"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isInWatchlist) resultColors.greenAccent else resultColors.goldAccent
+                                )
+                            }
                         }
                     }
                 }
@@ -1526,38 +1529,40 @@ private fun TopRatedEntryCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                if (LocalHasLibrary.current) {
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = WpShapes.medium,
-                        color = if (isInWatchlist) topRatedCardColors.greenChipContainer else topRatedCardColors.goldChipContainer,
-                        border = BorderStroke(1.dp, if (isInWatchlist) topRatedCardColors.greenChipBorder else topRatedCardColors.goldChipBorder),
-                        modifier = Modifier
-                            .clickable(onClick = onQuickAction)
-                            .testTag("btn_top_rated_watchlist_${entity.id}")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            shape = WpShapes.medium,
+                            color = if (isInWatchlist) topRatedCardColors.greenChipContainer else topRatedCardColors.goldChipContainer,
+                            border = BorderStroke(1.dp, if (isInWatchlist) topRatedCardColors.greenChipBorder else topRatedCardColors.goldChipBorder),
+                            modifier = Modifier
+                                .clickable(onClick = onQuickAction)
+                                .testTag("btn_top_rated_watchlist_${entity.id}")
                         ) {
-                            Icon(
-                                imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
-                                contentDescription = status.quickButtonLabel("Add to Watchlist"),
-                                tint = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = status.quickButtonLabel("+ Watchlist"),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (status.isBeyondWatchlist) status.icon else if (isInWatchlist) Icons.Default.Check else Icons.Default.BookmarkBorder,
+                                    contentDescription = status.quickButtonLabel("Add to Watchlist"),
+                                    tint = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = status.quickButtonLabel("+ Watchlist"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isInWatchlist) topRatedCardColors.greenAccent else topRatedCardColors.goldAccent
+                                )
+                            }
                         }
                     }
                 }

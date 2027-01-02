@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.ui.util.LocalHasLibrary
 import com.example.platform.formatDecimals
 import com.example.ui.util.contentWidth
 import com.example.ui.util.LocalPageFocus
@@ -94,7 +95,8 @@ fun TonightPickerScreen(
     onOptions: (mood: String, time: String, audience: String) -> Unit,
     onPage: (Int) -> Unit,
     onAddApps: () -> Unit,
-    onBack: () -> Unit,
+    /** Null where Tonight is the first page. */
+    onBack: (() -> Unit)?,
     onOpen: (MediaEntity) -> Unit,
     onAddToWatchlist: (MediaEntity) -> Unit,
     /** Logo URL for a provider name, or null when TMDB has none. */
@@ -119,7 +121,7 @@ fun TonightPickerScreen(
     /** First setup ends here: also show what else WatchPilot does. Null on later openings, when Home has shown it. */
     onMoneySaver: (() -> Unit)? = null
 ) {
-    BackHandler(onBack = onBack)
+    if (onBack != null) BackHandler(onBack = onBack)
     val adaptive = LocalAdaptiveLayoutInfo.current
     // The three picks are one answer: on a wide screen they stand side by side, all in view at once.
     val sideBySide = adaptive.isTabletOrWide
@@ -144,8 +146,11 @@ fun TonightPickerScreen(
         SubScreenHeader(
             modifier = Modifier.contentWidth(1136.dp),
             title = if (watchlistOnly) "Pick from my watchlist" else "What to watch tonight",
-            subtitle = if (watchlistOnly) "Tell us the mood and we'll choose from what you already saved."
-                else "Pick a mood and time. Based on your taste and your apps.",
+            subtitle = when {
+                watchlistOnly -> "Tell us the mood and we'll choose from what you already saved."
+                LocalHasLibrary.current -> "Pick a mood and time. Based on your taste and your apps."
+                else -> "Pick a mood and time, and get three picks that stream near you."
+            },
             onBack = onBack
         )
         Column(
@@ -377,7 +382,7 @@ private fun PickCard(
                     WatchChips(pick, logoFor, onWatch)
                 }
                 Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2)
-                if (!tracked) {
+                if (!tracked && LocalHasLibrary.current) {
                     OutlinedButton(onClick = onAdd, modifier = Modifier.heightIn(min = 32.dp)) {
                         Text("Add to watchlist", style = MaterialTheme.typography.labelSmall)
                     }
@@ -482,7 +487,7 @@ private fun TallPickCard(
             Spacer(Modifier.weight(1f))
             Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (pick.providers.isNotEmpty()) WatchChips(pick, logoFor, onWatch)
-                if (m.getWatchStatusEnum() == WatchStatus.NONE) {
+                if (m.getWatchStatusEnum() == WatchStatus.NONE && LocalHasLibrary.current) {
                     OutlinedButton(onClick = onAdd, modifier = Modifier.heightIn(min = 32.dp)) {
                         Text("Add to watchlist", style = MaterialTheme.typography.labelSmall)
                     }

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.util.LocalHasLibrary
 import com.example.ui.util.startFocus
 import com.example.ui.util.returnFocus
 import com.example.ui.util.focusRing
@@ -224,6 +225,7 @@ fun MediaDetailScreen(
         seasons.find { it.seasonNumber == selectedSeason }?.episodeCount?.takeIf { it > 0 }
     }
 
+    val hasLibrary = LocalHasLibrary.current
     val adaptive = LocalAdaptiveLayoutInfo.current
     val tabletMaxWidth = if (adaptive.isExpanded) WideContentMax else AdaptiveMediumMax
 
@@ -363,7 +365,7 @@ fun MediaDetailScreen(
                                 )
                             }
                         }
-                        IconButton(
+                        if (hasLibrary) IconButton(
                             onClick = { viewModel.toggleFavorite(media.id, media.isFavorite) },
                             modifier = Modifier
                                 .size(40.dp)
@@ -544,35 +546,37 @@ fun MediaDetailScreen(
                             onCastClick = { viewModel.openCastMember(it) }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        MediaRatingAndReviewCard(
-                            media = media,
-                            onEditRating = { showRatingDialog = true }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        MediaCustomCollectionCard(
-                            media = media,
-                            onChangeClick = { if (viewModel.requireAccount("Sign in to save your lists.")) showWatchlistDialog = true }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        if (hasLibrary) {
+                            MediaRatingAndReviewCard(
+                                media = media,
+                                onEditRating = { showRatingDialog = true }
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            MediaCustomCollectionCard(
+                                media = media,
+                                onChangeClick = { if (viewModel.requireAccount("Sign in to save your lists.")) showWatchlistDialog = true }
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
                         TitleExtrasSections(media = media, viewModel = viewModel)
                     }
 
                     // Right Pane: Watch Status, Where to Watch, Episode Progress, Seasons
                     Column(modifier = Modifier.weight(0.94f)) {
-                        val watchStatus = @Composable {
+                        val watchStatus = @Composable { if (hasLibrary) {
                             MediaWatchStatusSelectorSection(
                                 media = media,
                                 isTablet = true,
                                 onUpdateStatus = requestStatus
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                        }
+                        } }
                         val whereToWatch = @Composable {
                             if (showStreamingProviders) {
                                 MediaWhereToWatchCard(
                                     actions = actions,
                                     media = media,
-                                    isMovie = isMovie,
+                                    wholeTitle = isMovie || !actions.opensEpisodes,
                                     effectiveRegionCode = effectiveRegionCode,
                                     providersInfo = providersInfo,
                                     streamAndFree = streamAndFree,
@@ -605,7 +609,7 @@ fun MediaDetailScreen(
                             whereToWatch()
                         }
 
-                        if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
+                        if (hasLibrary && media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                             Spacer(modifier = Modifier.height(16.dp))
                             MediaEpisodeProgressCard(
                                 actions = actions,
@@ -623,7 +627,7 @@ fun MediaDetailScreen(
                             )
                         }
 
-                        if (media.getMediaTypeEnum() == MediaType.TV_SHOW) {
+                        if (hasLibrary && media.getMediaTypeEnum() == MediaType.TV_SHOW) {
                             Spacer(modifier = Modifier.height(16.dp))
                             MediaSeasonsSection(
                                 media = media,
@@ -651,20 +655,21 @@ fun MediaDetailScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Saving is the main action, so the status buttons sit right under the title.
-                    MediaWatchStatusSelectorSection(
-                        media = media,
-                        isTablet = adaptive.isTabletOrWide,
-                        onUpdateStatus = requestStatus
-                    )
+                    if (hasLibrary) {
+                        // Saving is the main action, so the status buttons sit right under the title.
+                        MediaWatchStatusSelectorSection(
+                            media = media,
+                            isTablet = adaptive.isTabletOrWide,
+                            onUpdateStatus = requestStatus
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                     if (showStreamingProviders) {
                         MediaWhereToWatchCard(
                             actions = actions,
                             media = media,
-                            isMovie = isMovie,
+                            wholeTitle = isMovie || !actions.opensEpisodes,
                             effectiveRegionCode = effectiveRegionCode,
                             providersInfo = providersInfo,
                             streamAndFree = streamAndFree,
@@ -695,7 +700,7 @@ fun MediaDetailScreen(
                     )
 
 
-                    if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
+                    if (hasLibrary && media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                         Spacer(modifier = Modifier.height(16.dp))
                         MediaEpisodeProgressCard(
                             actions = actions,
@@ -713,7 +718,7 @@ fun MediaDetailScreen(
                         )
                     }
 
-                    if (media.getMediaTypeEnum() == MediaType.TV_SHOW) {
+                    if (hasLibrary && media.getMediaTypeEnum() == MediaType.TV_SHOW) {
                         Spacer(modifier = Modifier.height(16.dp))
                         MediaSeasonsSection(
                             media = media,
@@ -731,19 +736,21 @@ fun MediaDetailScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    MediaRatingAndReviewCard(
-                        media = media,
-                        onEditRating = { showRatingDialog = true }
-                    )
+                    if (hasLibrary) {
+                        MediaRatingAndReviewCard(
+                            media = media,
+                            onEditRating = { showRatingDialog = true }
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    MediaCustomCollectionCard(
-                        media = media,
-                        onChangeClick = { if (viewModel.requireAccount("Sign in to save your lists.")) showWatchlistDialog = true }
-                    )
+                        MediaCustomCollectionCard(
+                            media = media,
+                            onChangeClick = { if (viewModel.requireAccount("Sign in to save your lists.")) showWatchlistDialog = true }
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                     TitleExtrasSections(media = media, viewModel = viewModel)
                 }
             }
@@ -883,7 +890,8 @@ private fun MediaGenresAndOriginStrip(
 private fun MediaWhereToWatchCard(
     actions: TitlePageActions,
     media: MediaEntity,
-    isMovie: Boolean,
+    /** A film, or a series where the links can only open the series, so no episode is asked for. */
+    wholeTitle: Boolean,
     effectiveRegionCode: String,
     providersInfo: WatchProvidersInfo,
     streamAndFree: List<WatchProviderItem>,
@@ -955,7 +963,7 @@ private fun MediaWhereToWatchCard(
                         }
 
                         // TV Series Season & Episode Selector for direct playback deep linking
-                        if (!isMovie) {
+                        if (!wholeTitle) {
                             Surface(
                                 shape = WpShapes.medium,
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
@@ -1084,7 +1092,7 @@ private fun MediaWhereToWatchCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (isMovie) "STREAM NOW" else "WATCH S$selectedSeason:E$selectedEpisode NOW",
+                                    text = if (wholeTitle) "STREAM NOW" else "WATCH S$selectedSeason:E$selectedEpisode NOW",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = whereColors.greenAccent
@@ -1113,8 +1121,8 @@ private fun MediaWhereToWatchCard(
                                                     releaseYear = media.releaseYear,
                                                     webLink = provider.webLink ?: providersInfo.justWatchLink,
                                                     regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
-                                                    seasonNumber = if (isMovie) null else selectedSeason,
-                                                    episodeNumber = if (isMovie) null else selectedEpisode
+                                                    seasonNumber = if (wholeTitle) null else selectedSeason,
+                                                    episodeNumber = if (wholeTitle) null else selectedEpisode
                                                 ))
                                             }
                                             .testTag("btn_watch_${provider.name.lowercase().replace(" ", "_")}")
@@ -1225,8 +1233,8 @@ private fun MediaWhereToWatchCard(
                                                     releaseYear = media.releaseYear,
                                                     webLink = provider.webLink ?: providersInfo.justWatchLink,
                                                     regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
-                                                    seasonNumber = if (isMovie) null else selectedSeason,
-                                                    episodeNumber = if (isMovie) null else selectedEpisode
+                                                    seasonNumber = if (wholeTitle) null else selectedSeason,
+                                                    episodeNumber = if (wholeTitle) null else selectedEpisode
                                                 ))
                                             }
                                             .testTag("btn_buy_${provider.name.lowercase().replace(" ", "_")}")

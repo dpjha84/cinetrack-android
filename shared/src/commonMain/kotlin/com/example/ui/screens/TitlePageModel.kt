@@ -59,6 +59,8 @@ data class StreamingLink(
 
 /** What leaves the title page for another app or website, which each platform does its own way. */
 interface TitlePageActions {
+    /** Whether [open] can go to one episode; if not, the page doesn't ask which. */
+    val opensEpisodes: Boolean get() = true
     fun open(link: StreamingLink)
     fun playTrailer(media: MediaEntity, videoKey: String)
     fun reportProblem(problem: String, media: MediaEntity, regionCode: String, shownProviders: String)

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WatchPilot: what to watch tonight</title>
+<meta name="description" content="Pick a mood and a length, and get three things to watch on your streaming apps tonight.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="icon.jpg">
+<style>
+  html, body, #app { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body { background: #f8fafc; color: #0f172a; font: 16px/1.5 system-ui, sans-serif; }
+  @media (prefers-color-scheme: dark) { body { background: #0b0f19; color: #f1f5f9; } }
+  #wait { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; }
+  #wait img { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 16px; }
+</style>
+</head>
+<body>
+<div id="wait"><img src="icon.jpg" alt=""><div id="words">Loading WatchPilot…</div></div>
+<div id="app"></div>
+<noscript><style>#wait { display: none }</style><p style="padding:24px">WatchPilot needs JavaScript to run.</p></noscript>
+<script>
+  // The app is WebAssembly with garbage collection: Chrome 119, Firefox 120, Safari 18.2 and later.
+  var gc = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]);
+  var words = document.getElementById('words');
+  function sorry() {
+    words.textContent = 'This browser is too old for WatchPilot. Please update it, or use the Android app.';
+  }
+  if (typeof WebAssembly !== 'object' || !WebAssembly.validate(gc)) {
+    sorry();
+  } else {
+    var app = document.getElementById('app');
+    new MutationObserver(function (_, me) {
+      if (app.shadowRoot || app.childElementCount) { document.getElementById('wait').remove(); me.disconnect(); }
+    }).observe(document.body, { childList: true, subtree: true });
+    var script = document.createElement('script');
+    script.src = 'watchpilot.js';
+    script.onerror = function () { words.textContent = 'WatchPilot could not be loaded. Check your connection and reload the page.'; };
+    document.body.appendChild(script);
+  }
+</script>
+</body>
+</html>

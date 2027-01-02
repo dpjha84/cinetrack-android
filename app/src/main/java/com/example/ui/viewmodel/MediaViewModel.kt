@@ -1068,29 +1068,17 @@ class MediaViewModel(application: Application) : AndroidViewModel(application),
         emptyList()
     )
 
-    override val filteredMultiSearchResults: StateFlow<List<TmdbSearchResultItem>> = combine(
-        multiSearchResults,
-        selectedSearchCategory
-    ) { results, category ->
-        when (category) {
-            MultiSearchCategory.ALL -> results
-            MultiSearchCategory.MOVIES -> results.filter { it is TmdbSearchResultItem.Media && it.isMovie }
-            MultiSearchCategory.TV_SHOWS -> results.filter { it is TmdbSearchResultItem.Media && !it.isMovie }
-            MultiSearchCategory.PEOPLE -> results.filterIsInstance<TmdbSearchResultItem.Person>()
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    override val filteredMultiSearchResults: StateFlow<List<TmdbSearchResultItem>> =
+        combine(multiSearchResults, selectedSearchCategory, com.example.util.SearchRanking::inCategory)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** The chips above the results: the type of the best match comes right after All. */
     override val searchChipOrder: StateFlow<List<MultiSearchCategory>> = multiSearchResults
         .map { com.example.util.SearchRanking.chipOrder(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MultiSearchCategory.entries)
 
-    override val searchCounts: StateFlow<SearchCounts> = multiSearchResults.map { list ->
-        val movies = list.count { it is TmdbSearchResultItem.Media && it.isMovie }
-        val tv = list.count { it is TmdbSearchResultItem.Media && !it.isMovie }
-        val people = list.count { it is TmdbSearchResultItem.Person }
-        SearchCounts(all = list.size, movies = movies, tvShows = tv, people = people)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SearchCounts())
+    override val searchCounts: StateFlow<SearchCounts> = multiSearchResults.map(com.example.util.SearchRanking::counts)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SearchCounts())
 
     // Trending Now (/trending/all/day) State
     val trendingItems = MutableStateFlow<List<MediaEntity>>(emptyList())
@@ -2930,7 +2918,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application),
     override fun loadTitleImages(media: MediaEntity) {
         if (titleImages.value.containsKey(media.id)) return
         viewModelScope.launch {
-            val images = repository.fetchTitleImages(media.id, getActiveTmdbApiKey())
+            val images = repository.titles.fetchTitleImages(media.id, getActiveTmdbApiKey())
             titleImages.update { it + (media.id to images) }
         }
     }
@@ -2940,8 +2928,8 @@ class MediaViewModel(application: Application) : AndroidViewModel(application),
         viewModelScope.launch {
             val key = getActiveTmdbApiKey()
             val language = userPreferences.value.languageCode
-            val reviews = async { repository.fetchTitleReviews(media.id, key) }
-            val similar = async { repository.fetchSimilarTitles(media.id, key, language) }
+            val reviews = async { repository.titles.fetchTitleReviews(media.id, key) }
+            val similar = async { repository.titles.fetchSimilarTitles(media.id, key, language) }
             titleReviews.update { it + (media.id to reviews.await()) }
             similarTitles.update { it + (media.id to similar.await()) }
         }
@@ -3927,7 +3915,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application),
             val lang = userPreferences.value.languageCode
             if (id.startsWith("tmdb_m_") || id.startsWith("tmdb_tv_")) {
                 titleTrailerJob = viewModelScope.launch {
-                    val trailer = repository.fetchTitleTrailer(id, key, lang, media?.originalLanguage)
+                    val trailer = repository.titles.fetchTitleTrailer(id, key, lang, media?.originalLanguage)
                     if (selectedMediaId.value == id) currentTitleTrailer.value = trailer
                 }
                 castLoadJob = viewModelScope.launch {

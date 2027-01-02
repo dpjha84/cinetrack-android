@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.example.platform.isTelevision
@@ -95,6 +96,9 @@ val AdaptiveMediumMax = 840.dp
 fun Modifier.contentWidth(max: Dp): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = max).fillMaxWidth()
 
 val LocalAdaptiveLayoutInfo = compositionLocalOf { AdaptiveLayoutInfo() }
+
+/** Whether titles can be saved here. Without a library, nothing offers to save, rate or tick off. */
+val LocalHasLibrary = staticCompositionLocalOf { true }
 
 @Composable
 fun AdaptiveLayoutProvider(

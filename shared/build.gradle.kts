@@ -79,7 +79,7 @@ abstract class SharedTexts : DefaultTask() {
 
 val sharedTexts = tasks.register<SharedTexts>("sharedTexts") {
   texts = rootProject.file("app/src/main/res/values/strings.xml")
-  code.from(fileTree("src") { include("**/*.kt") })
+  code.from(fileTree("src") { include("**/*.kt") }, fileTree("../web/src") { include("**/*.kt") })
   pictures = file("src/commonMain/composeResources")
   resources = layout.buildDirectory.dir("sharedResources")
 }

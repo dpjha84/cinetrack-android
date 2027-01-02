@@ -1177,6 +1177,9 @@ class MediaRepository(
             }.map { it.await() }.filter { it.second }.map { it.first }
         }
 
+    /** Shared with the web version: search, and what a title's page shows. */
+    val titles = com.example.data.catalog.TitleCatalog(TmdbClient.api, isPlayable = TmdbClient::isYouTubeVideoPlayable)
+
     /** Shared with the web version: titles for Tonight, and what streams on each app. */
     val streaming = com.example.data.catalog.StreamingCatalog(TmdbClient.waitingApi, TmdbClient.api)
 
@@ -1228,80 +1231,6 @@ class MediaRepository(
         }
     }
 
-    /** Public reviews for a title, longest first so the most useful ones lead. */
-    suspend fun fetchTitleReviews(mediaId: String, apiKey: String): List<com.example.data.model.TitleReview> =
-        withContext(Dispatchers.IO) {
-            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
-            runCatching {
-                val response = when {
-                    mediaId.startsWith("tmdb_m_") ->
-                        mediaId.removePrefix("tmdb_m_").toLongOrNull()?.let { TmdbClient.api.getMovieReviews(it, apiKey) }
-                    mediaId.startsWith("tmdb_tv_") ->
-                        mediaId.removePrefix("tmdb_tv_").toLongOrNull()?.let { TmdbClient.api.getTvReviews(it, apiKey) }
-                    else -> null
-                } ?: return@runCatching emptyList()
-                val cleaned = response.results
-                    .mapNotNull { dto ->
-                        val text = com.example.util.ReviewText.clean(dto.content.orEmpty())
-                        if (text.length < 40) return@mapNotNull null
-                        com.example.data.model.TitleReview(
-                            author = dto.author?.takeIf { it.isNotBlank() } ?: "Anonymous",
-                            rating = dto.authorDetails?.rating?.toFloat(),
-                            text = text,
-                            date = dto.createdAt?.take(10).orEmpty()
-                        )
-                    }
-                com.example.util.ReviewText.order(cleaned).take(10)
-            }.getOrDefault(emptyList())
-        }
-
-    /** Posters and backdrops for a title, best-rated first, as full-size image URLs. */
-    suspend fun fetchTitleImages(mediaId: String, apiKey: String): com.example.data.model.TitleImages =
-        withContext(Dispatchers.IO) {
-            val empty = com.example.data.model.TitleImages(emptyList(), emptyList())
-            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext empty
-            runCatching {
-                val r = when {
-                    mediaId.startsWith("tmdb_m_") ->
-                        mediaId.removePrefix("tmdb_m_").toLongOrNull()?.let { TmdbClient.api.getMovieImages(it, apiKey) }
-                    mediaId.startsWith("tmdb_tv_") ->
-                        mediaId.removePrefix("tmdb_tv_").toLongOrNull()?.let { TmdbClient.api.getTvImages(it, apiKey) }
-                    else -> null
-                } ?: return@runCatching empty
-                fun List<com.example.data.remote.tmdb.TmdbImageDto>?.urls(limit: Int) = orEmpty()
-                    .filter { !it.filePath.isNullOrBlank() }
-                    .sortedByDescending { it.voteAverage ?: 0.0 }
-                    .take(limit)
-                    .map { "https://image.tmdb.org/t/p/original${it.filePath}" }
-                com.example.data.model.TitleImages(r.posters.urls(20), r.backdrops.urls(30))
-            }.getOrDefault(empty)
-        }
-
-    /** "More like this" for a title page, from TMDB's recommendations. */
-    suspend fun fetchSimilarTitles(mediaId: String, apiKey: String, language: String?): List<MediaEntity> =
-        withContext(Dispatchers.IO) {
-            if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext emptyList()
-            val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true)) language else null
-            runCatching {
-                when {
-                    mediaId.startsWith("tmdb_m_") ->
-                        mediaId.removePrefix("tmdb_m_").toLongOrNull()?.let { id ->
-                            TmdbClient.api.getMovieRecommendations(id, apiKey, safeLanguage).results
-                                .map { TmdbMapping.toMediaEntity(it.copy(mediaType = "movie")) }
-                        }
-                    mediaId.startsWith("tmdb_tv_") ->
-                        mediaId.removePrefix("tmdb_tv_").toLongOrNull()?.let { id ->
-                            TmdbClient.api.getTvRecommendations(id, apiKey, safeLanguage).results
-                                .map { TmdbMapping.toMediaEntity(it.copy(mediaType = "tv")) }
-                        }
-                    else -> null
-                }.orEmpty()
-                    .filter { it.id != mediaId && !it.posterUrl.isNullOrBlank() }
-                    .distinctBy { it.id }
-                    .take(15)
-            }.getOrDefault(emptyList())
-        }
-
     suspend fun searchTmdb(query: String, apiKey: String, language: String?, region: String?): List<MediaEntity> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
@@ -1348,21 +1277,7 @@ class MediaRepository(
                 .getOrDefault(emptyList())
                 .sortedByDescending { it.communityRating }.take(10)
         }
-        val textLanguage = language?.takeIf { it.isNotBlank() && !it.equals("all", ignoreCase = true) }
-        val fresh = runCatching {
-            val results = if (isMovie) {
-                TmdbClient.api.discoverMovies(
-                    apiKey = apiKey, language = textLanguage,
-                    sortBy = "vote_average.desc", voteCountGte = 5000
-                ).results
-            } else {
-                TmdbClient.api.discoverTv(
-                    apiKey = apiKey, language = textLanguage,
-                    sortBy = "vote_average.desc", voteCountGte = 2000
-                ).results
-            }
-            results.take(10).map { TmdbMapping.toMediaEntity(it.copy(mediaType = if (isMovie) "movie" else "tv")) }
-        }.getOrNull().orEmpty()
+        val fresh = runCatching { titles.bestRated(isMovie, apiKey, language) }.getOrDefault(emptyList())
         if (fresh.isEmpty()) {
             return runCatching { mediaDao.getAllMediaList().filter { tag in it.feedTags.split(",") } }
                 .getOrDefault(emptyList())
@@ -1370,6 +1285,13 @@ class MediaRepository(
         }
         upsertWithFeedTag(fresh, tag)
         return fresh
+    }
+
+    private fun List<TmdbSearchResultItem>.entities(): List<MediaEntity> = flatMap {
+        when (it) {
+            is TmdbSearchResultItem.Media -> listOf(it.entity)
+            is TmdbSearchResultItem.Person -> it.knownFor
+        }
     }
 
     private suspend fun cacheSearchResultsInRoom(
@@ -1460,54 +1382,11 @@ class MediaRepository(
     ): List<TmdbSearchResultItem> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
-        val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true) && language.isNotBlank()) language else null
-        val safeRegion = if (region != null && region.length == 2 && !region.equals("AUTO", ignoreCase = true) && !region.equals("GLOBAL", ignoreCase = true)) region.uppercase() else null
-
         if (apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY") {
             try {
-                val response = TmdbClient.api.searchMulti(
-                    apiKey = apiKey,
-                    query = trimmed,
-                    language = safeLanguage,
-                    region = safeRegion
-                )
-
-                val hits = mutableListOf<SearchRanking.Hit<TmdbSearchResultItem>>()
-                val entitiesToCache = mutableListOf<MediaEntity>()
-
-                response.results.forEach { dto ->
-                    if (dto.mediaType == "person") {
-                        val profile = dto.profilePath?.let { "https://image.tmdb.org/t/p/w500$it" }
-                        val knownForEntities = dto.knownFor?.map { TmdbMapping.knownForToEntity(it) } ?: emptyList()
-                        entitiesToCache.addAll(knownForEntities)
-                        val person = TmdbSearchResultItem.Person(
-                            id = dto.id,
-                            name = dto.name ?: "Unknown Person",
-                            profileUrl = profile,
-                            department = dto.knownForDepartment ?: "Acting",
-                            knownFor = knownForEntities,
-                            popularity = dto.popularity ?: 0.0
-                        )
-                        hits.add(SearchRanking.Hit(person, person.name, isPerson = true, popularity = person.popularity, votes = 0))
-                    } else {
-                        val isMovie = dto.mediaType == "movie" || dto.title != null
-                        val entity = TmdbMapping.toMediaEntity(dto)
-                        entitiesToCache.add(entity)
-                        hits.add(
-                            SearchRanking.Hit(
-                                TmdbSearchResultItem.Media(entity = entity, isMovie = isMovie),
-                                entity.title,
-                                isPerson = false,
-                                popularity = dto.popularity ?: 0.0,
-                                votes = dto.voteCount ?: 0
-                            )
-                        )
-                    }
-                }
-
-                val results = SearchRanking.order(trimmed, hits)
+                val results = titles.search(trimmed, apiKey, language, region)
                 if (results.isNotEmpty()) {
-                    cacheSearchResultsInRoom(trimmed, results, entitiesToCache)
+                    cacheSearchResultsInRoom(trimmed, results, results.entities())
                     return@withContext results
                 }
             } catch (e: Exception) {
@@ -1527,94 +1406,12 @@ class MediaRepository(
         val normalized = genre.trim()
         if (normalized.isBlank()) return@withContext emptyList()
 
-        val (movieGenreId, tvGenreId) = when (normalized.lowercase()) {
-            "action" -> "28" to "10759"
-            "adventure" -> "12" to "10759"
-            "animation" -> "16" to "16"
-            "comedy" -> "35" to "35"
-            "crime" -> "80" to "80"
-            "documentary" -> "99" to "99"
-            "drama" -> "18" to "18"
-            "family" -> "10751" to "10751"
-            "fantasy" -> "14" to "10765"
-            "history" -> "36" to null
-            "horror" -> "27" to null
-            "music" -> "10402" to null
-            "mystery" -> "9648" to "9648"
-            "romance" -> "10749" to null
-            "sci-fi", "science fiction" -> "878" to "10765"
-            "thriller" -> "53" to "80|9648"
-            "war" -> "10752" to "10768"
-            "western" -> "37" to "37"
-            else -> null to null
-        }
-
-        val safeLanguage = if (language != null && !language.equals("all", ignoreCase = true) && language.isNotBlank()) language else null
-        val safeRegion = if (region != null && region.length == 2 && !region.equals("AUTO", ignoreCase = true) && !region.equals("GLOBAL", ignoreCase = true)) region.uppercase() else null
-
-        if (apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY" && (movieGenreId != null || tvGenreId != null)) {
+        if (apiKey.isNotBlank() && apiKey != "YOUR_TMDB_API_KEY") {
             try {
-                val (movieResults, tvResults) = coroutineScope {
-                    val moviesDeferred = async {
-                        if (movieGenreId != null) {
-                            try {
-                                TmdbClient.api.discoverMovies(
-                                    apiKey = apiKey,
-                                    language = safeLanguage,
-                                    region = safeRegion,
-                                    withGenres = movieGenreId,
-                                    sortBy = "popularity.desc"
-                                ).results.map { dto ->
-                                    TmdbMapping.toMediaEntity(dto.copy(mediaType = "movie"))
-                                }
-                            } catch (_: Exception) {
-                                emptyList()
-                            }
-                        } else emptyList()
-                    }
-                    val tvDeferred = async {
-                        if (tvGenreId != null) {
-                            try {
-                                TmdbClient.api.discoverTv(
-                                    apiKey = apiKey,
-                                    language = safeLanguage,
-                                    region = safeRegion,
-                                    withGenres = tvGenreId,
-                                    sortBy = "popularity.desc"
-                                ).results.map { dto ->
-                                    TmdbMapping.toMediaEntity(dto.copy(mediaType = "tv"))
-                                }
-                            } catch (_: Exception) {
-                                emptyList()
-                            }
-                        } else emptyList()
-                    }
-                    moviesDeferred.await() to tvDeferred.await()
-                }
-
-                // Interleave Movies and TV Series so both appear cleanly in the "All" tab
-                val combined = mutableListOf<TmdbSearchResultItem>()
-                val entitiesToCache = mutableListOf<MediaEntity>()
-                val maxSize = maxOf(movieResults.size, tvResults.size)
-                for (i in 0 until maxSize) {
-                    if (i < movieResults.size) {
-                        val m = movieResults[i]
-                        entitiesToCache.add(m)
-                        combined.add(TmdbSearchResultItem.Media(entity = m, isMovie = true))
-                    }
-                    if (i < tvResults.size) {
-                        val tv = tvResults[i]
-                        entitiesToCache.add(tv)
-                        combined.add(TmdbSearchResultItem.Media(entity = tv, isMovie = false))
-                    }
-                }
-
-                val deduped = combined.distinctBy {
-                    (it as TmdbSearchResultItem.Media).entity.id
-                }
-                if (deduped.isNotEmpty()) {
-                    cacheSearchResultsInRoom("genre:${normalized.lowercase()}", deduped, entitiesToCache)
-                    return@withContext deduped
+                val results = titles.ofGenre(normalized, apiKey, language, region)
+                if (results.isNotEmpty()) {
+                    cacheSearchResultsInRoom("genre:${normalized.lowercase()}", results, results.entities())
+                    return@withContext results
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -1853,14 +1650,7 @@ class MediaRepository(
                 val latestExisting = mediaDao.getMediaByIdDirect(id)
                 val updated = TmdbMapping.movieDetailToEntity(detail, latestExisting)
                 mediaDao.insertOrUpdate(updated)
-                return@withContext detail.credits?.cast?.take(12)?.map { dto ->
-                    CastMemberItem(
-                        id = dto.id ?: 0L,
-                        name = dto.name,
-                        character = dto.character?.takeIf { it.isNotBlank() },
-                        profileUrl = dto.profilePath?.let { "${TmdbMapping.IMAGE_BASE_URL}$it" }
-                    )
-                }.orEmpty()
+                return@withContext titles.cast(detail.credits)
             } else if (id.startsWith("tmdb_tv_")) {
                 val tmdbId = id.removePrefix("tmdb_tv_").toLongOrNull() ?: return@withContext emptyList()
                 val detail = TmdbClient.api.getTvDetails(tmdbId, apiKey)
@@ -1869,33 +1659,9 @@ class MediaRepository(
                 val updated = TmdbMapping.tvDetailToEntity(detail, latestExisting)
                 mediaDao.insertOrUpdate(updated)
                 detail.seasons?.filter { (it.seasonNumber ?: 0) > 0 }?.takeIf { it.isNotEmpty() }?.let { tmdbSeasons ->
-                    baseSeasonsCache["${id}_true"] = tmdbSeasons.map { s ->
-                        val sNum = s.seasonNumber ?: 1
-                        val poster = s.posterPath?.let { "${TmdbMapping.IMAGE_BASE_URL}$it" } ?: updated.posterUrl
-                        SeasonItem(
-                            seriesId = id,
-                            seriesTitle = updated.title,
-                            seasonNumber = sNum,
-                            name = s.name ?: "Season $sNum",
-                            overview = s.overview.orEmpty().ifBlank { updated.overview },
-                            posterUrl = poster,
-                            backdropUrl = updated.backdropUrl,
-                            // Unknown season details stay empty; nothing is filled in from the series.
-                            episodeCount = (s.episodeCount ?: 0).coerceAtLeast(0),
-                            releaseYear = s.airDate.orEmpty().take(4).toIntOrNull() ?: 0,
-                            airDate = s.airDate.orEmpty(),
-                            rating = (s.voteAverage?.toFloat() ?: updated.communityRating)
-                        )
-                    }
+                    baseSeasonsCache["${id}_true"] = titles.seasons(tmdbSeasons, updated)
                 }
-                return@withContext detail.credits?.cast?.take(12)?.map { dto ->
-                    CastMemberItem(
-                        id = dto.id ?: 0L,
-                        name = dto.name,
-                        character = dto.character?.takeIf { it.isNotBlank() },
-                        profileUrl = dto.profilePath?.let { "${TmdbMapping.IMAGE_BASE_URL}$it" }
-                    )
-                }.orEmpty()
+                return@withContext titles.cast(detail.credits)
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -1932,56 +1698,10 @@ class MediaRepository(
                 ?: response.results?.get(regionCode.uppercase())
                 ?: return@withContext null
 
-            val regionLabel = RegionalDefaults.getRegionLabel(regionCode)
-            val streamItems = (regionData.flatrate.orEmpty()).mapIndexed { idx, p ->
-                WatchProviderItem(
-                    id = p.providerId ?: (idx + 1),
-                    name = p.providerName,
-                    logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
-                    type = WatchProviderType.STREAM,
-                    webLink = regionData.link
-                )
-            }
-            val freeItems = (regionData.free.orEmpty() + regionData.ads.orEmpty()).mapIndexed { idx, p ->
-                WatchProviderItem(
-                    id = p.providerId ?: (idx + 100),
-                    name = p.providerName,
-                    logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
-                    type = WatchProviderType.FREE,
-                    webLink = regionData.link
-                )
-            }
-            val rentItems = regionData.rent.orEmpty().mapIndexed { idx, p ->
-                WatchProviderItem(
-                    id = p.providerId ?: (idx + 200),
-                    name = p.providerName,
-                    logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
-                    type = WatchProviderType.RENT,
-                    webLink = regionData.link
-                )
-            }
-            val buyItems = regionData.buy.orEmpty().mapIndexed { idx, p ->
-                WatchProviderItem(
-                    id = p.providerId ?: (idx + 300),
-                    name = p.providerName,
-                    logoUrl = p.logoPath?.let { "https://image.tmdb.org/t/p/w154$it" },
-                    type = WatchProviderType.BUY,
-                    webLink = regionData.link
-                )
-            }
-
-            val info = WatchProvidersInfo(
-                regionCode = regionCode,
-                regionLabel = regionLabel,
-                stream = streamItems,
-                free = freeItems,
-                rent = rentItems,
-                buy = buyItems,
-                justWatchLink = regionData.link
-            )
+            val info = titles.providersInfo(regionData, regionCode)
 
             // Replace/upsert regional streaming providers tag cleanly without duplicating blocks
-            val includedItems = (streamItems + freeItems).distinctBy { it.name }
+            val includedItems = (info.stream + info.free).distinctBy { it.name }
             if (existing != null && includedItems.isNotEmpty()) {
                 val upperReg = regionCode.uppercase()
                 val newProviderNames = includedItems.joinToString(",") { it.name }
@@ -3382,41 +3102,6 @@ class MediaRepository(
         // Only undo progress that was really there.
         if (!cleared || before.watchedEpisodes == 0) return current
         return SeasonProgressRules.statusAfterClearing(current, earlierStatusStore?.take(before.id))
-    }
-
-    /** Trailers already looked up for title pages, so going back to a page doesn't ask again. */
-    private val titleTrailers = java.util.concurrent.ConcurrentHashMap<String, TmdbVideoDto>()
-
-    /** The trailer (or teaser) to play from a title's page, or null when it has none. */
-    suspend fun fetchTitleTrailer(
-        mediaId: String,
-        apiKey: String,
-        language: String?,
-        originalLanguage: String?
-    ): TmdbVideoDto? = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank() || apiKey == "YOUR_TMDB_API_KEY") return@withContext null
-        val cacheKey = "$mediaId|$language"
-        titleTrailers[cacheKey]?.let { return@withContext it }
-        try {
-            val include = com.example.util.TrailerPick.languagesToAsk(language, originalLanguage)
-            val ask = include.substringBefore(',')
-            val videos = when {
-                mediaId.startsWith("tmdb_m_") -> mediaId.removePrefix("tmdb_m_").toLongOrNull()
-                    ?.let { TmdbClient.api.getMovieVideos(it, apiKey, language = ask, includeVideoLanguage = include) }
-                mediaId.startsWith("tmdb_tv_") -> mediaId.removePrefix("tmdb_tv_").toLongOrNull()
-                    ?.let { TmdbClient.api.getTvVideos(it, apiKey, language = ask, includeVideoLanguage = include) }
-                else -> null
-            } ?: return@withContext null
-            com.example.util.TrailerPick.ranked(videos.results, language, originalLanguage)
-                .take(3)
-                .firstOrNull { TmdbClient.isYouTubeVideoPlayable(it.key) }
-                ?.also { titleTrailers[cacheKey] = it }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
     }
 
     private fun normalizeTrailerTitle(title: String): String {

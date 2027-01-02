@@ -1,6 +1,7 @@
 package com.example.util
 
 import com.example.data.model.MultiSearchCategory
+import com.example.data.model.SearchCounts
 import com.example.data.model.TmdbSearchResultItem
 import com.example.platform.separateAccents
 
@@ -87,6 +88,20 @@ object SearchRanking {
             .lowercase()
             .replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), " ")
             .trim()
+
+    fun inCategory(results: List<TmdbSearchResultItem>, category: MultiSearchCategory): List<TmdbSearchResultItem> = when (category) {
+        MultiSearchCategory.ALL -> results
+        MultiSearchCategory.MOVIES -> results.filter { it is TmdbSearchResultItem.Media && it.isMovie }
+        MultiSearchCategory.TV_SHOWS -> results.filter { it is TmdbSearchResultItem.Media && !it.isMovie }
+        MultiSearchCategory.PEOPLE -> results.filterIsInstance<TmdbSearchResultItem.Person>()
+    }
+
+    fun counts(results: List<TmdbSearchResultItem>) = SearchCounts(
+        all = results.size,
+        movies = inCategory(results, MultiSearchCategory.MOVIES).size,
+        tvShows = inCategory(results, MultiSearchCategory.TV_SHOWS).size,
+        people = inCategory(results, MultiSearchCategory.PEOPLE).size
+    )
 
     /** All first, then the type of the best match, then the others in their usual order. */
     fun chipOrder(results: List<TmdbSearchResultItem>): List<MultiSearchCategory> {

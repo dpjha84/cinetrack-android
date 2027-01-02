@@ -45,6 +45,11 @@ class StreamingCatalog(private val waitingApi: TmdbApi, private val api: TmdbApi
         }
     }
 
+    /** Logos of the streaming apps we know, by canonical name. */
+    suspend fun appLogos(regionCode: String, apiKey: String): Map<String, String> =
+        OttAdviceRules.pickLogos(providerList(regionCode.uppercase(), apiKey).mapNotNull { p -> p.logoPath?.let { p.providerName to it } })
+            .mapValues { "https://image.tmdb.org/t/p/w154${it.value}" }
+
     /**
      * TMDB ids of the streaming apps we know, by canonical name: the ids of [fetchProviderCatalog],
      * without its wait behind Home's requests and, outside India, for the count of every app's titles.
