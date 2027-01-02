@@ -20,6 +20,24 @@ object CloudSyncPolicy {
         }
     }
 
+    /**
+     * Rows on this device that another device has deleted: they reached the cloud before and are gone now.
+     * A row that never got there (added offline, or before the first sync) is new, not deleted.
+     */
+    fun deletedElsewhere(local: Set<String>, cloud: Set<String>, seenInCloud: Set<String>?): Set<String> =
+        local.filterTo(mutableSetOf()) { it !in cloud && it in seenInCloud.orEmpty() }
+
+    private val reservedId = Regex("\\.{1,2}|__.*__")
+
+    /**
+     * Firestore can't use "/" in a document's id, so "Action/Comedy" is stored under a lookalike slash.
+     * The real name is a field of the document, which is what every app version reads.
+     */
+    fun listDocumentId(name: String): String {
+        val safe = name.replace('/', '\u2215')
+        return if (reservedId.matches(safe)) "\u2215$safe" else safe
+    }
+
     /** Automatic syncs (app start, reconnect) run at most this often. Manual sync ignores it. */
     const val AUTO_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000L
 

@@ -653,6 +653,7 @@ fun MediaDetailScreen(
                                 media = media,
                                 seasons = seasons,
                                 isLoadingSeasons = isLoadingSeasons,
+                                onRetry = { viewModel.loadSeasonsForMedia(media) }.takeIf { media.id.startsWith("tmdb_") },
                                 onSetSeasonStatus = { sNum, status ->
                                     viewModel.setSeasonWatchStatus(media, sNum, status)
                                 },
@@ -741,6 +742,7 @@ fun MediaDetailScreen(
                             media = media,
                             seasons = seasons,
                             isLoadingSeasons = isLoadingSeasons,
+                            onRetry = { viewModel.loadSeasonsForMedia(media) }.takeIf { media.id.startsWith("tmdb_") },
                             onSetSeasonStatus = { sNum, status ->
                                 viewModel.setSeasonWatchStatus(media, sNum, status)
                             },
@@ -1830,6 +1832,7 @@ private fun MediaSeasonsSection(
     media: MediaEntity,
     seasons: List<SeasonItem>,
     isLoadingSeasons: Boolean,
+    onRetry: (() -> Unit)?,
     onSetSeasonStatus: (Int, TvWatchStatus) -> Unit,
     onOpenSeasonDetail: (SeasonItem) -> Unit
 ) {
@@ -1876,6 +1879,8 @@ private fun MediaSeasonsSection(
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
+
+                    if (seasons.isEmpty() && !isLoadingSeasons) EpisodesNotLoaded(onRetry = onRetry)
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         seasons.forEach { seasonItem ->

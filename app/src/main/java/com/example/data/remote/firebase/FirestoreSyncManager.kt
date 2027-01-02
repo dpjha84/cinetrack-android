@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.tasks.await
 
@@ -40,9 +41,56 @@ class FirestoreSyncManager(
                 // Signed out: local data is gone, so the next sign-in must sync straight away.
                 remove("last_pull_uid")
                 remove("last_pull_at")
+                remove(KEY_STARTER_LISTS_DONE)
             } else putString("last_synced_uid", userId)
+            // What is remembered about cloud rows belongs to one account only.
+            if (userId != getLastSyncedUserId()) {
+                SyncedKind.entries.forEach {
+                    remove(it.seenKey)
+                    remove(it.deletedKey)
+                }
+            }
         }.commit()
     }
+
+    /** Rows that carry no change time of their own, so a deletion has to be remembered here. */
+    enum class SyncedKind(internal val seenKey: String, internal val deletedKey: String) {
+        LIST("lists_seen_in_cloud", "lists_deleted_here"),
+        PERSON("people_seen_in_cloud", "people_deleted_here")
+    }
+
+    /** Rows known to have reached the cloud, or null before this account's first sync on this device. */
+    fun seenInCloud(kind: SyncedKind): Set<String>? = syncPrefs.getStringSet(kind.seenKey, null)?.toSet()
+
+    /** Rows deleted on this device whose cloud copy is not confirmed gone. */
+    fun deletedHere(kind: SyncedKind): Set<String> = syncPrefs.getStringSet(kind.deletedKey, null)?.toSet().orEmpty()
+
+    fun setSeenInCloud(kind: SyncedKind, ids: Set<String>) {
+        synchronized(syncPrefs) { syncPrefs.edit().putStringSet(kind.seenKey, ids).commit() }
+    }
+
+    private fun noteUploaded(kind: SyncedKind, id: String) = synchronized(syncPrefs) {
+        // Before the first sync there is nothing to add to: that sync records everything itself.
+        seenInCloud(kind)?.let { syncPrefs.edit().putStringSet(kind.seenKey, it + id).commit() }
+    }
+
+    private fun noteDeleted(kind: SyncedKind, id: String, inCloudToo: Boolean) = synchronized(syncPrefs) {
+        val waiting = deletedHere(kind)
+        syncPrefs.edit().putStringSet(kind.deletedKey, if (inCloudToo) waiting - id else waiting + id).apply {
+            if (inCloudToo) seenInCloud(kind)?.let { putStringSet(kind.seenKey, it - id) }
+        }.commit()
+    }
+
+    /** The row exists here again, so an earlier deletion no longer counts. */
+    private fun forgetDeleted(kind: SyncedKind, id: String) = synchronized(syncPrefs) {
+        val waiting = deletedHere(kind)
+        if (id in waiting) syncPrefs.edit().putStringSet(kind.deletedKey, waiting - id).commit()
+    }
+
+    /** The starter lists are offered once; someone who deletes them all doesn't get them again. */
+    var starterListsDone: Boolean
+        get() = syncPrefs.getBoolean(KEY_STARTER_LISTS_DONE, false)
+        set(value) { syncPrefs.edit().putBoolean(KEY_STARTER_LISTS_DONE, value).commit() }
 
     fun isAutoSyncDue(userId: String, now: Long = System.currentTimeMillis()): Boolean =
         syncPrefs.getString("last_pull_uid", null) != userId ||
@@ -171,11 +219,13 @@ class FirestoreSyncManager(
         }
     }
 
-    suspend fun uploadCollection(userId: String, collection: CustomCollectionEntity) {
-        if (userId.isBlank()) return
-        try {
+    /** True when the cloud confirmed it. */
+    suspend fun uploadCollection(userId: String, collection: CustomCollectionEntity): Boolean {
+        if (userId.isBlank()) return false
+        forgetDeleted(SyncedKind.LIST, collection.name)
+        return try {
             val docRef = firestore.collection("users").document(userId)
-                .collection("custom_collections").document(collection.name)
+                .collection("custom_collections").document(CloudSyncPolicy.listDocumentId(collection.name))
 
             val payload = hashMapOf(
                 "name" to collection.name,
@@ -184,17 +234,27 @@ class FirestoreSyncManager(
                 "userId" to userId
             )
             docRef.set(payload, SetOptions.merge()).await()
+            noteUploaded(SyncedKind.LIST, collection.name)
+            true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Failed to upload collection ${collection.name} to Firestore: ${e.message}")
+            false
         }
     }
 
     suspend fun deleteCollection(userId: String, name: String) {
         if (userId.isBlank()) return
+        // Noted first: if this can't reach the cloud now, the next sync finishes it.
+        noteDeleted(SyncedKind.LIST, name, inCloudToo = false)
         try {
             firestore.collection("users").document(userId)
-                .collection("custom_collections").document(name)
+                .collection("custom_collections").document(CloudSyncPolicy.listDocumentId(name))
                 .delete().await()
+            noteDeleted(SyncedKind.LIST, name, inCloudToo = true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Failed to delete collection $name in Firestore: ${e.message}")
         }
@@ -267,9 +327,11 @@ class FirestoreSyncManager(
         }
     }
 
-    suspend fun uploadFavoritePerson(userId: String, person: FavoritePersonEntity) {
-        if (userId.isBlank()) return
-        try {
+    /** True when the cloud confirmed it. */
+    suspend fun uploadFavoritePerson(userId: String, person: FavoritePersonEntity): Boolean {
+        if (userId.isBlank()) return false
+        forgetDeleted(SyncedKind.PERSON, person.id)
+        return try {
             val docRef = firestore.collection("users").document(userId)
                 .collection("favorite_people").document(person.id)
 
@@ -286,17 +348,26 @@ class FirestoreSyncManager(
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             docRef.set(payload, SetOptions.merge()).await()
+            noteUploaded(SyncedKind.PERSON, person.id)
+            true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Failed to upload favorite person ${person.name} to Firestore: ${e.message}")
+            false
         }
     }
 
     suspend fun deleteFavoritePerson(userId: String, personStorageId: String) {
         if (userId.isBlank()) return
+        noteDeleted(SyncedKind.PERSON, personStorageId, inCloudToo = false)
         try {
             firestore.collection("users").document(userId)
                 .collection("favorite_people").document(personStorageId)
                 .delete().await()
+            noteDeleted(SyncedKind.PERSON, personStorageId, inCloudToo = true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Failed to delete favorite person $personStorageId in Firestore: ${e.message}")
         }
@@ -445,7 +516,9 @@ class FirestoreSyncManager(
                 )
             } else null
 
-            CloudDataPackage(mediaList, collections, prefs, favPeople, tvProgress, cloudEntitlement)
+            // Without a connection Firestore answers from its own copy, which may be old or empty.
+            val fromServer = listOf(mediaSnap, collectionsSnap, favPeopleSnap, tvProgressSnap).none { it.metadata.isFromCache }
+            CloudDataPackage(mediaList, collections, prefs, favPeople, tvProgress, cloudEntitlement, fromServer)
         } catch (e: Exception) {
             Log.e(TAG, "Error pulling data from Firestore: ${e.message}", e)
             null
@@ -498,6 +571,12 @@ class FirestoreSyncManager(
         val preferences: UserPreferencesEntity?,
         val favoritePeople: List<FavoritePersonEntity> = emptyList(),
         val tvProgress: List<TvProgressEntity> = emptyList(),
-        val entitlement: CloudEntitlement? = null
+        val entitlement: CloudEntitlement? = null,
+        /** False when Firestore answered from this device: something missing then doesn't mean it was deleted. */
+        val fromServer: Boolean = false
     )
+
+    private companion object {
+        const val KEY_STARTER_LISTS_DONE = "starter_lists_done"
+    }
 }

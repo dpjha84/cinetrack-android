@@ -4,6 +4,11 @@ import com.example.data.model.EpisodeItem
 import com.example.data.model.SeasonItem
 import com.example.data.model.TvWatchStatus
 
+/**
+ * Seasons and episodes for shows with no live or saved data. The titles listed by hand belong to the
+ * bundled catalog of early versions, which people may still have in their library. For any other show
+ * nothing is made up: no titles, dates, ratings or descriptions.
+ */
 object SampleTvEpisodeData {
 
     fun getCuratedSeasons(media: MediaEntity): List<SeasonItem> {
@@ -625,11 +630,12 @@ object SampleTvEpisodeData {
                 )
             )
 
-            else -> generateGenericSeasons(media)
+            else -> numberedSeasons(media)
         }
     }
 
-    fun getCuratedEpisodes(media: MediaEntity, seasonNumber: Int): List<EpisodeItem> {
+    /** [knownCount] is the season's real number of episodes, or 0 when that is unknown. */
+    fun getCuratedEpisodes(media: MediaEntity, seasonNumber: Int, knownCount: Int = 0): List<EpisodeItem> {
         val seriesId = media.id
         val seriesTitle = media.title
         val backdrop = media.backdropUrl
@@ -820,7 +826,7 @@ object SampleTvEpisodeData {
                         writer = "The Duffer Brothers"
                     )
                 )
-                else -> generateGenericEpisodesForSeason(media, seasonNumber, 8)
+                else -> numberedEpisodes(media, seasonNumber, 8)
             }
 
             "tv_breaking_bad" -> when (seasonNumber) {
@@ -978,7 +984,7 @@ object SampleTvEpisodeData {
                         writer = "Vince Gilligan"
                     )
                 )
-                else -> generateGenericEpisodesForSeason(media, seasonNumber, 13)
+                else -> numberedEpisodes(media, seasonNumber, 13)
             }
 
             "tv_the_bear" -> when (seasonNumber) {
@@ -1076,7 +1082,7 @@ object SampleTvEpisodeData {
                         writer = "Alex O'Keefe"
                     )
                 )
-                else -> generateGenericEpisodesForSeason(media, seasonNumber, 10)
+                else -> numberedEpisodes(media, seasonNumber, 10)
             }
 
             "tv_shogun" -> listOf(
@@ -1280,125 +1286,60 @@ object SampleTvEpisodeData {
                         writer = "Dan Erickson"
                     )
                 )
-                2 -> (1..10).map { epNum ->
-                    val epTitles = listOf(
-                        "Goodbye Lumon",
-                        "The Innie Awakening",
-                        "Reintegration",
-                        "The Testing Floor",
-                        "Department of the Unsevered",
-                        "Board Directive",
-                        "Kier's Protocol",
-                        "The Overtime Contingency",
-                        "The Subterfuge",
-                        "The Cold Harbor"
-                    )
-                    EpisodeItem(
-                        id = "${seriesId}_s2_e$epNum",
-                        seriesId = seriesId,
-                        seriesTitle = seriesTitle,
-                        seasonNumber = 2,
-                        episodeNumber = epNum,
-                        title = epTitles.getOrElse(epNum - 1) { "Episode $epNum" },
-                        overview = "Mark Scout and his coworkers navigate the escalating aftermath of their rebellion on Lumon's severed floor as deep secrets surface.",
-                        stillUrl = "https://image.tmdb.org/t/p/w780/ixgFmf1X59PUZam2qbAfskx2gQr.jpg",
-                        airDate = "2025-0${((epNum - 1) % 3) + 1}-17",
-                        runtimeMinutes = 52 + (epNum % 8),
-                        rating = 9.0f + ((epNum % 5) * 0.1f),
-                        director = "Ben Stiller",
-                        writer = "Dan Erickson"
-                    )
-                }
-                else -> generateGenericEpisodesForSeason(media, seasonNumber, 9)
+                2 -> numberedEpisodes(media, seasonNumber, 10)
+                else -> numberedEpisodes(media, seasonNumber, 9)
             }
 
-            else -> generateGenericEpisodesForSeason(
-                media = media,
-                seasonNumber = seasonNumber,
-                count = if (media.totalEpisodes > 0 && media.totalSeasons > 0) {
-                    (media.totalEpisodes / media.totalSeasons).coerceIn(4, 16)
-                } else 8
-            )
+            else -> emptyList()
         }
 
         return episodes.ifEmpty {
-            generateGenericEpisodesForSeason(media, seasonNumber, 8)
+            numberedEpisodes(media, seasonNumber, knownCount)
         }
     }
 
-    private fun generateGenericSeasons(media: MediaEntity): List<SeasonItem> {
+    /**
+     * Season numbers for imported and custom shows, spread over the totals they were saved with. A TMDB
+     * show gets none: its real seasons come with the next connection, and guessed ones would be saved
+     * as watched episodes.
+     */
+    private fun numberedSeasons(media: MediaEntity): List<SeasonItem> {
+        if (media.id.startsWith("tmdb_")) return emptyList()
+        if (media.totalEpisodes <= 0) return emptyList()
         val totalSeasons = maxOf(1, media.totalSeasons)
-        val episodesPerSeason = if (media.totalEpisodes > 0) {
-            maxOf(1, (media.totalEpisodes + totalSeasons - 1) / totalSeasons)
-        } else 8
-
-        val startYear = media.releaseYear
-
-        return (1..totalSeasons).map { sNum ->
-            val seasonYear = startYear + (sNum - 1)
+        val perSeason = maxOf(1, (media.totalEpisodes + totalSeasons - 1) / totalSeasons)
+        return (1..totalSeasons).map { number ->
             SeasonItem(
                 seriesId = media.id,
                 seriesTitle = media.title,
-                seasonNumber = sNum,
-                name = "Season $sNum",
-                overview = if (sNum == 1) {
-                    media.overview.ifBlank { "The premiere season introducing the world, secrets, and characters of ${media.title}." }
-                } else {
-                    "Season $sNum continues the escalating story of ${media.title} with higher stakes, deeper conflicts, and critical turning points."
-                },
+                seasonNumber = number,
+                name = "Season $number",
+                overview = "",
                 posterUrl = media.posterUrl,
                 backdropUrl = media.backdropUrl,
-                episodeCount = episodesPerSeason,
-                releaseYear = seasonYear,
-                airDate = "$seasonYear-0${(sNum % 9) + 1}-15",
-                rating = (media.communityRating - (sNum * 0.1f)).coerceIn(7.0f, 9.8f)
+                episodeCount = perSeason,
+                releaseYear = 0,
+                airDate = "",
+                rating = 0f
             )
         }
     }
 
-    private fun generateGenericEpisodesForSeason(media: MediaEntity, seasonNumber: Int, count: Int): List<EpisodeItem> {
-        val titles = listOf(
-            "The Beginning of the End",
-            "Shadows and Whispers",
-            "Point of No Return",
-            "A House Divided",
-            "The Reckoning",
-            "Ghosts of the Past",
-            "Under the Surface",
-            "Crossroads",
-            "The Turning Point",
-            "Into the Abyss",
-            "The Gathering Storm",
-            "Truth and Consequence",
-            "Final Gambit",
-            "Echoes of Deception",
-            "Ascension",
-            "The Endgame"
-        )
-
-        val year = media.releaseYear + (seasonNumber - 1)
-
-        return (1..count).map { epNum ->
-            val title = if (epNum <= titles.size) titles[epNum - 1] else "Episode $epNum"
-            val runtime = 42 + ((epNum * 7) % 25)
-            val month = ((epNum % 12) + 1).toString().padStart(2, '0')
-            val day = ((epNum * 3) % 27 + 1).toString().padStart(2, '0')
-
+    /** "Episode 1" to "Episode [count]" and nothing else, so they can still be ticked offline. */
+    private fun numberedEpisodes(media: MediaEntity, seasonNumber: Int, count: Int): List<EpisodeItem> =
+        (1..count).map { number ->
             EpisodeItem(
-                id = "${media.id}_s${seasonNumber}_e${epNum}",
+                id = "${media.id}_s${seasonNumber}_e${number}",
                 seriesId = media.id,
                 seriesTitle = media.title,
                 seasonNumber = seasonNumber,
-                episodeNumber = epNum,
-                title = title,
-                overview = "In this chapter of ${media.title}, unexpected developments test alliances and force dangerous choices as secrets are uncovered.",
+                episodeNumber = number,
+                title = "Episode $number",
+                overview = "",
                 stillUrl = media.backdropUrl.ifBlank { media.posterUrl },
-                airDate = "$year-$month-$day",
-                runtimeMinutes = runtime,
-                rating = (media.communityRating + ((epNum % 5) * 0.15f) - 0.3f).coerceIn(7.2f, 9.6f),
-                director = media.directorOrCreator.ifBlank { "Executive Production" },
-                writer = media.directorOrCreator.ifBlank { "Screenplay Team" }
+                airDate = "",
+                runtimeMinutes = 0,
+                rating = 0f
             )
         }
-    }
 }

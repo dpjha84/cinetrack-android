@@ -236,6 +236,7 @@
     <string name="ui_stars">%1$s stars</string>
     <string name="ui_your_rating_review">Your rating &amp; review</string>
     <string name="ui_tap_a_season_for_episodes_details">Tap a season for episodes &amp; details</string>
+    <string name="ui_episodes_not_available">Episode details aren\'t available right now.</string>
     <string name="ui_seasons_episodes">Seasons &amp; episodes</string>
     <string name="ui_watch_s_e_on">Watch S%1$s · E%2$s on %3$s</string>
     <string name="ui_undo">Undo</string>

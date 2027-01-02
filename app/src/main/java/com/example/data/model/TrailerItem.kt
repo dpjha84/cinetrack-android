@@ -88,7 +88,7 @@ data class TrailerItem(
             communityRating = communityRating,
             runtimeMinutes = 0, // unknown until the real runtime is fetched
             totalSeasons = if (isMovie) 0 else 1,
-            totalEpisodes = if (isMovie) 1 else 10,
+            totalEpisodes = if (isMovie) 1 else 0, // as above
             originalLanguage = language,
             originCountry = originCountry
         )

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.heightIn
+import com.example.ui.components.wpButtonColors
 import com.example.ui.components.wpCardColors
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
@@ -357,6 +358,14 @@ fun SeasonDetailScreen(
             }
 
             // Episodes List
+            if (episodes.isEmpty() && !isLoadingEpisodes) {
+                item {
+                    EpisodesNotLoaded(
+                        onRetry = { viewModel.loadEpisodesForSeason(media, season.seasonNumber) }.takeIf { media.id.startsWith("tmdb_") },
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            }
             if (episodes.size > 1) {
                 item { MarkUpToHint(Modifier.padding(horizontal = 16.dp)) }
             }
@@ -924,6 +933,24 @@ private fun SeasonWatchStatusCard(
     }
 }
 
+/** Shown in place of seasons or episodes that couldn't be loaded. [onRetry] is null when asking again can't help. */
+@Composable
+internal fun EpisodesNotLoaded(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.ui_episodes_not_available),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (onRetry != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(colors = wpButtonColors(), onClick = onRetry, modifier = Modifier.testTag("button_retry_episodes")) {
+                Text(stringResource(R.string.ui_try_again))
+            }
+        }
+    }
+}
+
 @Composable
 private fun MarkUpToHint(modifier: Modifier = Modifier) {
     Text(
@@ -1249,20 +1276,21 @@ fun EpisodeDetailDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = stringResource(R.string.ui_min, (episode.runtimeMinutes).toString()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    // Only what is known: an episode seen offline may have just its number.
+                    val facts = listOfNotNull(
+                        if (episode.runtimeMinutes > 0) stringResource(R.string.ui_min, episode.runtimeMinutes.toString()) else null,
+                        episode.airDate.ifBlank { null }
                     )
-                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = episode.airDate,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (facts.isNotEmpty()) {
+                        Text(
+                            text = facts.joinToString(" • "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     if (episode.rating > 0f) {
                         val ratingColors = WatchPilotColors.current
-                        Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (facts.isNotEmpty()) Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Star, null, tint = ratingColors.goldAccent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(2.dp))

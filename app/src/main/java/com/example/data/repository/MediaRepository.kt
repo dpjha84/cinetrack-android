@@ -37,6 +37,7 @@ import com.example.data.model.WatchProvidersInfo
 import com.example.data.model.WatchStatus
 import com.example.data.remote.firebase.CloudSyncPolicy
 import com.example.data.remote.firebase.FirestoreSyncManager
+import com.example.data.remote.firebase.FirestoreSyncManager.SyncedKind
 import com.example.data.remote.tmdb.TmdbClient
 import com.example.data.remote.tmdb.TmdbMediaDto
 import com.example.data.remote.tmdb.qualityFirst
@@ -68,6 +69,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.sync.Mutex
@@ -78,6 +80,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
+
+/** After TMDB fails for a show, how long its saved seasons are used before it is asked again. */
+private const val SEASONS_RETRY_MS = 5_000L
+
+private val STARTER_LISTS = listOf("Must Watch", "Weekend Binge", "Masterpieces", "Comfort Movies", "Oscar Winners")
 
 class MediaRepository(
     private val mediaDao: MediaDao,
@@ -97,6 +104,8 @@ class MediaRepository(
 
     private val syncMutex = Mutex()
     private val baseSeasonsCache = ConcurrentHashMap<String, List<SeasonItem>>()
+    /** When TMDB last failed for a show; its saved seasons are used for a moment before asking again. */
+    private val seasonsFailedAt = ConcurrentHashMap<String, Long>()
 
     val allMedia: Flow<List<MediaEntity>> = mediaDao.getAllMedia()
     val trackedMedia: Flow<List<MediaEntity>> = mediaDao.getTrackedMedia()
@@ -178,6 +187,9 @@ class MediaRepository(
             sync.setLastSyncedUserId(userId)
 
             // 1. Pull cloud data and smart-merge into Room local database
+            // Read before the pull: a list made and uploaded while it runs would otherwise look deleted.
+            val listsSeen = sync.seenInCloud(SyncedKind.LIST)
+            val peopleSeen = sync.seenInCloud(SyncedKind.PERSON)
             val cloudData = sync.pullCloudData(userId)
             if (cloudData != null) {
                 if (cloudData.media.isNotEmpty()) {
@@ -186,9 +198,7 @@ class MediaRepository(
                 if (cloudData.tvProgress.isNotEmpty()) {
                     mergeCloudTvProgress(cloudData.tvProgress)
                 }
-                if (cloudData.collections.isNotEmpty()) {
-                    collectionDao.insertAll(cloudData.collections)
-                }
+                mergeCloudLists(sync, userId, cloudData, listsSeen)
                 if (cloudData.preferences != null) {
                     val existingPrefs = preferencesDao.getPreferencesDirect()
                     preferencesDao.savePreferences(
@@ -197,9 +207,7 @@ class MediaRepository(
                         )
                     )
                 }
-                if (cloudData.favoritePeople.isNotEmpty()) {
-                    favoritePersonDao.insertAll(cloudData.favoritePeople)
-                }
+                mergeCloudPeople(sync, userId, cloudData, peopleSeen)
             }
 
             // 2. Push local tracked content and newer progress to cloud
@@ -230,11 +238,13 @@ class MediaRepository(
             }
             sync.uploadTvProgressList(userId, progressToPush)
 
+            val listsInCloud = cloudData?.collections.orEmpty().mapTo(mutableSetOf()) { it.name }
+            val peopleInCloud = cloudData?.favoritePeople.orEmpty().mapTo(mutableSetOf()) { it.id }
             val localCollections = collectionDao.getAllCollections().firstOrNull() ?: emptyList()
             val cloudCollections = cloudData?.collections?.associateBy { it.name }.orEmpty()
             localCollections
                 .filter { CloudSyncPolicy.needsUpload(it, cloudCollections[it.name]) }
-                .forEach { sync.uploadCollection(userId, it) }
+                .forEach { if (sync.uploadCollection(userId, it)) listsInCloud += it.name }
 
             val localFavoritePeople = try {
                 favoritePersonDao.getAllFavoritePeopleList()
@@ -244,7 +254,7 @@ class MediaRepository(
             val cloudPeople = cloudData?.favoritePeople?.associateBy { it.id }.orEmpty()
             localFavoritePeople
                 .filter { CloudSyncPolicy.needsUpload(it, cloudPeople[it.id]) }
-                .forEach { sync.uploadFavoritePerson(userId, it) }
+                .forEach { if (sync.uploadFavoritePerson(userId, it)) peopleInCloud += it.id }
 
             val localPrefs = preferencesDao.getPreferencesDirect()
             if (localPrefs != null && CloudSyncPolicy.needsUpload(localPrefs, cloudData?.preferences)) {
@@ -252,11 +262,70 @@ class MediaRepository(
             }
 
             // A failed pull is retried at the next app start rather than waiting out the interval.
-            if (cloudData != null) sync.markSynced(userId)
+            // So is one that only reached Firestore's copy on this device.
+            if (cloudData?.fromServer == true) {
+                sync.setSeenInCloud(SyncedKind.LIST, listsInCloud - sync.deletedHere(SyncedKind.LIST))
+                sync.setSeenInCloud(SyncedKind.PERSON, peopleInCloud - sync.deletedHere(SyncedKind.PERSON))
+                sync.markSynced(userId)
+            }
 
             cloudData?.entitlement
         }
     }
+
+    private suspend fun mergeCloudLists(
+        sync: FirestoreSyncManager,
+        userId: String,
+        cloud: FirestoreSyncManager.CloudDataPackage,
+        seen: Set<String>?
+    ) {
+        // Deleted here while the cloud couldn't be reached: finish that instead of bringing them back.
+        val deletedHere = sync.deletedHere(SyncedKind.LIST)
+        val (deleted, kept) = cloud.collections.partition { it.name in deletedHere }
+        if (cloud.fromServer) deleted.forEach { sync.deleteCollection(userId, it.name) }
+        if (kept.isNotEmpty()) collectionDao.insertAll(kept)
+        if (!cloud.fromServer) return
+
+        val inCloud = cloud.collections.mapTo(mutableSetOf()) { it.name }
+        val local = collectionDao.getAllCollections().first()
+        val gone = CloudSyncPolicy.deletedElsewhere(local.mapTo(mutableSetOf()) { it.name }, inCloud, seen).toMutableSet()
+        if (seen == null && (cloud.collections.isNotEmpty() || cloud.media.isNotEmpty())) {
+            // An account with its own library: this device's untouched starter lists aren't added to it.
+            val used = mediaDao.getAllMediaList().mapNotNullTo(mutableSetOf()) { it.customWatchlist }
+            local.filter { it.name in STARTER_LISTS && it.description.isBlank() && it.name !in inCloud && it.name !in used }
+                .mapTo(gone) { it.name }
+            sync.starterListsDone = true
+        }
+        if (gone.isEmpty()) return
+        val cloudTitles = cloud.media.associateBy { it.id }
+        mediaDao.getAllMediaList().filter { it.customWatchlist in gone }.forEach { item ->
+            // Apps before 5.10 moved titles without a new change time, so the cloud's list is taken as it is.
+            val target = cloudTitles[item.id]?.customWatchlist?.takeIf { it !in gone }
+            mediaDao.insertOrUpdate(item.copy(customWatchlist = target, lastWatchedDate = justAfter(item.lastWatchedDate)))
+        }
+        gone.forEach { collectionDao.deleteByName(it) }
+    }
+
+    private suspend fun mergeCloudPeople(
+        sync: FirestoreSyncManager,
+        userId: String,
+        cloud: FirestoreSyncManager.CloudDataPackage,
+        seen: Set<String>?
+    ) {
+        val deletedHere = sync.deletedHere(SyncedKind.PERSON)
+        val (deleted, kept) = cloud.favoritePeople.partition { it.id in deletedHere }
+        if (cloud.fromServer) deleted.forEach { sync.deleteFavoritePerson(userId, it.id) }
+        if (kept.isNotEmpty()) favoritePersonDao.insertAll(kept)
+        if (!cloud.fromServer) return
+        CloudSyncPolicy.deletedElsewhere(
+            local = favoritePersonDao.getAllFavoritePeopleList().mapTo(mutableSetOf()) { it.id },
+            cloud = cloud.favoritePeople.mapTo(mutableSetOf()) { it.id },
+            seenInCloud = seen
+        ).forEach { favoritePersonDao.deleteById(it) }
+    }
+
+    /** Newer than the copy other devices have, without moving the title in lists sorted by date. */
+    private fun justAfter(changedAt: Long?): Long = changedAt?.plus(1) ?: System.currentTimeMillis()
 
     suspend fun createCustomCollection(name: String, description: String = "") = withContext(Dispatchers.IO) {
         val clean = name.trim()
@@ -299,7 +368,7 @@ class MediaRepository(
         mediaDao.getAllMediaList()
             .filter { it.customWatchlist == from }
             .forEach { item ->
-                val updated = item.copy(customWatchlist = to)
+                val updated = item.copy(customWatchlist = to, lastWatchedDate = justAfter(item.lastWatchedDate))
                 mediaDao.insertOrUpdate(updated)
                 if (!uid.isNullOrBlank()) {
                     firestoreSyncManager?.uploadTrackedMedia(uid, updated)
@@ -387,15 +456,8 @@ class MediaRepository(
                 )
             )
         }
-        if (collectionDao.count() == 0) {
-            val starterCollections = listOf(
-                "Must Watch",
-                "Weekend Binge",
-                "Masterpieces",
-                "Comfort Movies",
-                "Oscar Winners"
-            ).map { CustomCollectionEntity(name = it) }
-            collectionDao.insertAll(starterCollections)
+        if (collectionDao.count() == 0 && firestoreSyncManager?.starterListsDone != true) {
+            collectionDao.insertAll(STARTER_LISTS.map { CustomCollectionEntity(name = it) })
         }
     }
 
@@ -2630,9 +2692,10 @@ class MediaRepository(
                                 directorOrCreator = "",
                                 cast = "",
                                 communityRating = 0f,
-                                runtimeMinutes = if (row.mediaType == MediaType.MOVIE) 120 else 45,
+                                // TMDB doesn't know this title, so its length and episodes stay unknown.
+                                runtimeMinutes = 0,
                                 totalSeasons = if (row.mediaType == MediaType.TV_SHOW) 1 else 0,
-                                totalEpisodes = if (row.mediaType == MediaType.MOVIE) 1 else 10,
+                                totalEpisodes = if (row.mediaType == MediaType.MOVIE) 1 else 0,
                                 status = row.status.name,
                                 userRating = row.userRatingOutOf5,
                                 isFavorite = row.isFavorite,
@@ -2782,11 +2845,11 @@ class MediaRepository(
             }
 
             val catalogTotal = baseSeasons.sumOf { it.episodeCount }
-            val effectiveTotal = if (catalogTotal > 0) catalogTotal else existing.totalEpisodes
+            val effectiveTotal = if (catalogTotal > 0) catalogTotal else knownTotalEpisodes(existing)
             val nextEpisodeCount = if (catalogTotal > 0) {
                 watchedSet.size
             } else {
-                (existing.watchedEpisodes + 1).coerceAtMost(existing.totalEpisodes)
+                (existing.watchedEpisodes + 1).let { if (effectiveTotal > 0) it.coerceAtMost(effectiveTotal) else it }
             }
 
             val newStatus = if (nextEpisodeCount >= effectiveTotal && effectiveTotal > 0) {
@@ -2796,7 +2859,7 @@ class MediaRepository(
             }
             val updated = existing.copy(
                 watchedEpisodes = nextEpisodeCount,
-                totalEpisodes = effectiveTotal,
+                totalEpisodes = if (catalogTotal > 0) catalogTotal else existing.totalEpisodes,
                 totalSeasons = maxOf(existing.totalSeasons, baseSeasons.size),
                 status = newStatus,
                 lastWatchedDate = now
@@ -2819,8 +2882,8 @@ class MediaRepository(
         if (existing.getMediaTypeEnum() == MediaType.TV_SHOW) {
             val baseSeasons = fetchBaseSeasons(existing, apiKey).sortedBy { it.seasonNumber }
             val catalogTotal = baseSeasons.sumOf { it.episodeCount }
-            val effectiveTotal = if (catalogTotal > 0) catalogTotal else existing.totalEpisodes
-            val safeEpisodes = episodes.coerceIn(0, effectiveTotal)
+            val effectiveTotal = if (catalogTotal > 0) catalogTotal else knownTotalEpisodes(existing)
+            val safeEpisodes = if (effectiveTotal > 0) episodes.coerceIn(0, effectiveTotal) else episodes.coerceAtLeast(0)
 
             val progressList = tvProgressDao.getProgressForMediaDirect(id)
             val progressMap = progressList.associate { "${it.seasonNumber}_${it.episodeNumber}" to it.status }
@@ -2865,7 +2928,7 @@ class MediaRepository(
             }
             val updated = existing.copy(
                 watchedEpisodes = safeEpisodes,
-                totalEpisodes = effectiveTotal,
+                totalEpisodes = if (catalogTotal > 0) catalogTotal else existing.totalEpisodes,
                 totalSeasons = maxOf(existing.totalSeasons, baseSeasons.size),
                 status = newStatus,
                 lastWatchedDate = now
@@ -3107,7 +3170,8 @@ class MediaRepository(
             baseSeasonsCache[cacheKey]?.let { return it }
         }
 
-        val fetchedFromTmdb = if (hasLiveKey) {
+        val askNow = hasLiveKey && System.currentTimeMillis() - (seasonsFailedAt[media.id] ?: 0L) !in 0 until SEASONS_RETRY_MS
+        val fetchedFromTmdb = if (askNow) {
             try {
                 val tmdbId = media.id.removePrefix("tmdb_tv_").toLongOrNull()
                 if (tmdbId != null) {
@@ -3127,10 +3191,12 @@ class MediaRepository(
                             episodeCount = (s.episodeCount ?: 0).coerceAtLeast(0),
                             releaseYear = s.airDate.orEmpty().take(4).toIntOrNull() ?: 0,
                             airDate = s.airDate.orEmpty(),
-                            rating = (s.voteAverage?.toFloat() ?: media.communityRating)
+                            rating = s.voteAverage?.toFloat() ?: 0f
                         )
                     }
                 } else null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 null
             }
@@ -3141,8 +3207,10 @@ class MediaRepository(
         if (!fetchedFromTmdb.isNullOrEmpty()) {
             tvEpisodeCacheDao?.insertAll(fetchedFromTmdb.map { CachedTvEpisodeEntity.fromSeason(it) })
             baseSeasonsCache[cacheKey] = fetchedFromTmdb
+            seasonsFailedAt.remove(media.id)
             return fetchedFromTmdb
         }
+        if (askNow) seasonsFailedAt[media.id] = System.currentTimeMillis()
 
         val roomCachedSeasons = runCatching {
             tvEpisodeCacheDao?.getCachedSeasons(media.id).orEmpty()
@@ -3151,13 +3219,35 @@ class MediaRepository(
             val restored = roomCachedSeasons.map {
                 it.toSeasonItem(seriesTitle = media.title, fallbackBackdropUrl = media.backdropUrl)
             }
-            baseSeasonsCache[cacheKey] = restored
+            // Never kept as the live answer: TMDB is asked again once the connection is back.
+            if (!hasLiveKey) baseSeasonsCache[cacheKey] = restored
             return restored
         }
 
-        val fallback = SampleTvEpisodeData.getCuratedSeasons(media)
-        baseSeasonsCache[cacheKey] = fallback
-        return fallback
+        return SampleTvEpisodeData.getCuratedSeasons(media)
+    }
+
+    /** A show saved from a list carries 0 or 1 until its details are read: too few to call it finished. */
+    private fun knownTotalEpisodes(show: MediaEntity): Int = show.totalEpisodes.takeIf { it > 1 } ?: 0
+
+    /**
+     * Saves a row for each episode that so far was only counted: ones watched offline, before the show's
+     * seasons were known. Without it the next tick would count the rows alone and lose the earlier ones.
+     */
+    private suspend fun saveCountedEpisodes(show: MediaEntity, apiKey: String, now: Long): List<TvProgressEntity> {
+        val progress = tvProgressDao.getProgressForMediaDirect(show.id)
+        if (show.watchedEpisodes <= progress.count { it.episodeNumber > 0 && it.status == "WATCHED" }) return emptyList()
+        val seasons = fetchBaseSeasons(show, apiKey)
+        if (seasons.isEmpty()) return emptyList()
+        val rows = buildSyncedTvProgressEntities(
+            mediaId = show.id,
+            baseSeasons = seasons,
+            watchedSet = resolveEffectiveWatchedEpisodesSet(show, seasons, progress),
+            progressMap = progress.associate { "${it.seasonNumber}_${it.episodeNumber}" to it.status },
+            now = now
+        )
+        if (rows.isNotEmpty()) tvProgressDao.insertAll(rows)
+        return rows
     }
 
     private fun resolveEffectiveWatchedEpisodesSet(
@@ -3307,8 +3397,8 @@ class MediaRepository(
                                 overview = ep.overview.orEmpty(),
                                 stillUrl = still,
                                 airDate = ep.airDate ?: "",
-                                runtimeMinutes = ep.runtime ?: 45,
-                                rating = ep.voteAverage?.toFloat() ?: latestMedia.communityRating,
+                                runtimeMinutes = ep.runtime ?: 0,
+                                rating = ep.voteAverage?.toFloat() ?: 0f,
                                 director = latestMedia.directorOrCreator,
                                 writer = latestMedia.directorOrCreator
                             )
@@ -3338,7 +3428,13 @@ class MediaRepository(
                     )
                 }
             } else {
-                SampleTvEpisodeData.getCuratedEpisodes(latestMedia, seasonNumber)
+                // The season's real size may be known while its episodes are not. One that hasn't started yet
+                // keeps its own date, so it can't be ticked as watched.
+                val season = fetchBaseSeasons(latestMedia, apiKey).firstOrNull { it.seasonNumber == seasonNumber }
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+                val startsOn = season?.airDate.orEmpty().takeUnless { SeasonProgressRules.hasAired(it, today) }.orEmpty()
+                SampleTvEpisodeData.getCuratedEpisodes(latestMedia, seasonNumber, season?.episodeCount ?: 0)
+                    .map { if (it.airDate.isBlank()) it.copy(airDate = startsOn) else it }
             }
         }
 
@@ -3368,6 +3464,7 @@ class MediaRepository(
     ) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val before = mediaDao.getMediaByIdDirect(media.id) ?: media
+        val counted = saveCountedEpisodes(before, apiKey, now)
         val episodes = getEpisodesForSeason(media, seasonNumber, apiKey)
         // "Watched" covers only what has aired.
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
@@ -3431,7 +3528,7 @@ class MediaRepository(
             mediaDao.getMediaByIdDirect(media.id)?.let {
                 firestoreSyncManager?.uploadTrackedMedia(uid, it)
             }
-            firestoreSyncManager?.uploadTvProgressList(uid, listOf(seasonProgress) + epEntities)
+            firestoreSyncManager?.uploadTvProgressList(uid, counted + seasonProgress + epEntities)
         }
         true
     }
@@ -3439,6 +3536,7 @@ class MediaRepository(
     suspend fun setEpisodeWatchStatus(media: MediaEntity, seasonNumber: Int, episodeNumber: Int, status: TvWatchStatus) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val before = mediaDao.getMediaByIdDirect(media.id) ?: media
+        val counted = saveCountedEpisodes(before, "", now)
         val epProgress = TvProgressEntity(
             mediaId = media.id,
             seasonNumber = seasonNumber,
@@ -3490,7 +3588,7 @@ class MediaRepository(
             mediaDao.getMediaByIdDirect(media.id)?.let {
                 firestoreSyncManager?.uploadTrackedMedia(uid, it)
             }
-            val progressBatch = listOfNotNull(epProgress, updatedSeasonProgress)
+            val progressBatch = counted + listOfNotNull(epProgress, updatedSeasonProgress)
             firestoreSyncManager?.uploadTvProgressList(uid, progressBatch)
         }
     }
@@ -3507,6 +3605,7 @@ class MediaRepository(
     ): Int = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val before = mediaDao.getMediaByIdDirect(media.id) ?: media
+        val counted = saveCountedEpisodes(before, apiKey, now)
         val seasonSizes = fetchBaseSeasons(before, apiKey)
             .filter { it.seasonNumber in 1..seasonNumber }
             .associate { it.seasonNumber to it.episodeCount }
@@ -3557,7 +3656,7 @@ class MediaRepository(
         val uid = currentAuthenticatedUserId()
         if (!uid.isNullOrBlank()) {
             mediaDao.getMediaByIdDirect(media.id)?.let { firestoreSyncManager?.uploadTrackedMedia(uid, it) }
-            firestoreSyncManager?.uploadTvProgressList(uid, newRows + seasonRows)
+            firestoreSyncManager?.uploadTvProgressList(uid, counted + newRows + seasonRows)
         }
         newRows.size
     }
