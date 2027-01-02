@@ -1,9 +1,12 @@
 package com.example.ui.util
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -118,18 +121,20 @@ class AdaptiveLayoutTest {
             androidx.compose.runtime.CompositionLocalProvider(LocalInputModeManager provides keys) {
                 AdaptiveLayoutProvider {
                     val memory = rememberPageFocusMemory()
-                    androidx.compose.runtime.key(title) {
-                        FocusedPage(memory, title ?: "home", if (title == null) 0 else 1, current = true) {
-                            Column {
-                                if (title == null) {
-                                    Button({}, Modifier.testTag("first")) { Text("First") }
-                                    repeat(3) { i -> androidx.compose.runtime.key(i) { Button({}, Modifier.returnFocus().testTag("card$i")) { Text("$i") } } }
+                    // As in the app: the page left behind fades out before it goes.
+                    AnimatedContent(title, label = "page") { shown ->
+                        FocusedPage(memory, shown ?: "home", if (shown == null) 0 else 1, current = transition.targetState == EnterExitState.Visible) {
+                            if (shown == null) {
+                                // A lazy list, like Home.
+                                LazyColumn {
+                                    item { Button({}, Modifier.testTag("first")) { Text("First") } }
+                                    items(3) { i -> Button({}, Modifier.returnFocus().testTag("card$i")) { Text("$i") } }
                                     // After the cards, so it must not take focus back from the one returned to.
-                                    Button({}, Modifier.startFocus().testTag("main")) { Text("Main") }
-                                } else {
-                                    Button({}, Modifier.testTag("back")) { Text("Back") }
-                                    Button({}, Modifier.startFocus().testTag("watch")) { Text("Watch") }
+                                    item { Button({}, Modifier.startFocus().testTag("main")) { Text("Main") } }
                                 }
+                            } else Column {
+                                Button({}, Modifier.testTag("back")) { Text("Back") }
+                                Button({}, Modifier.startFocus().testTag("watch")) { Text("Watch") }
                             }
                         }
                     }

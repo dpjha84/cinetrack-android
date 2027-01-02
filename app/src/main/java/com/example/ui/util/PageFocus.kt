@@ -102,8 +102,9 @@ fun FocusedPage(
         // The main choice takes focus by itself when it appears (startFocus). Until then, after a moment,
         // anything on the page will do, so the remote always has a place to move from.
         for (attempt in 0 until START_ATTEMPTS) {
-            if (hasFocus || !showing) break
             if (attempt > 0) delay(START_RETRY_MS)
+            // Asked after the wait: by then the person may have moved, and focus must not be pulled back.
+            if (hasFocus || !showing) break
             runCatching { page.start.requestFocus() }
             if (!hasFocus && attempt >= FALLBACK_AFTER) runCatching { group.requestFocus() }
         }
