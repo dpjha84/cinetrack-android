@@ -17,6 +17,10 @@
     <string name="rate_app_subtitle">Leave a quick review on Google Play</string>
     <string name="rate_app_store_unavailable">Google Play Store is unavailable on this device.</string>
     <string name="support_email" translatable="false">dpjha84@gmail.com</string>
+    <string name="follow_instagram_title">WatchPilot on Instagram</string>
+    <string name="follow_instagram_subtitle">What to watch, and where</string>
+    <string name="follow_whatsapp_title">WatchPilot on WhatsApp</string>
+    <string name="follow_whatsapp_subtitle">Follow the channel for new picks every week</string>
     <string name="report_problem_title">Report a problem</string>
     <string name="report_problem_subtitle">Email us about a bug or a missing feature</string>
     <string name="report_problem_subject">WatchPilot %1$s feedback</string>

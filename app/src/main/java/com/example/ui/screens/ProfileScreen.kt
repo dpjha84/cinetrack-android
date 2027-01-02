@@ -60,6 +60,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
@@ -72,6 +73,7 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Savings
@@ -653,152 +655,17 @@ fun ProfileScreen(
                         .then(sectionWidthMod)
                         .padding(horizontal = 38.dp, vertical = 4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(WpShapes.small)
-                            .clickable { viewModel.rateWatchPilotApp(context) }
-                            .padding(vertical = 8.dp)
-                            .testTag("btn_profile_rate_app"),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = stringResource(R.string.rate_app_title),
-                                tint = profileColors.goldAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.rate_app_title),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = stringResource(R.string.rate_app_subtitle),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    ProfileLinkRow(
+                        Icons.Default.Star, profileColors.goldAccent, stringResource(R.string.rate_app_title), stringResource(R.string.rate_app_subtitle), "btn_profile_rate_app"
+                    ) { viewModel.rateWatchPilotApp(context) }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(WpShapes.small)
-                            .clickable { viewModel.reportProblem(context) }
-                            .padding(vertical = 8.dp)
-                            .testTag("btn_profile_report_problem"),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Email,
-                                contentDescription = stringResource(R.string.report_problem_title),
-                                tint = profileColors.cyanAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.report_problem_title),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = stringResource(R.string.report_problem_subtitle),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    ProfileLinkRow(
+                        Icons.Default.Email, profileColors.cyanAccent, stringResource(R.string.report_problem_title), stringResource(R.string.report_problem_subtitle), "btn_profile_report_problem"
+                    ) { viewModel.reportProblem(context) }
 
-                    if (!adaptive.isTelevision) Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(WpShapes.small)
-                            .clickable { viewModel.shareWatchPilotApp(context) }
-                            .padding(vertical = 8.dp)
-                            .testTag("btn_profile_share_app"),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = stringResource(R.string.share_app_title),
-                                tint = profileColors.cyanAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.share_app_title),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = stringResource(R.string.share_app_subtitle),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    if (!adaptive.isTelevision) ProfileLinkRow(
+                        Icons.Default.Share, profileColors.cyanAccent, stringResource(R.string.share_app_title), stringResource(R.string.share_app_subtitle), "btn_profile_share_app"
+                    ) { viewModel.shareWatchPilotApp(context) }
 
                 }
             }
@@ -1615,6 +1482,14 @@ fun ProfileScreen(
                             }
                         }
 
+                        if (!adaptive.isTelevision) {
+                            ProfileLinkRow(
+                                Icons.Default.PhotoCamera, profileColors.goldAccent, stringResource(R.string.follow_instagram_title), stringResource(R.string.follow_instagram_subtitle), "btn_settings_instagram"
+                            ) { com.example.util.AppStoreActions.openPage(context, com.example.util.SocialLinks.INSTAGRAM) }
+                            ProfileLinkRow(
+                                Icons.Default.Campaign, profileColors.greenAccent, stringResource(R.string.follow_whatsapp_title), stringResource(R.string.follow_whatsapp_subtitle), "btn_settings_whatsapp"
+                            ) { com.example.util.AppStoreActions.openPage(context, com.example.util.SocialLinks.WHATSAPP) }
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1795,5 +1670,36 @@ private fun ProfileMetricCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+/** One line on the profile page that opens something: what it is, and under it what happens. */
+@Composable
+private fun ProfileLinkRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, title: String, subtitle: String, tag: String, onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(WpShapes.small)
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null,
+            modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
