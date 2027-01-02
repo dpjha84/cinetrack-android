@@ -31,7 +31,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * With a remote something must always have focus: a page that opens starts on its main choice, and Back
  * returns to the card the page was opened from. Used on TV only; touch screens have no such place to keep.
  */
-internal class PageFocus {
+class PageFocus {
     /** The card with focus, among those marked with [returnFocus]. */
     var last: Int? = null
     /** The card to go back to, until it is on screen again. */
@@ -42,14 +42,14 @@ internal class PageFocus {
     val start = FocusRequester()
 }
 
-internal val LocalPageFocus = staticCompositionLocalOf<PageFocus?> { null }
+val LocalPageFocus = staticCompositionLocalOf<PageFocus?> { null }
 
 /** What each open page remembers, for as long as it stays open underneath. */
 class PageFocusMemory internal constructor(internal val states: SaveableStateHolder) {
     private val open = mutableMapOf<String, Pair<Int, PageFocus>>()
 
     /** [depth]: 0 for the tabs, more for what opens on top. Showing a page forgets the ones above it. */
-    internal fun enter(key: String, depth: Int): PageFocus {
+    fun enter(key: String, depth: Int): PageFocus {
         open.filter { (other, page) -> other != key && page.first > depth }.keys.forEach {
             open.remove(it)
             states.removeState(it)

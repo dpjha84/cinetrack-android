@@ -1,9 +1,10 @@
 package com.example.ui.components
 
+import com.example.platform.formatDecimals
 import com.example.ui.util.contentWidth
 import com.example.ui.util.LocalPageFocus
 import com.example.ui.util.returnFocus
-import androidx.activity.compose.BackHandler
+import com.example.platform.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -32,11 +33,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
+import com.example.ui.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import com.example.ui.icons.filled.Savings
+import com.example.ui.icons.mirrored.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -65,7 +66,7 @@ import com.example.ui.theme.WatchPilotColors
 import com.example.util.TonightUiState
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.util.TonightOptions
-import com.example.R
+import com.example.res.*
 import com.example.data.model.RegionalDefaults
 import com.example.util.LanguageSelection
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,8 +75,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import com.example.util.TonightPick
 
 /**
@@ -244,9 +245,9 @@ fun TonightPickerScreen(
                     accent = colors.cyanAccent,
                     container = colors.cyanChipContainer,
                     border = colors.cyanChipBorder,
-                    title = stringResource(R.string.tonight_home_title),
-                    subtitle = stringResource(R.string.tonight_home_hint),
-                    action = stringResource(R.string.tonight_home_open),
+                    title = stringResource(Res.string.tonight_home_title),
+                    subtitle = stringResource(Res.string.tonight_home_hint),
+                    action = stringResource(Res.string.tonight_home_open),
                     onClick = onGoHome,
                     modifier = Modifier.testTag("tonight_go_home"),
                     margins = PaddingValues(0.dp)
@@ -255,8 +256,8 @@ fun TonightPickerScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         if (onSwipeTogether != null) HomeQuickFeatureChip(
                             icon = Icons.Filled.Favorite,
-                            title = stringResource(R.string.ui_swipe_match),
-                            subtitle = stringResource(R.string.tonight_more_match),
+                            title = stringResource(Res.string.ui_swipe_match),
+                            subtitle = stringResource(Res.string.tonight_more_match),
                             accent = colors.greenAccent,
                             borderColor = colors.greenChipBorder,
                             onClick = onSwipeTogether,
@@ -265,8 +266,8 @@ fun TonightPickerScreen(
                         )
                         HomeQuickFeatureChip(
                             icon = Icons.Filled.Savings,
-                            title = stringResource(R.string.ui_money_saver),
-                            subtitle = stringResource(R.string.tonight_more_saver),
+                            title = stringResource(Res.string.ui_money_saver),
+                            subtitle = stringResource(Res.string.tonight_more_saver),
                             accent = colors.goldAccent,
                             borderColor = colors.goldChipBorder,
                             onClick = onMoneySaver,
@@ -291,8 +292,8 @@ private fun LanguageLine(codes: String, regionCode: String, onChange: (List<Stri
         modifier = Modifier.testTag("tonight_languages")
     ) {
         Text(
-            if (chosen.isEmpty()) stringResource(R.string.home_languages_all)
-            else stringResource(R.string.home_languages_showing, RegionalDefaults.getShortLanguageLabel(codes)),
+            if (chosen.isEmpty()) stringResource(Res.string.home_languages_all)
+            else stringResource(Res.string.home_languages_showing, RegionalDefaults.getShortLanguageLabel(codes)),
             style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
     }
@@ -322,16 +323,16 @@ private fun SeenQuestion(titles: List<MediaEntity>, saved: Int, onSeen: (MediaEn
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.tonight_seen_title), fontWeight = FontWeight.Bold,
+                    stringResource(Res.string.tonight_seen_title), fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onDismiss, modifier = Modifier.testTag("tonight_seen_dismiss")) {
-                    Text(stringResource(if (saved == 0) R.string.question_not_now else R.string.tonight_seen_done))
+                    Text(stringResource(if (saved == 0) Res.string.question_not_now else Res.string.tonight_seen_done))
                 }
             }
             Text(
-                if (saved == 0) stringResource(R.string.tonight_seen_hint)
-                else pluralStringResource(R.plurals.tonight_seen_saved, saved, saved),
+                if (saved == 0) stringResource(Res.string.tonight_seen_hint)
+                else pluralStringResource(Res.plurals.tonight_seen_saved, saved, saved),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -394,7 +395,7 @@ private fun PickFacts(m: MediaEntity) {
             m.getMediaTypeEnum().label,
             m.releaseYear.takeIf { it > 0 }?.toString(),
             m.runtimeMinutes.takeIf { it > 0 }?.let { "${it}m" },
-            m.communityRating.takeIf { it > 0f }?.let { "★ %.1f".format(it) }
+            m.communityRating.takeIf { it > 0f }?.let { "★ " + formatDecimals(it, 1, deviceStyle = true) }
         ).joinToString(" · "),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -514,7 +515,7 @@ private fun TonightChoices(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         choices.forEach { (title, chosen, _) ->
             val expanded = open == title
-            val state = stringResource(if (expanded) R.string.tonight_choice_open else R.string.tonight_choice_closed, title)
+            val state = stringResource(if (expanded) Res.string.tonight_choice_open else Res.string.tonight_choice_closed, title)
             WpFilterChip(
                 selected = false,
                 onClick = { open = if (expanded) null else title },

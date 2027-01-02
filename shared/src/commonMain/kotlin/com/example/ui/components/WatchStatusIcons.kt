@@ -1,12 +1,12 @@
 package com.example.ui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Cancel
+import com.example.ui.icons.filled.Bookmark
+import com.example.ui.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PauseCircle
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Visibility
+import com.example.ui.icons.filled.PauseCircle
+import com.example.ui.icons.filled.RadioButtonUnchecked
+import com.example.ui.icons.filled.Visibility
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.data.model.WatchStatus
 

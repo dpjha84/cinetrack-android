@@ -1,10 +1,11 @@
 package com.example.ui.components
 
+import kotlin.math.roundToInt
 import com.example.ui.util.arrowsLeaveField
 import com.example.ui.util.LocalAdaptiveLayoutInfo
 import com.example.ui.util.focusRing
-import com.example.R
-import androidx.compose.ui.res.stringResource
+import com.example.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,7 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarOutline
+import com.example.ui.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -110,7 +111,7 @@ fun RatingReviewDialog(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = stringResource(R.string.ui_save_your_personal_score_in_local),
+                            text = stringResource(Res.string.ui_save_your_personal_score_in_local),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -191,7 +192,7 @@ fun RatingReviewDialog(
                 // Slider with 0.5 steps (1.0 to 5.0)
                 Slider(
                     value = rating,
-                    onValueChange = { rating = Math.round(it * 2f) / 2f },
+                    onValueChange = { rating = (it * 2f).roundToInt() / 2f },
                     valueRange = 0.5f..5f,
                     steps = 8, // one point per step on the 10-point scale
                     colors = SliderDefaults.colors(
@@ -243,8 +244,8 @@ fun RatingReviewDialog(
                 OutlinedTextField(
                     value = review,
                     onValueChange = { review = it },
-                    label = { Text(stringResource(R.string.ui_personal_review_notes_optional)) },
-                    placeholder = { Text(stringResource(R.string.ui_what_did_you_think_of_the)) },
+                    label = { Text(stringResource(Res.string.ui_personal_review_notes_optional)) },
+                    placeholder = { Text(stringResource(Res.string.ui_what_did_you_think_of_the)) },
                     // Up and down move the cursor between lines, except with a remote, which needs them to get out.
                     modifier = (if (LocalAdaptiveLayoutInfo.current.isTelevision) Modifier.arrowsLeaveField() else Modifier)
                         .fillMaxWidth()
@@ -260,7 +261,7 @@ fun RatingReviewDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(Res.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -272,7 +273,7 @@ fun RatingReviewDialog(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("btn_save_rating"),
                         shape = WpShapes.medium
                     ) {
-                        Text(stringResource(R.string.ui_save_rating), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(Res.string.ui_save_rating), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

@@ -37,7 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.example.res.*
 import com.example.data.model.LanguageOption
 import com.example.data.model.RegionalDefaults
 import com.example.ui.theme.WatchPilotColors
@@ -57,7 +57,7 @@ import com.example.util.LanguageSelection
  * they keep the order picked and the first is the main language. Changes apply as they are made.
  */
 @Composable
-internal fun LanguagePickerPage(
+fun LanguagePickerPage(
     selected: List<String>,
     regionCode: String,
     onSelectionChange: (List<String>) -> Unit,
@@ -91,39 +91,39 @@ internal fun LanguagePickerPage(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onDone) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.region_back))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.region_back))
             }
             Spacer(modifier = Modifier.width(4.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.language_picker_title),
+                    text = stringResource(Res.string.language_picker_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (selected.isEmpty()) stringResource(R.string.region_languages_all_title)
-                    else stringResource(R.string.language_picker_count, selected.size, LanguageSelection.MAX_LANGUAGES),
+                    text = if (selected.isEmpty()) stringResource(Res.string.region_languages_all_title)
+                    else stringResource(Res.string.language_picker_count, selected.size, LanguageSelection.MAX_LANGUAGES),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("language_picker_count")
                 )
             }
             TextButton(onClick = onDone, modifier = Modifier.testTag("language_picker_done")) {
-                Text(stringResource(R.string.ui_done), fontWeight = FontWeight.SemiBold, color = colors.goldAccent)
+                Text(stringResource(Res.string.ui_done), fontWeight = FontWeight.SemiBold, color = colors.goldAccent)
             }
         }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.language_picker_search)) },
+            placeholder = { Text(stringResource(Res.string.language_picker_search)) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = if (query.isNotEmpty()) {
                 {
                     IconButton(onClick = { query = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.region_picker_clear_search))
+                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.region_picker_clear_search))
                     }
                 }
             } else null,
@@ -136,7 +136,7 @@ internal fun LanguagePickerPage(
         )
         if (atMax) {
             Text(
-                text = stringResource(R.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
+                text = stringResource(Res.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -151,20 +151,20 @@ internal fun LanguagePickerPage(
             if (query.isBlank()) {
                 item(key = "header_suggested") {
                     PickerListHeader(
-                        if (regionName != null) stringResource(R.string.language_picker_suggested_for, regionName)
-                        else stringResource(R.string.region_picker_suggested)
+                        if (regionName != null) stringResource(Res.string.language_picker_suggested_for, regionName)
+                        else stringResource(Res.string.region_picker_suggested)
                     )
                 }
                 items(suggested, key = { "suggested_${it.code}" }) { lang ->
                     LanguagePickerRow(lang, selected, atMax, onClick = { toggle(lang) })
                 }
                 item(key = "divider_all") { HorizontalDivider(color = colors.neutralChipBorder, modifier = Modifier.padding(top = 8.dp)) }
-                item(key = "header_all") { PickerListHeader(stringResource(R.string.language_picker_all)) }
+                item(key = "header_all") { PickerListHeader(stringResource(Res.string.language_picker_all)) }
             }
             if (results.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        text = stringResource(R.string.language_picker_empty, query.trim()),
+                        text = stringResource(Res.string.language_picker_empty, query.trim()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp)
@@ -204,7 +204,7 @@ private fun LanguagePickerRow(lang: LanguageOption, selected: List<String>, atMa
             )
             val subtitle = listOfNotNull(
                 lang.name.takeUnless { it.equals(lang.nativeName, ignoreCase = true) },
-                if (isMain) stringResource(R.string.region_language_main) else null
+                if (isMain) stringResource(Res.string.region_language_main) else null
             ).joinToString(" · ")
             if (subtitle.isNotEmpty()) {
                 Text(
@@ -246,14 +246,14 @@ fun LanguageQuickRow(
     modifier: Modifier = Modifier
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    val moreLanguages = stringResource(R.string.language_more)
+    val moreLanguages = stringResource(Res.string.language_more)
     // Built once, so buttons don't change places while tapping; ones added in the picker join the end.
     val first = rememberSaveable(regionCode) { ArrayList(LanguageSelection.quickChoices(selected, regionCode)) }
     val shown = (first + selected).distinct().mapNotNull { RegionalDefaults.languageFor(it) }
     val atMax = selected.size >= LanguageSelection.MAX_LANGUAGES
     Column(modifier = modifier.testTag("language_quick_row")) {
         Text(
-            text = stringResource(if (selected.isEmpty()) R.string.language_quick_all else R.string.language_quick_title),
+            text = stringResource(if (selected.isEmpty()) Res.string.language_quick_all else Res.string.language_quick_title),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground
@@ -276,12 +276,12 @@ fun LanguageQuickRow(
             WpFilterChip(
                 selected = false,
                 onClick = { picking = true },
-                label = stringResource(R.string.language_quick_more),
+                label = stringResource(Res.string.language_quick_more),
                 modifier = Modifier.testTag("language_quick_more").semantics { contentDescription = moreLanguages }
             )
         }
         if (atMax) Text(
-            text = stringResource(R.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
+            text = stringResource(Res.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -325,14 +325,14 @@ fun LanguagePickerDialog(
  * Indian languages and ones TMDB has no translations for keep English text (TmdbTextLanguage).
  */
 @Composable
-internal fun languageTextNote(selected: List<String>): String? {
+fun languageTextNote(selected: List<String>): String? {
     val first = selected.firstOrNull() ?: return null
     val textStaysEnglish = !first.startsWith("en", ignoreCase = true) &&
         com.example.data.remote.tmdb.TmdbTextLanguage.forRequest(first) == "en"
     return when {
-        textStaysEnglish -> stringResource(R.string.language_text_english)
+        textStaysEnglish -> stringResource(Res.string.language_text_english)
         selected.size > 1 -> stringResource(
-            R.string.language_text_main,
+            Res.string.language_text_main,
             RegionalDefaults.languageFor(first)?.name ?: first.uppercase()
         )
         else -> null

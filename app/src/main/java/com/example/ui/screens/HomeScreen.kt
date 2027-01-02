@@ -1025,7 +1025,6 @@ fun HomeScreen(
         LocalizationPreferencesDialog(
             currentPreferences = rowsPrefs,
             effectiveRegionCode = effectiveRegion,
-            activeApiKey = viewModel.getActiveTmdbApiKey(),
             onDismiss = { showLanguageDialog = false },
             onSave = { regionCode, autoDetect, langCode, filterOnly, tmdbKey ->
                 viewModel.saveLocalization(regionCode, autoDetect, langCode, filterOnly, tmdbKey)

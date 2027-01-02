@@ -24,12 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
+import com.example.ui.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarOutline
+import com.example.ui.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,14 +54,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.example.res.*
 import com.example.data.local.UserPreferencesEntity
 import com.example.data.model.RegionOption
 import com.example.data.model.RegionalDefaults
@@ -79,7 +79,6 @@ import com.example.util.RegionLanguageDefaults
 fun LocalizationPreferencesDialog(
     currentPreferences: UserPreferencesEntity,
     effectiveRegionCode: String,
-    @Suppress("UNUSED_PARAMETER") activeApiKey: String = "",
     onDismiss: () -> Unit,
     onSave: (regionCode: String, autoDetect: Boolean, languageCode: String, filterOnly: Boolean, tmdbKey: String) -> Unit
 ) {
@@ -201,9 +200,9 @@ private fun RegionLanguagePage(
     val phoneCountry = remember { RegionalDefaults.deviceCountryName() }
     Column(modifier = Modifier.fillMaxSize()) {
         PageTopBar(
-            title = stringResource(R.string.ui_region_language),
+            title = stringResource(Res.string.ui_region_language),
             navIcon = Icons.Default.Close,
-            navDescription = stringResource(R.string.ui_close),
+            navDescription = stringResource(Res.string.ui_close),
             onNav = onDismiss
         )
         Column(
@@ -214,20 +213,20 @@ private fun RegionLanguagePage(
                 .padding(horizontal = 16.dp)
         ) {
             Text(
-                text = stringResource(R.string.region_page_subtitle),
+                text = stringResource(Res.string.region_page_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             SectionHeader(
-                title = stringResource(R.string.region_section_country),
-                hint = stringResource(R.string.region_section_country_hint)
+                title = stringResource(Res.string.region_section_country),
+                hint = stringResource(Res.string.region_section_country_hint)
             )
             SettingsCard {
                 SwitchRow(
-                    title = stringResource(R.string.region_use_phone_country),
+                    title = stringResource(Res.string.region_use_phone_country),
                     subtitle = if (detected.code == RegionalDefaults.globalRegion.code && phoneCountry.isNotBlank()) {
-                        stringResource(R.string.region_phone_country_unsupported, phoneCountry)
+                        stringResource(Res.string.region_phone_country_unsupported, phoneCountry)
                     } else {
                         "${detected.flag}  ${detected.name}"
                     },
@@ -241,7 +240,7 @@ private fun RegionLanguagePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 64.dp)
-                            .clickable(onClickLabel = stringResource(R.string.region_change_country), onClick = onChangeCountry)
+                            .clickable(onClickLabel = stringResource(Res.string.region_change_country), onClick = onChangeCountry)
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                             .testTag("localization_country_row"),
                         verticalAlignment = Alignment.CenterVertically
@@ -250,7 +249,7 @@ private fun RegionLanguagePage(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.region_country_row),
+                                text = stringResource(Res.string.region_country_row),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -272,8 +271,8 @@ private fun RegionLanguagePage(
             }
 
             SectionHeader(
-                title = stringResource(R.string.region_section_languages),
-                hint = stringResource(R.string.region_section_languages_hint, LanguageSelection.MAX_LANGUAGES)
+                title = stringResource(Res.string.region_section_languages),
+                hint = stringResource(Res.string.region_section_languages_hint, LanguageSelection.MAX_LANGUAGES)
             )
             SettingsCard {
                 if (noLanguageChosen) {
@@ -289,12 +288,12 @@ private fun RegionLanguagePage(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.region_languages_all_title),
+                                text = stringResource(Res.string.region_languages_all_title),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = stringResource(R.string.region_languages_all_subtitle),
+                                text = stringResource(Res.string.region_languages_all_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -330,14 +329,14 @@ private fun RegionLanguagePage(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(if (canAdd) R.string.region_language_add else R.string.region_language_change),
+                            text = stringResource(if (canAdd) Res.string.region_language_add else Res.string.region_language_change),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.goldAccent
                         )
                         if (!canAdd) {
                             Text(
-                                text = stringResource(R.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
+                                text = stringResource(Res.string.region_language_max, LanguageSelection.MAX_LANGUAGES),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -359,12 +358,12 @@ private fun RegionLanguagePage(
                 }
                 HorizontalDivider(color = colors.neutralChipBorder)
                 SwitchRow(
-                    title = stringResource(R.string.region_strict_title),
+                    title = stringResource(Res.string.region_strict_title),
                     subtitle = stringResource(
                         when {
-                            noLanguageChosen -> R.string.region_strict_disabled
-                            filterOnlyLanguage -> R.string.region_strict_on
-                            else -> R.string.region_strict_off
+                            noLanguageChosen -> Res.string.region_strict_disabled
+                            filterOnlyLanguage -> Res.string.region_strict_on
+                            else -> Res.string.region_strict_off
                         }
                     ),
                     checked = filterOnlyLanguage && !noLanguageChosen,
@@ -390,7 +389,7 @@ private fun RegionLanguagePage(
                         .heightIn(min = 48.dp),
                     shape = WpShapes.medium
                 ) {
-                    Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(Res.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Button(
                     onClick = onApply,
@@ -404,7 +403,7 @@ private fun RegionLanguagePage(
                         .testTag("btn_save_localization"),
                     shape = WpShapes.medium
                 ) {
-                    Text(stringResource(R.string.ui_apply), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(Res.string.ui_apply), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -427,26 +426,26 @@ private fun CountryPickerPage(
             .filter { RegionalDefaults.isSupportedRegion(it.code) }
             .distinctBy { it.code.uppercase() }
     }
-    val currentLabel = stringResource(R.string.region_picker_current)
-    val detectedLabel = stringResource(R.string.region_picker_detected)
+    val currentLabel = stringResource(Res.string.region_picker_current)
+    val detectedLabel = stringResource(Res.string.region_picker_detected)
 
     Column(modifier = Modifier.fillMaxSize()) {
         PageTopBar(
-            title = stringResource(R.string.region_picker_title),
+            title = stringResource(Res.string.region_picker_title),
             navIcon = Icons.AutoMirrored.Filled.ArrowBack,
-            navDescription = stringResource(R.string.region_back),
+            navDescription = stringResource(Res.string.region_back),
             onNav = onBack
         )
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.region_picker_search)) },
+            placeholder = { Text(stringResource(Res.string.region_picker_search)) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = if (query.isNotEmpty()) {
                 {
                     IconButton(onClick = { query = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.region_picker_clear_search))
+                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.region_picker_clear_search))
                     }
                 }
             } else null,
@@ -464,7 +463,7 @@ private fun CountryPickerPage(
                 .testTag("localization_country_list")
         ) {
             if (query.isBlank()) {
-                item(key = "header_suggested") { ListHeader(stringResource(R.string.region_picker_suggested)) }
+                item(key = "header_suggested") { ListHeader(stringResource(Res.string.region_picker_suggested)) }
                 items(suggested, key = { "suggested_${it.code}" }) { region ->
                     CountryRow(
                         region = region,
@@ -478,12 +477,12 @@ private fun CountryPickerPage(
                     )
                 }
                 item(key = "divider_all") { HorizontalDivider(color = colors.neutralChipBorder, modifier = Modifier.padding(top = 8.dp)) }
-                item(key = "header_all") { ListHeader(stringResource(R.string.region_picker_all)) }
+                item(key = "header_all") { ListHeader(stringResource(Res.string.region_picker_all)) }
             }
             if (results.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        text = stringResource(R.string.region_picker_empty, query.trim()),
+                        text = stringResource(Res.string.region_picker_empty, query.trim()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp)
@@ -524,7 +523,7 @@ private fun SelectedLanguageRow(code: String, isMain: Boolean, onMakeMain: () ->
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            val subtitle = listOfNotNull(englishName, if (isMain) stringResource(R.string.region_language_main) else null)
+            val subtitle = listOfNotNull(englishName, if (isMain) stringResource(Res.string.region_language_main) else null)
                 .joinToString(" · ")
             if (subtitle.isNotEmpty()) {
                 Text(
@@ -547,7 +546,7 @@ private fun SelectedLanguageRow(code: String, isMain: Boolean, onMakeMain: () ->
             IconButton(onClick = onMakeMain, modifier = Modifier.testTag("localization_make_main_$code")) {
                 Icon(
                     imageVector = Icons.Outlined.StarOutline,
-                    contentDescription = stringResource(R.string.region_language_make_main, nativeName),
+                    contentDescription = stringResource(Res.string.region_language_make_main, nativeName),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -555,7 +554,7 @@ private fun SelectedLanguageRow(code: String, isMain: Boolean, onMakeMain: () ->
         IconButton(onClick = onRemove, modifier = Modifier.testTag("localization_remove_$code")) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.region_language_remove, nativeName),
+                contentDescription = stringResource(Res.string.region_language_remove, nativeName),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

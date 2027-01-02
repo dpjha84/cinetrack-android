@@ -1,7 +1,5 @@
 package com.example.ui.util
 
-import android.view.View
-import android.view.ViewTreeObserver
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusTargetModifierNode
@@ -22,8 +20,8 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import com.example.platform.watchDraws
 import com.example.ui.theme.WatchPilotColors
 
 /**
@@ -48,26 +46,23 @@ private class FocusRingNode(var color: Color) : DelegatingNode(), DrawModifierNo
     /** Never focused itself; it knows where focus is among everything inside. */
     private val inside = delegate(FocusTargetModifierNode(Focusability.Never))
     private var ring: Rect? = null
-    private var view: View? = null
-
-    // Moving focus and scrolling both redraw the window, so looking just before each draw never misses a
-    // move, and costs nothing while the screen is still.
-    private val beforeDraw = ViewTreeObserver.OnPreDrawListener {
-        val now = if (isAttached && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) inside.getFocusedRect() else null
-        if (now != ring) {
-            ring = now
-            if (isAttached) invalidateDraw()
-        }
-        true
-    }
+    private var stopWatching: (() -> Unit)? = null
 
     override fun onAttach() {
-        view = currentValueOf(LocalView).also { it.viewTreeObserver.addOnPreDrawListener(beforeDraw) }
+        // Moving focus and scrolling both redraw the page, so looking just before each draw never misses
+        // a move, and costs nothing while the screen is still.
+        stopWatching = watchDraws {
+            val now = if (isAttached && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) inside.getFocusedRect() else null
+            if (now != ring) {
+                ring = now
+                if (isAttached) invalidateDraw()
+            }
+        }
     }
 
     override fun onDetach() {
-        view?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnPreDrawListener(beforeDraw)
-        view = null
+        stopWatching?.invoke()
+        stopWatching = null
         ring = null
     }
 

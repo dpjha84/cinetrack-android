@@ -31,3 +31,6 @@ enum class MultiSearchCategory(val label: String) {
     TV_SHOWS("TV Shows"),
     PEOPLE("People")
 }
+
+/** How many results each search filter has. */
+data class SearchCounts(val all: Int = 0, val movies: Int = 0, val tvShows: Int = 0, val people: Int = 0)

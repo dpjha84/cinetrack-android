@@ -10,18 +10,19 @@ import com.example.ui.components.wpCardColors
 import com.example.ui.components.TitleExtrasSections
 
 import com.example.ui.components.icon
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import com.example.ui.theme.WpShapes
+import com.example.ui.components.EpisodesNotLoaded
 import com.example.ui.components.formatRating
-import androidx.activity.compose.BackHandler
+import com.example.platform.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import coil3.request.crossfade
 import coil3.request.ImageRequest
-import com.example.R
+import com.example.res.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -50,22 +51,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Undo
+import com.example.ui.icons.mirrored.Undo
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bookmark
+import com.example.ui.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.LiveTv
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.OpenInNew
+import com.example.ui.icons.filled.LiveTv
+import com.example.ui.icons.filled.Movie
+import com.example.ui.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Remove
+import com.example.ui.icons.filled.Remove
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Visibility
+import com.example.ui.icons.filled.Tv
+import com.example.ui.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.TextButton
@@ -99,7 +100,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -108,6 +108,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
 import com.example.data.local.MediaEntity
 import com.example.data.model.MediaType
 import com.example.data.model.WatchProviderItem
@@ -128,32 +129,25 @@ import com.example.data.model.RegionalDefaults
 import com.example.data.model.SeasonItem
 import com.example.data.model.TvWatchStatus
 import com.example.ui.util.LocalAdaptiveLayoutInfo
-import com.example.ui.viewmodel.MediaViewModel
-import com.example.util.AppStoreActions
-import com.example.util.EpisodeAlerts
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.core.content.ContextCompat
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import android.widget.Toast
-import android.os.Build
-import android.content.pm.PackageManager
-import android.Manifest
-import com.example.util.WatchProviderLauncher
+import com.example.ui.icons.outlined.NotificationsNone
+import com.example.ui.icons.filled.NotificationsActive
 
 @Composable
 fun MediaDetailScreen(
     media: MediaEntity,
-    viewModel: MediaViewModel,
+    viewModel: TitlePageModel,
+    actions: TitlePageActions,
     availableCollections: List<String>,
     effectiveRegionCode: String,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Turns alerts for new episodes on or off; null where there are none. */
+    onToggleEpisodeAlert: (() -> Unit)? = null,
+    episodeAlertOn: Boolean = false
 ) {
     BackHandler { onBack() }
 
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     val activeWatchProviders by viewModel.activeWatchProviders.collectAsStateWithLifecycle()
     val isLoadingWatchProviders by viewModel.isLoadingWatchProviders.collectAsStateWithLifecycle()
     val currentMediaCast by viewModel.currentMediaCast.collectAsStateWithLifecycle()
@@ -164,16 +158,6 @@ fun MediaDetailScreen(
     val showStreamingProviders = userPrefs.showStreamingProviders
     val monetizationState by viewModel.monetizationState.collectAsStateWithLifecycle()
 
-    val episodeAlertShows by viewModel.episodeAlertShows.collectAsStateWithLifecycle()
-    val episodeAlertPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            viewModel.toggleEpisodeAlert(media.id)
-        } else {
-            Toast.makeText(context, R.string.alert_permission_needed, Toast.LENGTH_LONG).show()
-        }
-    }
     var showRatingDialog by remember { mutableStateOf(false) }
     var showWatchlistDialog by remember { mutableStateOf(false) }
     var confirmMarkAllWatched by remember(media.id) { mutableStateOf(false) }
@@ -262,7 +246,7 @@ fun MediaDetailScreen(
     val backdropUnderStatusBar by remember(headerHeight, statusInset, density) {
         derivedStateOf { detailScroll.value < with(density) { (headerHeight - statusInset).toPx() } }
     }
-    com.example.ui.components.StatusBarIconsOverImage(overImage = backdropUnderStatusBar)
+    com.example.platform.StatusBarIconsOverImage(overImage = backdropUnderStatusBar)
 
     Box(
         modifier = modifier
@@ -303,7 +287,7 @@ fun MediaDetailScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.banner_cinema),
+                    painter = painterResource(Res.drawable.banner_cinema),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -363,18 +347,10 @@ fun MediaDetailScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!isMovie && EpisodeAlerts.supports(media.id) && !LocalAdaptiveLayoutInfo.current.isTelevision) {
-                            val alertOn = media.id in episodeAlertShows
+                        if (onToggleEpisodeAlert != null) {
+                            val alertOn = episodeAlertOn
                             IconButton(
-                                onClick = {
-                                    if (!alertOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                                    ) {
-                                        episodeAlertPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        viewModel.toggleEpisodeAlert(media.id)
-                                    }
-                                },
+                                onClick = onToggleEpisodeAlert,
                                 modifier = Modifier
                                     .size(40.dp)
                                     .background(Color.Black.copy(alpha = 0.6f), CircleShape)
@@ -413,8 +389,7 @@ fun MediaDetailScreen(
                     }
                     Surface(
                         onClick = {
-                            com.example.util.AnalyticsTracker.logTrailerPlayed(media.id, media.getMediaTypeEnum(), "title_page")
-                            playYouTubeVideo(context, trailer.key)
+                            actions.playTrailer(media, trailer.key)
                         },
                         shape = CircleShape,
                         color = Color.Black.copy(alpha = 0.7f),
@@ -438,7 +413,7 @@ fun MediaDetailScreen(
                             )
                             Text(
                                 text = stringResource(
-                                    if (com.example.util.TrailerPick.isTeaser(trailer)) R.string.title_teaser else R.string.title_trailer
+                                    if (com.example.util.TrailerPick.isTeaser(trailer)) Res.string.title_teaser else Res.string.title_trailer
                                 ),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -519,7 +494,7 @@ fun MediaDetailScreen(
                         // TMDB's rating, as on the posters. The person's own is only in "Your rating & review" below.
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         if (media.communityRating > 0f) {
-                            val ratingLabel = stringResource(R.string.detail_rating_description, formatRating(media.communityRating))
+                            val ratingLabel = stringResource(Res.string.detail_rating_description, formatRating(media.communityRating))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.clearAndSetSemantics { contentDescription = ratingLabel }.testTag("detail_rating")
@@ -595,6 +570,7 @@ fun MediaDetailScreen(
                         val whereToWatch = @Composable {
                             if (showStreamingProviders) {
                                 MediaWhereToWatchCard(
+                                    actions = actions,
                                     media = media,
                                     isMovie = isMovie,
                                     effectiveRegionCode = effectiveRegionCode,
@@ -632,6 +608,7 @@ fun MediaDetailScreen(
                         if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                             Spacer(modifier = Modifier.height(16.dp))
                             MediaEpisodeProgressCard(
+                                actions = actions,
                                 media = media,
                                 maxSeasons = maxSeasons,
                                 nextUpSeason = nextUpSeason,
@@ -685,6 +662,7 @@ fun MediaDetailScreen(
 
                     if (showStreamingProviders) {
                         MediaWhereToWatchCard(
+                            actions = actions,
                             media = media,
                             isMovie = isMovie,
                             effectiveRegionCode = effectiveRegionCode,
@@ -720,6 +698,7 @@ fun MediaDetailScreen(
                     if (media.getMediaTypeEnum() == MediaType.TV_SHOW && media.totalEpisodes > 0) {
                         Spacer(modifier = Modifier.height(16.dp))
                         MediaEpisodeProgressCard(
+                            actions = actions,
                             media = media,
                             maxSeasons = maxSeasons,
                             nextUpSeason = nextUpSeason,
@@ -776,18 +755,18 @@ fun MediaDetailScreen(
         AlertDialog(
             onDismissRequest = { confirmMarkAllWatched = false },
             modifier = Modifier.focusRing(),
-            title = { Text(stringResource(R.string.ui_mark_all_episodes_watched)) },
+            title = { Text(stringResource(Res.string.ui_mark_all_episodes_watched)) },
             text = {
-                Text(stringResource(R.string.ui_you_have_watched_of_this_marks, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()))
+                Text(stringResource(Res.string.ui_you_have_watched_of_this_marks, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()))
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmMarkAllWatched = false
                     viewModel.updateStatus(media.id, WatchStatus.COMPLETED)
-                }) { Text(stringResource(R.string.ui_mark_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }) { Text(stringResource(Res.string.ui_mark_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmMarkAllWatched = false }) { Text(stringResource(R.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                TextButton(onClick = { confirmMarkAllWatched = false }) { Text(stringResource(Res.string.ui_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         )
     }
@@ -902,6 +881,7 @@ private fun MediaGenresAndOriginStrip(
 
 @Composable
 private fun MediaWhereToWatchCard(
+    actions: TitlePageActions,
     media: MediaEntity,
     isMovie: Boolean,
     effectiveRegionCode: String,
@@ -918,7 +898,6 @@ private fun MediaWhereToWatchCard(
     onSelectSeason: (Int) -> Unit,
     onSelectEpisode: (Int) -> Unit
 ) {
-    val context = LocalContext.current
     val whereColors = WatchPilotColors.current
     Card(
         shape = WpShapes.medium,
@@ -947,7 +926,7 @@ private fun MediaWhereToWatchCard(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(R.string.ui_where_to_watch),
+                                    text = stringResource(Res.string.ui_where_to_watch),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -994,13 +973,13 @@ private fun MediaWhereToWatchCard(
                                     ) {
                                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                              Text(
-                                                 text = stringResource(R.string.ui_target_episode),
+                                                 text = stringResource(Res.string.ui_target_episode),
                                                  style = MaterialTheme.typography.labelLarge,
                                                  fontWeight = FontWeight.SemiBold,
                                                  color = MaterialTheme.colorScheme.onSurface
                                              )
                                              Text(
-                                                 text = stringResource(R.string.ui_opens_in_selected_streaming_app),
+                                                 text = stringResource(Res.string.ui_opens_in_selected_streaming_app),
                                                  style = MaterialTheme.typography.bodySmall,
                                                  color = MaterialTheme.colorScheme.onSurfaceVariant
                                              )
@@ -1011,7 +990,7 @@ private fun MediaWhereToWatchCard(
                                             border = BorderStroke(1.dp, whereColors.cyanChipBorder)
                                         ) {
                                             Text(
-                                                text = stringResource(R.string.ui_s_e, selectedSeason.toString(), selectedEpisode.toString()),
+                                                text = stringResource(Res.string.ui_s_e, selectedSeason.toString(), selectedEpisode.toString()),
                                                 color = whereColors.cyanAccent,
                                                 fontWeight = FontWeight.SemiBold,
                                                 style = MaterialTheme.typography.bodySmall,
@@ -1088,7 +1067,7 @@ private fun MediaWhereToWatchCard(
                                     strokeWidth = 2.dp
                                 )
                                 Text(
-                                    text = stringResource(R.string.ui_checking_availability),
+                                    text = stringResource(Res.string.ui_checking_availability),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1127,8 +1106,7 @@ private fun MediaWhereToWatchCard(
                                         modifier = Modifier
                                             .then(if (index == 0) Modifier.startFocus() else Modifier)
                                             .clickable {
-                                                WatchProviderLauncher.launchProvider(
-                                                    context = context,
+                                                actions.open(StreamingLink(
                                                     providerName = provider.name,
                                                     mediaId = media.id,
                                                     title = media.title,
@@ -1137,7 +1115,7 @@ private fun MediaWhereToWatchCard(
                                                     regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
                                                     seasonNumber = if (isMovie) null else selectedSeason,
                                                     episodeNumber = if (isMovie) null else selectedEpisode
-                                                )
+                                                ))
                                             }
                                             .testTag("btn_watch_${provider.name.lowercase().replace(" ", "_")}")
                                     ) {
@@ -1194,13 +1172,13 @@ private fun MediaWhereToWatchCard(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.where_to_watch_apps_nudge),
+                                    text = stringResource(Res.string.where_to_watch_apps_nudge),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
-                                    text = stringResource(R.string.where_to_watch_apps_nudge_action),
+                                    text = stringResource(Res.string.where_to_watch_apps_nudge_action),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = whereColors.goldAccent
@@ -1220,7 +1198,7 @@ private fun MediaWhereToWatchCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = stringResource(R.string.ui_rent_or_buy),
+                                    text = stringResource(Res.string.ui_rent_or_buy),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = whereColors.cyanAccent
@@ -1240,8 +1218,7 @@ private fun MediaWhereToWatchCard(
                                         border = BorderStroke(1.dp, whereColors.neutralChipBorder),
                                         modifier = Modifier
                                             .clickable {
-                                                WatchProviderLauncher.launchProvider(
-                                                    context = context,
+                                                actions.open(StreamingLink(
                                                     providerName = provider.name,
                                                     mediaId = media.id,
                                                     title = media.title,
@@ -1250,7 +1227,7 @@ private fun MediaWhereToWatchCard(
                                                     regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode },
                                                     seasonNumber = if (isMovie) null else selectedSeason,
                                                     episodeNumber = if (isMovie) null else selectedEpisode
-                                                )
+                                                ))
                                             }
                                             .testTag("btn_buy_${provider.name.lowercase().replace(" ", "_")}")
                                     ) {
@@ -1284,7 +1261,7 @@ private fun MediaWhereToWatchCard(
                         if (streamAndFree.isEmpty() && rentOrBuy.isEmpty() && !isLoadingWatchProviders) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = stringResource(R.string.ui_not_on_subscription_in, (RegionalDefaults.getRegionLabel(effectiveRegionCode)).toString()),
+                                text = stringResource(Res.string.ui_not_on_subscription_in, (RegionalDefaults.getRegionLabel(effectiveRegionCode)).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1292,14 +1269,13 @@ private fun MediaWhereToWatchCard(
                             if (!LocalAdaptiveLayoutInfo.current.isTelevision) Spacer(modifier = Modifier.height(12.dp))
                             if (!LocalAdaptiveLayoutInfo.current.isTelevision) FilledTonalButton(
                                 onClick = {
-                                    WatchProviderLauncher.launchProvider(
-                                        context = context,
+                                    actions.open(StreamingLink(
                                         providerName = "",
                                         mediaId = "",
                                         title = media.title,
                                         releaseYear = media.releaseYear,
                                         regionCode = providersInfo.regionCode.ifBlank { effectiveRegionCode }
-                                    )
+                                    ))
                                 },
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = whereColors.neutralChipContainer,
@@ -1315,23 +1291,23 @@ private fun MediaWhereToWatchCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.ui_check_digital_stores), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(Res.string.ui_check_digital_stores), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         var showReportDialog by remember { mutableStateOf(false) }
-                        val reportLabel = stringResource(R.string.report_title_action)
+                        val reportLabel = stringResource(Res.string.report_title_action)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.ui_availability_by_justwatch_data_by_tmdb),
+                                text = stringResource(Res.string.ui_availability_by_justwatch_data_by_tmdb),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                 modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp)
                             )
                             Text(
-                                text = stringResource(R.string.report_title_action_short),
+                                text = stringResource(Res.string.report_title_action_short),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1350,14 +1326,14 @@ private fun MediaWhereToWatchCard(
                             val regionForReport = providersInfo.regionCode.ifBlank { effectiveRegionCode }
                             val shown = providersInfo.allProviders.joinToString(", ") { it.name }
                             val choices = listOf(
-                                R.string.report_title_where_to_watch,
-                                R.string.report_title_details,
-                                R.string.report_title_other
+                                Res.string.report_title_where_to_watch,
+                                Res.string.report_title_details,
+                                Res.string.report_title_other
                             )
                             AlertDialog(
                                 onDismissRequest = { showReportDialog = false },
                                 modifier = Modifier.focusRing(),
-                                title = { Text(stringResource(R.string.report_title_dialog_title)) },
+                                title = { Text(stringResource(Res.string.report_title_dialog_title)) },
                                 text = {
                                     Column {
                                         choices.forEach { choice ->
@@ -1365,15 +1341,7 @@ private fun MediaWhereToWatchCard(
                                             TextButton(
                                                 onClick = {
                                                     showReportDialog = false
-                                                    AppStoreActions.reportTitleProblem(
-                                                        context = context,
-                                                        problem = label,
-                                                        title = media.title,
-                                                        releaseYear = media.releaseYear,
-                                                        mediaId = media.id,
-                                                        regionCode = regionForReport,
-                                                        shownProviders = shown
-                                                    )
+                                                    actions.reportProblem(label, media, regionForReport, shown)
                                                 },
                                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                             ) {
@@ -1382,7 +1350,7 @@ private fun MediaWhereToWatchCard(
                                         }
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            stringResource(R.string.report_title_note),
+                                            stringResource(Res.string.report_title_note),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -1391,7 +1359,7 @@ private fun MediaWhereToWatchCard(
                                 confirmButton = {},
                                 dismissButton = {
                                     TextButton(onClick = { showReportDialog = false }) {
-                                        Text(stringResource(android.R.string.cancel))
+                                        Text(stringResource(Res.string.ui_cancel))
                                     }
                                 }
                             )
@@ -1408,7 +1376,7 @@ private fun MediaWatchStatusSelectorSection(
     onUpdateStatus: (WatchStatus) -> Unit
 ) {
                 Text(
-                    text = stringResource(R.string.ui_watch_status),
+                    text = stringResource(Res.string.ui_watch_status),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -1439,7 +1407,7 @@ private fun MediaWatchStatusSelectorSection(
                                 // The chosen one can be tapped off again; the message offers Undo.
                                 onClick = { onUpdateStatus(if (isSelected) WatchStatus.NONE else st) },
                                 trailingIcon = if (isSelected) {
-                                    { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.status_tap_to_remove), modifier = Modifier.size(16.dp)) }
+                                    { Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.status_tap_to_remove), modifier = Modifier.size(16.dp)) }
                                 } else null,
                                 leadingIcon = { Icon(st.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 label = {
@@ -1481,7 +1449,7 @@ private fun MediaWatchStatusSelectorSection(
                                 // The chosen one can be tapped off again; the message offers Undo.
                                 onClick = { onUpdateStatus(if (isSelected) WatchStatus.NONE else st) },
                                 trailingIcon = if (isSelected) {
-                                    { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.status_tap_to_remove), modifier = Modifier.size(16.dp)) }
+                                    { Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.status_tap_to_remove), modifier = Modifier.size(16.dp)) }
                                 } else null,
                                 leadingIcon = { Icon(st.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 label = {
@@ -1514,6 +1482,7 @@ private fun MediaWatchStatusSelectorSection(
 
 @Composable
 private fun MediaEpisodeProgressCard(
+    actions: TitlePageActions,
     media: MediaEntity,
     maxSeasons: Int,
     nextUpSeason: Int,
@@ -1526,7 +1495,6 @@ private fun MediaEpisodeProgressCard(
     onSetWatchedEpisodes: (Int) -> Unit,
     onIncrementEpisode: () -> Unit
 ) {
-    val context = LocalContext.current
     val progressColors = WatchPilotColors.current
     val hasStartedWatching = media.watchedEpisodes > 0
     val isSeriesCompleted = media.watchedEpisodes >= media.totalEpisodes
@@ -1544,7 +1512,7 @@ private fun MediaEpisodeProgressCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = stringResource(R.string.ui_episode_progress),
+                                    text = stringResource(Res.string.ui_episode_progress),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -1558,7 +1526,7 @@ private fun MediaEpisodeProgressCard(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.ui_watched, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
+                                        text = stringResource(Res.string.ui_watched, (media.watchedEpisodes).toString(), (media.totalEpisodes).toString()),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (hasStartedWatching) FontWeight.Bold else FontWeight.Medium,
                                         color = if (hasStartedWatching) {
@@ -1699,7 +1667,7 @@ private fun MediaEpisodeProgressCard(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
-                                                text = stringResource(R.string.ui_undo),
+                                                text = stringResource(Res.string.ui_undo),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface,
@@ -1781,8 +1749,7 @@ private fun MediaEpisodeProgressCard(
                                         .fillMaxWidth()
                                         .clip(WpShapes.small)
                                         .clickable {
-                                            WatchProviderLauncher.launchProvider(
-                                                context = context,
+                                            actions.open(StreamingLink(
                                                 providerName = topProvider.name,
                                                 mediaId = media.id,
                                                 title = media.title,
@@ -1791,7 +1758,7 @@ private fun MediaEpisodeProgressCard(
                                                 regionCode = providersInfo.regionCode,
                                                 seasonNumber = selectedSeason,
                                                 episodeNumber = selectedEpisode
-                                            )
+                                            ))
                                         }
                                         .testTag("btn_watch_episode_progress_direct")
                                 ) {
@@ -1808,7 +1775,7 @@ private fun MediaEpisodeProgressCard(
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = stringResource(R.string.ui_watch_s_e_on, selectedSeason.toString(), selectedEpisode.toString(), (topProvider.name).toString()),
+                                            text = stringResource(Res.string.ui_watch_s_e_on, selectedSeason.toString(), selectedEpisode.toString(), (topProvider.name).toString()),
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = progressColors.greenAccent,
@@ -1859,13 +1826,13 @@ private fun MediaSeasonsSection(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(R.string.ui_seasons_episodes),
+                                    text = stringResource(Res.string.ui_seasons_episodes),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
-                                text = stringResource(R.string.ui_tap_a_season_for_episodes_details),
+                                text = stringResource(Res.string.ui_tap_a_season_for_episodes_details),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1926,7 +1893,7 @@ private fun MediaRatingAndReviewCard(
                         .padding(end = 12.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.ui_your_rating_review),
+                        text = stringResource(Res.string.ui_your_rating_review),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -1950,7 +1917,7 @@ private fun MediaRatingAndReviewCard(
                         }
                     } else {
                         Text(
-                            text = stringResource(R.string.ui_not_rated_yet),
+                            text = stringResource(Res.string.ui_not_rated_yet),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1972,7 +1939,7 @@ private fun MediaRatingAndReviewCard(
                     ) {
                         Icon(imageVector = Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.ui_rate), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(stringResource(Res.string.ui_rate), fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }
@@ -2013,7 +1980,7 @@ private fun MediaCustomCollectionCard(
                                 .padding(end = 12.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.ui_collection_list),
+                                text = stringResource(Res.string.ui_collection_list),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -2041,7 +2008,7 @@ private fun MediaCustomCollectionCard(
                             Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.ui_change),
+                                text = stringResource(Res.string.ui_change),
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -2056,12 +2023,12 @@ private fun MediaSynopsisAndCastSection(
     displayCast: List<CastMemberItem>,
     onCastClick: (CastMemberItem) -> Unit
 ) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
     Column(modifier = Modifier.fillMaxWidth()) {
 
                 // Overview / Synopsis
                 Text(
-                    text = stringResource(R.string.ui_synopsis),
+                    text = stringResource(Res.string.ui_synopsis),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -2093,7 +2060,7 @@ private fun MediaSynopsisAndCastSection(
                 // Starring Cast with Circular Images & Name Below
                 if (displayCast.isNotEmpty()) {
                     Text(
-                        text = stringResource(R.string.ui_starring_cast),
+                        text = stringResource(Res.string.ui_starring_cast),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -2277,8 +2244,8 @@ fun SeasonOverviewCard(
 
                     val seasonInfo = when {
                         season.releaseYear > 0 && season.episodeCount > 0 ->
-                            stringResource(R.string.ui_episodes_2, season.releaseYear.toString(), season.episodeCount.toString())
-                        season.episodeCount > 0 -> stringResource(R.string.ui_episodes_only, season.episodeCount.toString())
+                            stringResource(Res.string.ui_episodes_2, season.releaseYear.toString(), season.episodeCount.toString())
+                        season.episodeCount > 0 -> stringResource(Res.string.ui_episodes_only, season.episodeCount.toString())
                         season.releaseYear > 0 -> season.releaseYear.toString()
                         else -> ""
                     }
@@ -2312,7 +2279,7 @@ fun SeasonOverviewCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = stringResource(R.string.ui_eps_watched, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString()),
+                            text = stringResource(Res.string.ui_eps_watched, (season.watchedEpisodesCount).toString(), (season.episodeCount).toString()),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = cardColors.cyanAccent,
@@ -2328,7 +2295,7 @@ fun SeasonOverviewCard(
                             modifier = Modifier.clickable { onClick() }
                         ) {
                             Text(
-                                text = stringResource(R.string.ui_episodes),
+                                text = stringResource(Res.string.ui_episodes),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = cardColors.goldAccent,

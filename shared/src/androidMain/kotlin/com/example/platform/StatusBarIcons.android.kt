@@ -1,4 +1,4 @@
-package com.example.ui.components
+package com.example.platform
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -14,7 +14,7 @@ import com.example.util.findActivity
  * so in the light theme the clock and battery stay readable over the image.
  */
 @Composable
-fun StatusBarIconsOverImage(overImage: Boolean) {
+actual fun StatusBarIconsOverImage(overImage: Boolean) {
     val view = LocalView.current
     if (view.isInEditMode) return
     val lightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f

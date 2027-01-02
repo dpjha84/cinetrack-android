@@ -1,19 +1,14 @@
 package com.example.ui.theme
 
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
-import com.example.util.findActivity
+import com.example.platform.FollowThemeOutsidePage
 
 @Immutable
 data class WatchPilotAccentColors(
@@ -167,10 +162,6 @@ private val LightColorScheme = lightColorScheme(
     inversePrimary = CinemaGoldSolidLight
 )
 
-// Same scrims androidx.activity uses for 3-button navigation on Android 9 and earlier
-private val LightNavScrim = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-private val DarkNavScrim = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
-
 @Composable
 fun MovieverseTheme(
     darkTheme: Boolean = true, // Default to sleek cinematic dark theme for immersion
@@ -178,23 +169,7 @@ fun MovieverseTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val accentColors = if (darkTheme) DarkAccentColors else LightAccentColors
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        // Edge-to-edge on every Android version: transparent bars drawn over the app, with icon
-        // colours that follow the app's own theme (which can differ from the system setting).
-        // Never set window bar colours here; they are deprecated from Android 15 and switch
-        // edge-to-edge off on older versions.
-        DisposableEffect(darkTheme) {
-            (view.context.findActivity() as? ComponentActivity)?.enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(
-                    android.graphics.Color.TRANSPARENT,
-                    android.graphics.Color.TRANSPARENT
-                ) { darkTheme },
-                navigationBarStyle = SystemBarStyle.auto(LightNavScrim, DarkNavScrim) { darkTheme }
-            )
-            onDispose { }
-        }
-    }
+    FollowThemeOutsidePage(darkTheme)
 
     CompositionLocalProvider(LocalWatchPilotColors provides accentColors) {
         MaterialTheme(

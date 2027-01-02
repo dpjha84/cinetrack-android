@@ -136,7 +136,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.HomeSectionGridScreen
 import com.example.ui.screens.HomeCollectionGridScreen
 import com.example.ui.screens.LibraryScreen
-import com.example.ui.screens.MediaDetailScreen
+import com.example.ui.screens.TitlePage
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PersonDetailScreen
 import com.example.ui.screens.ProfileScreen
@@ -1028,7 +1028,7 @@ fun MovieverseApp(viewModel: MediaViewModel) {
                         onBack = { viewModel.closeSeasonDetail() }
                     )
                 } else {
-                    MediaDetailScreen(
+                    TitlePage(
                         media = activeMedia,
                         viewModel = viewModel,
                         availableCollections = customCollections,
@@ -1185,7 +1185,15 @@ fun MovieverseApp(viewModel: MediaViewModel) {
 
                     MainNavDestination.SEARCH -> SearchScreen(
                         viewModel = viewModel,
-                        onMediaClick = { id -> viewModel.selectMedia(id) }
+                        onMediaClick = { id -> viewModel.selectMedia(id) },
+                        sponsored = if (monetizationState.isPro) null else { adModifier ->
+                            com.example.ui.components.SponsoredBannerCard(
+                                isPro = false,
+                                onRemoveAdsClick = { viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.") },
+                                tagSuffix = "search",
+                                modifier = adModifier
+                            )
+                        }
                     )
 
                     MainNavDestination.LIBRARY -> LibraryScreen(

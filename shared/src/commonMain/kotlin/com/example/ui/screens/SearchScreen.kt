@@ -14,7 +14,8 @@ import com.example.ui.components.icon
 import androidx.compose.foundation.layout.heightIn
 import com.example.ui.theme.WpShapes
 import com.example.ui.components.formatRating
-import androidx.activity.compose.BackHandler
+import com.example.platform.BackHandler
+import com.example.platform.formatDecimals
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -37,7 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import com.example.ui.components.SponsoredBannerCard
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -51,17 +51,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.BookmarkBorder
+import com.example.ui.icons.mirrored.TrendingUp
+import com.example.ui.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Movie
+import com.example.ui.icons.filled.CloudOff
+import com.example.ui.icons.filled.History
+import com.example.ui.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tv
+import com.example.ui.icons.filled.Tv
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -89,7 +89,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,7 +97,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.example.R
+import com.example.res.*
 import com.example.data.local.MediaEntity
 import com.example.data.local.SearchHistoryEntity
 import com.example.data.model.MediaType
@@ -107,14 +107,14 @@ import com.example.data.model.WatchStatus
 import com.example.ui.components.LocalizationPreferencesDialog
 import com.example.ui.theme.WatchPilotColors
 import com.example.ui.util.LocalAdaptiveLayoutInfo
-import com.example.ui.viewmodel.MediaViewModel
-import com.example.ui.viewmodel.TopRatedTab
 
 @Composable
 fun SearchScreen(
-    viewModel: MediaViewModel,
+    viewModel: SearchModel,
     onMediaClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** An ad among the results, where there are any. */
+    sponsored: (@Composable (Modifier) -> Unit)? = null
 ) {
     val searchQuery by viewModel.multiSearchQuery.collectAsStateWithLifecycle()
     val selectedSearchGenre by viewModel.selectedSearchGenre.collectAsStateWithLifecycle()
@@ -128,7 +128,6 @@ fun SearchScreen(
     val isTmdbConfigured by viewModel.isTmdbConfigured.collectAsStateWithLifecycle()
     val userPreferences by viewModel.userPreferences.collectAsStateWithLifecycle()
     val effectiveRegion by viewModel.effectiveRegionCode.collectAsStateWithLifecycle()
-    val searchMonetization by viewModel.monetizationState.collectAsStateWithLifecycle()
     val allTrackedMedia by viewModel.allMedia.collectAsStateWithLifecycle()
     val selectedTopRatedTab by viewModel.selectedTopRatedTab.collectAsStateWithLifecycle()
     val topRatedList by viewModel.currentTopRatedList.collectAsStateWithLifecycle()
@@ -169,7 +168,7 @@ fun SearchScreen(
                 textStyle = MaterialTheme.typography.bodyMedium,
                 placeholder = {
                     Text(
-                        text = stringResource(R.string.ui_search_movies_tv_people),
+                        text = stringResource(Res.string.ui_search_movies_tv_people),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -319,7 +318,7 @@ fun SearchScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(R.string.ui_genre, activeGenre.toString()),
+                                    text = stringResource(Res.string.ui_genre, activeGenre.toString()),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = searchColors.cyanAccent,
@@ -348,7 +347,7 @@ fun SearchScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = stringResource(R.string.ui_clear),
+                                        text = stringResource(Res.string.ui_clear),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -378,12 +377,12 @@ fun SearchScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.CloudOff,
-                            contentDescription = stringResource(R.string.offline_search_banner),
+                            contentDescription = stringResource(Res.string.offline_search_banner),
                             tint = searchColors.goldAccent,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = stringResource(R.string.offline_search_banner),
+                            text = stringResource(Res.string.offline_search_banner),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = searchColors.goldAccent,
@@ -567,14 +566,9 @@ fun SearchScreen(
                                 }
                             }
                         
-                            if (!searchMonetization.isPro && searchResults.size >= 4) {
+                            if (sponsored != null && searchResults.size >= 4) {
                                 item(key = "search_sponsored", span = { GridItemSpan(maxLineSpan) }) {
-                                    SponsoredBannerCard(
-                                        isPro = searchMonetization.isPro,
-                                        onRemoveAdsClick = { viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.") },
-                                        tagSuffix = "search",
-                                        modifier = Modifier.padding(vertical = 4.dp)
-                                    )
+                                    sponsored(Modifier.padding(vertical = 4.dp))
                                 }
                             }
                         }
@@ -626,14 +620,9 @@ fun SearchScreen(
                                 }
                             }
                         
-                            if (!searchMonetization.isPro && searchResults.size >= 4) {
+                            if (sponsored != null && searchResults.size >= 4) {
                                 item(key = "search_sponsored") {
-                                    SponsoredBannerCard(
-                                        isPro = searchMonetization.isPro,
-                                        onRemoveAdsClick = { viewModel.openPaywall("Remove all ads across WatchPilot with WatchPilot Pro.") },
-                                        tagSuffix = "search",
-                                        modifier = Modifier.padding(vertical = 4.dp)
-                                    )
+                                    sponsored(Modifier.padding(vertical = 4.dp))
                                 }
                             }
                         }
@@ -648,7 +637,6 @@ fun SearchScreen(
         LocalizationPreferencesDialog(
             currentPreferences = userPreferences,
             effectiveRegionCode = effectiveRegion,
-            activeApiKey = viewModel.getActiveTmdbApiKey(),
             onDismiss = { showLocalizationDialog = false },
             onSave = { regionCode, autoDetect, langCode, filterOnly, tmdbKey ->
                 viewModel.saveLocalization(regionCode, autoDetect, langCode, filterOnly, tmdbKey)
@@ -912,7 +900,7 @@ fun SearchResultPersonCard(
 
                         if (person.popularity > 0) {
                             Text(
-                                text = "• Popularity ${String.format("%.1f", person.popularity)}",
+                                text = "• Popularity ${formatDecimals(person.popularity.toFloat(), 1, deviceStyle = true)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -929,7 +917,7 @@ fun SearchResultPersonCard(
                     )
 
                     Text(
-                        text = stringResource(R.string.ui_bio_filmography),
+                        text = stringResource(Res.string.ui_bio_filmography),
                         color = personColors.cyanAccent,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -940,7 +928,7 @@ fun SearchResultPersonCard(
             if (person.knownFor.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = stringResource(R.string.ui_known_for),
+                    text = stringResource(Res.string.ui_known_for),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold
@@ -1006,9 +994,9 @@ private fun RecentSearchRow(
     val isTv = entry.type == MediaType.TV_SHOW.name
     val typeLabel = stringResource(
         when {
-            entry.isPerson -> R.string.search_recent_person
-            isTv -> R.string.search_recent_tv
-            else -> R.string.search_recent_movie
+            entry.isPerson -> Res.string.search_recent_person
+            isTv -> Res.string.search_recent_tv
+            else -> Res.string.search_recent_movie
         }
     )
     Surface(
@@ -1066,7 +1054,7 @@ private fun RecentSearchRow(
                 )
                 Text(
                     text = if (entry.year > 0) {
-                        stringResource(R.string.search_recent_type_year, typeLabel, entry.year)
+                        stringResource(Res.string.search_recent_type_year, typeLabel, entry.year)
                     } else {
                         typeLabel
                     },
@@ -1081,7 +1069,7 @@ private fun RecentSearchRow(
             ) {
                 Icon(
                     imageVector = Icons.Default.Clear,
-                    contentDescription = stringResource(R.string.search_recent_remove, entry.name),
+                    contentDescription = stringResource(Res.string.search_recent_remove, entry.name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.size(16.dp)
                 )
@@ -1151,7 +1139,7 @@ fun EmptyQueryView(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.ui_recent_searches),
+                        text = stringResource(Res.string.ui_recent_searches),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -1166,7 +1154,7 @@ fun EmptyQueryView(
                     modifier = Modifier.testTag("btn_clear_all_recent_searches")
                 ) {
                     Text(
-                        text = stringResource(R.string.ui_clear_all),
+                        text = stringResource(Res.string.ui_clear_all),
                         color = historyColors.goldAccent,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
@@ -1199,7 +1187,7 @@ fun EmptyQueryView(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.ui_genres),
+                text = stringResource(Res.string.ui_genres),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -1277,7 +1265,7 @@ fun EmptyQueryView(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.ui_all_time_top_10),
+                    text = stringResource(Res.string.ui_all_time_top_10),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -1296,7 +1284,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.MOVIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.MOVIES) },
-                label = { Text(stringResource(R.string.ui_movies), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(Res.string.ui_movies), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1320,7 +1308,7 @@ fun EmptyQueryView(
             FilterChip(
                 selected = selectedTopRatedTab == TopRatedTab.TV_SERIES,
                 onClick = { onSelectTopRatedTab(TopRatedTab.TV_SERIES) },
-                label = { Text(stringResource(R.string.ui_tv_shows), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(Res.string.ui_tv_shows), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -1359,7 +1347,7 @@ fun EmptyQueryView(
             }
         } else if (topRatedList.isEmpty()) {
             Text(
-                text = stringResource(R.string.ui_no_top_rated_titles_found),
+                text = stringResource(Res.string.ui_no_top_rated_titles_found),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 12.dp)
@@ -1501,7 +1489,7 @@ private fun TopRatedEntryCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = String.format(java.util.Locale.US, "%.1f", entity.communityRating),
+                                text = formatDecimals(entity.communityRating, 1),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = topRatedCardColors.goldAccent

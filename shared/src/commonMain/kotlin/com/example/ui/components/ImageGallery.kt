@@ -7,8 +7,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.rememberCoroutineScope
+import com.example.platform.PictureWindow
 import com.example.ui.util.focusRing
-import androidx.activity.compose.BackHandler
+import com.example.platform.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,8 +58,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 
 /** One tab of a gallery, e.g. "Backdrops" with its image URLs. */
@@ -120,10 +119,7 @@ fun ImageGallerySection(
 @Composable
 fun FullScreenImageViewer(urls: List<String>, startIndex: Int, onDismiss: () -> Unit) {
     if (urls.isEmpty()) return
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    PictureWindow(onDismiss) {
         BackHandler { onDismiss() }
         val pagerState = rememberPagerState(initialPage = startIndex.coerceIn(0, urls.lastIndex)) { urls.size }
         var zoomed by remember { mutableStateOf(false) }

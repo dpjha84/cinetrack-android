@@ -1,6 +1,5 @@
 package com.example.ui.util
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,8 +15,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
+import com.example.platform.isTelevision
 import androidx.compose.ui.unit.dp
 
 enum class AdaptiveWidthClass {
@@ -102,7 +101,7 @@ fun AdaptiveLayoutProvider(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val television = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
+    val television = isTelevision()
     // A TV may cut off the edges of the picture, so nothing but background goes there.
     val safeArea = if (television) {
         Modifier.background(MaterialTheme.colorScheme.background).padding(horizontal = 48.dp, vertical = 27.dp)

@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+import com.example.data.model.SearchCounts
+import com.example.ui.screens.TopRatedTab
 import com.example.util.AlertChoices
 import com.example.util.OnboardingTitleGoal
 import com.example.util.CaughtUpRules
@@ -154,11 +156,6 @@ enum class TrailerCategory(val label: String) {
     TV_SHOWS("Series")
 }
 
-enum class TopRatedTab(val label: String) {
-    MOVIES("Top Rated Movies"),
-    TV_SERIES("Top Rated Series")
-}
-
 data class HomeSectionPaginationState(
     val visibleLimit: Int = 24,
     val lastTmdbPage: Int = 1,
@@ -243,7 +240,8 @@ internal fun filterAndSortLibraryForTab(
 }
 
 @OptIn(FlowPreview::class)
-class MediaViewModel(application: Application) : AndroidViewModel(application) {
+class MediaViewModel(application: Application) : AndroidViewModel(application),
+    com.example.ui.screens.SearchModel, com.example.ui.screens.TitlePageModel {
 
     private companion object {
         const val TODAY_PREFS = "watchpilot_today"
@@ -274,7 +272,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    val isOffline: StateFlow<Boolean> = connectivityMonitor.isOnline
+    override val isOffline: StateFlow<Boolean> = connectivityMonitor.isOnline
         .map { !it }
         .stateIn(
             viewModelScope,
@@ -306,7 +304,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     )
-    val monetizationState: StateFlow<MonetizationState> = monetizationManager.state
+    override val monetizationState: StateFlow<MonetizationState> = monetizationManager.state
 
     private val matchRoomRepo by lazy {
         MatchRoomRepository(
@@ -745,7 +743,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var restoreTopPicksJob: kotlinx.coroutines.Job? = null
     private var onboardingCatalogJob: kotlinx.coroutines.Job? = null
 
-    val allMedia: StateFlow<List<MediaEntity>> = repository.allMedia.stateIn(
+    override val allMedia: StateFlow<List<MediaEntity>> = repository.allMedia.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         emptyList()
@@ -1039,39 +1037,38 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     val isSearchingTmdb = MutableStateFlow(false)
 
     // Multi-Search State & Category Filters
-    data class SearchCounts(val all: Int = 0, val movies: Int = 0, val tvShows: Int = 0, val people: Int = 0)
 
-    val multiSearchQuery = MutableStateFlow("")
-    val selectedSearchGenre = MutableStateFlow<String?>(null)
-    val selectedSearchCategory = MutableStateFlow(MultiSearchCategory.ALL)
+    override val multiSearchQuery = MutableStateFlow("")
+    override val selectedSearchGenre = MutableStateFlow<String?>(null)
+    override val selectedSearchCategory = MutableStateFlow(MultiSearchCategory.ALL)
     val multiSearchResults = MutableStateFlow<List<TmdbSearchResultItem>>(emptyList())
-    val isMultiSearching = MutableStateFlow(false)
+    override val isMultiSearching = MutableStateFlow(false)
     val selectedPersonForDetail = MutableStateFlow<TmdbSearchResultItem.Person?>(null)
     val personDetailData = MutableStateFlow<TmdbPersonDetailDto?>(null)
     val isLoadingPersonDetail = MutableStateFlow(false)
     private var personDetailJob: kotlinx.coroutines.Job? = null
-    val activeWatchProviders = MutableStateFlow<WatchProvidersInfo?>(null)
-    val isLoadingWatchProviders = MutableStateFlow(false)
-    val currentMediaCast = MutableStateFlow<List<CastMemberItem>>(emptyList())
+    override val activeWatchProviders = MutableStateFlow<WatchProvidersInfo?>(null)
+    override val isLoadingWatchProviders = MutableStateFlow(false)
+    override val currentMediaCast = MutableStateFlow<List<CastMemberItem>>(emptyList())
     private var castLoadJob: kotlinx.coroutines.Job? = null
     /** The open title's trailer; null until found, or when it has none. */
-    val currentTitleTrailer = MutableStateFlow<com.example.data.remote.tmdb.TmdbVideoDto?>(null)
+    override val currentTitleTrailer = MutableStateFlow<com.example.data.remote.tmdb.TmdbVideoDto?>(null)
     private var titleTrailerJob: kotlinx.coroutines.Job? = null
 
     // TV Seasons & Episodes State
     val selectedSeasonForDetail = MutableStateFlow<SeasonItem?>(null)
     val selectedEpisodeDetail = MutableStateFlow<EpisodeItem?>(null)
-    val currentTvSeasons = MutableStateFlow<List<SeasonItem>>(emptyList())
+    override val currentTvSeasons = MutableStateFlow<List<SeasonItem>>(emptyList())
     val currentSeasonEpisodes = MutableStateFlow<List<EpisodeItem>>(emptyList())
-    val isLoadingSeasons = MutableStateFlow(false)
+    override val isLoadingSeasons = MutableStateFlow(false)
     val isLoadingEpisodes = MutableStateFlow(false)
-    val searchHistory: StateFlow<List<SearchHistoryEntity>> = repository.searchHistory.stateIn(
+    override val searchHistory: StateFlow<List<SearchHistoryEntity>> = repository.searchHistory.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         emptyList()
     )
 
-    val filteredMultiSearchResults: StateFlow<List<TmdbSearchResultItem>> = combine(
+    override val filteredMultiSearchResults: StateFlow<List<TmdbSearchResultItem>> = combine(
         multiSearchResults,
         selectedSearchCategory
     ) { results, category ->
@@ -1084,11 +1081,11 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** The chips above the results: the type of the best match comes right after All. */
-    val searchChipOrder: StateFlow<List<MultiSearchCategory>> = multiSearchResults
+    override val searchChipOrder: StateFlow<List<MultiSearchCategory>> = multiSearchResults
         .map { com.example.util.SearchRanking.chipOrder(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MultiSearchCategory.entries)
 
-    val searchCounts: StateFlow<SearchCounts> = multiSearchResults.map { list ->
+    override val searchCounts: StateFlow<SearchCounts> = multiSearchResults.map { list ->
         val movies = list.count { it is TmdbSearchResultItem.Media && it.isMovie }
         val tv = list.count { it is TmdbSearchResultItem.Media && !it.isMovie }
         val people = list.count { it is TmdbSearchResultItem.Person }
@@ -1122,12 +1119,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private var trailersRequestSeq: Long = 0L
 
     // Top 10 Highest-Rated Titles on TMDB
-    val selectedTopRatedTab = MutableStateFlow(TopRatedTab.MOVIES)
+    override val selectedTopRatedTab = MutableStateFlow(TopRatedTab.MOVIES)
     val topRatedMovies = MutableStateFlow<List<MediaEntity>>(emptyList())
     val topRatedTv = MutableStateFlow<List<MediaEntity>>(emptyList())
-    val isTopRatedLoading = MutableStateFlow(false)
+    override val isTopRatedLoading = MutableStateFlow(false)
 
-    val currentTopRatedList: StateFlow<List<MediaEntity>> = combine(
+    override val currentTopRatedList: StateFlow<List<MediaEntity>> = combine(
         selectedTopRatedTab,
         topRatedMovies,
         topRatedTv
@@ -1139,7 +1136,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Preferences & Localization
-    val userPreferences: StateFlow<UserPreferencesEntity> = repository.userPreferences.map {
+    override val userPreferences: StateFlow<UserPreferencesEntity> = repository.userPreferences.map {
         it ?: UserPreferencesEntity(id = 1, regionCode = "AUTO", languageCode = "all", autoDetect = true)
     }.stateIn(
         viewModelScope,
@@ -1148,7 +1145,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     // Effective country / region code (resolves AUTO to device default)
-    val effectiveRegionCode: StateFlow<String> = userPreferences.map(::regionOf).stateIn(
+    override val effectiveRegionCode: StateFlow<String> = userPreferences.map(::regionOf).stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         RegionalDefaults.detectDeviceRegion().code
@@ -1184,7 +1181,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val isTmdbConfigured: StateFlow<Boolean> = userPreferences.map {
+    override val isTmdbConfigured: StateFlow<Boolean> = userPreferences.map {
         val key = getActiveTmdbApiKey()
         key.isNotBlank() && key != "YOUR_TMDB_API_KEY"
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -2238,7 +2235,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setTopRatedTab(tab: TopRatedTab) {
+    override fun setTopRatedTab(tab: TopRatedTab) {
         selectedTopRatedTab.value = tab
     }
 
@@ -2737,18 +2734,18 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Opens a search result; one found by typing is remembered under Recent searches. */
-    fun openSearchResult(media: MediaEntity) {
+    override fun openSearchResult(media: MediaEntity) {
         if (multiSearchQuery.value.isNotBlank()) rememberOpened(SearchHistoryEntity.from(media), "results")
         openMediaFromSearch(media)
     }
 
-    fun openSearchResult(person: TmdbSearchResultItem.Person) {
+    override fun openSearchResult(person: TmdbSearchResultItem.Person) {
         if (multiSearchQuery.value.isNotBlank()) rememberOpened(SearchHistoryEntity.from(person), "results")
         selectPersonForDetail(person)
     }
 
     /** Opens the title or person itself, without searching again, and moves it to the top of the list. */
-    fun openRecentSearch(entry: SearchHistoryEntity) {
+    override fun openRecentSearch(entry: SearchHistoryEntity) {
         rememberOpened(entry.copy(openedAt = System.currentTimeMillis()), "recent")
         when {
             !entry.isPerson -> selectMedia(entry.mediaId)
@@ -2762,7 +2759,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.recordOpenedFromSearch(entry) }
     }
 
-    fun submitMultiSearch(query: String = multiSearchQuery.value) {
+    override fun submitMultiSearch(query: String) {
         val trimmed = query.trim()
         multiSearchQuery.value = trimmed
         if (trimmed.isNotBlank()) {
@@ -2777,7 +2774,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun selectSearchGenre(genre: String) {
+    override fun selectSearchGenre(genre: String) {
         val trimmed = genre.trim()
         if (trimmed.isBlank()) return
         selectedSearchGenre.value = trimmed
@@ -2808,7 +2805,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun clearSearchGenre() {
+    override fun clearSearchGenre() {
         selectedSearchGenre.value = null
         if (multiSearchQuery.value.isBlank()) {
             multiSearchResults.value = emptyList()
@@ -2817,23 +2814,23 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun deleteRecentSearch(entry: SearchHistoryEntity) {
+    override fun deleteRecentSearch(entry: SearchHistoryEntity) {
         viewModelScope.launch {
             repository.removeFromSearchHistory(entry.key)
         }
     }
 
-    fun clearAllSearchHistory() {
+    override fun clearAllSearchHistory() {
         viewModelScope.launch {
             repository.clearSearchHistory()
         }
     }
 
-    fun setMultiSearchCategory(category: MultiSearchCategory) {
+    override fun setMultiSearchCategory(category: MultiSearchCategory) {
         selectedSearchCategory.value = category
     }
 
-    fun setMultiSearchQuery(query: String) {
+    override fun setMultiSearchQuery(query: String) {
         if (com.example.util.SearchRanking.startsNewSearch(multiSearchQuery.value, query)) {
             selectedSearchCategory.value = MultiSearchCategory.ALL
         }
@@ -2908,7 +2905,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openCastMember(member: CastMemberItem) {
+    override fun openCastMember(member: CastMemberItem) {
         if (member.id > 0L) {
             selectPersonForDetail(
                 TmdbSearchResultItem.Person(
@@ -2925,12 +2922,12 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Public reviews and "More like this" for the open title page, loaded once per title. */
-    val titleReviews = MutableStateFlow<Map<String, List<com.example.data.model.TitleReview>>>(emptyMap())
-    val similarTitles = MutableStateFlow<Map<String, List<MediaEntity>>>(emptyMap())
+    override val titleReviews = MutableStateFlow<Map<String, List<com.example.data.model.TitleReview>>>(emptyMap())
+    override val similarTitles = MutableStateFlow<Map<String, List<MediaEntity>>>(emptyMap())
 
-    val titleImages = MutableStateFlow<Map<String, com.example.data.model.TitleImages>>(emptyMap())
+    override val titleImages = MutableStateFlow<Map<String, com.example.data.model.TitleImages>>(emptyMap())
 
-    fun loadTitleImages(media: MediaEntity) {
+    override fun loadTitleImages(media: MediaEntity) {
         if (titleImages.value.containsKey(media.id)) return
         viewModelScope.launch {
             val images = repository.fetchTitleImages(media.id, getActiveTmdbApiKey())
@@ -2938,7 +2935,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun loadTitleExtras(media: MediaEntity) {
+    override fun loadTitleExtras(media: MediaEntity) {
         if (titleReviews.value.containsKey(media.id) && similarTitles.value.containsKey(media.id)) return
         viewModelScope.launch {
             val key = getActiveTmdbApiKey()
@@ -2950,7 +2947,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openMediaFromSearch(entity: MediaEntity) {
+    override fun openMediaFromSearch(entity: MediaEntity) {
         viewModelScope.launch {
             try {
                 repository.ensureMediaCached(entity)
@@ -2974,7 +2971,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleWatchlistQuick(entity: MediaEntity) {
+    override fun toggleWatchlistQuick(entity: MediaEntity) {
         noteGuestSave()
         viewModelScope.launch {
             val existing = allMedia.value.find { it.id == entity.id } ?: entity
@@ -3205,7 +3202,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
      * guest to sign in, when there is no account. Screens call it before opening a form that only
      * leads to a save (e.g. the rating form), so a guest is not stopped after typing.
      */
-    fun requireAccount(reason: String): Boolean {
+    override fun requireAccount(reason: String): Boolean {
         if (currentUser.value != null) return true
         requestSignIn(reason)
         return false
@@ -3844,7 +3841,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     private val detailBackStack = mutableListOf<DetailBackEntry>()
 
     /** Opens a title from a person page or "More like this", remembering the page it came from. */
-    fun openMediaFromDetail(entity: MediaEntity) {
+    override fun openMediaFromDetail(entity: MediaEntity) {
         val from = DetailBackEntry(selectedMediaId.value, selectedPersonForDetail.value, personDetailData.value)
         viewModelScope.launch {
             try {
@@ -3971,7 +3968,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun loadSeasonsForMedia(media: MediaEntity) {
+    override fun loadSeasonsForMedia(media: MediaEntity) {
         if (media.getMediaTypeEnum() != MediaType.TV_SHOW) return
         viewModelScope.launch {
             isLoadingSeasons.value = true
@@ -3987,7 +3984,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openSeasonDetail(media: MediaEntity, season: SeasonItem) {
+    override fun openSeasonDetail(media: MediaEntity, season: SeasonItem) {
         selectedSeasonForDetail.value = season
         loadEpisodesForSeason(media, season.seasonNumber)
     }
@@ -4020,7 +4017,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         selectedEpisodeDetail.value = null
     }
 
-    fun setSeasonWatchStatus(media: MediaEntity, seasonNumber: Int, status: TvWatchStatus) {
+    override fun setSeasonWatchStatus(media: MediaEntity, seasonNumber: Int, status: TvWatchStatus) {
         noteGuestSave()
         viewModelScope.launch {
             val watchedBefore = currentTvSeasons.value
@@ -4140,7 +4137,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateStatus(id: String, status: WatchStatus) {
+    override fun updateStatus(id: String, status: WatchStatus) {
         noteGuestSave()
         viewModelScope.launch {
             val existingBeforeDb = findKnownMedia(id)
@@ -4171,7 +4168,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun incrementEpisode(id: String) {
+    override fun incrementEpisode(id: String) {
         noteGuestSave()
         viewModelScope.launch {
             val prevMedia = findKnownMedia(id)
@@ -4199,7 +4196,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setWatchedEpisodes(id: String, episodes: Int) {
+    override fun setWatchedEpisodes(id: String, episodes: Int) {
         noteGuestSave()
         viewModelScope.launch {
             val prevWatched = findKnownMedia(id)?.watchedEpisodes ?: 0
@@ -4215,7 +4212,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateRatingAndReview(id: String, rating: Float, review: String) {
+    override fun updateRatingAndReview(id: String, rating: Float, review: String) {
         noteGuestSave()
         viewModelScope.launch {
             ensureMediaInDb(id)
@@ -4225,7 +4222,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleFavorite(id: String, current: Boolean) {
+    override fun toggleFavorite(id: String, current: Boolean) {
         noteGuestSave()
         viewModelScope.launch {
             ensureMediaInDb(id)
@@ -4296,7 +4293,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun setCustomWatchlist(id: String, watchlist: String?) {
+    override fun setCustomWatchlist(id: String, watchlist: String?) {
         if (!requireAccount("Sign in to save your lists.")) return
         viewModelScope.launch {
             if (!watchlist.isNullOrBlank()) {
@@ -4349,7 +4346,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
      * Saves everything from the Region & language dialog in one write. Separate writes each
      * started from the same old preferences and could overwrite one another.
      */
-    fun saveLocalization(
+    override fun saveLocalization(
         regionCode: String,
         autoDetect: Boolean,
         languageCode: String,
@@ -4846,7 +4843,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Just the apps grid (setup step, Tonight): no prices or advice for someone who only has apps to pick. */
-    fun openStreamingApps(source: String) {
+    override fun openStreamingApps(source: String) {
         streamingAppsSource = source
         showStreamingAppsSheet.value = true
         loadProviderLogos()

@@ -166,7 +166,7 @@ fun PersonDetailScreen(
             if (adaptive.isTabletOrWide) gridState.firstVisibleItemIndex == 0 else listState.firstVisibleItemIndex == 0
         }
     }
-    com.example.ui.components.StatusBarIconsOverImage(overImage = bannerUnderStatusBar)
+    com.example.platform.StatusBarIconsOverImage(overImage = bannerUnderStatusBar)
 
     if (adaptive.isTabletOrWide) {
         LazyVerticalGrid(

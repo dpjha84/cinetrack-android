@@ -1732,7 +1732,6 @@ fun ProfileScreen(
         LocalizationPreferencesDialog(
             currentPreferences = userPrefs,
             effectiveRegionCode = effectiveRegion,
-            activeApiKey = viewModel.getActiveTmdbApiKey(),
             onDismiss = { showRegionDialog = false },
             onSave = { regionCode, autoDetect, langCode, filterOnly, tmdbKey ->
                 viewModel.saveLocalization(regionCode, autoDetect, langCode, filterOnly, tmdbKey)

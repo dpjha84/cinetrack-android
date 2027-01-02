@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.EpisodesNotLoaded
 import com.example.ui.util.startFocus
 import com.example.ui.util.focusRing
 import com.example.ui.util.WideContentMax
@@ -149,7 +150,7 @@ fun SeasonDetailScreen(
             if (adaptive.isTabletOrWide) gridState.firstVisibleItemIndex == 0 else listState.firstVisibleItemIndex == 0
         }
     }
-    com.example.ui.components.StatusBarIconsOverImage(overImage = headerUnderStatusBar)
+    com.example.platform.StatusBarIconsOverImage(overImage = headerUnderStatusBar)
 
     if (adaptive.isTabletOrWide) {
         LazyVerticalGrid(
@@ -936,24 +937,6 @@ private fun SeasonWatchStatusCard(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-/** Shown in place of seasons or episodes that couldn't be loaded. [onRetry] is null when asking again can't help. */
-@Composable
-internal fun EpisodesNotLoaded(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.ui_episodes_not_available),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (onRetry != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(colors = wpButtonColors(), onClick = onRetry, modifier = Modifier.testTag("button_retry_episodes")) {
-                Text(stringResource(R.string.ui_try_again))
             }
         }
     }

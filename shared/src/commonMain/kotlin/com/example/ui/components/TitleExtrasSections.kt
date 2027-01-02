@@ -45,13 +45,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.data.local.MediaEntity
 import com.example.data.model.TitleReview
-import com.example.ui.viewmodel.MediaViewModel
+import com.example.ui.screens.TitlePageModel
 
 /** "More like this" and public reviews at the bottom of a title page. Hidden when there is nothing to show. */
 @Composable
 fun TitleExtrasSections(
     media: MediaEntity,
-    viewModel: MediaViewModel,
+    viewModel: TitlePageModel,
     modifier: Modifier = Modifier
 ) {
     val reviewsById by viewModel.titleReviews.collectAsStateWithLifecycle()
