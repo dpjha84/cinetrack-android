@@ -19,14 +19,18 @@ class WhatsNewRulesTest {
     }
 
     @Test fun aBugFixReleaseDoesNotShowTheSameSheetAgain() {
-        // Saw the 5.9 sheet on 1029; later 5.9 builds keep SHEET_VERSION at 1029
-        assertFalse(WhatsNewRules.shouldShow(onboardingCompleted = true, seenVersion = 1029))
-        assertFalse(WhatsNewRules.shouldShow(onboardingCompleted = true, seenVersion = 1030))
+        // Saw the 5.10 sheet on 1041; later 5.10 builds keep SHEET_VERSION at 1041
+        assertFalse(WhatsNewRules.shouldShow(onboardingCompleted = true, seenVersion = 1041))
+        assertFalse(WhatsNewRules.shouldShow(onboardingCompleted = true, seenVersion = 1042))
     }
 
-    @Test fun someoneOn58GetsThe59Sheet() {
-        // 5.8 stored 1026 or 1027 when its sheet was dismissed, 5.8.1 stored 1028
-        for (seen in 1026..1028) assertTrue(WhatsNewRules.shouldShow(onboardingCompleted = true, seenVersion = seen))
+    @Test fun someoneOn59GetsThe510Sheet() {
+        // 5.9 stored 1029 to 1040 when its sheet was dismissed
+        for (seen in 1029..1040) assertTrue(WhatsNewRules.shouldShow(onboardingCompleted = true, seenVersion = seen))
+    }
+
+    @Test fun theSheetIsNeverNewerThanTheApp() {
+        assertTrue(WhatsNewRules.SHEET_VERSION <= com.example.BuildConfig.VERSION_CODE)
     }
 
     @Test fun someoneUpdatingFromBefore55StillSeesIt() {

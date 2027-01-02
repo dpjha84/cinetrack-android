@@ -35,8 +35,8 @@ import com.example.R
 import com.example.util.TonightNudgeWorker
 
 /**
- * Shown once after an update: what is new in this version (5.9, compared with 5.8). [onChooseLanguages],
- * [onOpenCalendar] and [onOpenAutopilot] are kept for callers; 5.9 has no item for them.
+ * Shown once after an update: what is new in this version (5.10.0, compared with 5.9). [onChooseLanguages],
+ * [onOpenCalendar] and [onOpenAutopilot] are kept for callers; 5.10.0 has no item for them.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,18 +83,19 @@ fun WhatsNewSheet(
             Text(stringResource(R.string.whats_new_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
             item(
-                stringResource(R.string.whats_new_59_tonight_title),
-                stringResource(R.string.whats_new_59_tonight_body),
+                stringResource(R.string.whats_new_510_screens_title),
+                stringResource(R.string.whats_new_510_screens_body),
                 stringResource(R.string.whats_new_tonight_button)
             ) {
                 onTryTonight()
             }
 
-            item(stringResource(R.string.whats_new_59_reminder_title), stringResource(R.string.whats_new_59_reminder_body), null)
+            item(stringResource(R.string.whats_new_510_library_title), stringResource(R.string.whats_new_510_library_body), null)
 
-            item(stringResource(R.string.whats_new_59_fixed_title), stringResource(R.string.whats_new_59_fixed_body), null)
-
-            item(stringResource(R.string.whats_new_59_lists_title), stringResource(R.string.whats_new_59_lists_body), null)
+            // The links aren't offered on a TV, which has no browser.
+            if (!com.example.util.Television.isTelevision(context)) {
+                item(stringResource(R.string.whats_new_510_follow_title), stringResource(R.string.whats_new_510_follow_body), null)
+            }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Button(colors = wpButtonColors(), onClick = onDismiss, modifier = Modifier.testTag("button_whats_new_done")) {
